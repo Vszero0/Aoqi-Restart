@@ -277,8 +277,9 @@ namespace Aoqi.Runtime
             if (!commonReady)
             {
                 Background = LoadUiSprite("battle/bg_default.png");
+                LoadAtlas(shared, "ui/battle/hud_atlas", shared.Effects);
                 LoadAtlas(shared, "vfx/common/common_vfx_atlas", shared.Effects);
-                foreach (string key in new[] { "confirm", "hit", "super", "heal", "battle" })
+                foreach (string key in new[] { "confirm", "hit", "crit", "block", "super", "heal", "super_heal", "battle" })
                 {
                     using var sound = LoadSound(key);
                     if (sound == null) continue;
@@ -331,18 +332,29 @@ namespace Aoqi.Runtime
 
         internal ActionClip Skill(int id, string key) => units[id].Effects.GetValueOrDefault(key);
         internal ActionClip Effect(string key) => shared.Effects.GetValueOrDefault(key);
+        internal Sprite Hud(string key) => shared.Sprites.GetValueOrDefault(key);
         internal Sprite Word(string key) => shared.Sprites.GetValueOrDefault("word_" + key);
         internal Sprite Portrait(int id, Side side) => units[id].Sprites.GetValueOrDefault($"units/{id}/portrait.png") ?? Action(id, side, "idle").FrameAt(0);
         internal Sprite SuperName(int id) => units[id].Sprites.GetValueOrDefault($"units/{id}/super_name.png");
-        internal AudioClip Sound(string key) => sounds.GetValueOrDefault(key);
+        internal AudioClip Sound(string key) => sounds.GetValueOrDefault(key) ?? (key == "super_heal" ? sounds.GetValueOrDefault("heal") : null);
 
         UnityWebRequest LoadSound(string key)
         {
-            bool music = key == "battle";
-            string relative = music ? "bgm/battle.mp3" : key == "confirm" ? "sfx/ui/confirm.wav" : $"sfx/battle/{key}.wav";
-            string path = ResolveFile("audio/" + relative) ?? ResolveFile(relative);
-            return path == null ? null : UnityWebRequestMultimedia.GetAudioClip(new Uri(path).AbsoluteUri,
-                music ? AudioType.MPEG : AudioType.WAV);
+            if (key == "battle")
+            {
+                string bgm = ResolveFile("audio/bgm/battle.mp3") ?? ResolveFile("audio/bgm/battle.ogg") ?? ResolveFile("audio/bgm/battle.wav");
+                if (bgm == null) return null;
+                AudioType type = bgm.EndsWith(".ogg", StringComparison.OrdinalIgnoreCase) ? AudioType.OGGVORBIS
+                    : bgm.EndsWith(".wav", StringComparison.OrdinalIgnoreCase) ? AudioType.WAV : AudioType.MPEG;
+                return UnityWebRequestMultimedia.GetAudioClip(new Uri(bgm).AbsoluteUri, type);
+            }
+            string stem = key == "confirm" ? "sfx/ui/confirm" : $"sfx/battle/{key}";
+            foreach (var (ext, type) in new[] { (".wav", AudioType.WAV), (".mp3", AudioType.MPEG), (".ogg", AudioType.OGGVORBIS) })
+            {
+                string path = ResolveFile("audio/" + stem + ext) ?? ResolveFile(stem + ext);
+                if (path != null) return UnityWebRequestMultimedia.GetAudioClip(new Uri(path).AbsoluteUri, type);
+            }
+            return null;
         }
 
         public void Dispose()

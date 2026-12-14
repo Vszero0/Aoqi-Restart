@@ -31,17 +31,17 @@ namespace Aoqi.Runtime
         readonly BattleStageView stage;
         readonly AudioSource music, effects;
         readonly InputField seed;
-        readonly Text pause, speed, bgm, report, fold;
-        readonly Image drawer;
+        readonly Text pause, speed, bgm, sfx, report, fold, logTab;
+        readonly Image drawer, logBg;
         static readonly string[] Presets = { "五王队 vs 梦之队混编", "五王队 vs 黄金圣龙", "神盾阿瑞斯 vs 碎空终结者" };
         readonly RectTransform canvas, tools;
         readonly Text preset;
         int presetIndex, previousPreset;
-        bool expanded;
+        bool expanded = true;
         BattlePlaybackController playback;
         BattleInput previous;
         int rate = 1;
-        bool musicOn = true;
+        bool musicOn = true, sfxOn = true;
 
         internal BattleSandboxUI(MonoBehaviour host, Transform root, SandboxWidgets ui, ExternalAssetProvider assets, AudioSource music, AudioSource effects)
         {
@@ -61,7 +61,7 @@ namespace Aoqi.Runtime
             bar.anchorMin = Vector2.up;
             bar.anchorMax = Vector2.one;
             tools = ui.Box(bar, "Tools", 0, 0, 960, 36);
-            float left = -473;
+            float left = -476;
             Text Control(string title, int width, Action action, bool accent = false)
             {
                 var label = ui.Button(tools, title, left + width / 2f, 0, width, () =>
@@ -70,59 +70,87 @@ namespace Aoqi.Runtime
                     try { Sound("confirm"); action(); }
                     catch (Exception error) { Debug.LogException(error); ShowError(error); }
                 }, accent);
-                left += width + 4;
+                left += width + 3;
                 return label;
             }
-            preset = Control("", 186, () => Preset((presetIndex + 1) % Presets.Length));
-            formationLabels[0] = Control("", 91, () => Rotate(0));
-            formationLabels[1] = Control("", 91, () => Rotate(1));
-            ui.Label(tools, "种子", left + 15, 0, 30, 26, 12);
-            var box = ui.Panel(tools, new Color(.035f,.115f,.21f), left + 73, 0, 84, 27);
-            left += 119;
+            preset = Control("", 174, () => Preset((presetIndex + 1) % Presets.Length));
+            formationLabels[0] = Control("", 86, () => Rotate(0));
+            formationLabels[1] = Control("", 86, () => Rotate(1));
+            ui.Label(tools, "种子", left + 14, 0, 28, 26, 12);
+            var box = ui.Panel(tools, new Color(.035f,.115f,.21f), left + 64, 0, 68, 27);
+            left += 102;
             box.raycastTarget = true;
             seed = box.gameObject.AddComponent<InputField>();
             seed.targetGraphic = box;
-            seed.textComponent = ui.Label(box.transform, "", 0, 0, 80, 26, 12);
+            seed.textComponent = ui.Label(box.transform, "", 0, 0, 64, 26, 12);
             seed.onValidateInput = (text, position, digit) => digit >= '0' && digit <= '9' ? digit : '\0';
             seed.characterLimit = 10;
             seed.text = "2013";
-            Control("布阵", 52, Prepare);
-            Control("开战", 60, () => Start(false), true);
-            pause = Control("暂停", 52, () => { if (playback != null && !playback.Finished) playback.Toggle(); });
-            Control("单步", 52, () =>
+            Control("布阵", 46, Prepare);
+            Control("开战", 52, () => Start(false), true);
+            pause = Control("暂停", 46, () => { if (playback != null && !playback.Finished) playback.Toggle(); });
+            Control("单步", 46, () =>
             {
                 if (playback == null || playback.Finished) Start(true);
                 else playback.Step();
             });
-            speed = Control("1x", 44, () =>
+            speed = Control("1x", 36, () =>
             {
                 rate = rate == 4 ? 1 : rate * 2;
                 speed.text = $"{rate}x";
             });
-            Control("重播", 52, Replay);
-            bgm = Control("BGM 开", 60, () =>
+            Control("重播", 46, Replay);
+            bgm = Control("BGM 开", 54, () =>
             {
                 musicOn = !musicOn;
                 music.mute = !musicOn;
                 bgm.text = musicOn ? "BGM 开" : "BGM 关";
             });
-            drawer = ui.Panel(root, SandboxWidgets.Ink, 0, 0, 0, 22);
+            sfx = Control("音效 开", 54, () =>
+            {
+                sfxOn = !sfxOn;
+                effects.mute = !sfxOn;
+                sfx.text = sfxOn ? "音效 开" : "音效 关";
+            });
+            // Official Flash bottom-center translucent dark-brown/gold battle log box with top orange toggle arrow!
+            drawer = ui.Panel(root, new Color(.14f, .09f, .06f, .86f), 0, 2, 360, 82);
             drawer.raycastTarget = true;
-            drawer.rectTransform.anchorMin = Vector2.zero;
-            drawer.rectTransform.anchorMax = Vector2.right;
-            drawer.rectTransform.pivot = new Vector2(.5f, 0);
-            report = ui.Label(drawer.transform, "", 0, 0, -24, 0, 12);
+            drawer.rectTransform.anchorMin = drawer.rectTransform.anchorMax = drawer.rectTransform.pivot = new Vector2(.5f, 0);
+            drawer.gameObject.AddComponent<Canvas>();
+            drawer.gameObject.AddComponent<GraphicRaycaster>();
+            logBg = ui.Panel(drawer.transform, Color.white, 0, 0, 0, 0);
+            logBg.rectTransform.anchorMin = Vector2.zero;
+            logBg.rectTransform.anchorMax = Vector2.one;
+            logBg.enabled = false;
+            var border = ui.Panel(drawer.transform, new Color(.94f, .71f, .24f, .85f), 0, 0, 0, 2);
+            border.rectTransform.anchorMin = Vector2.up;
+            border.rectTransform.anchorMax = Vector2.one;
+            var tabImg = ui.Panel(drawer.transform, new Color(.14f, .09f, .06f, .92f), 0, 9, 44, 16);
+            tabImg.rectTransform.anchorMin = tabImg.rectTransform.anchorMax = new Vector2(.5f, 1f);
+            tabImg.raycastTarget = true;
+            var tabBtn = tabImg.gameObject.AddComponent<Button>();
+            tabBtn.targetGraphic = tabImg;
+            logTab = ui.Label(tabImg.transform, "▼", 0, 0, 44, 16, 11);
+            logTab.color = new Color(1f, .72f, .22f);
+            report = ui.Label(drawer.transform, "", 0, 0, -20, -10, 11);
             report.rectTransform.anchorMin = Vector2.zero;
             report.rectTransform.anchorMax = Vector2.one;
+            report.supportRichText = true;
+            report.lineSpacing = 1.15f;
             report.verticalOverflow = VerticalWrapMode.Truncate;
-            report.alignment = TextAnchor.MiddleLeft;
-            fold = Control("战报 ▴", 54, () =>
+            report.alignment = TextAnchor.LowerLeft;
+            void ToggleLog()
             {
                 expanded = !expanded;
                 fold.text = expanded ? "战报 ▾" : "战报 ▴";
-                drawer.rectTransform.sizeDelta = new Vector2(0, expanded ? 110 : 22);
+                logTab.text = expanded ? "▼" : "▲";
+                drawer.rectTransform.sizeDelta = new Vector2(360, expanded ? 82 : 4);
+                report.enabled = expanded;
+                if (logBg.sprite) logBg.enabled = expanded;
                 UpdateReport();
-            });
+            }
+            tabBtn.onClick.AddListener(() => { if (!busy) { Sound("confirm"); ToggleLog(); } });
+            fold = Control("战报 ▾", 50, ToggleLog);
             var strip = ui.Panel(root, new Color(.02f,.055f,.12f,.72f), 8, -41, 414, 21).rectTransform;
             strip.anchorMin = strip.anchorMax = strip.pivot = Vector2.up;
             strip.gameObject.AddComponent<Canvas>();
@@ -260,6 +288,14 @@ namespace Aoqi.Runtime
                     {
                         busy = false;
                         loading.gameObject.SetActive(false);
+                        var logSprite = assets.Hud("flash_log_box");
+                        if (logSprite && !logBg.sprite)
+                        {
+                            logBg.sprite = logSprite;
+                            logBg.color = new Color(1, 1, 1, .92f);
+                            logBg.enabled = expanded;
+                            drawer.color = Color.clear;
+                        }
                         begin();
                         yield break;
                     }
@@ -298,11 +334,11 @@ namespace Aoqi.Runtime
         void Log(string line)
         {
             lines.Enqueue(line);
-            while (lines.Count > 6) lines.Dequeue();
+            while (lines.Count > 5) lines.Dequeue();
             UpdateReport();
         }
 
-        void UpdateReport() => report.text = expanded ? string.Join("\n", lines) : lines.LastOrDefault() ?? "";
+        void UpdateReport() => report.text = expanded ? string.Join("\n", lines) : "";
 
         internal void ShowError(Exception error)
         {

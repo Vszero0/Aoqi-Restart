@@ -7,10 +7,12 @@ namespace Aoqi.Runtime
 {
     internal sealed class BattlePlaybackController
     {
+        static readonly string[] StatNames = { "生命", "物攻", "魔攻", "物防", "魔防", "超攻", "超防", "速度", "命中", "闪避", "暴击", "格挡", "减伤", "嘲讽" };
         readonly BattleStageView stage;
         readonly Action<string> log, sound;
         readonly IReadOnlyList<BattleEvent> events;
         readonly Dictionary<string,string> rolls = new Dictionary<string,string>();
+        readonly Dictionary<string,int> buffCount = new Dictionary<string,int>();
         readonly Queue<int> impacts = new Queue<int>();
         BattleEvent cast;
         readonly List<UnitActorView> targets = new List<UnitActorView>();
@@ -58,7 +60,7 @@ namespace Aoqi.Runtime
                 if (entry.Kind == EventKind.RoundStarted)
                 {
                     CurrentRound = entry.Round;
-                    log($"第 {entry.Round} 轮");
+                    log($"<color=#FFD459>── 第 {entry.Round} 轮 ──</color>");
                 }
                 else if (entry.Kind == EventKind.BattleEnded)
                 {
@@ -66,7 +68,7 @@ namespace Aoqi.Runtime
                     var result = (Outcome)entry.Payload;
                     string title = result.Winner == Winner.Draw ? "回合上限 · 平局" : result.Winner + " 队胜利";
                     stage.Announce(title);
-                    log(title);
+                    log($"<color=#FFD459>★ {title}</color>");
                 }
                 else Apply(entry);
             }
@@ -93,13 +95,14 @@ namespace Aoqi.Runtime
             travel = dash ? targets[0].Home - actor.Home - Vector2.right * (.75f * actor.Facing) : Vector2.right * (.12f * actor.Facing);
             windup = dash ? .21f : .13f;
             if (super) stage.Announce(info.Name, actor);
-            elapsed = -windup - (super ? .48f : 0);
+            elapsed = -windup - (super ? BattleStageView.SuperDuration : 0);
             nextFrame = 0;
             healing = false;
             rolls.Clear();
+            buffCount.Clear();
             impacts.Clear();
             string kind = cast.SkillKey == "super" ? "超杀" : "普攻";
-            log($"第 {cast.Round} 轮    {actor.Name} 释放{kind} · {((Cast)cast.Payload).Name}");
+            log($"<color=#5CE1FF>[{actor.Name}]</color> 释放 <color=#FFD459>【{kind}·{((Cast)cast.Payload).Name}】</color>");
             int? lastEffect = null;
             for (int index = cursor; events[index].Kind != EventKind.ActionEnded; index++)
             {
@@ -139,10 +142,10 @@ namespace Aoqi.Runtime
                     foreach (var target in targets)
                         stage.Bolt(actor.Center, target.Center, (float)(hit - current) / timing.Fps, healing);
                 if (current == (timing.SfxFrame ?? hit))
-                    sound(super ? "super" : healing ? "heal" : "hit");
+                    sound(healing ? (super ? "super_heal" : "heal") : (super ? "super" : "hit"));
                 if (current == hit) Impact();
                 foreach (int extra in timing.ExtraHitFrames)
-                    if (current == extra) { sound("hit"); Impact(); }
+                    if (current == extra) { sound(healing ? "heal" : "hit"); Impact(); }
                 if (hold > 0) return;
             }
             Advance(until);
@@ -168,7 +171,7 @@ namespace Aoqi.Runtime
 
         void Impact()
         {
-            bool connected = false, critical = false;
+            bool connected = false, critical = false, blocked = false;
             foreach (var target in targets)
                 stage.Effect(skill, target.Center, super ? 2.72f : 1.64f, actor.Facing);
             int end = impacts.Count > 0 ? impacts.Dequeue() : events.Count;
@@ -180,9 +183,12 @@ namespace Aoqi.Runtime
                     var roll = (HitRoll)entry.Payload;
                     connected |= roll.Hit;
                     critical |= roll.Critical;
+                    blocked |= roll.Blocked;
                 }
                 Apply(entry);
             }
+            if (blocked) sound("block");
+            else if (critical) sound("crit");
             if (critical || super && connected)
             {
                 hold = .045f;
@@ -195,11 +201,6 @@ namespace Aoqi.Runtime
             if (entry.TargetId == null) return;
             var target = stage[entry.TargetId];
             target.Apply(entry);
-            void Feedback(string text, Color color, int lane = 0)
-            {
-                stage.Float(target, text, color, lane);
-                log(target.Name + "  " + text);
-            }
             switch (entry.Kind)
             {
                 case EventKind.HitRolled:
@@ -208,7 +209,7 @@ namespace Aoqi.Runtime
                     if (!roll.Hit)
                     {
                         stage.Word(target, "dodge", "闪避");
-                        log(target.Name + "  闪避");
+                        log($"<color=#5CE1FF>[{target.Name}]</color> <color=#A6D4FF>闪避</color>");
                     }
                     if (roll.Critical) stage.Word(target, "crit", "暴击");
                     if (roll.Blocked) stage.Word(target, "block", "格挡", roll.Critical ? 1 : 0);
@@ -216,23 +217,44 @@ namespace Aoqi.Runtime
                 case EventKind.DamageResolved:
                     var damage = (Damage)entry.Payload;
                     string prefix = rolls.TryGetValue(entry.TargetId, out string p) ? p : "";
-                    stage.Float(target, "-" + damage.Loss, prefix.Length > 0 ? SandboxWidgets.Gold : new Color(1,.44f,.36f));
-                    log(target.Name + "  " + prefix + "-" + damage.Loss);
+                    bool isCrit = prefix.Contains("暴击");
+                    stage.Number(target, isCrit ? "yellow" : "red", "-" + damage.Loss,
+                        isCrit ? SandboxWidgets.Gold : new Color(1, .44f, .36f), isCrit ? .78f : .62f, 0);
+                    log($"<color=#5CE1FF>[{target.Name}]</color> 受到 <color=#FF7A52>{prefix}-{damage.Loss}</color>");
                     break;
                 case EventKind.Revived:
                 case EventKind.HealResolved:
                     var heal = (Change)entry.Payload;
-                    Feedback((entry.Kind == EventKind.Revived ? "复活 +" : "+治疗 ") + (heal.After - heal.Before), Color.green);
+                    int gained = heal.After - heal.Before;
+                    stage.Number(target, "green", "+" + gained, Color.green, .64f, 0);
+                    log($"<color=#5CE1FF>[{target.Name}]</color> <color=#62F28A>{(entry.Kind == EventKind.Revived ? "复活 +" : "恢复生命 +")}{gained}</color>");
                     break;
                 case EventKind.ShieldChanged:
                     var shield = (Change)entry.Payload;
-                    Feedback($"护盾 {shield.After - shield.Before:+0;-0;0}", Color.cyan, -1);
+                    int diff = shield.After - shield.Before;
+                    stage.Number(target, "shield", $"{diff:+0;-0;0}", Color.cyan, .56f, -1, true);
+                    log($"<color=#5CE1FF>[{target.Name}]</color> <color=#5EE6FF>护盾 {diff:+0;-0;0}</color>");
                     break;
                 case EventKind.QiChanged:
                     var change = (Change)entry.Payload;
-                    log($"{target.Name}  气势 {change.Before} → {change.After}");
+                    log($"<color=#5CE1FF>[{target.Name}]</color> <color=#FFE066>气势 {change.Before} → {change.After}</color>");
                     break;
-                case EventKind.Died: log(target.Name + " 阵亡"); break;
+                case EventKind.StatusSet:
+                    var statusChange = (StatusChange)entry.Payload;
+                    if (statusChange.After.HasValue)
+                    {
+                        var st = statusChange.After.Value;
+                        bool up = st.Value >= 0;
+                        int idx = buffCount.TryGetValue(entry.TargetId, out int c) ? c : 0;
+                        buffCount[entry.TargetId] = idx + 1;
+                        stage.Buff(target, st.Key, up, idx);
+                        string sName = StatNames[(int)st.Key];
+                        log($"<color=#5CE1FF>[{target.Name}]</color> <color={(up ? "#FFB84D" : "#6EC6FF")}>{sName}{(up ? "↑" : "↓")}</color>");
+                    }
+                    break;
+                case EventKind.Died:
+                    log($"<color=#5CE1FF>[{target.Name}]</color> <color=#FF5A5A>阵亡</color>");
+                    break;
             }
         }
     }

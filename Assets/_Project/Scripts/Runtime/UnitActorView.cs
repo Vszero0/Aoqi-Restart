@@ -7,20 +7,20 @@ namespace Aoqi.Runtime
 {
     internal sealed class UnitActorView
     {
-        static readonly string[] Badges = { "生命", "物攻", "魔攻", "物防", "魔防", "超攻", "超防", "速度", "命中", "闪避", "暴击", "格挡", "减伤", "嘲讽" };
         readonly Dictionary<Stat, Status> statuses = new();
         readonly ExternalAssetProvider assets;
-        readonly SpriteRenderer art, fullAngerBack, fullAngerGold, ring, hpBg, hpFill, shieldFill, qiBg, qiFill, panelBg;
-        readonly TextMesh name, status;
-        readonly MeshRenderer nameRenderer, statusRenderer;
+        readonly SpriteRenderer art, fullAngerBack, fullAngerGold, ring, hpBg, hpFill, shieldFill, qiBg, qiFill, elemIcon;
+        readonly SpriteRenderer[] buffSlots = new SpriteRenderer[3];
+        readonly Vector3 ringBaseScale;
+        readonly bool officialHud;
         readonly Transform root, panel;
         readonly int template, maxHp, baseOrder;
-        readonly float targetHeightUnits;
+        readonly float targetHeightUnits, barOffsetY;
         readonly ActionClip idle, flameClip, goldClip;
         ActionClip motion, lastClip;
         int lastFrameIndex = -1, lastFlameIndex = -1, lastGoldIndex = -1;
-        bool hurt, flashing, charged;
-        float elapsed, auraTime;
+        bool hurt, flashing, charged, dying;
+        float elapsed, auraTime, deathFade, ringTime;
         int hp, qi, armor;
         internal readonly string Name;
         internal readonly Side Team;
@@ -37,7 +37,7 @@ namespace Aoqi.Runtime
             InitialUnit unit, Side side, UnitTemplate model, Vector2 feet, int row)
         {
             this.assets = assets;
-            targetHeightUnits = 1.57f + row * .14f;
+            targetHeightUnits = 1.48f + row * .13f;
             baseOrder = 100 + row * 20;
             Home = feet;
             Team = side;
@@ -48,29 +48,57 @@ namespace Aoqi.Runtime
             qi = unit.Qi;
             idle = Action("idle");
             root = BattleStageView.Node(board, Name, feet);
-            ring = stage.Draw(root, "Highlight", assets.Ring, 15, Vector2.zero, new Vector2(.86f,.68f), Color.white);
+            var targetRing = assets.Hud("target_ring");
+            ringBaseScale = targetRing ? new Vector3(.74f, .64f, 1) : new Vector3(.88f, .68f, 1);
+            ring = stage.Draw(root, "Highlight", targetRing ?? assets.Ring, 15, Vector2.zero, ringBaseScale, Color.white);
             ring.enabled = false;
             art = stage.Draw(root, "Art", null, 0, Vector2.zero, Vector2.one, Color.white);
-            flameClip = assets.Effect("full_anger");
-            goldClip = assets.Effect("full_anger_gold");
-            SpriteRenderer Aura(string key, ActionClip clip, float up, float size, float alpha) =>
-                stage.Draw(root, key, null, 0, Vector2.up * up, Vector2.one * (clip == null ? 1 : size * 100 / clip.SourceMaxSide), new Color(1,1,1,alpha));
-            fullAngerBack = Aura("Flame", flameClip, .83f, 1.9f, 1);
-            fullAngerGold = Aura("Gold", goldClip, .54f, 1.35f, .6f);
-            panel = BattleStageView.Node(root, "Status", Vector2.down * .12f);
-            panelBg = stage.Draw(panel, "Panel", assets.Pixel, 0, Vector2.zero, new Vector2(.92f,.23f), SandboxWidgets.Ink);
-            name = stage.Label(panel, model.Name, 0, new Vector2(-.12f,.05f), 10, BattleStageView.TeamColor(side));
-            if (model.Name.Length > 6) name.transform.localScale = Vector3.one * (6f / model.Name.Length);
-            status = stage.Label(panel, "", 0, new Vector2(.31f,.05f), 9, SandboxWidgets.Gold);
-            nameRenderer = name.GetComponent<MeshRenderer>();
-            statusRenderer = status.GetComponent<MeshRenderer>();
-            SpriteRenderer Bar(string key, float up, float thickness) => stage.Draw(panel, key, assets.LeftPixel, 0,
-                new Vector2(-.42f, up), new Vector2(.84f, thickness), Color.black);
-            hpBg = Bar("HP background", -.03f, .04f);
-            hpFill = Bar("HP", -.03f, .04f);
-            shieldFill = Bar("Shield", -.02f, .02f);
-            qiBg = Bar("Qi background", -.08f, .03f);
-            qiFill = Bar("Qi", -.08f, .03f);
+            // Classic 2012-2013 golden-yellow full-anger aura (buffer10000) layered behind AND in front of pet!
+            flameClip = goldClip = assets.Effect("full_anger_gold") ?? assets.Effect("full_anger");
+            SpriteRenderer Aura(string key, ActionClip clip, float up, float size, Color tint) =>
+                stage.Draw(root, key, null, 0, Vector2.up * up, Vector2.one * (clip == null ? 1 : size * 100 / clip.SourceMaxSide), tint);
+            fullAngerBack = Aura("FlameBack", flameClip, .70f, 1.80f, new Color(1f, .90f, .28f, .76f));
+            fullAngerGold = Aura("FlameFront", goldClip, .64f, 1.58f, new Color(1f, .96f, .44f, .90f));
+
+            // Overhead HP + Qi capsule bars positioned cleanly ABOVE pet's head (just like classic Flash Aoqi!)
+            barOffsetY = Mathf.Min(targetHeightUnits + .06f, 2.04f - feet.y);
+            panel = BattleStageView.Node(root, "OverheadBar", Vector2.up * barOffsetY);
+
+            var hpBgSpr = assets.Hud("flash_hp_bg");
+            var hpFillSpr = assets.Hud("flash_hp_fill");
+            var qiBgSpr = assets.Hud("flash_qi_bg");
+            var qiFillSpr = assets.Hud("flash_qi_fill");
+            var shieldSpr = assets.Hud("flash_shield");
+            officialHud = hpBgSpr != null && hpFillSpr != null && qiBgSpr != null && qiFillSpr != null;
+
+            if (officialHud)
+            {
+                const float s = .64f;
+                float edgeX = -.61f * s;
+                hpBg = stage.Draw(panel, "HPBg", hpBgSpr, 0, new Vector2(0, .062f), Vector2.one * s, Color.white);
+                hpFill = stage.Draw(panel, "HP", hpFillSpr, 0, new Vector2(edgeX, .062f), Vector2.one * s, Color.white);
+                shieldFill = stage.Draw(panel, "Shield", shieldSpr ?? hpFillSpr, 0, new Vector2(edgeX, .148f), new Vector2(s, s * .72f), Color.white);
+                qiBg = stage.Draw(panel, "QiBg", qiBgSpr, 0, new Vector2(0, -.050f), Vector2.one * s, Color.white);
+                qiFill = stage.Draw(panel, "Qi", qiFillSpr, 0, new Vector2(edgeX, -.050f), Vector2.one * s, Color.white);
+                var elemSpr = assets.Hud("elem_" + (int)model.Element);
+                elemIcon = stage.Draw(panel, "Element", elemSpr, 0, new Vector2(-.56f, .008f), Vector2.one * .42f, Color.white);
+                elemIcon.enabled = elemSpr != null;
+            }
+            else
+            {
+                hpBg = stage.Draw(panel, "HPBg", assets.LeftPixel, 0, new Vector2(-.38f, .05f), new Vector2(.76f, .055f), Color.black);
+                hpFill = stage.Draw(panel, "HP", assets.LeftPixel, 0, new Vector2(-.38f, .05f), new Vector2(.76f, .055f), new Color(.98f, .33f, .14f));
+                shieldFill = stage.Draw(panel, "Shield", assets.LeftPixel, 0, new Vector2(-.38f, .11f), new Vector2(.76f, .035f), Color.cyan);
+                qiBg = stage.Draw(panel, "QiBg", assets.LeftPixel, 0, new Vector2(-.38f, -.03f), new Vector2(.76f, .048f), Color.black);
+                qiFill = stage.Draw(panel, "Qi", assets.LeftPixel, 0, new Vector2(-.38f, -.03f), new Vector2(.76f, .048f), SandboxWidgets.Gold);
+                elemIcon = null;
+            }
+            // Crisp official Flash BuffEffec art badge slots above the overhead HP bar (replaces tiny fuzzy TextMesh!)
+            for (int i = 0; i < buffSlots.Length; i++)
+            {
+                buffSlots[i] = stage.Draw(panel, "Buff" + i, null, 0, Vector2.zero, Vector2.one * .44f, Color.white);
+                buffSlots[i].enabled = false;
+            }
             Sort(baseOrder);
             Refresh();
             Tick(0);
@@ -81,32 +109,53 @@ namespace Aoqi.Runtime
             fullAngerBack.sortingOrder = order;
             art.sortingOrder = order + 2;
             fullAngerGold.sortingOrder = order + 4;
-            panelBg.sortingOrder = order + 6;
-            hpBg.sortingOrder = qiBg.sortingOrder = order + 7;
-            hpFill.sortingOrder = qiFill.sortingOrder = order + 8;
-            shieldFill.sortingOrder = nameRenderer.sortingOrder = statusRenderer.sortingOrder = order + 9;
-        }
-
-        Color Dim(Color color)
-        {
-            if (hp <= 0) color.a *= .28f;
-            return color;
+            hpBg.sortingOrder = qiBg.sortingOrder = order + 12;
+            hpFill.sortingOrder = qiFill.sortingOrder = order + 13;
+            shieldFill.sortingOrder = order + 14;
+            if (elemIcon) elemIcon.sortingOrder = order + 15;
+            for (int i = 0; i < buffSlots.Length; i++) buffSlots[i].sortingOrder = order + 16 + i;
         }
 
         void Refresh()
         {
-            art.color = Dim(flashing ? new Color(1,.52f,.52f) : Color.white);
-            panelBg.color = Dim(SandboxWidgets.Ink);
-            hpBg.color = qiBg.color = Dim(Color.black);
-            hpFill.color = Dim(new Color(.24f,.91f,.54f));
-            shieldFill.color = Dim(Color.cyan);
-            qiFill.color = Dim(qi >= 100 ? SandboxWidgets.Gold : new Color(.29f,.6f,1));
-            hpFill.transform.localScale = new Vector3(.84f * hp / maxHp, .04f, 1);
-            shieldFill.transform.localScale = new Vector3(.84f * Mathf.Clamp01((float)armor / maxHp), .02f, 1);
-            qiFill.transform.localScale = new Vector3(.84f * Mathf.Clamp01(qi / 100f), .03f, 1);
-            name.color = Dim(BattleStageView.TeamColor(Team));
-            status.color = Dim(SandboxWidgets.Gold);
-            status.text = statuses.Count == 0 ? qi.ToString() : Badges[(int)statuses.Values.First().Key] + (statuses.Count > 1 ? "+" : "");
+            art.color = dying ? Color.white : (flashing ? new Color(1,.52f,.52f) : Color.white);
+            float hpRatio = Mathf.Clamp01((float)hp / maxHp);
+            float shieldRatio = Mathf.Clamp01((float)armor / maxHp);
+            float qiRatio = Mathf.Clamp01(qi / 100f);
+            bool hasShield = armor > 0 && hp > 0;
+            if (officialHud)
+            {
+                const float s = .64f;
+                hpFill.transform.localScale = new Vector3(s * hpRatio, s, 1);
+                qiFill.transform.localScale = new Vector3(s * qiRatio, s, 1);
+                shieldFill.enabled = hasShield;
+                shieldFill.transform.localScale = new Vector3(s * shieldRatio, s * .72f, 1);
+                if (elemIcon) elemIcon.enabled = elemIcon.sprite != null && hp > 0;
+            }
+            else
+            {
+                hpFill.transform.localScale = new Vector3(.76f * hpRatio, .055f, 1);
+                shieldFill.enabled = hasShield;
+                shieldFill.transform.localScale = new Vector3(.76f * shieldRatio, .035f, 1);
+                qiFill.transform.localScale = new Vector3(.76f * qiRatio, .048f, 1);
+            }
+            float chipY = hasShield ? .265f : .205f;
+            var activeBuffs = statuses.Values.Take(buffSlots.Length).ToArray();
+            float spacing = .39f;
+            float startX = -(activeBuffs.Length - 1) * spacing * .5f;
+            for (int i = 0; i < buffSlots.Length; i++)
+            {
+                if (i < activeBuffs.Length && hp > 0)
+                {
+                    var st = activeBuffs[i];
+                    string dir = st.Value >= 0 ? "up" : "dn";
+                    var spr = assets.Hud($"buff_chip_{(int)st.Key}_{dir}") ?? assets.Hud($"buff_pop_{(int)st.Key}_{dir}");
+                    buffSlots[i].sprite = spr;
+                    buffSlots[i].enabled = spr != null;
+                    buffSlots[i].transform.localPosition = new Vector3(startX + i * spacing, chipY, 0);
+                }
+                else buffSlots[i].enabled = false;
+            }
             charged = hp > 0 && qi >= 100;
             fullAngerBack.enabled = charged && flameClip != null;
             fullAngerGold.enabled = charged && goldClip != null;
@@ -116,19 +165,21 @@ namespace Aoqi.Runtime
 
         void UpdateAura()
         {
-            void SetFrame(SpriteRenderer renderer, ActionClip clip, ref int last)
+            void SetFrame(SpriteRenderer renderer, ActionClip clip, float time, ref int last)
             {
                 if (clip == null) return;
-                int index = clip.FrameIndex(auraTime);
+                int index = clip.FrameIndex(time);
                 if (index != last) renderer.sprite = clip.FrameAt(last = index);
             }
-            SetFrame(fullAngerBack, flameClip, ref lastFlameIndex);
-            SetFrame(fullAngerGold, goldClip, ref lastGoldIndex);
+            SetFrame(fullAngerBack, flameClip, auraTime, ref lastFlameIndex);
+            SetFrame(fullAngerGold, goldClip, auraTime + .35f, ref lastGoldIndex);
         }
 
         internal void Highlight(bool caster)
         {
-            ring.color = caster ? SandboxWidgets.Gold : new Color(1,.12f,.08f);
+            ring.color = caster ? new Color(1f, .86f, .24f, 1f) : new Color(1f, .22f, .14f, 1f);
+            ring.transform.localScale = ringBaseScale;
+            ringTime = 0;
             ring.enabled = true;
             if (caster) Sort(260);
         }
@@ -138,7 +189,7 @@ namespace Aoqi.Runtime
             Vector3 position = Home + offset;
             if (root.localPosition == position) return;
             root.localPosition = position;
-            panel.localPosition = new Vector2(offset.sqrMagnitude > .04f ? -Facing * .16f : 0, -.12f);
+            panel.localPosition = new Vector2(0, barOffsetY);
         }
 
         internal void Finish(bool caster)
@@ -167,8 +218,17 @@ namespace Aoqi.Runtime
                     Play("hurt");
                     break;
                 case EventKind.HealResolved:
+                    hp = ((Change)entry.Payload).After;
+                    break;
                 case EventKind.Revived:
                     hp = ((Change)entry.Payload).After;
+                    dying = false;
+                    deathFade = 0;
+                    motion = null;
+                    hurt = flashing = false;
+                    art.transform.localPosition = Vector3.zero;
+                    root.gameObject.SetActive(true);
+                    panel.gameObject.SetActive(true);
                     break;
                 case EventKind.QiChanged: qi = ((Change)entry.Payload).After; break;
                 case EventKind.ShieldChanged: armor = ((Change)entry.Payload).After; break;
@@ -178,6 +238,10 @@ namespace Aoqi.Runtime
                     qi = death.QiAfter;
                     armor = death.ShieldAfter;
                     statuses.Clear();
+                    ring.enabled = false;
+                    panel.gameObject.SetActive(false);
+                    dying = true;
+                    deathFade = .28f;
                     break;
                 case EventKind.StatusSet:
                 case EventKind.StatusTicked:
@@ -193,6 +257,26 @@ namespace Aoqi.Runtime
 
         internal void Tick(float delta)
         {
+            if (!root.gameObject.activeSelf) return;
+            if (dying)
+            {
+                deathFade -= delta;
+                if (deathFade <= 0)
+                {
+                    dying = false;
+                    root.gameObject.SetActive(false);
+                    return;
+                }
+                float alpha = Mathf.Clamp01(deathFade / .28f);
+                art.color = new Color(1, 1, 1, alpha);
+                return;
+            }
+            if (ring.enabled)
+            {
+                ringTime += delta;
+                float pulse = 1f + .055f * Mathf.Sin(ringTime * 11f);
+                ring.transform.localScale = ringBaseScale * pulse;
+            }
             if (charged)
             {
                 auraTime += delta;
@@ -211,7 +295,7 @@ namespace Aoqi.Runtime
             if (flash != flashing)
             {
                 flashing = flash;
-                art.color = Dim(flash ? new Color(1,.52f,.52f) : Color.white);
+                art.color = flash ? new Color(1,.52f,.52f) : Color.white;
             }
             var clip = motion ?? idle;
             int index = clip.FrameIndex(elapsed);
