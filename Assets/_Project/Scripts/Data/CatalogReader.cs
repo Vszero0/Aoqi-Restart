@@ -9,9 +9,20 @@ namespace Aoqi.Data
 {
     public static class CatalogReader
     {
-        public static UnitCatalog Parse(string json)
+        public static UnitCatalog Parse(string json) => new UnitCatalog(ReadUnits(json, 1), RuleSetFactory.Hash(json));
+
+        public static UnitCatalog Merge(UnitCatalog baseCatalog, string overlayJson)
         {
-            var entries = List(Read(json), 1, int.MaxValue);
+            if (baseCatalog == null) throw new ArgumentNullException(nameof(baseCatalog));
+            var units = baseCatalog.Values.ToDictionary(unit => unit.Id);
+            foreach (var unit in ReadUnits(overlayJson, 0)) units[unit.Id] = unit;
+            return new UnitCatalog(units.Values.OrderBy(unit => unit.Id),
+                RuleSetFactory.Hash(baseCatalog.Fingerprint + ":" + overlayJson));
+        }
+
+        private static List<UnitTemplate> ReadUnits(string json, int minimum)
+        {
+            var entries = List(Read(json), minimum, int.MaxValue);
             var ids = new HashSet<int>();
             var units = new List<UnitTemplate>();
             foreach (var entry in entries)
@@ -40,7 +51,7 @@ namespace Aoqi.Data
                     ParseSkill(Field(unit, "superSkill")), passive, officialId, Text(Field(unit, "era")),
                     Text(Field(unit, "loreSummary"), false), (bool)boss));
             }
-            return new UnitCatalog(units, RuleSetFactory.Hash(json));
+            return units;
         }
 
         private static Skill ParseSkill(JToken token)

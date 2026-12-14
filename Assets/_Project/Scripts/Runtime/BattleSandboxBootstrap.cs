@@ -34,28 +34,38 @@ namespace Aoqi.Runtime
             canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = canvas.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            scaler.referenceResolution = new Vector2(960, 540);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = .5f;
             font = Font.CreateDynamicFontFromOSFont(new[] { "Microsoft YaHei UI", "Microsoft YaHei", "SimHei" }, 24);
             ownsFont = font != null;
             if (!font) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             if (!FindObjectOfType<AudioListener>()) canvas.AddComponent<AudioListener>();
-            assets = new ExternalAssetProvider();
             var ui = new SandboxWidgets(font);
             try
             {
-                sandbox = new BattleSandboxUI(canvas.transform, ui, assets, canvas.AddComponent<AudioSource>(), canvas.AddComponent<AudioSource>());
-                foreach (string key in new[] { "confirm", "hit", "super", "heal", "battle" })
-                    StartCoroutine(assets.LoadSound(key));
+                assets = new ExternalAssetProvider();
+                sandbox = new BattleSandboxUI(this, canvas.transform, ui, assets, canvas.AddComponent<AudioSource>(), canvas.AddComponent<AudioSource>());
             }
             catch (System.Exception error)
             {
                 Debug.LogException(error);
-                ui.Label(canvas.transform, "沙盒初始化失败：" + error.Message, 0, 0, 1760, 200, 28);
+                var notice = ui.Label(canvas.transform, error.GetType().Name + ": " + error.Message, 0, -56, -20, 32, 14);
+                notice.rectTransform.anchorMin = Vector2.up;
+                notice.rectTransform.anchorMax = Vector2.one;
+                notice.color = Color.red;
             }
         }
 
-        void Update() => sandbox?.Tick(Time.unscaledDeltaTime);
+        void Update()
+        {
+            try { sandbox?.Tick(Time.unscaledDeltaTime); }
+            catch (System.Exception error)
+            {
+                Debug.LogException(error);
+                sandbox?.ShowError(error);
+            }
+        }
 
         void OnDestroy()
         {

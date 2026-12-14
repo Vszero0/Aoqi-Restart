@@ -43,6 +43,11 @@ namespace Aoqi.Data
         public static FrameEvents Parse(string json)
         {
             var root = Object(Read(json), "fps", "frameCount", "superCutinFrame", "sfxFrame", "hitFrame", "extraHitFrames");
+            return ReadTiming(root);
+        }
+
+        internal static FrameEvents ReadTiming(JObject root)
+        {
             int fps = Number(Field(root, "fps"), 1, 60);
             int count = Number(Field(root, "frameCount"), 1, 600);
             int? Frame(string name) => root[name] == null || root[name].Type == JTokenType.Null

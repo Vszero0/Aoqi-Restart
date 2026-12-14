@@ -1,4 +1,5 @@
-# StreamingAssets/External（运行时外部素材与 Mod 目录 · Git 已忽略）
+# 已迁移至 `<项目根目录>/ExternalData/`
 
-游戏运行时将从此目录动态加载精灵立绘、Spine/序列帧动画、音效与自定义 Mod 数据包。  
-`.gitignore` 已忽略本目录下除本 `README.md` 以外的全部文件。
+为避免 Unity Editor 对大量外部图片扫描并生成 `.meta` 文件，同时支持便携多 Mod 热叠加，所有本地外挂视听资源与 Mod 包现统一存放在项目根目录（或打包后 `.exe` 同级目录）下的 [`ExternalData/`](../../../ExternalData/README.md)。
+
+请勿再将外部素材放入 `Assets/StreamingAssets/External/`。

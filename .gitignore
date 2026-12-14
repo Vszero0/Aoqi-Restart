@@ -76,6 +76,9 @@ Thumbs.db
 /LocalAssets/*
 !/LocalAssets/README.md
 
+/ExternalData/*
+!/ExternalData/README.md
+
 /Assets/StreamingAssets/External/*
 !/Assets/StreamingAssets/External/README.md
 !/Assets/StreamingAssets/External/README.md.meta

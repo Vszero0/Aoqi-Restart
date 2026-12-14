@@ -3,8 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
-using System.Text;
 using Aoqi.Core;
 using Aoqi.Data;
 using UnityEngine;
@@ -17,135 +15,342 @@ namespace Aoqi.Runtime
     {
         internal readonly FrameEvents Timing;
         internal readonly Sprite[] Frames;
+        internal readonly int RefHeight, SourceWidth, SourceHeight;
+        internal int SourceMaxSide => Math.Max(SourceWidth, SourceHeight);
         internal float Duration => (float)Timing.FrameCount / Timing.Fps;
 
-        internal ActionClip(FrameEvents timing, Sprite[] frames)
+        internal ActionClip(AtlasClip clip, Sprite[] frames)
         {
-            Timing = timing;
+            Timing = clip.Timing;
             Frames = frames;
+            RefHeight = clip.RefHeight;
+            SourceWidth = clip.SourceWidth;
+            SourceHeight = clip.SourceHeight;
         }
+
+        internal ActionClip(Sprite placeholder)
+        {
+            Timing = FrameEventsReader.ParseOrFallback("{}");
+            Frames = Enumerable.Repeat(placeholder, Timing.FrameCount).ToArray();
+            RefHeight = SourceHeight = (int)placeholder.rect.height;
+            SourceWidth = (int)placeholder.rect.width;
+        }
+
+        internal int FrameIndex(float time)
+        {
+            if (float.IsNaN(time) || float.IsInfinity(time) || time < 0) return 0;
+            float frame = time * Timing.Fps + .0001f;
+            if (frame >= int.MaxValue) return (int)((double)time * Timing.Fps % Frames.Length);
+            return Mathf.FloorToInt(frame) % Frames.Length;
+        }
+
+        internal Sprite FrameAt(int index) => Frames[index];
+        internal Sprite Frame(float time) => FrameAt(FrameIndex(time));
     }
 
     internal sealed class ExternalAssetProvider : IDisposable
     {
-        readonly string root = Path.Combine(Application.streamingAssetsPath, "External", "base");
-        readonly Dictionary<string, ManifestFile> files = new Dictionary<string, ManifestFile>();
-        readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
-        readonly Dictionary<string, ActionClip> clips = new Dictionary<string, ActionClip>();
-        readonly Dictionary<string, AudioClip> sounds = new Dictionary<string, AudioClip>();
+        sealed class Bundle : IDisposable
+        {
+            internal readonly Dictionary<string, ActionClip> Actions = new();
+            internal readonly Dictionary<string, ActionClip> Effects = new();
+            internal readonly Dictionary<string, Sprite> Sprites = new();
+            internal readonly List<Object> Owned = new();
+            internal long Bytes;
+
+            internal Sprite Slice(Texture2D texture, Rect rect, Vector2 pivot, float ppu = 100)
+            {
+                var sprite = Sprite.Create(texture, rect, pivot, ppu, 0, SpriteMeshType.FullRect);
+                Owned.Add(sprite);
+                return sprite;
+            }
+
+            public void Dispose()
+            {
+                for (int index = Owned.Count - 1; index >= 0; index--) Object.Destroy(Owned[index]);
+                Owned.Clear();
+                Actions.Clear();
+                Effects.Clear();
+                Sprites.Clear();
+                Bytes = 0;
+            }
+        }
+
+        readonly List<string> roots = new();
+        readonly Bundle shared = new();
+        readonly Dictionary<int, Bundle> units = new();
+        readonly Dictionary<string, AudioClip> sounds = new();
+        readonly Dictionary<Side, ActionClip> placeholders = new();
+        static readonly Vector2 Center = new(.5f, .5f);
+        bool commonReady;
+        internal bool HasBasePack { get; private set; }
+        internal string LoadedPacks { get; }
+        internal string Error { get; private set; }
+        internal long TotalVramBytes => shared.Bytes + units.Values.Sum(bundle => bundle.Bytes);
+        internal Material SpriteMaterial { get; }
+        internal Sprite Pixel { get; }
+        internal Sprite LeftPixel { get; }
+        internal Sprite Ring { get; }
+        internal Sprite Background { get; private set; }
+
+        static string ExternalRoot()
+        {
+            string directory = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            string config = Path.Combine(directory, "external_root.txt");
+            if (File.Exists(config))
+            {
+                string path = File.ReadAllText(config).Trim();
+                if (path.Length > 0 && path.IndexOfAny(Path.GetInvalidPathChars()) < 0 && Directory.Exists(Path.Combine(directory, path)))
+                    return Path.GetFullPath(Path.Combine(directory, path));
+            }
+            return Path.Combine(directory, "ExternalData");
+        }
 
         internal ExternalAssetProvider()
         {
-            try
+            string root = ExternalRoot();
+            string path = Path.Combine(root, "load_order.json");
+            LoadOrder order = null;
+            try { if (File.Exists(path)) order = AtlasReader.ParseLoadOrder(File.ReadAllText(path)); }
+            catch (Exception error) { Report(error); }
+            var names = new List<string>();
+            void Mount(string folder, IEnumerable<string> ids)
             {
-                var pack = ManifestReader.Parse(File.ReadAllText(Path.Combine(root, "manifest.json")));
-                if (pack.Pack == "base") files = pack.Files.ToDictionary(file => file.Path);
-            }
-            catch (Exception) { }
-        }
-
-        internal static UnitCatalog ReadCatalog() => CatalogReader.Parse(File.ReadAllText(
-            Path.Combine(Application.dataPath, "..", "docs", "design", "mvp-roster.json")));
-
-        byte[] Read(string key)
-        {
-            if (!files.TryGetValue(key, out var entry)) return null;
-            try
-            {
-                string path = Path.Combine(root, key);
-                if (new FileInfo(path).Length != entry.Bytes) return null;
-                var bytes = File.ReadAllBytes(path);
-                using var sha = SHA256.Create();
-                string hash = BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "");
-                return hash.Equals(entry.Sha256, StringComparison.OrdinalIgnoreCase) ? bytes : null;
-            }
-            catch (Exception) { return null; }
-        }
-
-        static Sprite MakeSprite(Texture2D texture)
-        {
-            texture.wrapMode = TextureWrapMode.Clamp;
-            return Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
-                new Vector2(.5f, 0), 100, 0, SpriteMeshType.FullRect);
-        }
-
-        Sprite Load(string key)
-        {
-            if (sprites.TryGetValue(key, out var sprite)) return sprite;
-            var bytes = Read(key);
-            if (bytes != null && bytes.Length >= 24)
-            {
-                uint Dimension(int start) => (uint)(bytes[start] << 24 | bytes[start + 1] << 16 |
-                    bytes[start + 2] << 8 | bytes[start + 3]);
-                if (Dimension(0) == 0x89504e47 && Dimension(16) <= ManifestReader.MaxImageSide &&
-                    Dimension(20) <= ManifestReader.MaxImageSide)
+                foreach (string id in ids.Reverse().Distinct())
                 {
-                    var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                    try { if (texture.LoadImage(bytes, true)) sprite = MakeSprite(texture); }
-                    catch (Exception) { }
-                    if (!sprite) Object.Destroy(texture);
+                    string directory = Path.Combine(root, folder, id);
+                    string metadata = Path.Combine(directory, "pack.json");
+                    if (!File.Exists(metadata) && folder == "packs" && id == "base") continue;
+                    try
+                    {
+                        var pack = AtlasReader.ParsePack(File.ReadAllText(metadata));
+                        if (pack.Id != id) throw new InvalidDataException("资源包 ID 不匹配: " + directory);
+                        roots.Add(directory);
+                        names.Add(id);
+                        if (folder == "packs" && id == "base") HasBasePack = true;
+                    }
+                    catch (Exception error) { Report(error); }
                 }
             }
-            return sprites[key] = sprite;
+            Mount("mods", order?.Mods ?? Array.Empty<string>());
+            Mount("packs", order?.Packs ?? new[] { "base" });
+            LoadedPacks = string.Join(" > ", names);
+            SpriteMaterial = new Material(Shader.Find("Sprites/Default"));
+            shared.Owned.Add(SpriteMaterial);
+            var pixel = Generate(1, 1, (_, _) => Color.white);
+            Pixel = shared.Slice(pixel, new Rect(0, 0, 1, 1), Center, 1);
+            LeftPixel = shared.Slice(pixel, new Rect(0, 0, 1, 1), new Vector2(0, .5f), 1);
+            var ring = Generate(192, 64, (horizontal, vertical) =>
+            {
+                float distance = Mathf.Abs(Mathf.Sqrt(horizontal * horizontal + vertical * vertical) - .78f);
+                return new Color(1, 1, 1, Mathf.Exp(-distance * 18) + .25f * Mathf.Clamp01(1 - distance * 4));
+            });
+            Ring = shared.Slice(ring, new Rect(0, 0, 192, 64), Center);
         }
 
-        Sprite ArtPlaceholder(Side side)
+        void Report(Exception error)
         {
-            string key = "placeholder" + side;
-            if (sprites.TryGetValue(key, out var sprite)) return sprite;
-            var texture = new Texture2D(48, 48, TextureFormat.RGBA32, false);
-            Color border = BattleStageView.TeamColor(side);
-            for (int row = 0; row < 48; row++)
-                for (int col = 0; col < 48; col++)
-                    texture.SetPixel(col, row, row < 2 || col < 2 || row >= 46 || col >= 46
-                        ? border : Color.Lerp(border, Color.black, .64f));
+            Error = error.GetType().Name + ": " + error.Message;
+            Debug.LogException(error);
+        }
+
+        internal string ResolveFile(string relativePath)
+        {
+            if (string.IsNullOrWhiteSpace(relativePath) || relativePath.Contains("..") || relativePath.Contains(":") ||
+                relativePath.StartsWith("/") || relativePath[0] == (char)92 || Path.IsPathRooted(relativePath)) return null;
+            foreach (string root in roots)
+            {
+                string path = Path.Combine(root, relativePath);
+                if (File.Exists(path)) return path;
+            }
+            return null;
+        }
+
+        internal UnitCatalog LoadCatalog()
+        {
+            string path = Path.Combine(Application.dataPath, "..", "docs", "design", "mvp-roster.json");
+            if (!File.Exists(path)) path = Path.Combine(Application.streamingAssetsPath, "mvp-roster.json");
+            var catalog = CatalogReader.Parse(File.ReadAllText(path));
+            for (int index = roots.Count - 1; index >= 0; index--)
+            {
+                string overlay = Path.Combine(roots[index], "data", "roster.json");
+                if (!File.Exists(overlay)) continue;
+                try { catalog = CatalogReader.Merge(catalog, File.ReadAllText(overlay)); }
+                catch (Exception error) { Report(error); }
+            }
+            return catalog;
+        }
+
+        Texture2D Generate(int width, int height, Func<float, float, Color> draw)
+        {
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            shared.Owned.Add(texture);
+            var pixels = new Color32[width * height];
+            for (int row = 0; row < height; row++)
+                for (int column = 0; column < width; column++)
+                    pixels[row * width + column] = draw((2f * column + 1) / width - 1, (2f * row + 1) / height - 1);
+            texture.SetPixels32(pixels);
             texture.Apply(false, true);
-            return sprites[key] = MakeSprite(texture);
+            shared.Bytes += 4L * width * height;
+            return texture;
         }
 
-        internal Sprite Background => Load("ui/battle/bg_default.png");
-        internal Sprite Portrait(int id, Side side) => Load($"units/{id}/portrait/still.png") ?? ArtPlaceholder(side);
-        internal Sprite Avatar(int id, Side side) => Load($"units/{id}/avatar.png") ?? Portrait(id, side);
-
-        internal ActionClip Action(int id, Side side, string action)
+        internal Sprite ArtPlaceholder(Side side)
         {
-            string folder = $"units/{id}/battle/{action}";
-            string key = folder + side;
-            if (clips.TryGetValue(key, out var clip)) return clip;
-            var json = Read(folder + "/events.json");
-            var timing = FrameEventsReader.ParseOrFallback(json == null ? "{}" : Encoding.UTF8.GetString(json));
-            var frames = new Sprite[timing.FrameCount];
-            for (int index = 0; index < frames.Length; index++)
-                frames[index] = Load($"{folder}/frames/{index:D4}.png") ?? Portrait(id, side);
-            return clips[key] = new ActionClip(timing, frames);
+            if (placeholders.TryGetValue(side, out var clip)) return clip.FrameAt(0);
+            Color tint = BattleStageView.TeamColor(side);
+            var texture = Generate(96, 128, (horizontal, vertical) =>
+            {
+                float radius = horizontal * horizontal + vertical * vertical;
+                if (radius > 1) return Color.clear;
+                if (Mathf.Abs(Mathf.Abs(horizontal) - .32f) < .08f && Mathf.Abs(vertical - .22f) < .13f) return Color.white;
+                return Color.Lerp(tint, Color.black, radius * .55f);
+            });
+            var sprite = shared.Slice(texture, new Rect(0, 0, 96, 128), new Vector2(.5f, 0));
+            placeholders.Add(side, new ActionClip(sprite));
+            return sprite;
         }
 
-        internal AudioClip Sound(string key) => sounds.TryGetValue(key, out var clip) ? clip : null;
+        static Texture2D Decode(Bundle owner, string path, SpriteAtlasData atlas = null)
+        {
+            var bytes = File.ReadAllBytes(path);
+            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                if (!texture.LoadImage(bytes, false) || atlas != null && (texture.width != atlas.Width || texture.height != atlas.Height))
+                    throw new InvalidDataException("无效图片或合图尺寸不匹配: " + path);
+                texture.wrapMode = TextureWrapMode.Clamp;
+                texture.filterMode = FilterMode.Bilinear;
+                if (texture.width % 4 == 0 && texture.height % 4 == 0) texture.Compress(false);
+                texture.Apply(false, true);
+                long pixels = (long)texture.width * texture.height;
+                bool compressed = texture.format == TextureFormat.DXT5;
+                owner.Bytes += compressed ? pixels : 4L * pixels;
+                owner.Owned.Add(texture);
+                return texture;
+            }
+            catch { Object.Destroy(texture); throw; }
+        }
 
-        internal IEnumerator LoadSound(string key)
+        Sprite Loose(Bundle owner, string key)
+        {
+            if (owner.Sprites.TryGetValue(key, out var sprite)) return sprite;
+            string path = ResolveFile(key);
+            if (path == null) return owner.Sprites[key] = null;
+            try
+            {
+                var texture = Decode(owner, path);
+                sprite = owner.Slice(texture, new Rect(0, 0, texture.width, texture.height), Center);
+            }
+            catch (Exception error) { Report(error); }
+            return owner.Sprites[key] = sprite;
+        }
+
+        internal Sprite LoadUiSprite(string relativePath) => Loose(shared, "ui/" + relativePath);
+
+        void LoadAtlas(Bundle owner, string key, Dictionary<string, ActionClip> clips)
+        {
+            try { SliceAtlas(owner, key, clips); }
+            catch (Exception error) { Report(new InvalidDataException(key + ": " + error.Message, error)); }
+        }
+
+        void SliceAtlas(Bundle owner, string key, Dictionary<string, ActionClip> clips)
+        {
+            string path = ResolveFile(key + ".json");
+            if (path == null) return;
+            var data = AtlasReader.ParseAtlas(File.ReadAllText(path));
+            string dir = key.Contains("/") ? key.Substring(0, key.LastIndexOf('/') + 1) : "";
+            string image = ResolveFile(dir + data.Image);
+            if (image == null) throw new FileNotFoundException("缺少合图: " + key);
+            var texture = Decode(owner, image, data);
+            Sprite Slice(AtlasFrame frame) => owner.Slice(texture, new Rect(frame.X, frame.Y, frame.W, frame.H),
+                new Vector2(frame.PivotX, frame.PivotY));
+            foreach (var pair in data.Clips)
+                clips[pair.Key] = new ActionClip(pair.Value, pair.Value.Frames.Select(Slice).ToArray());
+            foreach (var pair in data.Sprites) owner.Sprites[pair.Key] = Slice(pair.Value);
+        }
+
+        internal bool Ready(IEnumerable<int> ids) => commonReady && ids.All(units.ContainsKey);
+
+        internal IEnumerator PreloadBattle(IEnumerable<int> unitIds, Action<float, string> onProgress)
+        {
+            if (!commonReady)
+            {
+                Background = LoadUiSprite("battle/bg_default.png");
+                LoadAtlas(shared, "vfx/common/common_vfx_atlas", shared.Effects);
+                foreach (string key in new[] { "confirm", "hit", "super", "heal", "battle" })
+                {
+                    using var sound = LoadSound(key);
+                    if (sound == null) continue;
+                    yield return sound.SendWebRequest();
+                    if (sound.result != UnityWebRequest.Result.Success) Report(new IOException(sound.error));
+                    else
+                    {
+                        var clip = DownloadHandlerAudioClip.GetContent(sound);
+                        sounds[key] = clip;
+                        shared.Owned.Add(clip);
+                    }
+                }
+                commonReady = true;
+            }
+            var ids = unitIds.Distinct().ToArray();
+            for (int index = 0; index < ids.Length; index++)
+            {
+                int id = ids[index];
+                if (!units.ContainsKey(id))
+                {
+                    var bundle = new Bundle();
+                    string folder = $"units/{id}/";
+                    LoadAtlas(bundle, folder + "actions_atlas", bundle.Actions);
+                    LoadAtlas(bundle, folder + "vfx_atlas", bundle.Effects);
+                    Loose(bundle, folder + "portrait.png");
+                    Loose(bundle, folder + "super_name.png");
+                    units.Add(id, bundle);
+                }
+                onProgress?.Invoke((index + 1f) / ids.Length, $"正在预载精灵合图 {index + 1}/{ids.Length}...");
+                yield return null;
+            }
+        }
+
+        internal void UnloadUnusedUnits(HashSet<int> keepUnitIds)
+        {
+            foreach (int id in units.Keys.Where(id => !keepUnitIds.Contains(id)).ToArray())
+            {
+                units[id].Dispose();
+                units.Remove(id);
+            }
+        }
+
+        internal ActionClip Action(int id, Side side, string key)
+        {
+            var actions = units[id].Actions;
+            if (actions.TryGetValue(key, out var clip) || actions.TryGetValue("idle", out clip)) return clip;
+            ArtPlaceholder(side);
+            return placeholders[side];
+        }
+
+        internal ActionClip Skill(int id, string key) => units[id].Effects.GetValueOrDefault(key);
+        internal ActionClip Effect(string key) => shared.Effects.GetValueOrDefault(key);
+        internal Sprite Word(string key) => shared.Sprites.GetValueOrDefault("word_" + key);
+        internal Sprite Portrait(int id, Side side) => units[id].Sprites.GetValueOrDefault($"units/{id}/portrait.png") ?? Action(id, side, "idle").FrameAt(0);
+        internal Sprite SuperName(int id) => units[id].Sprites.GetValueOrDefault($"units/{id}/super_name.png");
+        internal AudioClip Sound(string key) => sounds.GetValueOrDefault(key);
+
+        UnityWebRequest LoadSound(string key)
         {
             bool music = key == "battle";
-            string relative = music ? "audio/bgm/battle.mp3" : key == "confirm" ? "sfx/ui/confirm.wav" : $"sfx/battle/{key}.wav";
-            if (sounds.ContainsKey(key) || Read(relative) == null) yield break;
-            string path = Path.Combine(root, relative);
-            using var request = UnityWebRequestMultimedia.GetAudioClip(new Uri(path).AbsoluteUri,
+            string relative = music ? "bgm/battle.mp3" : key == "confirm" ? "sfx/ui/confirm.wav" : $"sfx/battle/{key}.wav";
+            string path = ResolveFile("audio/" + relative) ?? ResolveFile(relative);
+            return path == null ? null : UnityWebRequestMultimedia.GetAudioClip(new Uri(path).AbsoluteUri,
                 music ? AudioType.MPEG : AudioType.WAV);
-            yield return request.SendWebRequest();
-            if (request.result == UnityWebRequest.Result.Success)
-                sounds[key] = DownloadHandlerAudioClip.GetContent(request);
         }
 
         public void Dispose()
         {
-            clips.Clear();
-            foreach (var sprite in sprites.Values)
-            {
-                if (!sprite) continue;
-                Object.Destroy(sprite.texture);
-                Object.Destroy(sprite);
-            }
-            foreach (var sound in sounds.Values) if (sound) Object.Destroy(sound);
-            sprites.Clear();
+            foreach (var bundle in units.Values) bundle.Dispose();
+            units.Clear();
+            shared.Dispose();
+            placeholders.Clear();
             sounds.Clear();
         }
     }
