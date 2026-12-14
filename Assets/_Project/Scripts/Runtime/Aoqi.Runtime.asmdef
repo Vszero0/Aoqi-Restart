@@ -4,6 +4,7 @@
   "references": [
     "Aoqi.Core",
     "Aoqi.Data",
+    "UnityEngine.UI",
     "Unity.TextMeshPro"
   ],
   "includePlatforms": [],
