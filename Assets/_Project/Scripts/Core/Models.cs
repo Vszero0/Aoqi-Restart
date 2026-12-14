@@ -1,0 +1,202 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+
+namespace Aoqi.Core
+{
+    public enum Side { A, B }
+    public enum Element { 水, 火, 草, 光, 暗, 武, 机械, 风, 电, 土, 龙 }
+    public enum Role { 肉盾, 利爪, 平衡, 治疗, 魔法, 射击 }
+    public enum Stat { Hp, PAtk, MAtk, PDef, MDef, SAtk, SDef, Speed, Hit, Dodge, Crit, Block, DamageReduce, Taunt }
+    public enum Target { Enemy, EnemyRandom, EnemyRow, EnemyCol, AllyLow, AllyAll, AllyDead, Self }
+    public enum Primitive { Damage, Heal, ModifyQi, Shield, Revive, AddBuff, Taunt }
+    public enum Channel { Physical, Magic, Super }
+    public enum Condition { Always, OnHit }
+
+    public static class Grid
+    {
+        public static int Cell(int row, int depth)
+        {
+            if (row < 0 || row > 2 || depth < 0 || depth > 2) throw new ArgumentOutOfRangeException();
+            return 1 + 3 * row + depth;
+        }
+
+        public static (int row, int depth) Position(int cell)
+        {
+            if (cell < 1 || cell > 9) throw new ArgumentOutOfRangeException(nameof(cell));
+            return ((cell - 1) / 3, (cell - 1) % 3);
+        }
+
+        public static (int x, int y) Screen(Side side, int cell)
+        {
+            var (row, depth) = Position(cell);
+            return (side == Side.A ? 2 - depth : 3 + depth, row);
+        }
+    }
+
+    public sealed class Effect
+    {
+        public Primitive Type { get; }
+        public Target Target { get; }
+        public int Value { get; }
+        public Channel Channel { get; }
+        public Stat Stat { get; }
+        public int Turns { get; }
+        public Condition Condition { get; }
+
+        public Effect(Primitive type, Target target, int value = 0, Channel channel = Channel.Physical,
+            Stat stat = Stat.Hp, int turns = 0, Condition condition = Condition.Always)
+        {
+            Type = type;
+            Target = target;
+            Value = value;
+            Channel = channel;
+            Stat = type == Primitive.Taunt ? Stat.Taunt : stat;
+            Turns = turns;
+            Condition = condition;
+            if (!Enum.IsDefined(typeof(Condition), condition)) throw new ArgumentOutOfRangeException(nameof(condition));
+            if (!Supports(type, target)) throw new ArgumentOutOfRangeException(nameof(target));
+            if (type == Primitive.Damage && !Enum.IsDefined(typeof(Channel), channel)) throw new ArgumentOutOfRangeException(nameof(channel));
+            if (type == Primitive.Heal && stat != Stat.MAtk && stat != Stat.SAtk) throw new ArgumentOutOfRangeException(nameof(stat));
+            if (type == Primitive.AddBuff && (stat < Stat.PAtk || stat > Stat.DamageReduce || stat == Stat.Speed))
+                throw new ArgumentOutOfRangeException(nameof(stat));
+            if ((type == Primitive.Taunt || type == Primitive.AddBuff) && (turns < 1 || turns > 10))
+                throw new ArgumentOutOfRangeException(nameof(turns));
+            if (type == Primitive.ModifyQi)
+            {
+                if (value == 0 || value < -100 || value > 100) throw new ArgumentOutOfRangeException("amount");
+            }
+            else if (type != Primitive.Taunt)
+            {
+                int max = type == Primitive.Damage || type == Primitive.Heal ? 30000 : 10000;
+                if (value < 1 || value > max) throw new ArgumentOutOfRangeException(type == Primitive.AddBuff ? "amountBP" : "powerBP");
+            }
+        }
+
+        private static bool Supports(Primitive type, Target target) => type switch
+        {
+            Primitive.Damage => target == Target.Enemy || target == Target.EnemyRandom || target == Target.EnemyRow || target == Target.EnemyCol,
+            Primitive.Heal => target == Target.AllyLow || target == Target.AllyAll || target == Target.Self,
+            Primitive.ModifyQi => target == Target.Self || target == Target.AllyLow || target == Target.Enemy || target == Target.EnemyRow,
+            Primitive.Shield => target == Target.Self || target == Target.AllyLow,
+            Primitive.Revive => target == Target.AllyDead,
+            Primitive.AddBuff => target == Target.Self,
+            Primitive.Taunt => target == Target.Self,
+            _ => false
+        };
+    }
+
+    public sealed class Skill
+    {
+        public string Name { get; }
+        public string LoreDescription { get; }
+        public IReadOnlyList<Effect> Effects { get; }
+
+        public Skill(string name, IEnumerable<Effect> effects, string loreDescription = null)
+        {
+            Name = name;
+            LoreDescription = loreDescription;
+            Effects = Array.AsReadOnly(effects.ToArray());
+            if (string.IsNullOrWhiteSpace(name) || Effects.Count < 1 || Effects.Count > 8 || Effects.Contains(null))
+                throw new ArgumentException(nameof(effects));
+            bool hasDamage = false;
+            foreach (var effect in Effects)
+            {
+                if (effect.Condition == Condition.OnHit && !hasDamage) throw new ArgumentException(nameof(effects));
+                hasDamage |= effect.Type == Primitive.Damage;
+            }
+        }
+    }
+
+    public sealed class UnitTemplate
+    {
+        public int Id { get; }
+        public int? OfficialPetId { get; }
+        public string Name { get; }
+        public string Era { get; }
+        public string LoreSummary { get; }
+        public bool IsBoss { get; }
+        public Element Element { get; }
+        public Role Role { get; }
+        public IReadOnlyList<int> BaseStats { get; }
+        public Skill NormalSkill { get; }
+        public Skill SuperSkill { get; }
+        public Skill BattleStart { get; }
+
+        public UnitTemplate(int id, string name, Element element, Role role, IEnumerable<int> stats,
+            Skill normalSkill, Skill superSkill, Skill battleStart = null, int? officialPetId = null,
+            string era = null, string loreSummary = null, bool isBoss = false)
+        {
+            Id = id;
+            Name = name;
+            Element = element;
+            Role = role;
+            BaseStats = Array.AsReadOnly(stats.ToArray());
+            if (id <= 0 || BaseStats.Count != 8 || BaseStats.Any(value => value < 1 || value > 100000))
+                throw new ArgumentException(nameof(stats));
+            NormalSkill = normalSkill ?? throw new ArgumentNullException(nameof(normalSkill));
+            SuperSkill = superSkill ?? throw new ArgumentNullException(nameof(superSkill));
+            BattleStart = battleStart;
+            OfficialPetId = officialPetId;
+            Era = era;
+            LoreSummary = loreSummary;
+            IsBoss = isBoss;
+        }
+    }
+
+    public sealed class UnitCatalog : ReadOnlyDictionary<int, UnitTemplate>
+    {
+        public string Fingerprint { get; }
+        public UnitCatalog(IEnumerable<UnitTemplate> units, string fingerprint = null)
+            : base(units.ToDictionary(unit => unit.Id)) => Fingerprint = fingerprint;
+    }
+
+    public sealed class UnitSpec
+    {
+        public int Slot { get; }
+        public int UnitId { get; }
+        public IReadOnlyList<int> Training { get; }
+        public Stat Talent { get; }
+        public int TalentBP { get; }
+
+        public UnitSpec(int slot, int unitId, IEnumerable<int> training = null, Stat talent = Stat.Hp, int talentBP = 0)
+        {
+            Slot = slot;
+            UnitId = unitId;
+            Training = Array.AsReadOnly(training?.ToArray() ?? new int[8]);
+            Talent = talent;
+            TalentBP = talentBP;
+        }
+    }
+
+    public sealed class TeamSpec
+    {
+        public string Formation { get; }
+        public IReadOnlyList<UnitSpec> Members { get; }
+
+        public TeamSpec(string formation, params UnitSpec[] members)
+        {
+            Formation = formation;
+            Members = Array.AsReadOnly(members.ToArray());
+        }
+    }
+
+    public sealed class BattleInput
+    {
+        public TeamSpec TeamA { get; }
+        public TeamSpec TeamB { get; }
+        public RuleSet Rules { get; }
+        public UnitCatalog Catalog { get; }
+        public uint Seed { get; }
+
+        public BattleInput(TeamSpec teamA, TeamSpec teamB, RuleSet rules, UnitCatalog catalog, uint seed)
+        {
+            TeamA = teamA ?? throw new ArgumentNullException(nameof(teamA));
+            TeamB = teamB ?? throw new ArgumentNullException(nameof(teamB));
+            Rules = rules ?? throw new ArgumentNullException(nameof(rules));
+            Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+            Seed = seed;
+        }
+    }
+}

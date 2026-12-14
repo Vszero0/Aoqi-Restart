@@ -1,0 +1,217 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+
+namespace Aoqi.Core
+{
+    public enum Winner { A, B, Draw }
+    public enum EndReason { Elimination, RoundLimit }
+    public enum EventKind
+    {
+        BattleStarted, RoundStarted, ActionStarted, EffectSkipped, HitRolled, ShieldChanged,
+        DamageResolved, Died, HealResolved, QiChanged, StatusSet, Revived, StatusTicked,
+        StatusExpired, ActionEnded, RoundEnded, BattleEnded
+    }
+    public enum ChangeReason { Normal, Super, Hit, Block, Kill, ModifyQi, Shield, Absorption, Heal, Revive }
+    public enum SkipReason { NoTarget, Ineligible, ConditionFailed }
+
+    public sealed class Snapshot<T> : ReadOnlyCollection<T>
+    {
+        public Snapshot(IEnumerable<T> values) : base(values.ToArray()) { }
+        public override bool Equals(object obj) => obj is Snapshot<T> other && this.SequenceEqual(other);
+        public override int GetHashCode() => this.Aggregate(17, (hash, item) => unchecked(hash * 31 + item.GetHashCode()));
+    }
+
+    public readonly struct InitialUnit
+    {
+        public readonly string Id;
+        public readonly int TemplateId, Cell, Qi;
+        public readonly Snapshot<int> Panel;
+        internal InitialUnit(UnitState unit)
+        {
+            Id = unit.Id;
+            TemplateId = unit.Template.Id;
+            Cell = unit.Cell;
+            Qi = unit.Qi;
+            Panel = new Snapshot<int>(Enum.GetValues(typeof(Stat)).Cast<Stat>().Select(unit.Get));
+        }
+    }
+
+    public readonly struct Opening
+    {
+        public readonly string Version, RulesHash, CatalogHash, FormationA, FormationB;
+        public readonly uint Seed;
+        public readonly Side FirstSide;
+        public readonly Snapshot<InitialUnit> Units;
+        internal Opening(BattleInput input, BattleState state)
+        {
+            Version = input.Rules.Version;
+            RulesHash = input.Rules.Fingerprint;
+            CatalogHash = input.Catalog.Fingerprint;
+            FormationA = input.TeamA.Formation;
+            FormationB = input.TeamB.Formation;
+            Seed = input.Seed;
+            FirstSide = state.FirstSide;
+            Units = new Snapshot<InitialUnit>(state.TeamA.Units.Concat(state.TeamB.Units).Select(unit => new InitialUnit(unit)));
+        }
+    }
+
+    public readonly struct RoundSnapshot
+    {
+        public readonly Snapshot<string> TeamA, TeamB;
+        internal RoundSnapshot(IEnumerable<UnitState> teamA, IEnumerable<UnitState> teamB)
+        {
+            TeamA = new Snapshot<string>(teamA.Select(unit => unit.Id));
+            TeamB = new Snapshot<string>(teamB.Select(unit => unit.Id));
+        }
+    }
+
+    public readonly struct Cast
+    {
+        public readonly int StatusVersion;
+        public readonly string Name;
+        public readonly Snapshot<Snapshot<string>> TargetsByEffect;
+        internal Cast(int version, Skill skill, IEnumerable<UnitState[]> targets)
+        {
+            StatusVersion = version;
+            Name = skill.Name;
+            TargetsByEffect = new Snapshot<Snapshot<string>>(targets.Select(group => new Snapshot<string>(group.Select(unit => unit.Id))));
+        }
+    }
+
+    public readonly struct Change
+    {
+        public readonly int Before, After;
+        public readonly ChangeReason Reason;
+        internal Change(int before, int after, ChangeReason reason) => (Before, After, Reason) = (before, after, reason);
+    }
+
+    public readonly struct StatusChange
+    {
+        public readonly Status? Before, After;
+        internal StatusChange(Status? before, Status? after) => (Before, After) = (before, after);
+    }
+
+    public readonly struct HitRoll
+    {
+        public readonly int HitRollBP, CritRollBP, BlockRollBP, HitBP, CritBP, BlockBP;
+        public readonly bool Hit, Critical, Blocked;
+        internal HitRoll(BattleRng rng, UnitState actor, UnitState target)
+        {
+            HitRollBP = rng.NextInt();
+            CritRollBP = rng.NextInt();
+            BlockRollBP = rng.NextInt();
+            HitBP = DamageCalculator.Threshold(actor.Get(Stat.Hit) - target.Get(Stat.Dodge));
+            CritBP = DamageCalculator.Threshold(actor.Get(Stat.Crit));
+            BlockBP = DamageCalculator.Threshold(target.Get(Stat.Block));
+            Hit = DamageCalculator.Pass(HitRollBP, HitBP);
+            Critical = Hit && DamageCalculator.Pass(CritRollBP, CritBP);
+            Blocked = Hit && DamageCalculator.Pass(BlockRollBP, BlockBP);
+        }
+    }
+
+    public readonly struct Damage
+    {
+        public readonly long Theoretical;
+        public readonly int Absorbed, Before, After;
+        public int Loss => Before - After;
+        internal Damage(long raw, int absorbed, int before, int after) =>
+            (Theoretical, Absorbed, Before, After) = (raw, absorbed, before, after);
+    }
+
+    public readonly struct Death
+    {
+        public readonly int QiBefore, ShieldBefore, QiAfter, ShieldAfter;
+        public readonly Snapshot<Status> Cleared;
+        internal Death(UnitState unit)
+        {
+            QiBefore = unit.Qi;
+            ShieldBefore = unit.Shield;
+            QiAfter = ShieldAfter = 0;
+            Cleared = new Snapshot<Status>(unit.Statuses.Values);
+        }
+    }
+
+    public readonly struct Outcome
+    {
+        public readonly Winner Winner;
+        public readonly EndReason Reason;
+        public readonly long DrawCount;
+        internal Outcome(Winner winner, EndReason reason, long draws) => (Winner, Reason, DrawCount) = (winner, reason, draws);
+    }
+
+    public readonly struct BattleEvent
+    {
+        public readonly long Seq;
+        public readonly int Round, Action;
+        public readonly EventKind Kind;
+        public readonly string SourceId, TargetId, SkillKey;
+        public readonly int? EffectIndex;
+        public readonly object Payload;
+
+        internal BattleEvent(long seq, BattleState state, EventKind kind, object payload, string source,
+            string target, string skill, int? index)
+        {
+            Seq = seq;
+            Round = state.Round;
+            Action = state.Action;
+            Kind = kind;
+            Payload = payload;
+            SourceId = source;
+            TargetId = target;
+            SkillKey = skill;
+            EffectIndex = index;
+        }
+    }
+
+    public sealed class ReplayHeader
+    {
+        public TeamSpec TeamA { get; }
+        public TeamSpec TeamB { get; }
+        public uint Seed { get; }
+        public string RuleVersion { get; }
+        public string RuleSnapshot { get; }
+        public string RuleFingerprint { get; }
+        public string CatalogFingerprint { get; }
+
+        internal ReplayHeader(BattleInput input)
+        {
+            TeamA = input.TeamA;
+            TeamB = input.TeamB;
+            Seed = input.Seed;
+            RuleVersion = input.Rules.Version;
+            RuleSnapshot = input.Rules.Snapshot;
+            RuleFingerprint = input.Rules.Fingerprint;
+            CatalogFingerprint = input.Catalog.Fingerprint;
+        }
+    }
+
+    public sealed class BattleResult
+    {
+        public ReplayHeader Header { get; }
+        public Winner Winner { get; }
+        public EndReason Reason { get; }
+        public long DrawCount { get; }
+        public BattleState State { get; }
+        public IReadOnlyList<BattleEvent> Events { get; }
+
+        internal BattleResult(BattleInput input, BattleState state, Outcome outcome, IEnumerable<BattleEvent> events)
+        {
+            Header = new ReplayHeader(input);
+            State = state;
+            Winner = outcome.Winner;
+            Reason = outcome.Reason;
+            DrawCount = outcome.DrawCount;
+            Events = Array.AsReadOnly(events.ToArray());
+        }
+
+        public long? FirstDifference(IReadOnlyList<BattleEvent> other)
+        {
+            int common = Math.Min(Events.Count, other.Count);
+            for (int index = 0; index < common; index++)
+                if (!Events[index].Equals(other[index])) return index;
+            return Events.Count == other.Count ? (long?)null : common;
+        }
+    }
+}

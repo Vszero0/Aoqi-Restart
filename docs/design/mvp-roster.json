@@ -1,7 +1,7 @@
 [
   {
     "id": 1001,
-    "officialPetId": null,
+    "officialPetId": 496,
     "name": "诺亚",
     "era": "初代五王 (2012-2013)",
     "element": "光",
@@ -22,23 +22,45 @@
       "name": "锋芒破晓",
       "loreDescription": "魔攻攻击对手，提升自身命中率与魔攻（可叠加）。",
       "effects": [
-        { "type": "damage", "target": "enemy", "channel": "magic", "powerBP": 10500 },
-        { "type": "addBuff", "target": "self", "stat": "mAtk", "amountBP": 1500, "turns": 3 },
-        { "type": "addBuff", "target": "self", "stat": "hit", "amountBP": 1000, "turns": 3 }
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "magic",
+          "powerBP": 10500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "mAtk",
+          "amountBP": 1500,
+          "turns": 3
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "hit",
+          "amountBP": 1000,
+          "turns": 3
+        }
       ]
     },
     "superSkill": {
       "name": "创世天芒阵",
       "loreDescription": "超魔攻，随机锁定敌方一位精灵造成高额光系爆发。",
       "effects": [
-        { "type": "damage", "target": "enemyRandom", "channel": "super", "powerBP": 16500 }
+        {
+          "type": "damage",
+          "target": "enemyRandom",
+          "channel": "super",
+          "powerBP": 16500
+        }
       ]
     },
     "passive": []
   },
   {
     "id": 1002,
-    "officialPetId": null,
+    "officialPetId": 512,
     "name": "修尔",
     "era": "初代五王 (2012-2013)",
     "element": "暗",
@@ -59,23 +81,44 @@
       "name": "暗刃破袭",
       "loreDescription": "物攻攻击对手，提升自身物攻（原版按敌阵利爪数强化，MVP 近似为固定提攻）。",
       "effects": [
-        { "type": "damage", "target": "enemy", "channel": "physical", "powerBP": 10500 },
-        { "type": "addBuff", "target": "self", "stat": "pAtk", "amountBP": 1500, "turns": 2 }
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 1500,
+          "turns": 2
+        }
       ]
     },
     "superSkill": {
       "name": "末日天星落",
       "loreDescription": "高爆发超物攻，命中后附带暗影压制（MVP 近似为高倍率伤害 + 削减敌方气势）。",
       "effects": [
-        { "type": "damage", "target": "enemy", "channel": "super", "powerBP": 16000 },
-        { "type": "modifyQi", "target": "enemy", "condition": "onHit", "amount": -25 }
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 16000
+        },
+        {
+          "type": "modifyQi",
+          "target": "enemy",
+          "condition": "onHit",
+          "amount": -25
+        }
       ]
     },
     "passive": []
   },
   {
     "id": 1003,
-    "officialPetId": null,
+    "officialPetId": 714,
     "name": "帝释天",
     "era": "初代五王 (2013)",
     "element": "光",
@@ -96,23 +139,45 @@
       "name": "天神之翼",
       "loreDescription": "物攻攻击对手并提升自身暴击率（原版可领悟对手增益，v1 简化为提暴击）。",
       "effects": [
-        { "type": "damage", "target": "enemy", "channel": "physical", "powerBP": 10500 },
-        { "type": "addBuff", "target": "self", "stat": "crit", "amountBP": 1500, "turns": 2 }
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 1500,
+          "turns": 2
+        }
       ]
     },
     "superSkill": {
       "name": "惊天疾风袭",
       "loreDescription": "释放前大幅提升自身超攻，打出高倍率超杀（原版超攻+1000，MVP 映射为 sAtk 增益 + 超杀）。",
       "effects": [
-        { "type": "addBuff", "target": "self", "stat": "sAtk", "amountBP": 2000, "turns": 2 },
-        { "type": "damage", "target": "enemy", "channel": "super", "powerBP": 15500 }
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "sAtk",
+          "amountBP": 2000,
+          "turns": 2
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 15500
+        }
       ]
     },
     "passive": []
   },
   {
     "id": 1004,
-    "officialPetId": null,
+    "officialPetId": 1013,
     "name": "神盾阿瑞斯",
     "era": "初代五王 (2012-2013)",
     "element": "草",
@@ -133,32 +198,66 @@
       "name": "绿灵神盾",
       "loreDescription": "物攻攻击对手，同时吃鸡腿提升自身物防与魔防。",
       "effects": [
-        { "type": "damage", "target": "enemy", "channel": "physical", "powerBP": 10000 },
-        { "type": "addBuff", "target": "self", "stat": "pDef", "amountBP": 1500, "turns": 3 },
-        { "type": "addBuff", "target": "self", "stat": "mDef", "amountBP": 1500, "turns": 3 }
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pDef",
+          "amountBP": 1500,
+          "turns": 3
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "mDef",
+          "amountBP": 1500,
+          "turns": 3
+        }
       ]
     },
     "superSkill": {
       "name": "森罗无极盾",
       "loreDescription": "攻击对手并展开强力护盾，同时嘲讽吸引敌方火力。",
       "effects": [
-        { "type": "damage", "target": "enemy", "channel": "super", "powerBP": 12500 },
-        { "type": "shield", "target": "self", "powerBP": 1800 },
-        { "type": "taunt", "target": "self", "turns": 2 }
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 12500
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "powerBP": 1800
+        },
+        {
+          "type": "taunt",
+          "target": "self",
+          "turns": 2
+        }
       ]
     },
     "passive": [
       {
         "hook": "battleStart",
         "effects": [
-          { "type": "shield", "target": "self", "powerBP": 1000 }
+          {
+            "type": "shield",
+            "target": "self",
+            "powerBP": 1000
+          }
         ]
       }
     ]
   },
   {
     "id": 1005,
-    "officialPetId": null,
+    "officialPetId": 739,
     "name": "龙炎",
     "era": "初代五王 (2012-2013)",
     "element": "火",
@@ -179,25 +278,59 @@
       "name": "爆炎流星",
       "loreDescription": "物攻攻击对手并强化自身物攻与物防（原版吸收对手攻防，v1 映射为自身双强化）。",
       "effects": [
-        { "type": "damage", "target": "enemy", "channel": "physical", "powerBP": 10500 },
-        { "type": "addBuff", "target": "self", "stat": "pAtk", "amountBP": 1500, "turns": 2 },
-        { "type": "addBuff", "target": "self", "stat": "pDef", "amountBP": 1500, "turns": 2 }
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 1500,
+          "turns": 2
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pDef",
+          "amountBP": 1500,
+          "turns": 2
+        }
       ]
     },
     "superSkill": {
       "name": "战龙火炎啸",
       "loreDescription": "超物攻并进入战神血脉状态：大幅降低所受伤害并获得护盾续航。",
       "effects": [
-        { "type": "damage", "target": "enemy", "channel": "super", "powerBP": 14500 },
-        { "type": "addBuff", "target": "self", "stat": "damageReduce", "amountBP": 3500, "turns": 2 },
-        { "type": "addBuff", "target": "self", "stat": "pAtk", "amountBP": 2000, "turns": 2 }
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "damageReduce",
+          "amountBP": 3500,
+          "turns": 2
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 2000,
+          "turns": 2
+        }
       ]
     },
     "passive": []
   },
   {
     "id": 1006,
-    "officialPetId": null,
+    "officialPetId": 198,
     "name": "爱心梦梦",
     "era": "梦之队 (2012-2013)",
     "element": "水",
@@ -218,23 +351,41 @@
       "name": "灵动水环",
       "loreDescription": "以魔攻为基数，治疗己方当前血量比例最低的精灵。",
       "effects": [
-        { "type": "heal", "target": "allyLow", "stat": "mAtk", "powerBP": 9500 }
+        {
+          "type": "heal",
+          "target": "allyLow",
+          "stat": "mAtk",
+          "powerBP": 9500
+        }
       ]
     },
     "superSkill": {
       "name": "圣水祈福",
       "loreDescription": "若有阵亡友军则优先复活，随后大幅治疗己方重伤精灵并回复气势。",
       "effects": [
-        { "type": "revive", "target": "allyDead", "powerBP": 4000 },
-        { "type": "heal", "target": "allyLow", "stat": "sAtk", "powerBP": 11500 },
-        { "type": "modifyQi", "target": "allyLow", "amount": 25 }
+        {
+          "type": "revive",
+          "target": "allyDead",
+          "powerBP": 4000
+        },
+        {
+          "type": "heal",
+          "target": "allyLow",
+          "stat": "sAtk",
+          "powerBP": 11500
+        },
+        {
+          "type": "modifyQi",
+          "target": "allyLow",
+          "amount": 25
+        }
       ]
     },
     "passive": []
   },
   {
     "id": 1007,
-    "officialPetId": null,
+    "officialPetId": 192,
     "name": "哆啦梦梦",
     "era": "梦之队 (2012-2013)",
     "element": "机械",
@@ -255,30 +406,54 @@
       "name": "铁甲钢拳",
       "loreDescription": "标准机械系物理重击。",
       "effects": [
-        { "type": "damage", "target": "enemy", "channel": "physical", "powerBP": 11000 }
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 11000
+        }
       ]
     },
     "superSkill": {
       "name": "变形金刚",
       "loreDescription": "重击对手后启动装甲减伤与护盾修复。",
       "effects": [
-        { "type": "damage", "target": "enemy", "channel": "super", "powerBP": 13000 },
-        { "type": "addBuff", "target": "self", "stat": "damageReduce", "amountBP": 3000, "turns": 2 },
-        { "type": "shield", "target": "self", "powerBP": 1500 }
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 13000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "damageReduce",
+          "amountBP": 3000,
+          "turns": 2
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "powerBP": 1500
+        }
       ]
     },
     "passive": [
       {
         "hook": "battleStart",
         "effects": [
-          { "type": "shield", "target": "self", "powerBP": 1000 }
+          {
+            "type": "shield",
+            "target": "self",
+            "powerBP": 1000
+          }
         ]
       }
     ]
   },
   {
     "id": 1008,
-    "officialPetId": null,
+    "officialPetId": 193,
     "name": "热血梦梦",
     "era": "梦之队 (2012-2013)",
     "element": "火",
@@ -299,23 +474,42 @@
       "name": "烈焰突袭",
       "loreDescription": "高倍率火系物理突击。",
       "effects": [
-        { "type": "damage", "target": "enemy", "channel": "physical", "powerBP": 11000 }
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 11000
+        }
       ]
     },
     "superSkill": {
       "name": "热血狂斩",
       "loreDescription": "火系双段连击超杀，并在命中后回复少量自身气势保持攻势。",
       "effects": [
-        { "type": "damage", "target": "enemy", "channel": "super", "powerBP": 8500 },
-        { "type": "damage", "target": "enemy", "channel": "super", "powerBP": 8500 },
-        { "type": "modifyQi", "target": "self", "amount": 25 }
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 8500
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 8500
+        },
+        {
+          "type": "modifyQi",
+          "target": "self",
+          "amount": 25
+        }
       ]
     },
     "passive": []
   },
   {
     "id": 1009,
-    "officialPetId": null,
+    "officialPetId": 76,
     "name": "星格",
     "era": "初代经典神宠 (2012-2013)",
     "element": "电",
@@ -336,24 +530,51 @@
       "name": "霹雳碎空",
       "loreDescription": "电系物攻并提升自身命中与超攻。",
       "effects": [
-        { "type": "damage", "target": "enemy", "channel": "physical", "powerBP": 10000 },
-        { "type": "addBuff", "target": "self", "stat": "hit", "amountBP": 1000, "turns": 2 },
-        { "type": "addBuff", "target": "self", "stat": "sAtk", "amountBP": 1500, "turns": 2 }
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "hit",
+          "amountBP": 1000,
+          "turns": 2
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "sAtk",
+          "amountBP": 1500,
+          "turns": 2
+        }
       ]
     },
     "superSkill": {
       "name": "雷神天罚",
       "loreDescription": "打击敌方整条横排并大幅削减命中目标气势。",
       "effects": [
-        { "type": "damage", "target": "enemyRow", "channel": "super", "powerBP": 12000 },
-        { "type": "modifyQi", "target": "enemyRow", "condition": "onHit", "amount": -50 }
+        {
+          "type": "damage",
+          "target": "enemyRow",
+          "channel": "super",
+          "powerBP": 12000
+        },
+        {
+          "type": "modifyQi",
+          "target": "enemyRow",
+          "condition": "onHit",
+          "amount": -50
+        }
       ]
     },
     "passive": []
   },
   {
     "id": 1010,
-    "officialPetId": null,
+    "officialPetId": 316,
     "name": "洛萨",
     "era": "初代经典神宠 (2012-2013)",
     "element": "土",
@@ -374,24 +595,52 @@
       "name": "沙之王者",
       "loreDescription": "土系重击并提升自身暴击率。",
       "effects": [
-        { "type": "damage", "target": "enemy", "channel": "physical", "powerBP": 10500 },
-        { "type": "addBuff", "target": "self", "stat": "crit", "amountBP": 1000, "turns": 2 }
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 1000,
+          "turns": 2
+        }
       ]
     },
     "superSkill": {
       "name": "地灭天沉",
       "loreDescription": "攻击敌方整条纵列，同时大幅提升自身格挡率与物攻。",
       "effects": [
-        { "type": "damage", "target": "enemyCol", "channel": "super", "powerBP": 12000 },
-        { "type": "addBuff", "target": "self", "stat": "block", "amountBP": 3000, "turns": 2 },
-        { "type": "addBuff", "target": "self", "stat": "pAtk", "amountBP": 2000, "turns": 2 }
+        {
+          "type": "damage",
+          "target": "enemyCol",
+          "channel": "super",
+          "powerBP": 12000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "block",
+          "amountBP": 3000,
+          "turns": 2
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 2000,
+          "turns": 2
+        }
       ]
     },
     "passive": []
   },
   {
     "id": 1011,
-    "officialPetId": null,
+    "officialPetId": 381,
     "name": "千鸟丸",
     "era": "初代经典神宠 (2012-2013)",
     "element": "风",
@@ -412,24 +661,52 @@
       "name": "疾风潜影",
       "loreDescription": "高速风系突袭，同时提升自身闪避率。",
       "effects": [
-        { "type": "damage", "target": "enemy", "channel": "physical", "powerBP": 10000 },
-        { "type": "addBuff", "target": "self", "stat": "dodge", "amountBP": 2000, "turns": 2 }
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "dodge",
+          "amountBP": 2000,
+          "turns": 2
+        }
       ]
     },
     "superSkill": {
       "name": "疾风空我",
       "loreDescription": "高速超杀并大幅提升自身闪避率与命中率。",
       "effects": [
-        { "type": "damage", "target": "enemy", "channel": "super", "powerBP": 14500 },
-        { "type": "addBuff", "target": "self", "stat": "dodge", "amountBP": 3500, "turns": 2 },
-        { "type": "addBuff", "target": "self", "stat": "hit", "amountBP": 2500, "turns": 2 }
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "dodge",
+          "amountBP": 3500,
+          "turns": 2
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "hit",
+          "amountBP": 2500,
+          "turns": 2
+        }
       ]
     },
     "passive": []
   },
   {
     "id": 1012,
-    "officialPetId": null,
+    "officialPetId": 309,
     "name": "暗沙",
     "era": "初代经典神宠 (2012-2013)",
     "element": "暗",
@@ -450,24 +727,52 @@
       "name": "幽影拳",
       "loreDescription": "暗影魔法打击，并提升自身暴击率。",
       "effects": [
-        { "type": "damage", "target": "enemy", "channel": "magic", "powerBP": 10500 },
-        { "type": "addBuff", "target": "self", "stat": "crit", "amountBP": 1000, "turns": 2 }
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "magic",
+          "powerBP": 10500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 1000,
+          "turns": 2
+        }
       ]
     },
     "superSkill": {
       "name": "暗冥绝杀",
       "loreDescription": "提升自身命中率与魔攻，轰出高额暗系超杀。",
       "effects": [
-        { "type": "addBuff", "target": "self", "stat": "hit", "amountBP": 2000, "turns": 2 },
-        { "type": "addBuff", "target": "self", "stat": "mAtk", "amountBP": 2000, "turns": 2 },
-        { "type": "damage", "target": "enemy", "channel": "super", "powerBP": 15500 }
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "hit",
+          "amountBP": 2000,
+          "turns": 2
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "mAtk",
+          "amountBP": 2000,
+          "turns": 2
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 15500
+        }
       ]
     },
     "passive": []
   },
   {
     "id": 1013,
-    "officialPetId": null,
+    "officialPetId": 366,
     "name": "武月天",
     "era": "初代经典神宠 (2012-2013)",
     "element": "武",
@@ -488,31 +793,61 @@
       "name": "正形拳",
       "loreDescription": "正气武拳重击对手，小幅强化自身格挡率。",
       "effects": [
-        { "type": "damage", "target": "enemy", "channel": "physical", "powerBP": 10500 },
-        { "type": "addBuff", "target": "self", "stat": "block", "amountBP": 1000, "turns": 2 }
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "block",
+          "amountBP": 1000,
+          "turns": 2
+        }
       ]
     },
     "superSkill": {
       "name": "霸者横栏",
       "loreDescription": "强势护体，获得护盾与大幅减伤并嘲讽敌方（后续版本可扩展原版反伤机制）。",
       "effects": [
-        { "type": "damage", "target": "enemy", "channel": "super", "powerBP": 13000 },
-        { "type": "addBuff", "target": "self", "stat": "damageReduce", "amountBP": 4000, "turns": 2 },
-        { "type": "taunt", "target": "self", "turns": 2 }
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 13000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "damageReduce",
+          "amountBP": 4000,
+          "turns": 2
+        },
+        {
+          "type": "taunt",
+          "target": "self",
+          "turns": 2
+        }
       ]
     },
     "passive": [
       {
         "hook": "battleStart",
         "effects": [
-          { "type": "shield", "target": "self", "powerBP": 1000 }
+          {
+            "type": "shield",
+            "target": "self",
+            "powerBP": 1000
+          }
         ]
       }
     ]
   },
   {
     "id": 9001,
-    "officialPetId": null,
+    "officialPetId": 551,
     "name": "黄金圣龙",
     "era": "经典 Boss / 神宠 (2012-2013)",
     "element": "龙",
@@ -533,31 +868,61 @@
       "name": "翔龙在天",
       "loreDescription": "高倍率龙系物理重击（原版无视防御，MVP 以高倍率近似）。",
       "effects": [
-        { "type": "damage", "target": "enemy", "channel": "physical", "powerBP": 12500 }
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 12500
+        }
       ]
     },
     "superSkill": {
       "name": "神龙惊天劫",
       "loreDescription": "重击对手并大幅提升自身物防、魔防及厚重龙鳞护盾。",
       "effects": [
-        { "type": "damage", "target": "enemy", "channel": "super", "powerBP": 15000 },
-        { "type": "addBuff", "target": "self", "stat": "pDef", "amountBP": 3000, "turns": 2 },
-        { "type": "addBuff", "target": "self", "stat": "mDef", "amountBP": 3000, "turns": 2 },
-        { "type": "shield", "target": "self", "powerBP": 1500 }
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 15000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pDef",
+          "amountBP": 3000,
+          "turns": 2
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "mDef",
+          "amountBP": 3000,
+          "turns": 2
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "powerBP": 1500
+        }
       ]
     },
     "passive": [
       {
         "hook": "battleStart",
         "effects": [
-          { "type": "shield", "target": "self", "powerBP": 1200 }
+          {
+            "type": "shield",
+            "target": "self",
+            "powerBP": 1200
+          }
         ]
       }
     ]
   },
   {
     "id": 9002,
-    "officialPetId": null,
+    "officialPetId": 471,
     "name": "碎空终结者",
     "era": "经典 Boss (2012-2013)",
     "element": "机械",
@@ -578,20 +943,65 @@
       "name": "银河碎裂",
       "loreDescription": "机械重击，并提升自身物攻、暴击率与命中率。",
       "effects": [
-        { "type": "damage", "target": "enemy", "channel": "physical", "powerBP": 10500 },
-        { "type": "addBuff", "target": "self", "stat": "pAtk", "amountBP": 1500, "turns": 3 },
-        { "type": "addBuff", "target": "self", "stat": "crit", "amountBP": 1500, "turns": 3 },
-        { "type": "addBuff", "target": "self", "stat": "hit", "amountBP": 1500, "turns": 3 }
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 1500,
+          "turns": 3
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 1500,
+          "turns": 3
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "hit",
+          "amountBP": 1500,
+          "turns": 3
+        }
       ]
     },
     "superSkill": {
       "name": "宇宙星爆",
       "loreDescription": "提升高额命中与暴击后释放双段超杀爆发。",
       "effects": [
-        { "type": "addBuff", "target": "self", "stat": "hit", "amountBP": 3000, "turns": 2 },
-        { "type": "addBuff", "target": "self", "stat": "crit", "amountBP": 3000, "turns": 2 },
-        { "type": "damage", "target": "enemy", "channel": "super", "powerBP": 9000 },
-        { "type": "damage", "target": "enemy", "channel": "super", "powerBP": 9000 }
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "hit",
+          "amountBP": 3000,
+          "turns": 2
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 3000,
+          "turns": 2
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 9000
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 9000
+        }
       ]
     },
     "passive": []

@@ -1,0 +1,142 @@
+using System;
+using System.Linq;
+using Aoqi.Core;
+using Aoqi.Data;
+using NUnit.Framework;
+
+namespace Aoqi.Tests.EditMode
+{
+    [TestFixture]
+    public class DataTests
+    {
+        [Test]
+        public void CompleteRosterAndFingerprints()
+        {
+            var json = RosterFile.Read();
+            var catalog = CatalogReader.Parse(json);
+            CollectionAssert.AreEquivalent(Enumerable.Range(1001, 13).Concat(new[] { 9001, 9002 }), catalog.Keys);
+            Assert.AreEqual("诺亚", catalog[1001].Name);
+            Assert.AreEqual(496, catalog[1001].OfficialPetId);
+            Assert.IsTrue(catalog.Values.All(u => u.OfficialPetId.HasValue && u.OfficialPetId.Value > 0));
+            Assert.IsNull(CatalogReader.Parse(json.Replace("\"officialPetId\": 496", "\"officialPetId\": null"))[1001].OfficialPetId);
+            Assert.IsTrue(catalog[9002].IsBoss);
+            Assert.AreEqual(64, catalog.Fingerprint.Length);
+            Assert.AreNotEqual(catalog.Fingerprint, CatalogReader.Parse(json + "\n").Fingerprint);
+            var rules = RuleSetFactory.CreateFiveKingsV1();
+            Assert.AreEqual(64, rules.Fingerprint.Length);
+            Assert.AreEqual(rules.Fingerprint, RuleSetFactory.Stamp(rules).Fingerprint);
+            Assert.AreEqual(15000, rules.ElementMatrix[(int)Element.暗][(int)Element.光]);
+            Assert.AreEqual(15000, rules.ElementMatrix[(int)Element.龙][(int)Element.龙]);
+            Assert.IsFalse(rules.Snapshot.Contains(" "));
+        }
+
+        [TestCase("\"id\": 1002", "\"id\": 1001", "[1].id")]
+        [TestCase("\"id\": 1001", "\"id\": 1, \"id\": 2", "[0].id")]
+        [TestCase("\"光\"", "\"超能\"", "[0].element")]
+        [TestCase("\"魔法\"", "\"0\"", "[0].role")]
+        [TestCase("\"hp\": 3250", "\"hp\": 3250.0", "[0].baseStats.hp")]
+        [TestCase("\"hp\": 3250", "\"hp\": \"3250\"", "[0].baseStats.hp")]
+        [TestCase("\"hp\": 3250", "\"hp\": 100001", "[0].baseStats.hp")]
+        [TestCase("\"hp\": 3250", "\"hp\": 0", "[0].baseStats.hp")]
+        [TestCase("\"speed\": 286", "\"other\": 286", "[0].baseStats.other")]
+        [TestCase("\"era\":", "\"newField\": 0, \"era\":", "[0].newField")]
+        [TestCase("\"isBoss\": false", "\"isBoss\": 0", "[0].isBoss")]
+        [TestCase("\"type\": \"damage\"", "\"type\": \"damage\", \"condition\": \"onHit\"", "[0].normalSkill.effects[0].condition")]
+        [TestCase("\"target\": \"enemy\"", "\"target\": \"self\"", "[0].normalSkill.effects[0].target")]
+        [TestCase("\"channel\": \"magic\"", "\"channel\": \"Magic\"", "[0].normalSkill.effects[0].channel")]
+        [TestCase("\"powerBP\": 10500", "\"powerBP\": 30001", "[0].normalSkill.effects[0].powerBP")]
+        [TestCase("\"powerBP\": 10500", "\"powerBP\": 1, \"turns\": 2", "[0].normalSkill.effects[0].turns")]
+        [TestCase("\"turns\": 3", "\"turns\": 11", "[0].normalSkill.effects[1].turns")]
+        [TestCase("\"amount\": -25", "\"amount\": 0", "[1].superSkill.effects[1].amount")]
+        [TestCase("\"hook\": \"battleStart\"", "\"hook\": \"cast\"", "[3].passive[0].hook")]
+        public void InvalidRosterReportsExactLocation(string original, string replacement, string path)
+        {
+            string source = RosterFile.Read();
+            int offset = source.IndexOf(original, StringComparison.Ordinal);
+            Assert.GreaterOrEqual(offset, 0);
+            string invalid = source.Remove(offset, original.Length).Insert(offset, replacement);
+            var error = Assert.Throws<FormatException>(() => CatalogReader.Parse(invalid));
+            StringAssert.Contains(path, error.Message);
+        }
+
+        [TestCase("")]
+        [TestCase("null")]
+        [TestCase("[]")]
+        [TestCase("{}")]
+        [TestCase("[null]")]
+        [TestCase("[1]")]
+        public void RejectsInvalidRoot(string json) => Assert.Throws<FormatException>(() => CatalogReader.Parse(json));
+
+        private static string FileEntry(string path, long bytes = 10) =>
+            "{\"path\":\"" + path + "\",\"bytes\":" + bytes + ",\"sha256\":\"" + new string('f', 64) + "\"}";
+
+        private static string Pack(string id, params string[] entries) =>
+            "{\"schema\":1,\"pack\":\"" + id + "\",\"files\":[" + string.Join(",", entries) + "]}";
+
+        [Test]
+        public void ManifestSizeHashAndPriority()
+        {
+            var standard = ManifestReader.Parse(Pack("base", FileEntry("units/1001/avatar.png", 33554432)));
+            Assert.AreEqual(33554432, standard.Files.Single().Bytes);
+            var first = ManifestReader.Parse(Pack("one"));
+            var last = ManifestReader.Parse(Pack("two"));
+            CollectionAssert.AreEqual(new[] { last, first, standard }, ManifestReader.Candidates(standard, new[] { first, last }));
+            Assert.Throws<ArgumentException>(() => ManifestReader.Candidates(standard, new[] { first, first }));
+            Assert.Throws<FormatException>(() => ManifestReader.Parse(Pack("base", FileEntry("a", 33554433))));
+            Assert.Throws<FormatException>(() => ManifestReader.Parse(Pack("base", FileEntry("a", -1))));
+            Assert.Throws<FormatException>(() => ManifestReader.Parse(Pack("base", FileEntry("a").Replace("ff", "gg"))));
+            Assert.Throws<FormatException>(() => ManifestReader.Parse(Pack("../bad")));
+        }
+
+        [TestCase("/abs")]
+        [TestCase("C:/test")]
+        [TestCase("C:relative")]
+        [TestCase("../escape")]
+        [TestCase("units/../a")]
+        [TestCase("units/./a")]
+        [TestCase("units//a")]
+        [TestCase("units\\\\a")]
+        [TestCase("units/.. /a")]
+        [TestCase("file:stream")]
+        [TestCase("NUL.png")]
+        public void RejectsUnsafePath(string path) => Assert.Throws<FormatException>(() => ManifestReader.Parse(Pack("base", FileEntry(path))));
+
+        [TestCase("a/b", "a/b")]
+        [TestCase("a/b", "A/B")]
+        [TestCase("a/b", "A/c")]
+        [TestCase("a/b", "a")]
+        [TestCase("a", "a/b")]
+        public void RejectsPathConflicts(string first, string second) =>
+            Assert.Throws<FormatException>(() => ManifestReader.Parse(Pack("base", FileEntry(first), FileEntry(second))));
+
+        [Test]
+        public void FrameClockAndFallback()
+        {
+            var frames = FrameEventsReader.Parse("{\"fps\":24,\"frameCount\":24,\"superCutinFrame\":2,\"sfxFrame\":2,\"hitFrame\":2,\"extraHitFrames\":[16]}");
+            CollectionAssert.AreEqual(new[] { FrameKind.SuperCutin, FrameKind.Sfx, FrameKind.Hit, FrameKind.Hit },
+                frames.Between(1, 16).Select(marker => marker.kind));
+            Assert.IsEmpty(frames.Between(2, 15));
+            var fallback = FrameEventsReader.ParseOrFallback(null);
+            Assert.AreEqual((10, 4, (int?)2), (fallback.Fps, fallback.FrameCount, fallback.HitFrame));
+            Assert.IsNull(FrameEventsReader.Parse("{\"fps\":60,\"frameCount\":600,\"hitFrame\":null}").HitFrame);
+        }
+
+        [TestCase("\"fps\":0,\"frameCount\":1")]
+        [TestCase("\"fps\":61,\"frameCount\":1")]
+        [TestCase("\"fps\":1,\"frameCount\":601")]
+        [TestCase("\"fps\":1,\"frameCount\":0")]
+        [TestCase("\"fps\":1,\"frameCount\":3,\"sfxFrame\":3")]
+        [TestCase("\"fps\":1,\"frameCount\":3,\"hitFrame\":-1")]
+        [TestCase("\"fps\":1,\"frameCount\":3,\"extraHitFrames\":[1]")]
+        [TestCase("\"fps\":1,\"frameCount\":3,\"hitFrame\":1,\"extraHitFrames\":[1]")]
+        [TestCase("\"fps\":1,\"frameCount\":3,\"hitFrame\":0,\"extraHitFrames\":[2,1]")]
+        [TestCase("\"fps\":1,\"frameCount\":3,\"hitFrame\":0,\"extraHitFrames\":[1,1]")]
+        [TestCase("\"fps\":1,\"frameCount\":3,\"hitFrame\":0,\"extraHitFrames\":[3]")]
+        [TestCase("\"fps\":1.0,\"frameCount\":1")]
+        [TestCase("\"fps\":1,\"frameCount\":1,")]
+        [TestCase("\"fps\":01,\"frameCount\":1")]
+        [TestCase("'fps':1,'frameCount':1")]
+        [TestCase("\"fps\":1,/*x*/\"frameCount\":1")]
+        public void RejectsInvalidFrames(string fields) => Assert.Throws<FormatException>(() => FrameEventsReader.Parse("{" + fields + "}"));
+    }
+}
