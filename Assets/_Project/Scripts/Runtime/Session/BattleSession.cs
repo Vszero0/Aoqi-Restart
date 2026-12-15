@@ -9,8 +9,8 @@ namespace Aoqi.Runtime
 {
     internal sealed class BattleSession
     {
-        internal static readonly string[] FormationCodes = { "P", "M", "G", "C", "E", "H" };
-        internal static readonly string[] FormationNames = { "物攻阵", "魔攻阵", "格挡阵", "暴击阵", "闪避阵", "命中阵" };
+        internal static readonly string[] FormationCodes = { "P", "M", "G", "C", "E", "H", "D", "S", "W", "Q" };
+        internal static readonly string[] FormationNames = { "物攻阵", "魔攻阵", "格挡阵", "暴击阵", "闪避阵", "命中阵", "物防阵", "超攻阵", "智慧阵", "奇迹阵" };
         static readonly string[] Presets = { "五王队 vs 梦之队混编", "五王队 vs 黄金圣龙", "神盾阿瑞斯 vs 碎空终结者" };
         internal readonly RuleSet Rules = RuleSetFactory.CreateFiveKingsV1();
         internal readonly UnitCatalog Catalog;
