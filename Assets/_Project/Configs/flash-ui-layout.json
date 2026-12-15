@@ -210,7 +210,134 @@
       "h": 139
     }
   },
-  "worldmap_areas": {},
+  "worldmap_areas": {
+    "area_icefirecity": {
+      "x": 231,
+      "y": 155,
+      "w": 304,
+      "h": 309
+    },
+    "area_park": {
+      "x": 499,
+      "y": 590,
+      "w": 486,
+      "h": 263
+    },
+    "area_arena": {
+      "x": 182,
+      "y": 692,
+      "w": 290,
+      "h": 265
+    },
+    "area_islands": {
+      "x": 932,
+      "y": 372,
+      "w": 243,
+      "h": 223
+    },
+    "area_dragoncity": {
+      "x": 336,
+      "y": 299,
+      "w": 304,
+      "h": 273
+    },
+    "area_forest": {
+      "x": 586,
+      "y": 407,
+      "w": 261,
+      "h": 235
+    },
+    "area_holyarea": {
+      "x": 766,
+      "y": 301,
+      "w": 208,
+      "h": 221
+    },
+    "area_cliff": {
+      "x": 77,
+      "y": 286,
+      "w": 294,
+      "h": 270
+    },
+    "area_sacredheaven": {
+      "x": 227,
+      "y": 382,
+      "w": 268,
+      "h": 280
+    },
+    "area_callmaster": {
+      "x": 47,
+      "y": 528,
+      "w": 271,
+      "h": 249
+    },
+    "area_skyend": {
+      "x": 1061,
+      "y": 22,
+      "w": 335,
+      "h": 242
+    },
+    "area_galaxy": {
+      "x": 419,
+      "y": 36,
+      "w": 236,
+      "h": 204
+    },
+    "area_spiritsworld": {
+      "x": 589,
+      "y": 107,
+      "w": 335,
+      "h": 266
+    },
+    "area_valley": {
+      "x": 1285,
+      "y": 173,
+      "w": 257,
+      "h": 220
+    },
+    "area_oraclemountain": {
+      "x": 1555,
+      "y": 696,
+      "w": 288,
+      "h": 317
+    },
+    "area_atlantis": {
+      "x": 1164,
+      "y": 585,
+      "w": 251,
+      "h": 260
+    },
+    "area_huanzhishiyuan": {
+      "x": 1632,
+      "y": 230,
+      "w": 239,
+      "h": 287
+    },
+    "area_wonderfield": {
+      "x": 1543,
+      "y": 79,
+      "w": 253,
+      "h": 229
+    },
+    "area_yixingzhijie": {
+      "x": 858,
+      "y": 91,
+      "w": 295,
+      "h": 200
+    },
+    "area_destinystreet": {
+      "x": 20,
+      "y": 84,
+      "w": 319,
+      "h": 183
+    },
+    "area_xugoushenguo": {
+      "x": 1442,
+      "y": 451,
+      "w": 312,
+      "h": 297
+    }
+  },
   "login": {
     "bg_clean": {
       "file": "login_bg_official.png",
