@@ -8,7 +8,7 @@ namespace Aoqi.Runtime
     public sealed class BattleSandboxBootstrap : MonoBehaviour
     {
         ExternalAssetProvider assets;
-        BattleSandboxUI sandbox;
+        BattleAppCoordinator sandbox;
         Font font;
         bool ownsFont;
 
@@ -35,8 +35,7 @@ namespace Aoqi.Runtime
             var scaler = canvas.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(960, 540);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = .5f;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             font = Font.CreateDynamicFontFromOSFont(new[] { "Microsoft YaHei UI", "Microsoft YaHei", "SimHei" }, 24);
             ownsFont = font != null;
             if (!font) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -45,7 +44,7 @@ namespace Aoqi.Runtime
             try
             {
                 assets = new ExternalAssetProvider();
-                sandbox = new BattleSandboxUI(this, canvas.transform, ui, assets, canvas.AddComponent<AudioSource>(), canvas.AddComponent<AudioSource>());
+                sandbox = new BattleAppCoordinator(this, canvas.transform, ui, assets, canvas.AddComponent<AudioSource>(), canvas.AddComponent<AudioSource>());
             }
             catch (System.Exception error)
             {
@@ -62,7 +61,6 @@ namespace Aoqi.Runtime
             try { sandbox?.Tick(Time.unscaledDeltaTime); }
             catch (System.Exception error)
             {
-                Debug.LogException(error);
                 sandbox?.ShowError(error);
             }
         }

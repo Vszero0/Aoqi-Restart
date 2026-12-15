@@ -58,9 +58,9 @@ namespace Aoqi.Runtime
             internal readonly List<Object> Owned = new();
             internal long Bytes;
 
-            internal Sprite Slice(Texture2D texture, Rect rect, Vector2 pivot, float ppu = 100)
+            internal Sprite Slice(Texture2D texture, Rect rect, Vector2 pivot, float ppu = 100, Vector4 border = default)
             {
-                var sprite = Sprite.Create(texture, rect, pivot, ppu, 0, SpriteMeshType.FullRect);
+                var sprite = Sprite.Create(texture, rect, pivot, ppu, 0, SpriteMeshType.FullRect, border);
                 Owned.Add(sprite);
                 return sprite;
             }
@@ -263,12 +263,21 @@ namespace Aoqi.Runtime
             string image = ResolveFile(dir + data.Image);
             if (image == null) throw new FileNotFoundException("缺少合图: " + key);
             var texture = Decode(owner, image, data);
-            Sprite Slice(AtlasFrame frame) => owner.Slice(texture, new Rect(frame.X, frame.Y, frame.W, frame.H),
-                new Vector2(frame.PivotX, frame.PivotY));
+            Sprite Slice(AtlasFrame frame, Vector4 border = default) => owner.Slice(texture, new Rect(frame.X, frame.Y, frame.W, frame.H),
+                new Vector2(frame.PivotX, frame.PivotY), 100, border);
             foreach (var pair in data.Clips)
-                clips[pair.Key] = new ActionClip(pair.Value, pair.Value.Frames.Select(Slice).ToArray());
-            foreach (var pair in data.Sprites) owner.Sprites[pair.Key] = Slice(pair.Value);
+                clips[pair.Key] = new ActionClip(pair.Value, pair.Value.Frames.Select(f => Slice(f)).ToArray());
+            foreach (var pair in data.Sprites) owner.Sprites[pair.Key] = Slice(pair.Value, UiBorder(pair.Key));
         }
+
+        static Vector4 UiBorder(string name) => name switch
+        {
+            "panel_card_bg" => new Vector4(24, 24, 24, 24),
+            "pill_btn_orange" or "pill_btn_blue" => new Vector4(36, 18, 36, 18),
+            "top_plaque" => new Vector4(20, 14, 20, 14),
+            "flash_log_box" => new Vector4(18, 12, 18, 12),
+            _ => Vector4.zero
+        };
 
         internal bool Ready(IEnumerable<int> ids) => commonReady && ids.All(units.ContainsKey);
 
@@ -278,8 +287,9 @@ namespace Aoqi.Runtime
             {
                 Background = LoadUiSprite("battle/bg_default.png");
                 LoadAtlas(shared, "ui/battle/hud_atlas", shared.Effects);
+                LoadAtlas(shared, "ui/battle/settlement_atlas", shared.Effects);
                 LoadAtlas(shared, "vfx/common/common_vfx_atlas", shared.Effects);
-                foreach (string key in new[] { "confirm", "hit", "crit", "block", "super", "heal", "super_heal", "battle" })
+                foreach (string key in new[] { "confirm", "hit", "hit_physical", "hit_magic", "crit", "block", "super", "heal", "super_heal", "victory", "defeat", "battle" })
                 {
                     using var sound = LoadSound(key);
                     if (sound == null) continue;
@@ -333,10 +343,16 @@ namespace Aoqi.Runtime
         internal ActionClip Skill(int id, string key) => units[id].Effects.GetValueOrDefault(key);
         internal ActionClip Effect(string key) => shared.Effects.GetValueOrDefault(key);
         internal Sprite Hud(string key) => shared.Sprites.GetValueOrDefault(key);
-        internal Sprite Word(string key) => shared.Sprites.GetValueOrDefault("word_" + key);
+        internal Sprite Word(string key) => shared.Sprites.GetValueOrDefault("callout_" + (key == "dodge" ? "miss" : key))
+            ?? shared.Sprites.GetValueOrDefault("word_" + key);
         internal Sprite Portrait(int id, Side side) => units[id].Sprites.GetValueOrDefault($"units/{id}/portrait.png") ?? Action(id, side, "idle").FrameAt(0);
         internal Sprite SuperName(int id) => units[id].Sprites.GetValueOrDefault($"units/{id}/super_name.png");
-        internal AudioClip Sound(string key) => sounds.GetValueOrDefault(key) ?? (key == "super_heal" ? sounds.GetValueOrDefault("heal") : null);
+        internal AudioClip Sound(string key) => sounds.GetValueOrDefault(key) ?? (key switch
+        {
+            "hit_physical" or "hit_magic" => sounds.GetValueOrDefault("hit"),
+            "super_heal" => sounds.GetValueOrDefault("heal"),
+            _ => null
+        });
 
         UnityWebRequest LoadSound(string key)
         {

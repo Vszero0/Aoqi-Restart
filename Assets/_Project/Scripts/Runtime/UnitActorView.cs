@@ -25,6 +25,7 @@ namespace Aoqi.Runtime
         internal readonly string Name;
         internal readonly Side Team;
         internal readonly bool Melee;
+        internal readonly bool IsMagicNormal;
         internal readonly Vector2 Home;
         internal float Facing => Team == Side.A ? 1 : -1;
         internal Vector2 Center => (Vector2)root.localPosition + Vector2.up * .72f;
@@ -43,6 +44,7 @@ namespace Aoqi.Runtime
             Team = side;
             Melee = model.Role == Role.肉盾 || model.Role == Role.利爪 || model.Role == Role.平衡;
             template = unit.TemplateId;
+            IsMagicNormal = model.NormalSkill.Effects.Any(e => e.Type == Primitive.Damage && e.Channel == Channel.Magic);
             Name = side + "·" + model.Name;
             hp = maxHp = unit.Panel[(int)Stat.Hp];
             qi = unit.Qi;
@@ -209,13 +211,13 @@ namespace Aoqi.Runtime
             Tick(0);
         }
 
-        internal void Apply(BattleEvent entry)
+        internal void Apply(BattleEvent entry, bool animate = true)
         {
             switch (entry.Kind)
             {
                 case EventKind.DamageResolved:
                     hp = ((Damage)entry.Payload).After;
-                    Play("hurt");
+                    if (animate) Play("hurt");
                     break;
                 case EventKind.HealResolved:
                     hp = ((Change)entry.Payload).After;
@@ -240,7 +242,8 @@ namespace Aoqi.Runtime
                     statuses.Clear();
                     ring.enabled = false;
                     panel.gameObject.SetActive(false);
-                    dying = true;
+                    dying = animate;
+                    if (!animate) root.gameObject.SetActive(false);
                     deathFade = .28f;
                     break;
                 case EventKind.StatusSet:
@@ -252,7 +255,18 @@ namespace Aoqi.Runtime
                     break;
                 default: return;
             }
+            if (animate) Refresh();
+        }
+
+        internal void Settle()
+        {
+            motion = null;
+            hurt = flashing = dying = false;
+            art.transform.localPosition = Vector3.zero;
+            root.gameObject.SetActive(hp > 0);
+            panel.gameObject.SetActive(hp > 0);
             Refresh();
+            Tick(0);
         }
 
         internal void Tick(float delta)

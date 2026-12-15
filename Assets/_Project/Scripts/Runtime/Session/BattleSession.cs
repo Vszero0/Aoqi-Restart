@@ -1,0 +1,135 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Aoqi.Core;
+using Aoqi.Data;
+
+namespace Aoqi.Runtime
+{
+    internal sealed class BattleSession
+    {
+        internal static readonly string[] FormationCodes = { "P", "M", "G", "C", "E", "H" };
+        internal static readonly string[] FormationNames = { "物攻阵", "魔攻阵", "格挡阵", "暴击阵", "闪避阵", "命中阵" };
+        static readonly string[] Presets = { "五王队 vs 梦之队混编", "五王队 vs 黄金圣龙", "神盾阿瑞斯 vs 碎空终结者" };
+        internal readonly RuleSet Rules = RuleSetFactory.CreateFiveKingsV1();
+        internal readonly UnitCatalog Catalog;
+        internal readonly int[] Roster;
+        internal BattleLaunchConfig Current { get; } = new();
+        internal BattleFlowState State { get; set; }
+        internal BattleInput LastLaunchedInput { get; private set; }
+        internal string PresetName => Presets[Current.PresetIndex];
+        int lastPreset;
+
+        internal BattleSession(UnitCatalog catalog)
+        {
+            Catalog = catalog;
+            Roster = catalog.Keys.OrderBy(id => id).ToArray();
+            ApplyPreset(0);
+        }
+
+        internal void ApplyPreset(int index)
+        {
+            if ((uint)index >= Presets.Length) throw new ArgumentOutOfRangeException(nameof(index));
+            Current.Mode = BattleMode.Standard;
+            Current.PresetIndex = index;
+            Current.FormationA = index == 2 ? 2 : 1;
+            Current.FormationB = 0;
+            var a = index == 2 ? new[] { 1004, 0, 0, 0, 0 } : new[] { 1004, 1005, 1003, 1002, 1001 };
+            var b = index == 0 ? new[] { 1008, 1007, 1006, 1009, 1010 } : new[] { index == 1 ? 9001 : 9002, 0, 0, 0, 0 };
+            a.CopyTo(Current.TeamA, 0);
+            b.CopyTo(Current.TeamB, 0);
+        }
+
+        internal void CyclePreset() => ApplyPreset((Current.PresetIndex + 1) % Presets.Length);
+
+        internal void RotateFormation(Side side)
+        {
+            Current.Mode = BattleMode.CustomSandbox;
+            if (side == Side.A) Current.FormationA = (Current.FormationA + 1) % FormationCodes.Length;
+            else Current.FormationB = (Current.FormationB + 1) % FormationCodes.Length;
+        }
+
+        internal void CycleSlot(Side side, int slot)
+        {
+            var team = side == Side.A ? Current.TeamA : Current.TeamB;
+            int next = Array.IndexOf(Roster, team[slot - 1]) + 1;
+            team[slot - 1] = next == Roster.Length && team.Count(id => id != 0) > 1 ? 0 : Roster[next % Roster.Length];
+            Current.Mode = BattleMode.CustomSandbox;
+        }
+
+        internal BattleInput BuildBattleInput(uint? overrideSeed = null)
+        {
+            TeamSpec Team(int formation, int[] ids) => new TeamSpec(FormationCodes[formation], ids
+                .Select((id, i) => new UnitSpec(i + 1, id)).Where(member => member.UnitId != 0).ToArray());
+            return new BattleInput(Team(Current.FormationA, Current.TeamA), Team(Current.FormationB, Current.TeamB),
+                Rules, Catalog, overrideSeed ?? Current.Seed);
+        }
+
+        // Previewing edits must never replace the replay snapshot.
+        internal void RecordLaunch(BattleInput input)
+        {
+            LastLaunchedInput = input;
+            lastPreset = Current.PresetIndex;
+            Current.Seed = input.Seed;
+        }
+
+        internal void RestoreLastLaunched()
+        {
+            if (LastLaunchedInput == null) return;
+            int Restore(TeamSpec spec, int[] team)
+            {
+                Array.Clear(team, 0, team.Length);
+                foreach (var member in spec.Members) team[member.Slot - 1] = member.UnitId;
+                return Array.IndexOf(FormationCodes, spec.Formation);
+            }
+            Current.FormationA = Restore(LastLaunchedInput.TeamA, Current.TeamA);
+            Current.FormationB = Restore(LastLaunchedInput.TeamB, Current.TeamB);
+            Current.PresetIndex = lastPreset;
+            Current.Seed = LastLaunchedInput.Seed;
+            Current.Mode = BattleMode.Replay;
+        }
+
+        internal BattleResultSummary ComputeSummary(BattleInput input, IReadOnlyList<BattleEvent> events)
+        {
+            var opening = (Opening)events[0].Payload;
+            var end = events[events.Count - 1];
+            var outcome = (Outcome)end.Payload;
+            var result = new BattleResultSummary
+            {
+                Winner = outcome.Winner, EndReason = outcome.Reason, Rounds = end.Round, Seed = input.Seed,
+                PresetName = input == LastLaunchedInput ? Presets[lastPreset] : PresetName,
+                TeamATotal = input.TeamA.Members.Count, TeamBTotal = input.TeamB.Members.Count
+            };
+            var dead = new HashSet<string>();
+            var contributions = opening.Units.ToDictionary(unit => unit.Id, _ => 0L);
+            foreach (var entry in events)
+            {
+                switch (entry.Kind)
+                {
+                    case EventKind.Died: dead.Add(entry.TargetId); break;
+                    case EventKind.Revived:
+                        dead.Remove(entry.TargetId);
+                        goto case EventKind.HealResolved;
+                    case EventKind.HealResolved:
+                        var heal = (Change)entry.Payload;
+                        contributions[entry.SourceId] += heal.After - heal.Before;
+                        break;
+                    case EventKind.DamageResolved:
+                        int loss = ((Damage)entry.Payload).Loss;
+                        contributions[entry.SourceId] += loss;
+                        if (entry.SourceId[0] == 'A') result.TeamATotalDamage += loss;
+                        else result.TeamBTotalDamage += loss;
+                        break;
+                }
+            }
+            result.TeamAAlive = result.TeamATotal - dead.Count(id => id[0] == 'A');
+            result.TeamBAlive = result.TeamBTotal - dead.Count(id => id[0] == 'B');
+            var mvp = opening.Units.OrderByDescending(unit => contributions[unit.Id]).First();
+            result.MvpTemplateId = mvp.TemplateId;
+            result.MvpUnitName = input.Catalog[mvp.TemplateId].Name;
+            result.MvpSide = mvp.Id[0] == 'A' ? Side.A : Side.B;
+            result.MvpDamage = contributions[mvp.Id];
+            return result;
+        }
+    }
+}

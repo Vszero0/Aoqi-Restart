@@ -7,57 +7,6 @@ using UnityEngine.UI;
 
 namespace Aoqi.Runtime
 {
-    internal sealed class SandboxWidgets
-    {
-        readonly Font font;
-        internal Font Font => font;
-        internal static readonly Color Ink = new Color(.025f, .07f, .16f, .91f);
-        internal static readonly Color Gold = new Color(1, .83f, .35f);
-        internal SandboxWidgets(Font font) => this.font = font;
-
-        internal RectTransform Box(Transform parent, string name, float left, float up, float width, float height)
-        {
-            var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
-            rect.SetParent(parent, false);
-            rect.sizeDelta = new Vector2(width, height);
-            rect.anchoredPosition = new Vector2(left, up);
-            return rect;
-        }
-
-        internal Image Panel(Transform parent, Color color, float left, float up, float width, float height, Sprite sprite = null)
-        {
-            var image = Box(parent, "Panel", left, up, width, height).gameObject.AddComponent<Image>();
-            image.raycastTarget = false;
-            image.color = color;
-            image.sprite = sprite;
-            return image;
-        }
-
-        internal Text Label(Transform parent, string value, float left, float up, float width, float height, int size)
-        {
-            var label = Box(parent, "Label", left, up, width, height).gameObject.AddComponent<Text>();
-            label.font = font;
-            label.fontSize = size;
-            label.alignment = TextAnchor.MiddleCenter;
-            label.raycastTarget = false;
-            label.text = value;
-            label.verticalOverflow = VerticalWrapMode.Overflow;
-            return label;
-        }
-
-        internal Text Button(Transform parent, string title, float left, float up, float width, Action click, bool accent = false)
-        {
-            var image = Panel(parent, accent ? new Color(.98f,.71f,.24f) : new Color(.12f,.26f,.43f,.9f), left, up, width, 27);
-            image.raycastTarget = true;
-            var button = image.gameObject.AddComponent<Button>();
-            button.targetGraphic = image;
-            button.onClick.AddListener(() => click());
-            var text = Label(image.transform, title, 0, 0, width, 27, 12);
-            if (accent) text.color = Ink;
-            return text;
-        }
-    }
-
     internal sealed class BattleStageView
     {
         internal const float SuperDuration = 1.18f;
@@ -195,8 +144,6 @@ namespace Aoqi.Runtime
             Layout();
             board = Node(field, "Grid", Vector2.zero);
             bool editing = change != null;
-            long Speed(char team) => opening.Units.Where(unit => unit.Id[0] == team).Sum(unit => (long)unit.Panel[(int)Stat.Speed]);
-            Label(board, $"A  {Speed('A')}    ·    {opening.FirstSide} 先手    ·    B  {Speed('B')}", 300, new Vector2(0, 2.18f), 11, Color.white);
             foreach (Side side in new[] { Side.A, Side.B })
             {
                 var formation = rules.Formations[side == Side.A ? opening.FormationA : opening.FormationB].Cells.ToList();
@@ -221,6 +168,7 @@ namespace Aoqi.Runtime
                         actors[id] = new UnitActorView(board, this, assets, unit, side, catalog[unit.TemplateId], feet, row);
                     if (!editing) continue;
                     Vector2 tag = feet - Vector2.up * .30f;
+                    if (row == 2 && depth == 0) tag.x += Mathf.Sign(feet.x) * .13f;
                     Draw(board, "Tag", assets.Pixel, 300, tag, new Vector2(.88f,.17f), SandboxWidgets.Ink);
                     Label(board, $"格{cell} / 序{slot}" + (unit.Id == null ? "  +" : ""), 301, tag, 11, tint);
                 }
@@ -248,24 +196,32 @@ namespace Aoqi.Runtime
             return true;
         }
 
-        internal void Announce(string text, UnitActorView caster = null)
+        internal void Settle()
+        {
+            cutin.gameObject.SetActive(false);
+            bannerTime = shakeTime = 0;
+            field.localPosition = Vector3.zero;
+            foreach (var actor in actors.Values) actor.Settle();
+            foreach (var animation in animations) animation(float.PositiveInfinity);
+            animations.Clear();
+        }
+
+        internal void Announce(string text, UnitActorView caster)
         {
             cutin.gameObject.SetActive(true);
-            bool isSuper = caster != null;
-            shade.enabled = portrait.enabled = isSuper;
             shade.color = new Color(0, 0, 0, .68f);
-            bannerFacing = isSuper ? caster.Facing : 1;
-            portrait.sprite = caster?.Portrait;
+            bannerFacing = caster.Facing;
+            portrait.sprite = caster.Portrait;
             portrait.rectTransform.anchoredPosition = new Vector2(-195 * bannerFacing, 8);
             portrait.rectTransform.localScale = new Vector3(bannerFacing, 1, 1);
-            titleArt.sprite = caster?.SuperName;
+            titleArt.sprite = caster.SuperName;
             titleArt.enabled = titleArt.sprite != null;
             titleArt.rectTransform.anchoredPosition = new Vector2(125 * bannerFacing, 0);
             titleArt.rectTransform.localScale = Vector3.one;
-            headline.rectTransform.anchoredPosition = new Vector2(isSuper ? 125 * bannerFacing : 0, 0);
+            headline.rectTransform.anchoredPosition = new Vector2(125 * bannerFacing, 0);
             headline.text = titleArt.enabled ? "" : text;
-            bannerTime = isSuper ? SuperDuration : float.PositiveInfinity;
-            banner.rectTransform.anchoredPosition = new Vector2(isSuper ? -460 * bannerFacing : 0, 12);
+            bannerTime = SuperDuration;
+            banner.rectTransform.anchoredPosition = new Vector2(-460 * bannerFacing, 12);
         }
 
         void Animate(Transform node, float duration, Action<float> draw)
@@ -321,7 +277,7 @@ namespace Aoqi.Runtime
                 Float(target, fallback, SandboxWidgets.Gold, 1 + lane);
                 return;
             }
-            float scale = Mathf.Min(1.26f / sprite.bounds.size.x, .56f / sprite.bounds.size.y);
+            float scale = Mathf.Min(1.58f / sprite.bounds.size.x, .72f / sprite.bounds.size.y);
             var word = Draw(board, kind, sprite, 385, Vector2.zero, Vector2.one, Color.white);
             Pop(word.transform, target, 1 + lane, scale, alpha => word.color = new Color(1,1,1,alpha));
         }
@@ -430,7 +386,7 @@ namespace Aoqi.Runtime
                 float phase = (.22f - shakeTime) * 105;
                 field.localPosition = new Vector2(Mathf.Cos(phase), .52f * Mathf.Sin(phase * 1.4f)) * (strength * shakeTime / .22f);
             }
-            if (!cutin.isActiveAndEnabled || !shade.enabled) return;
+            if (!cutin.isActiveAndEnabled) return;
             bannerTime -= delta;
             if (bannerTime <= 0)
             {

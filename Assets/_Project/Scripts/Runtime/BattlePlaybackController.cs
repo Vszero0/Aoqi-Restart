@@ -24,6 +24,9 @@ namespace Aoqi.Runtime
         Vector2 travel;
         internal bool Finished { get; private set; }
         internal bool Paused { get; private set; }
+        internal IReadOnlyList<BattleEvent> Events => events;
+        internal event Action<int> RoundChanged;
+        internal event Action<Outcome> BattleEnded;
         internal int Cursor => cursor;
         internal int EventCount => events.Count;
         internal int CurrentRound { get; private set; }
@@ -37,8 +40,9 @@ namespace Aoqi.Runtime
             events = BattleEngine.Run(input).Events;
             stage.Show((Opening)events[0].Payload, input.Rules, input.Catalog, null);
             cursor = 1;
-            BetweenActions();
         }
+
+        internal void Start() => BetweenActions();
 
         internal void Toggle()
         {
@@ -60,19 +64,45 @@ namespace Aoqi.Runtime
                 if (entry.Kind == EventKind.RoundStarted)
                 {
                     CurrentRound = entry.Round;
-                    log($"<color=#FFD459>── 第 {entry.Round} 轮 ──</color>");
+                    RoundChanged?.Invoke(CurrentRound);
+                    log($"<color=#FFD459>── 第 {entry.Round} 回合 ──</color>");
                 }
-                else if (entry.Kind == EventKind.BattleEnded)
-                {
-                    Finished = true;
-                    var result = (Outcome)entry.Payload;
-                    string title = result.Winner == Winner.Draw ? "回合上限 · 平局" : result.Winner + " 队胜利";
-                    stage.Announce(title);
-                    log($"<color=#FFD459>★ {title}</color>");
-                }
+                else if (entry.Kind == EventKind.BattleEnded) End((Outcome)entry.Payload);
                 else Apply(entry);
             }
         }
+
+        void End(Outcome result)
+        {
+            Finished = true;
+            Paused = false;
+            clip = null;
+            string title = result.Winner == Winner.Draw ? "回合上限 · 平局" : result.Winner + " 队胜利";
+            log($"<color=#FFD459>★ {title}</color>");
+            BattleEnded?.Invoke(result);
+        }
+
+        internal void SkipToEnd()
+        {
+            if (Finished) return;
+            FinishAction();
+            while (cursor < events.Count)
+            {
+                var entry = events[cursor++];
+                if (entry.Kind == EventKind.RoundStarted) CurrentRound = entry.Round;
+                else if (entry.Kind == EventKind.BattleEnded)
+                {
+                    stage.Settle();
+                    RoundChanged?.Invoke(CurrentRound);
+                    End((Outcome)entry.Payload);
+                    return;
+                }
+                else if (entry.TargetId != null) stage[entry.TargetId].Apply(entry, animate: false);
+            }
+        }
+
+        string AttackSound => healing ? (super ? "super_heal" : "heal")
+            : super ? "super" : actor.IsMagicNormal ? "hit_magic" : "hit_physical";
 
         void Begin()
         {
@@ -142,23 +172,30 @@ namespace Aoqi.Runtime
                     foreach (var target in targets)
                         stage.Bolt(actor.Center, target.Center, (float)(hit - current) / timing.Fps, healing);
                 if (current == (timing.SfxFrame ?? hit))
-                    sound(healing ? (super ? "super_heal" : "heal") : (super ? "super" : "hit"));
+                    sound(AttackSound);
                 if (current == hit) Impact();
                 foreach (int extra in timing.ExtraHitFrames)
-                    if (current == extra) { sound(healing ? "heal" : "hit"); Impact(); }
+                    if (current == extra) { sound(AttackSound); Impact(); }
                 if (hold > 0) return;
             }
             Advance(until);
             if (elapsed + 1e-4f < endTime) return;
             while (events[cursor].Kind != EventKind.ActionEnded) Apply(events[cursor++]);
             cursor++;
-            foreach (var target in targets)
-                if (target != actor) target.Finish(false);
-            actor.Finish(true);
-            clip = null;
+            FinishAction();
             BetweenActions();
             Paused = single && !Finished;
             single = false;
+        }
+
+        void FinishAction()
+        {
+            foreach (var target in targets)
+                if (target != actor) target.Finish(false);
+            actor?.Finish(true);
+            targets.Clear();
+            actor = null;
+            clip = null;
         }
 
         void Advance(float time)
