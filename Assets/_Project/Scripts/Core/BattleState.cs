@@ -56,7 +56,8 @@ namespace Aoqi.Core
             Side = side;
             Id = side.ToString() + Slot.ToString(System.Globalization.CultureInfo.InvariantCulture);
             Cell = layout.Cells[Slot - 1];
-            Hp = MaxHp = Get(Stat.Hp);
+            MaxHp = Get(Stat.Hp);
+            Hp = spec.InitialHp.HasValue ? Math.Max(1, Math.Min(MaxHp, spec.InitialHp.Value)) : MaxHp;
             Qi = rules.InitialQi;
         }
 
@@ -78,8 +79,9 @@ namespace Aoqi.Core
                 }
                 int scale = stat == Stat.Hp ? rules.HpTrainingScaleBP : rules.TrainingScaleBP;
                 long trained = Template.BaseStats[(int)stat] + DamageCalculator.Scale(spec.Training[(int)stat], scale);
+                long scaled = spec.StatScaleBP == 10000 ? trained : DamageCalculator.Scale(trained, spec.StatScaleBP);
                 if (spec.Talent == stat) modifier += spec.TalentBP;
-                return (int)Math.Max(1, DamageCalculator.Scale(trained, 10000 + modifier));
+                return (int)Math.Max(1, DamageCalculator.Scale(scaled, 10000 + modifier));
             }
         }
     }

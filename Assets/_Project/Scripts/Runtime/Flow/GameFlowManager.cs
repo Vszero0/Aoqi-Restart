@@ -16,6 +16,7 @@ namespace Aoqi.Runtime.Flow
     public sealed class BattleTransitionRequest
     {
         public string ChallengeId;
+        public string Title;
         public string ReturnMapId;
         public string BattleBgAsset;
         public string FormationA = "P";
@@ -24,6 +25,9 @@ namespace Aoqi.Runtime.Flow
         public int[] TeamAUnitIds = new int[PlayerSaveProfile.FormationSlotCount];
         public int[] TeamAInitialHp = new int[PlayerSaveProfile.FormationSlotCount];
         public int[] TeamBUnitIds = new int[PlayerSaveProfile.FormationSlotCount];
+        public int[] TeamBLevels = new int[PlayerSaveProfile.FormationSlotCount];
+        public bool AllowCapture;
+        public bool IsSimulatedInSandbox;
         public uint Seed = 2013;
         public string RewardClaimFlagId;
         public List<RewardEntry> RewardsOnWin = new();
@@ -38,6 +42,8 @@ namespace Aoqi.Runtime.Flow
         public string ChallengeId;
         public bool Victory;
         public Dictionary<string, int> RemainingHpByInstanceId = new();
+        public List<PetExpChange> ExpChanges = new();
+        public RewardGrantResult GrantedRewards;
         public string SummaryText;
     }
 
@@ -56,6 +62,7 @@ namespace Aoqi.Runtime.Flow
 
         public PlayerSaveProfile ActiveSave { get; private set; }
         public UnitCatalog FullUnitCatalog { get; private set; }
+        public PetProgressionConfig ProgressionConfig { get; private set; }
         public BattleTransitionRequest PendingBattle { get; private set; }
         public BattleTransitionResult LastBattleResult { get; private set; }
 
@@ -106,6 +113,7 @@ namespace Aoqi.Runtime.Flow
             if (initialized) return;
             initialized = true;
             Directory.CreateDirectory(SaveDir);
+            ProgressionConfig = LoadProgression();
             LoadUnitCatalog();
             SceneManager.sceneLoaded += HandleSceneLoaded;
         }
@@ -123,26 +131,32 @@ namespace Aoqi.Runtime.Flow
                 EnsureDefaultDevSave();
         }
 
+        static string ConfigPath(string name) => Path.Combine(Application.dataPath, "_Project", "Configs", name);
+
+        internal static PetProgressionConfig LoadProgression() =>
+            PetProgressionService.ParseConfig(File.ReadAllText(ConfigPath("pet-progression.json")));
+
+        internal static UnitCatalog LoadProjectCatalog()
+        {
+            string path = Path.Combine(Application.dataPath, "..", "docs", "design", "mvp-roster.json");
+            if (!File.Exists(path)) path = Path.Combine(Application.streamingAssetsPath, "mvp-roster.json");
+            var catalog = CatalogReader.Parse(File.ReadAllText(path));
+            foreach (string name in new[] { "world-roster-overlay.json", "evolution-roster-overlay.json" })
+            {
+                string overlay = ConfigPath(name);
+                if (File.Exists(overlay)) catalog = CatalogReader.Merge(catalog, File.ReadAllText(overlay));
+            }
+            return catalog;
+        }
+
         void LoadUnitCatalog()
         {
             try
             {
-                string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
-                string basePath = Path.Combine(projectRoot, "docs", "design", "mvp-roster.json");
-                if (!File.Exists(basePath))
-                    basePath = Path.Combine(Application.streamingAssetsPath, "mvp-roster.json");
-                if (!File.Exists(basePath)) return;
-
-                var overlays = new List<string>();
-                string projectOverlay = Path.Combine(Application.dataPath, "_Project", "Configs", "world-roster-overlay.json");
-                if (File.Exists(projectOverlay))
-                    overlays.Add(File.ReadAllText(projectOverlay));
-
+                FullUnitCatalog = LoadProjectCatalog();
                 string extOverlay = Path.Combine(ResolveExternalBasePackDir(), "data", "roster.json");
                 if (File.Exists(extOverlay))
-                    overlays.Add(File.ReadAllText(extOverlay));
-
-                FullUnitCatalog = WorldConfigReader.ParseCombinedRoster(File.ReadAllText(basePath), overlays.ToArray());
+                    FullUnitCatalog = CatalogReader.Merge(FullUnitCatalog, File.ReadAllText(extOverlay));
             }
             catch (Exception e)
             {
@@ -150,10 +164,12 @@ namespace Aoqi.Runtime.Flow
             }
         }
 
-        public int ResolvePetMaxHp(int unitId)
+        public int ResolvePetMaxHp(int unitId) => ResolvePetMaxHp(unitId, 1);
+
+        public int ResolvePetMaxHp(int unitId, int level)
         {
-            if (FullUnitCatalog != null && FullUnitCatalog.TryGetValue(unitId, out var unit))
-                return unit.BaseStats[(int)Stat.Hp];
+            if (FullUnitCatalog != null && FullUnitCatalog.ContainsKey(unitId))
+                return PetProgressionService.ComputeMaxHp(ProgressionConfig, FullUnitCatalog, unitId, level);
             return ClassicStarterIds.GetDefaultMaxHp(unitId);
         }
 
@@ -245,10 +261,22 @@ namespace Aoqi.Runtime.Flow
             SaveActive();
         }
 
+        RewardGrantResult GrantToActiveSave(IReadOnlyList<RewardEntry> entries, string claimFlagId)
+        {
+            var result = RewardService.GrantRewards(ActiveSave, entries, claimFlagId: claimFlagId);
+            foreach (var record in result.Granted)
+            {
+                if (record.Source.Type != RewardType.Pet) continue;
+                var pet = ActiveSave.FindPet(record.CreatedInstanceId);
+                pet.CurrentHp = pet.MaxHp = ResolvePetMaxHp(pet.UnitId, pet.Level);
+            }
+            return result;
+        }
+
         public RewardGrantResult GrantRewards(IReadOnlyList<RewardEntry> entries, string claimFlagId = null)
         {
             EnsureDefaultDevSave();
-            var result = RewardService.GrantRewards(ActiveSave, entries, ResolvePetMaxHp, claimFlagId);
+            var result = GrantToActiveSave(entries, claimFlagId);
             if (!result.AlreadyClaimed)
             {
                 SaveActive();
@@ -265,34 +293,103 @@ namespace Aoqi.Runtime.Flow
             return healed;
         }
 
+        internal List<(int SlotIndex, OwnedPetInstance Pet)> GetBattlePets()
+        {
+            var pets = ActiveSave.GetDeployedPets();
+            if (pets.Count == 0 && ActiveSave.BagOrder.Count > 0)
+            {
+                var first = ActiveSave.FindPet(ActiveSave.BagOrder[0]);
+                if (first != null) pets.Add((0, first));
+            }
+            return pets;
+        }
+
+        public BattleTransitionRequest CreateBattleRequestFromSave(string challengeId, string title, string returnMapId,
+            string formationB, int[] enemyUnitIds, int[] enemyLevels = null, uint seed = 2013, string rewardClaimFlagId = null,
+            List<RewardEntry> rewardsOnWin = null, bool simulatedInSandbox = false)
+        {
+            EnsureDefaultDevSave();
+            var request = new BattleTransitionRequest
+            {
+                ChallengeId = challengeId, Title = title, ReturnMapId = returnMapId,
+                FormationA = ActiveSave.Tactics.ActiveFormationId, FormationB = formationB, Seed = seed,
+                RewardClaimFlagId = rewardClaimFlagId, RewardsOnWin = rewardsOnWin ?? new(),
+                IsSimulatedInSandbox = simulatedInSandbox
+            };
+            enemyUnitIds.CopyTo(request.TeamBUnitIds, 0);
+            enemyLevels?.CopyTo(request.TeamBLevels, 0);
+            foreach (var (slot, pet) in GetBattlePets())
+            {
+                if (pet.CurrentHp == 0) continue;
+                request.TeamAPetInstanceIds[slot] = pet.InstanceId;
+                request.TeamAUnitIds[slot] = pet.UnitId;
+                request.TeamAInitialHp[slot] = pet.CurrentHp;
+            }
+            if (!Array.Exists(request.TeamAUnitIds, id => id != 0))
+                throw new InvalidOperationException("没有可出战的精灵，请先布阵或恢复体力。");
+            return request;
+        }
+
+        public void LaunchBattleScene(BattleTransitionRequest request)
+        {
+            RequestBattleTransition(request);
+            SceneManager.LoadScene(BattleSceneName);
+        }
+
+        public void ReturnToWorldMap(string mapId = null)
+        {
+            if (ActiveSave != null && !string.IsNullOrEmpty(mapId)) ActiveSave.CurrentMapId = mapId;
+            SaveActive();
+            SceneManager.LoadScene(WorldSceneName);
+        }
+
         public void RequestBattleTransition(BattleTransitionRequest request)
         {
+            EnsureDefaultDevSave();
             PendingBattle = request;
             LastBattleResult = null;
             SaveActive();
             Debug.Log($"[GameFlow] Battle transition queued: challenge={request?.ChallengeId}, returnMap={request?.ReturnMapId}");
         }
 
+        internal void CancelBattleTransition() => PendingBattle = null;
+
         public RewardGrantResult CompleteBattleTransition(BattleTransitionResult result)
         {
             EnsureDefaultDevSave();
             LastBattleResult = result;
+            var request = PendingBattle;
             if (result?.RemainingHpByInstanceId != null)
-                ActiveSave.SyncPostBattleHp(result.RemainingHpByInstanceId);
-
-            RewardGrantResult granted = null;
-            if (result != null && result.Victory)
             {
-                if (!string.IsNullOrWhiteSpace(result.ChallengeId))
-                    ActiveSave.MarkChallengeCleared(result.ChallengeId);
-                if (PendingBattle?.RewardsOnWin != null && PendingBattle.RewardsOnWin.Count > 0)
-                    granted = RewardService.GrantRewards(ActiveSave, PendingBattle.RewardsOnWin, ResolvePetMaxHp, PendingBattle.RewardClaimFlagId);
+                // Older saves can still carry the template HP instead of the battle's level-scaled cap.
+                foreach (string id in result.RemainingHpByInstanceId.Keys)
+                {
+                    var pet = ActiveSave.FindPet(id);
+                    if (pet != null) pet.MaxHp = ResolvePetMaxHp(pet.UnitId, pet.Level);
+                }
+                ActiveSave.SyncPostBattleHp(result.RemainingHpByInstanceId);
+            }
+
+            if (result != null && request != null)
+            {
+                result.ChallengeId ??= request.ChallengeId;
+                long exp = PetProgressionService.ComputeBattleExp(ProgressionConfig, FullUnitCatalog,
+                    request.TeamBUnitIds, request.TeamBLevels, result.Victory);
+                result.ExpChanges = PetProgressionService.ApplyBattleExpAndEvolution(ActiveSave, ProgressionConfig,
+                    FullUnitCatalog, request.TeamAPetInstanceIds, exp);
+            }
+            RewardGrantResult granted = null;
+            if (result?.Victory == true)
+            {
+                ActiveSave.MarkChallengeCleared(result.ChallengeId);
+                if (request?.RewardsOnWin?.Count > 0)
+                    granted = GrantToActiveSave(request.RewardsOnWin, request.RewardClaimFlagId);
+                result.GrantedRewards = granted;
             }
 
             PendingBattle = null;
             SaveActive();
-            if (granted != null && !granted.AlreadyClaimed)
-                OnRewardsGranted?.Invoke(granted);
+            if (granted is { AlreadyClaimed: false }) OnRewardsGranted?.Invoke(granted);
             return granted;
         }
 

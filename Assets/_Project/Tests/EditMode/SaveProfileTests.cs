@@ -245,5 +245,76 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual(0.5f, summary.ChallengeRatio, 1e-4f);
             Assert.AreEqual("第一章 · 初试身手", save.QuestSummary);
         }
+
+        static PetProgressionConfig Progression() => PetProgressionService.ParseConfig(
+            File.ReadAllText("Assets/_Project/Configs/pet-progression.json"));
+
+        static UnitCatalog CampaignCatalog() => WorldConfigReader.ParseCombinedRoster(RosterFile.Read(),
+            ReadOverlayRoster(), File.ReadAllText("Assets/_Project/Configs/evolution-roster-overlay.json"));
+
+        [Test]
+        public void CampaignUsesOfficialTablesAndReferenceStats()
+        {
+            var cfg = Progression();
+            var catalog = CampaignCatalog();
+            Assert.AreEqual(24, catalog.Count);
+            Assert.AreEqual(3116374, PetProgressionService.GetRequiredTotalExp(cfg, 1, 100));
+            Assert.AreEqual(80, PetProgressionService.GetRequiredTotalExp(cfg, 1002, 2));
+            Assert.AreEqual(95, PetProgressionService.GetRequiredTotalExp(cfg, 1001, 2));
+            Assert.AreEqual(7, PetProgressionService.GetFallbackVisualUnitId(cfg, 9));
+            Assert.AreEqual(2150, PetProgressionService.ComputeMaxHp(cfg, catalog, 2, 20));
+        }
+
+        [Test]
+        public void BattleExpUsesBossAndDefeatRatiosAndSkipsEmptySlots()
+        {
+            var cfg = Progression();
+            var catalog = CampaignCatalog();
+            var enemies = new[] { 4, 0, 7 };
+            var levels = new[] { 3, 0, 3 };
+            Assert.AreEqual(630, PetProgressionService.ComputeBattleExp(cfg, catalog, enemies, levels, true));
+            Assert.AreEqual(157, PetProgressionService.ComputeBattleExp(cfg, catalog, enemies, levels, false));
+            Assert.AreEqual(8425, PetProgressionService.ComputeBattleExp(cfg, catalog, new[] { 9001 }, null, true));
+        }
+
+        [Test]
+        public void ExpStartsAtLevelFloorAndRecordsBothEvolutionsOnce()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "训练师");
+            var pet = save.OwnedPets[0];
+            pet.Level = 19;
+            pet.CurrentHp -= 100;
+            var changes = PetProgressionService.ApplyBattleExpAndEvolution(save, Progression(), CampaignCatalog(),
+                new[] { pet.InstanceId, null, pet.InstanceId }, 240718 - 15983);
+            Assert.AreEqual(1, changes.Count);
+            Assert.IsTrue(changes[0].Evolved);
+            Assert.AreEqual("爆爆龙", changes[0].AfterName);
+            Assert.AreEqual(50, pet.Level);
+            Assert.AreEqual(2820, pet.CurrentHp);
+            CollectionAssert.AreEqual(new[] { 1, 2, 3 }, save.CollectedUnitIds);
+        }
+
+        [Test]
+        public void CampaignPreservesWoundedOpeningAndSettlesSparseSlots()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "训练师");
+            var pet = save.OwnedPets[0];
+            pet.Level = 3;
+            pet.CurrentHp = 1;
+            save.DeployPetToSlot(pet.InstanceId, 3);
+            var ids = save.Tactics.SlotPetInstanceIds;
+            var input = BattleSaveBridge.BuildCampaignInput(save, CampaignCatalog(), RuleSetFactory.CreateFiveKingsV1(),
+                Progression(), "P", "G", ids, save.GetTeamUnitIds(), new[] { 0, 9001 }, new[] { 0, 0 }, 2013);
+            Assert.AreEqual(10477, input.TeamA.Members[0].StatScaleBP);
+            Assert.AreEqual(10000, input.TeamB.Members[0].StatScaleBP);
+            var engine = new BattleEngine(input);
+            Assert.AreEqual(1, BattleSaveBridge.ExtractRemainingHp(engine.Start(), ids)[pet.InstanceId]);
+            while (!engine.Finished) engine.Step();
+            var hp = BattleSaveBridge.ExtractRemainingHp(engine.Result.Events, ids);
+            Assert.AreEqual(engine.State.TeamA.Units[0].Hp, hp[pet.InstanceId]);
+            save.SyncPostBattleHp(hp);
+            PetProgressionService.ApplyBattleExpAndEvolution(save, Progression(), input.Catalog, ids, 1000);
+            Assert.AreEqual(0, pet.CurrentHp);
+        }
     }
 }

@@ -85,6 +85,7 @@ namespace Aoqi.Runtime
         bool commonReady;
         internal bool HasBasePack { get; private set; }
         internal string LoadedPacks { get; }
+        internal PetProgressionConfig Progression { get; }
         internal string Error { get; private set; }
         internal long TotalVramBytes => shared.Bytes + units.Values.Sum(bundle => bundle.Bytes);
         internal Material SpriteMaterial { get; }
@@ -108,6 +109,7 @@ namespace Aoqi.Runtime
 
         internal ExternalAssetProvider()
         {
+            Progression = Flow.GameFlowManager.Instance?.ProgressionConfig ?? Flow.GameFlowManager.LoadProgression();
             string root = ExternalRoot();
             string path = Path.Combine(root, "load_order.json");
             LoadOrder order = null;
@@ -168,9 +170,7 @@ namespace Aoqi.Runtime
 
         internal UnitCatalog LoadCatalog()
         {
-            string path = Path.Combine(Application.dataPath, "..", "docs", "design", "mvp-roster.json");
-            if (!File.Exists(path)) path = Path.Combine(Application.streamingAssetsPath, "mvp-roster.json");
-            var catalog = CatalogReader.Parse(File.ReadAllText(path));
+            var catalog = Flow.GameFlowManager.LoadProjectCatalog();
             for (int index = roots.Count - 1; index >= 0; index--)
             {
                 string overlay = Path.Combine(roots[index], "data", "roster.json");
@@ -313,10 +313,13 @@ namespace Aoqi.Runtime
                 {
                     var bundle = new Bundle();
                     string folder = $"units/{id}/";
+                    if (PetProgressionService.GetFallbackVisualUnitId(Progression, id) is int fallback
+                        && ResolveFile(folder + "actions_atlas.json") == null)
+                        folder = $"units/{fallback}/";
                     LoadAtlas(bundle, folder + "actions_atlas", bundle.Actions);
                     LoadAtlas(bundle, folder + "vfx_atlas", bundle.Effects);
-                    Loose(bundle, folder + "portrait.png");
-                    Loose(bundle, folder + "super_name.png");
+                    bundle.Sprites["portrait"] = Loose(bundle, folder + "portrait.png");
+                    bundle.Sprites["super_name"] = Loose(bundle, folder + "super_name.png");
                     units.Add(id, bundle);
                 }
                 onProgress?.Invoke((index + 1f) / ids.Length, $"正在预载精灵合图 {index + 1}/{ids.Length}...");
@@ -345,8 +348,8 @@ namespace Aoqi.Runtime
         internal ActionClip Effect(string key) => shared.Effects.GetValueOrDefault(key);
         internal Sprite Hud(string key) => shared.Sprites.GetValueOrDefault(key);
         internal Sprite Word(string key) => Hud("callout_" + (key == "dodge" ? "miss" : key));
-        internal Sprite Portrait(int id, Side side) => units[id].Sprites.GetValueOrDefault($"units/{id}/portrait.png") ?? Action(id, side, "idle").FrameAt(0);
-        internal Sprite SuperName(int id) => units[id].Sprites.GetValueOrDefault($"units/{id}/super_name.png");
+        internal Sprite Portrait(int id, Side side) => units[id].Sprites["portrait"] ?? Action(id, side, "idle").FrameAt(0);
+        internal Sprite SuperName(int id) => units[id].Sprites["super_name"];
         internal AudioClip Sound(string key) => sounds.GetValueOrDefault(key) ?? (key switch
         {
             "hit_physical" or "hit_magic" => sounds.GetValueOrDefault("hit"),

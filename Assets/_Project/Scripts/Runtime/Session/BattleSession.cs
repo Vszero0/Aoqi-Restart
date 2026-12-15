@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Aoqi.Core;
 using Aoqi.Data;
+using Aoqi.Runtime.Flow;
 
 namespace Aoqi.Runtime
 {
@@ -14,10 +15,14 @@ namespace Aoqi.Runtime
         internal readonly RuleSet Rules = RuleSetFactory.CreateFiveKingsV1();
         internal readonly UnitCatalog Catalog;
         internal readonly int[] Roster;
-        internal BattleLaunchConfig Current { get; } = new();
+        readonly BattleLaunchConfig sandbox = new();
+        BattleLaunchConfig campaign;
+        internal BattleLaunchConfig Current => campaign ?? sandbox;
+        internal BattleTransitionRequest ActiveTransition { get; private set; }
+        internal bool IsCampaign => Current.Mode == BattleMode.Campaign;
         internal BattleFlowState State { get; set; }
         internal BattleInput LastLaunchedInput { get; private set; }
-        internal string PresetName => Presets[Current.PresetIndex];
+        internal string PresetName => ActiveTransition?.Title ?? Presets[Current.PresetIndex];
         int lastPreset;
 
         internal BattleSession(UnitCatalog catalog)
@@ -25,6 +30,31 @@ namespace Aoqi.Runtime
             Catalog = catalog;
             Roster = catalog.Keys.OrderBy(id => id).ToArray();
             ApplyPreset(0);
+        }
+
+        internal BattleInput StartCampaign(BattleTransitionRequest request)
+        {
+            var flow = GameFlowManager.Instance;
+            var input = BattleSaveBridge.BuildCampaignInput(flow.ActiveSave, Catalog, Rules, flow.ProgressionConfig,
+                request.FormationA, request.FormationB, request.TeamAPetInstanceIds, request.TeamAUnitIds,
+                request.TeamBUnitIds, request.TeamBLevels, request.Seed);
+            ActiveTransition = request;
+            campaign = new BattleLaunchConfig
+            {
+                Mode = BattleMode.Campaign, Seed = request.Seed,
+                FormationA = Math.Max(0, Array.IndexOf(FormationCodes, request.FormationA)),
+                FormationB = Math.Max(0, Array.IndexOf(FormationCodes, request.FormationB))
+            };
+            foreach (var member in input.TeamA.Members) campaign.TeamA[member.Slot - 1] = member.UnitId;
+            foreach (var member in input.TeamB.Members) campaign.TeamB[member.Slot - 1] = member.UnitId;
+            return input;
+        }
+
+        internal void EndCampaign()
+        {
+            campaign = null;
+            ActiveTransition = null;
+            LastLaunchedInput = null;
         }
 
         internal void ApplyPreset(int index)
@@ -97,7 +127,7 @@ namespace Aoqi.Runtime
             var result = new BattleResultSummary
             {
                 Winner = outcome.Winner, EndReason = outcome.Reason, Rounds = end.Round, Seed = input.Seed,
-                PresetName = input == LastLaunchedInput ? Presets[lastPreset] : PresetName,
+                PresetName = !IsCampaign && input == LastLaunchedInput ? Presets[lastPreset] : PresetName,
                 TeamATotal = input.TeamA.Members.Count, TeamBTotal = input.TeamB.Members.Count
             };
             var dead = new HashSet<string>();

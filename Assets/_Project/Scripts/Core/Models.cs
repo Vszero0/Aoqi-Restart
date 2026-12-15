@@ -253,14 +253,21 @@ namespace Aoqi.Core
         public IReadOnlyList<int> Training { get; }
         public Stat Talent { get; }
         public int TalentBP { get; }
+        public int StatScaleBP { get; }
+        public int? InitialHp { get; }
 
-        public UnitSpec(int slot, int unitId, IEnumerable<int> training = null, Stat talent = Stat.Hp, int talentBP = 0)
+        public UnitSpec(int slot, int unitId, IEnumerable<int> training = null, Stat talent = Stat.Hp, int talentBP = 0,
+            int statScaleBP = 10000, int? initialHp = null)
         {
+            if (statScaleBP < 1000 || statScaleBP > 50000) throw new ArgumentOutOfRangeException(nameof(statScaleBP));
+            if (initialHp < 1) throw new ArgumentOutOfRangeException(nameof(initialHp));
             Slot = slot;
             UnitId = unitId;
             Training = Array.AsReadOnly(training?.ToArray() ?? new int[8]);
             Talent = talent;
             TalentBP = talentBP;
+            StatScaleBP = statScaleBP;
+            InitialHp = initialHp;
         }
     }
 

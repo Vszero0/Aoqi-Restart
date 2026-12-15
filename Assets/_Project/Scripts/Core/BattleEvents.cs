@@ -27,13 +27,14 @@ namespace Aoqi.Core
     public readonly struct InitialUnit
     {
         public readonly string Id;
-        public readonly int TemplateId, Cell, Qi;
+        public readonly int TemplateId, Cell, Hp, Qi;
         public readonly Snapshot<int> Panel;
         internal InitialUnit(UnitState unit)
         {
             Id = unit.Id;
             TemplateId = unit.Template.Id;
             Cell = unit.Cell;
+            Hp = unit.Hp;
             Qi = unit.Qi;
             Panel = new Snapshot<int>(Enum.GetValues(typeof(Stat)).Cast<Stat>().Select(unit.Get));
         }
