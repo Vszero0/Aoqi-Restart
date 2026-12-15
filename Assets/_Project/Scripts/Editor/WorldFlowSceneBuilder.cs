@@ -18,7 +18,7 @@ namespace Aoqi.Editor
     public static class WorldFlowSceneBuilder
     {
         const string ArtUiRoot = "Assets/_Project/ArtUI";
-        const string FontTtfPath = ArtUiRoot + "/Fonts/SourceHanSansCN-Normal.ttf";
+        const string FontTtfPath = ArtUiRoot + "/Fonts/NotoSansSC-Bold.otf";
         const string FontSdfPath = ArtUiRoot + "/Fonts/SourceHanSansCN_SDF.asset";
         const string ScenesRoot = "Assets/_Project/Scenes";
         const string TitleScenePath = ScenesRoot + "/TitleScene.unity";
@@ -101,7 +101,7 @@ namespace Aoqi.Editor
                     }
                     else if (fname == "dialog_panel_official.png")
                     {
-                        var b = new Vector4(44, 40, 44, 54);
+                        var b = new Vector4(90, 86, 90, 110);
                         if (importer.spriteBorder != b)
                         {
                             importer.spriteBorder = b;
@@ -158,7 +158,10 @@ namespace Aoqi.Editor
                 "命运长街系冰火迷城雷霆大陆万里龙城奇迹之地师竞技空间清润森林乐园灵界圣域万灵异形天际尽头" +
                 "宝石群岛百慕大峡谷领域亚特兰蒂斯虚构国寰之始源天启山麓边界岛正在施工开发中接入战斗已拉取区域子图" +
                 "官方资料表后续开放系统界面关闭显示隐藏场景名称新建删除切换账号登录注册其他用户" +
-                "菜单按开关继续游戏保存进度成功所在角色到本地琪琪助手欢迎来到点击地图球传";
+                "菜单按开关继续游戏保存进度成功所在角色到本地琪琪助手欢迎来到点击地图球传" +
+                "畅游七大核心穿梭随时静音开启背景音乐嘿戴上红框眼镜是不是看起来很聪明呀方向键" +
+                "控制自由走动啦哇以后花金币猎星唤醒强力就在这里呢受伤或进化都可以找医护好霸气" +
+                "等接好就能挑战神秘先四处逛逛熟悉一下地形吧闪亮听说必经之路专属于你加油提示";
             fontAsset.TryAddCharacters(preloadChars, out _);
 
             fontAsset.name = "SourceHanSansCN_SDF";
@@ -290,14 +293,15 @@ namespace Aoqi.Editor
             modalDim.color = new Color(0f, 0f, 0f, 0.62f);
 
             var modalBox = CreateImage("DialogPanel", modalDim.rectTransform, LoadSprite("dialog_panel_official.png"), Image.Type.Sliced);
-            modalBox.rectTransform.sizeDelta = new Vector2(780f, 560f);
+            modalBox.pixelsPerUnitMultiplier = 1.35f;
+            modalBox.rectTransform.sizeDelta = new Vector2(760f, 580f);
 
-            var mTitle = CreateText("ModalTitle", modalBox.rectTransform, "创建新小奥奇", 28, Color.white, TextAlignmentOptions.Center, cnFont);
+            var mTitle = CreateText("ModalTitle", modalBox.rectTransform, "创建新小奥奇", 28, new Color(0.38f, 0.20f, 0.04f, 1f), TextAlignmentOptions.Center, cnFont);
             mTitle.rectTransform.anchorMin = new Vector2(0f, 1f);
             mTitle.rectTransform.anchorMax = new Vector2(1f, 1f);
             mTitle.rectTransform.pivot = new Vector2(0.5f, 1f);
-            mTitle.rectTransform.anchoredPosition = new Vector2(0f, -12f);
-            mTitle.rectTransform.sizeDelta = new Vector2(-80f, 50f);
+            mTitle.rectTransform.anchoredPosition = new Vector2(0f, -14f);
+            mTitle.rectTransform.sizeDelta = new Vector2(-120f, 52f);
 
             // Boy / Girl selector cards
             var boyImg = CreateImage("PickBoyButton", modalBox.rectTransform, boySprite, Image.Type.Simple);
@@ -332,18 +336,18 @@ namespace Aoqi.Editor
             inputField.placeholder = placeholder;
             inputField.characterLimit = 12;
 
-            // Official OK & Close buttons
+            // Official Flash OK (确定) & Golden Close (×) buttons
             var okImg = CreateImage("BtnConfirmCreate", modalBox.rectTransform, LoadSprite("dialog_btn_ok.png"), Image.Type.Simple);
-            okImg.rectTransform.anchoredPosition = new Vector2(0f, -206f);
-            okImg.rectTransform.sizeDelta = new Vector2(194f, 77f);
+            okImg.rectTransform.anchoredPosition = new Vector2(0f, -214f);
+            okImg.rectTransform.sizeDelta = new Vector2(170f, 80f);
             var confirmBtn = okImg.gameObject.AddComponent<Button>();
 
-            var closeImg = CreateImage("BtnCancelCreate", modalBox.rectTransform, LoadSprite("login_btn_close.png"), Image.Type.Simple);
+            var closeImg = CreateImage("BtnCancelCreate", modalBox.rectTransform, LoadSprite("dialog_btn_close.png"), Image.Type.Simple);
             closeImg.rectTransform.anchorMin = new Vector2(1f, 1f);
             closeImg.rectTransform.anchorMax = new Vector2(1f, 1f);
             closeImg.rectTransform.pivot = new Vector2(1f, 1f);
-            closeImg.rectTransform.anchoredPosition = new Vector2(-10f, -8f);
-            closeImg.rectTransform.sizeDelta = new Vector2(68f, 48f);
+            closeImg.rectTransform.anchoredPosition = new Vector2(-16f, -10f);
+            closeImg.rectTransform.sizeDelta = new Vector2(58f, 58f);
             var cancelBtn = closeImg.gameObject.AddComponent<Button>();
 
             var controller = canvasGo.AddComponent<TitleScreenController>();
@@ -424,7 +428,6 @@ namespace Aoqi.Editor
             var featureBindings = new List<MainHudController.FeatureButtonBinding>();
             var cbSpec = new (string key, string title, string msg)[]
             {
-                ("btn_qiqi",        "琪琪助手", "你好呀小奥奇！我是琪琪助手！\n点击底部中央【地图】可穿梭 7 大主城场景，按 ESC 键可打开系统菜单保存或切换存档。"),
                 ("btn_vip",         "VIP",     "单机版预留入口（如需精简可在 Hierarchy 直接隐藏或删除此按钮）。"),
                 ("btn_chat",        "聊天",    "单机版暂不开放聊天系统（可直接在 Hierarchy 删除精简）。"),
                 ("btn_mail",        "邮箱",    "系统邮件/公告箱暂未开放。"),
@@ -450,6 +453,28 @@ namespace Aoqi.Editor
                     LockedMessage = item.msg
                 });
             }
+
+            // Animated Talking Qiqi Assistant + Sleek Translucent Sapphire-Gold Speech Bubble!
+            var qiqiBtn = CreateFlashButton("CB_btn_qiqi", cbRt, cb["btn_qiqi"]);
+            var qiqiImg = qiqiBtn.GetComponent<Image>();
+            qiqiImg.preserveAspect = true;
+
+            var bubbleImg = CreateImage("QiqiSpeechBubble", cbRt, LoadSprite("qiqi_speech_bubble.png"), Image.Type.Simple);
+            bubbleImg.preserveAspect = true;
+            PlaceTopLeft(bubbleImg.rectTransform, 10f, 748f, 430f, 200f);
+            var bubbleDismissBtn = bubbleImg.gameObject.AddComponent<Button>();
+            bubbleDismissBtn.transition = Selectable.Transition.None;
+
+            var bubbleTxt = CreateText("BubbleText", bubbleImg.rectTransform, "<color=#FFD966>琪琪：</color>欢迎来到奥奇广场！", 23, new Color(0.99f, 0.98f, 0.95f, 1f), TextAlignmentOptions.TopLeft, cnFont);
+            bubbleTxt.lineSpacing = 8f;
+            bubbleTxt.rectTransform.anchorMin = Vector2.zero;
+            bubbleTxt.rectTransform.anchorMax = Vector2.one;
+            bubbleTxt.rectTransform.offsetMin = new Vector2(28f, 48f);
+            bubbleTxt.rectTransform.offsetMax = new Vector2(-28f, -26f);
+
+            var qiqiCtrl = qiqiBtn.gameObject.AddComponent<QiqiAssistantController>();
+            qiqiCtrl.Configure(qiqiImg, qiqiBtn, bubbleImg.gameObject, bubbleTxt, bubbleDismissBtn, mapCtrl);
+            bubbleImg.gameObject.SetActive(false);
 
             // Official Music Mute/Unmute Toggle Button on ControlBar
             var musicBtn = CreateFlashButton("CB_btn_music", cbRt, cb["btn_music"]);
@@ -525,51 +550,54 @@ namespace Aoqi.Editor
             var wmCloseBtn = CreateFlashButton("WM_BtnClose", wmRt, wmObj["btn_close"]);
             var wmToggleBtn = CreateFlashButton("WM_BtnShowNames", wmRt, wmObj["btn_show_names"]);
 
-            // 5. Official Modal Dialog (using cleanly sliced dialog_panel_official.png + dialog_btn_ok.png + SourceHanSansCN!)
+            // 5. Official Flash Golden-Cream Modal Dialog (from library_res/common_res_dialog.swf!)
             var modalDim = CreateImage("OfficialInfoModal", canvasRt, null, Image.Type.Simple);
             StretchFull(modalDim.rectTransform);
-            modalDim.color = new Color(0f, 0f, 0f, 0.58f);
+            modalDim.color = new Color(0f, 0f, 0f, 0.55f);
 
             var modalBox = CreateImage("ModalPanel", modalDim.rectTransform, LoadSprite("dialog_panel_official.png"), Image.Type.Sliced);
-            modalBox.rectTransform.sizeDelta = new Vector2(680f, 380f);
+            modalBox.pixelsPerUnitMultiplier = 1.35f;
+            modalBox.rectTransform.sizeDelta = new Vector2(680f, 420f);
 
-            var modalTitle = CreateText("ModalTitle", modalBox.rectTransform, "提示", 28, Color.white, TextAlignmentOptions.Center, cnFont);
+            var modalTitle = CreateText("ModalTitle", modalBox.rectTransform, "提示", 28, new Color(0.38f, 0.20f, 0.04f, 1f), TextAlignmentOptions.Center, cnFont);
             modalTitle.rectTransform.anchorMin = new Vector2(0f, 1f);
             modalTitle.rectTransform.anchorMax = new Vector2(1f, 1f);
             modalTitle.rectTransform.pivot = new Vector2(0.5f, 1f);
-            modalTitle.rectTransform.anchoredPosition = new Vector2(0f, -10f);
-            modalTitle.rectTransform.sizeDelta = new Vector2(-80f, 48f);
+            modalTitle.rectTransform.anchoredPosition = new Vector2(0f, -14f);
+            modalTitle.rectTransform.sizeDelta = new Vector2(-120f, 52f);
 
-            var modalBody = CreateText("ModalBody", modalBox.rectTransform, "", 24, new Color(0.14f, 0.22f, 0.35f, 1f), TextAlignmentOptions.Center, cnFont);
+            var modalBody = CreateText("ModalBody", modalBox.rectTransform, "", 24, new Color(0.16f, 0.24f, 0.36f, 1f), TextAlignmentOptions.Center, cnFont);
+            modalBody.lineSpacing = 8f;
             modalBody.rectTransform.anchorMin = new Vector2(0f, 0f);
             modalBody.rectTransform.anchorMax = new Vector2(1f, 1f);
-            modalBody.rectTransform.offsetMin = new Vector2(40f, 108f);
-            modalBody.rectTransform.offsetMax = new Vector2(-40f, -76f);
+            modalBody.rectTransform.offsetMin = new Vector2(54f, 134f);
+            modalBody.rectTransform.offsetMax = new Vector2(-54f, -92f);
 
             var modalOkImg = CreateImage("ModalOkButton", modalBox.rectTransform, LoadSprite("dialog_btn_ok.png"), Image.Type.Simple);
             modalOkImg.rectTransform.anchoredPosition = new Vector2(0f, -124f);
-            modalOkImg.rectTransform.sizeDelta = new Vector2(176f, 70f);
+            modalOkImg.rectTransform.sizeDelta = new Vector2(170f, 80f);
             var modalCloseBtn = modalOkImg.gameObject.AddComponent<Button>();
 
-            // 6. ESC System Menu (cleanly replaces floating top-right X: Resume / Save / Switch Save)
+            // 6. ESC System Menu (Official Flash Golden-Cream Dialog: Resume / Save / Switch Save)
             var sysDim = CreateImage("OfficialSystemMenu", canvasRt, null, Image.Type.Simple);
             StretchFull(sysDim.rectTransform);
-            sysDim.color = new Color(0f, 0f, 0f, 0.58f);
+            sysDim.color = new Color(0f, 0f, 0f, 0.55f);
 
             var sysBox = CreateImage("SystemMenuPanel", sysDim.rectTransform, LoadSprite("dialog_panel_official.png"), Image.Type.Sliced);
-            sysBox.rectTransform.sizeDelta = new Vector2(520f, 410f);
+            sysBox.pixelsPerUnitMultiplier = 1.35f;
+            sysBox.rectTransform.sizeDelta = new Vector2(540f, 440f);
 
-            var sysTitle = CreateText("SystemMenuTitle", sysBox.rectTransform, "系统菜单（按 ESC 开关）", 26, Color.white, TextAlignmentOptions.Center, cnFont);
+            var sysTitle = CreateText("SystemMenuTitle", sysBox.rectTransform, "系统菜单（按 ESC 开关）", 26, new Color(0.38f, 0.20f, 0.04f, 1f), TextAlignmentOptions.Center, cnFont);
             sysTitle.rectTransform.anchorMin = new Vector2(0f, 1f);
             sysTitle.rectTransform.anchorMax = new Vector2(1f, 1f);
             sysTitle.rectTransform.pivot = new Vector2(0.5f, 1f);
-            sysTitle.rectTransform.anchoredPosition = new Vector2(0f, -10f);
-            sysTitle.rectTransform.sizeDelta = new Vector2(-40f, 46f);
+            sysTitle.rectTransform.anchoredPosition = new Vector2(0f, -14f);
+            sysTitle.rectTransform.sizeDelta = new Vector2(-60f, 52f);
 
             var sysBtnSprite = LoadSprite("login_avatar_name.png");
-            var sysResumeBtn = CreateMenuButton("BtnSysResume", sysBox.rectTransform, "继续游戏", sysBtnSprite, new Vector2(0f, 72f), cnFont);
-            var sysSaveBtn = CreateMenuButton("BtnSysSave", sysBox.rectTransform, "保存当前进度", sysBtnSprite, new Vector2(0f, -16f), cnFont);
-            var sysSwitchBtn = CreateMenuButton("BtnSysSwitchSave", sysBox.rectTransform, "切换存档（返回登录）", sysBtnSprite, new Vector2(0f, -104f), cnFont);
+            var sysResumeBtn = CreateMenuButton("BtnSysResume", sysBox.rectTransform, "继续游戏", sysBtnSprite, new Vector2(0f, 66f), cnFont);
+            var sysSaveBtn = CreateMenuButton("BtnSysSave", sysBox.rectTransform, "保存当前进度", sysBtnSprite, new Vector2(0f, -22f), cnFont);
+            var sysSwitchBtn = CreateMenuButton("BtnSysSwitchSave", sysBox.rectTransform, "切换存档（返回登录）", sysBtnSprite, new Vector2(0f, -110f), cnFont);
 
             // Wire controllers
             var hudCtrl = canvasGo.AddComponent<MainHudController>();
