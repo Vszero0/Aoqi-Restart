@@ -238,7 +238,10 @@ namespace Aoqi.Runtime
                     break;
             }
             if (session.State is BattleFlowState.FormationSetup or BattleFlowState.InBattle)
-                tooltip.Tick(UnityEngine.Input.mousePosition);
+            {
+                if (stage.IsCutinActive) tooltip.Hide();
+                else tooltip.Tick(UnityEngine.Input.mousePosition);
+            }
         }
     }
 }

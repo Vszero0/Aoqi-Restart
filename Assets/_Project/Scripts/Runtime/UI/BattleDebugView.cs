@@ -19,7 +19,7 @@ namespace Aoqi.Runtime
             SandboxWidgets.Anchor(tab.rectTransform, 0, 1);
             tab.rectTransform.pivot = Vector2.up;
             ui.Clickable(tab, () => Toggle?.Invoke());
-            toggleLabel = ui.Label(tab.transform, "调试 ▾", 0, 0, 58, 22, 11, true);
+            toggleLabel = ui.Label(tab.transform, "调试 ▾", 0, 1, 58, 22, 11, true);
             toggleLabel.color = SandboxWidgets.Gold;
 
             var panel = ui.Panel(root, new Color(.035f, .045f, .075f, .94f), 8, -34, 300, 240);

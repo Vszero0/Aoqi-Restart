@@ -26,6 +26,7 @@ namespace Aoqi.Runtime
         int screenWidth, screenHeight;
         float bannerTime, bannerFacing, shakeTime, strength;
         internal UnitActorView this[string id] => actors[id];
+        internal bool IsCutinActive => cutin && cutin.isActiveAndEnabled;
         internal static Color TeamColor(Side side) => side == Side.A ? new Color(.31f,.89f,1) : new Color(1,.56f,.41f);
 
         internal BattleStageView(Transform root, SandboxWidgets ui, ExternalAssetProvider assets)
@@ -48,18 +49,14 @@ namespace Aoqi.Runtime
             overlay.anchorMin = Vector2.zero;
             overlay.anchorMax = Vector2.one;
             cutin = overlay.gameObject.AddComponent<Canvas>();
-            shade = ui.Panel(overlay, new Color(0,0,0,.68f), 0, 0, 0, 0);
+            shade = ui.Panel(overlay, new Color(0,0,0,.64f), 0, 0, 0, 0);
             shade.rectTransform.anchorMin = Vector2.zero;
             shade.rectTransform.anchorMax = Vector2.one;
-            banner = ui.Panel(overlay, new Color(.03f, .08f, .20f, .92f), 0, 12, 960, 142);
-            ui.Panel(banner.transform, SandboxWidgets.Gold, 0, 71, 960, 3);
-            ui.Panel(banner.transform, new Color(.35f, .88f, 1f, .75f), 0, 66, 960, 1.5f);
-            ui.Panel(banner.transform, new Color(.35f, .88f, 1f, .75f), 0, -66, 960, 1.5f);
-            ui.Panel(banner.transform, SandboxWidgets.Gold, 0, -71, 960, 3);
-            portrait = ui.Panel(banner.transform, Color.white, -195, 8, 210, 210);
-            titleArt = ui.Panel(banner.transform, Color.white, 125, 0, 370, 110);
+            banner = ui.Panel(overlay, new Color(1, 1, 1, .86f), 0, 12, 960, 174);
+            portrait = ui.Panel(banner.transform, Color.white, -195, 8, 214, 214);
+            titleArt = ui.Panel(banner.transform, Color.white, 125, 0, 380, 114);
             portrait.preserveAspect = titleArt.preserveAspect = true;
-            headline = ui.Label(banner.transform, "", 0, 0, 380, 96, 30);
+            headline = ui.Label(banner.transform, "", 0, 0, 380, 96, 30, true);
             headline.color = SandboxWidgets.Gold;
             cutin.gameObject.SetActive(false);
         }
@@ -170,7 +167,7 @@ namespace Aoqi.Runtime
                     Vector2 tag = feet - Vector2.up * .30f;
                     if (row == 2 && depth == 0) tag.x += Mathf.Sign(feet.x) * .13f;
                     Draw(board, "Tag", assets.Pixel, 300, tag, new Vector2(.88f,.17f), SandboxWidgets.Ink);
-                    Label(board, $"格{cell} / 序{slot}" + (unit.Id == null ? "  +" : ""), 301, tag, 11, tint);
+                    Label(board, $"格{cell} / 序{slot}" + (unit.Id == null ? "  +" : ""), 301, tag + Vector2.up * .02f, 11, tint);
                 }
             }
         }
@@ -227,7 +224,9 @@ namespace Aoqi.Runtime
         internal void Announce(string text, UnitActorView caster)
         {
             cutin.gameObject.SetActive(true);
-            shade.color = new Color(0, 0, 0, .68f);
+            shade.color = new Color(0, 0, 0, .64f);
+            banner.sprite = assets.Hud(caster.Team == Side.A ? "win_ribbon" : "lose_ribbon");
+            banner.color = banner.sprite ? new Color(1, 1, 1, .86f) : new Color(.03f, .08f, .20f, .72f);
             bannerFacing = caster.Facing;
             portrait.sprite = caster.Portrait;
             portrait.rectTransform.anchoredPosition = new Vector2(-195 * bannerFacing, 8);
@@ -415,14 +414,13 @@ namespace Aoqi.Runtime
             }
             float age = SuperDuration - bannerTime;
             float x;
-            float shadeAlpha = .68f;
+            float alpha = 1f;
             if (age < .20f)
             {
                 float t = 1 - Mathf.Pow(1 - age / .20f, 3);
                 x = Mathf.Lerp(-460 * bannerFacing, 0, t);
-                float titleScale = Mathf.Lerp(1.38f, 1f, t);
-                titleArt.rectTransform.localScale = Vector3.one * titleScale;
-                shadeAlpha = .68f * t;
+                titleArt.rectTransform.localScale = Vector3.one * Mathf.Lerp(1.38f, 1f, t);
+                alpha = t;
             }
             else if (bannerTime > .24f)
             {
@@ -437,9 +435,11 @@ namespace Aoqi.Runtime
             {
                 float outT = 1 - bannerTime / .24f;
                 x = Mathf.Lerp(0, 460 * bannerFacing, outT * outT);
-                shadeAlpha = .68f * (1 - outT);
+                alpha = 1 - outT;
             }
-            shade.color = new Color(0, 0, 0, shadeAlpha);
+            shade.color = new Color(0, 0, 0, .64f * alpha);
+            var bc = banner.color;
+            banner.color = new Color(bc.r, bc.g, bc.b, (banner.sprite ? .86f : .72f) * alpha);
             banner.rectTransform.anchoredPosition = new Vector2(x, 12);
         }
     }

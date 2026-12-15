@@ -16,7 +16,7 @@ namespace Aoqi.Runtime
             preset = Pill(bar, "", true, 0, 9, 236, 30, 13, () => SwitchPreset?.Invoke());
             teamA = Pill(bar, "", false, -196, 9, 136, 30, 13, () => RotateA?.Invoke());
             teamB = Pill(bar, "", false, 196, 9, 136, 30, 13, () => RotateB?.Invoke());
-            speed = ui.Label(bar, "", 0, -16, 520, 18, 12, true);
+            speed = ui.Label(bar, "", 0, -14, 520, 18, 12, true);
             speed.color = SandboxWidgets.Gold;
             var footer = ui.Box(root, "Launch", 0, 49, 440, 48);
             SandboxWidgets.Anchor(footer, .5f, 0);

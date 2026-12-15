@@ -6,8 +6,8 @@ namespace Aoqi.Runtime
 {
     internal sealed class BattleHudView : PassiveView
     {
-        readonly Text round, teamA, teamB, first, report, arrow;
-        readonly Image log;
+        readonly Text round, teamA, teamB, first, report;
+        readonly Image log, collapsedBar;
         readonly CanvasGroup toast;
         readonly Text heroTitle, heroEffect;
         readonly System.Collections.Generic.Queue<(string title, string effect)> banners = new(2);
@@ -18,16 +18,17 @@ namespace Aoqi.Runtime
 
         internal BattleHudView(Transform parent, SandboxWidgets ui) : base(parent, ui, "Battle HUD")
         {
-            var bar = Art(root, "top_round_bar", 0, -24, 480, 44).rectTransform;
+            var bar = Art(root, "top_round_bar", 0, 2, 480, 44).rectTransform;
             SandboxWidgets.Anchor(bar, .5f, 1);
-            var plaque = Art(bar, "top_plaque", 0, 3, 136, 34);
-            round = ui.Label(plaque.transform, "", 0, 0, 130, 32, 16, true);
+            bar.pivot = new Vector2(.5f, 1);
+            var plaque = Art(bar, "top_plaque", 0, 4, 136, 34);
+            round = ui.Label(plaque.transform, "", 0, 2, 130, 32, 16, true);
             round.color = SandboxWidgets.Gold;
-            teamA = ui.Label(bar, "", -144, 4, 146, 28, 14, true);
+            teamA = ui.Label(bar, "", -144, 5, 146, 28, 14, true);
             teamA.color = new Color(.4f, .94f, 1);
-            teamB = ui.Label(bar, "", 144, 4, 146, 28, 14, true);
+            teamB = ui.Label(bar, "", 144, 5, 146, 28, 14, true);
             teamB.color = new Color(1, .68f, .38f);
-            first = ui.Label(bar, "", 0, -25, 110, 18, 11, true);
+            first = ui.Label(bar, "", 0, -27, 110, 18, 11, true);
 
             var heroStrip = Art(root, "panel_card_bg", 0, -80, 370, 46).rectTransform;
             SandboxWidgets.Anchor(heroStrip, .5f, 1);
@@ -48,13 +49,22 @@ namespace Aoqi.Runtime
             drawer.pivot = new Vector2(.5f, 0);
             log = Art(drawer, "flash_log_box", 0, 0, 0, 0);
             SandboxWidgets.Stretch(log.rectTransform);
-            report = ui.Label(log.transform, "", 0, 0, 338, 72, 11);
+            report = ui.Label(log.transform, "", -8, 0, 322, 70, 11);
             report.alignment = TextAnchor.LowerLeft;
             report.verticalOverflow = VerticalWrapMode.Truncate;
-            var tab = Art(drawer, "pill_btn_orange", 0, 9, 44, 18);
-            SandboxWidgets.Anchor(tab.rectTransform, .5f, 1);
-            ui.Clickable(tab, () => Fold?.Invoke());
-            arrow = ui.Label(tab.transform, "", 0, 0, 44, 18, 11, true);
+            var foldIn = ui.Panel(log.transform, new Color(0, 0, 0, 0), -15, -11, 24, 18);
+            SandboxWidgets.Anchor(foldIn.rectTransform, 1, 1);
+            ui.Clickable(foldIn, () => Fold?.Invoke());
+            var foldGlyph = ui.Label(foldIn.transform, "▾", 0, 1, 24, 18, 13, true);
+            foldGlyph.color = SandboxWidgets.Gold;
+
+            collapsedBar = Art(root, "top_plaque", 0, 0, 82, 20);
+            SandboxWidgets.Anchor(collapsedBar.rectTransform, .5f, 0);
+            collapsedBar.rectTransform.pivot = new Vector2(.5f, 0);
+            ui.Clickable(collapsedBar, () => Fold?.Invoke());
+            var expandGlyph = ui.Label(collapsedBar.transform, "战报 ▴", 0, 1, 80, 20, 11, true);
+            expandGlyph.color = SandboxWidgets.Gold;
+            collapsedBar.gameObject.SetActive(false);
 
             var strip = ui.Box(root, "Controls", -124, 30, 222, 38);
             SandboxWidgets.Anchor(strip, 1, 0);
@@ -136,8 +146,7 @@ namespace Aoqi.Runtime
         internal void SetLog(bool expanded, string text)
         {
             log.gameObject.SetActive(expanded);
-            ((RectTransform)log.transform.parent).sizeDelta = new Vector2(360, expanded ? 82 : 0);
-            arrow.text = expanded ? "▼" : "▲";
+            collapsedBar.gameObject.SetActive(!expanded);
             report.text = text;
         }
     }

@@ -72,7 +72,9 @@ namespace Aoqi.Runtime
         {
             var image = Panel(parent, Ink, x, y, width, height);
             Clickable(image, click);
-            return Label(image.transform, title, 0, 0, width - 6, height, size, bold);
+            // Microsoft YaHei UI carries extra top ascent leading in legacy Unity Text; nudge slightly up for optical centering.
+            float lift = Mathf.Round(size * .11f);
+            return Label(image.transform, title, 0, lift, width - 6, height, size, bold);
         }
     }
 
