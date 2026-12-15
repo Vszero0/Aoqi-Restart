@@ -4,7 +4,9 @@
   "references": [
     "Aoqi.Core",
     "Aoqi.Data",
-    "Aoqi.Runtime"
+    "Aoqi.Runtime",
+    "UnityEngine.UI",
+    "Unity.TextMeshPro"
   ],
   "includePlatforms": [
     "Editor"
