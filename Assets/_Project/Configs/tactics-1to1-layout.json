@@ -1,0 +1,497 @@
+{
+  "schema": 3,
+  "stage": {
+    "w": 1920,
+    "h": 1120
+  },
+  "static": {
+    "panel_bg": {
+      "x": 48,
+      "y": 80,
+      "w": 1820,
+      "h": 1018,
+      "file": "panel_bg.png"
+    }
+  },
+  "core": {
+    "tab_arena_active": {
+      "x": 100,
+      "y": 80,
+      "w": 305,
+      "h": 67,
+      "file": "tab_arena_active.png"
+    },
+    "btn_close": {
+      "x": 1752,
+      "y": 80,
+      "w": 80,
+      "h": 56,
+      "file": "btn_close.png"
+    },
+    "btn_auto_deploy": {
+      "x": 594,
+      "y": 240,
+      "w": 252,
+      "h": 61,
+      "file": "btn_auto_deploy.png"
+    },
+    "fight_power_bg": {
+      "x": 605,
+      "y": 881,
+      "w": 476,
+      "h": 132,
+      "file": "fight_power_bg.png"
+    },
+    "tab_bag_on": {
+      "x": 1160,
+      "y": 186,
+      "w": 169,
+      "h": 50,
+      "file": "tab_bag_on.png"
+    },
+    "btn_sort": {
+      "x": 1695,
+      "y": 187,
+      "w": 93,
+      "h": 45,
+      "file": "btn_sort.png"
+    },
+    "btn_page_l": {
+      "x": 1347,
+      "y": 887,
+      "w": 38,
+      "h": 57,
+      "file": "btn_page_l.png"
+    },
+    "page_pill_bg": {
+      "x": 1395,
+      "y": 896,
+      "w": 156,
+      "h": 40,
+      "file": "page_pill_bg.png"
+    },
+    "btn_page_r": {
+      "x": 1561,
+      "y": 887,
+      "w": 37,
+      "h": 57,
+      "file": "btn_page_r.png"
+    },
+    "formation_bars": [
+      {
+        "code": "G",
+        "flashId": 1,
+        "name": "格挡阵",
+        "bonus": "格挡率+10%",
+        "classic": true,
+        "x": 58,
+        "y": 170,
+        "w": 279,
+        "h": 73
+      },
+      {
+        "code": "P",
+        "flashId": 2,
+        "name": "物攻阵",
+        "bonus": "物攻+20%",
+        "classic": true,
+        "x": 58,
+        "y": 254,
+        "w": 279,
+        "h": 73
+      },
+      {
+        "code": "D",
+        "flashId": 3,
+        "name": "物防阵",
+        "bonus": "物防+20%",
+        "classic": true,
+        "x": 58,
+        "y": 338,
+        "w": 279,
+        "h": 73
+      },
+      {
+        "code": "S",
+        "flashId": 4,
+        "name": "超攻阵",
+        "bonus": "超攻+10%",
+        "classic": true,
+        "x": 58,
+        "y": 422,
+        "w": 279,
+        "h": 73
+      },
+      {
+        "code": "C",
+        "flashId": 5,
+        "name": "暴击阵",
+        "bonus": "暴击率+20%",
+        "classic": true,
+        "x": 58,
+        "y": 506,
+        "w": 279,
+        "h": 73
+      },
+      {
+        "code": "E",
+        "flashId": 6,
+        "name": "闪避阵",
+        "bonus": "闪避率+15%",
+        "classic": true,
+        "x": 58,
+        "y": 590,
+        "w": 279,
+        "h": 73
+      },
+      {
+        "code": "H",
+        "flashId": 7,
+        "name": "命中阵",
+        "bonus": "命中率+20%",
+        "classic": true,
+        "x": 58,
+        "y": 674,
+        "w": 279,
+        "h": 73
+      },
+      {
+        "code": "M",
+        "flashId": 8,
+        "name": "魔攻阵",
+        "bonus": "魔攻+20%",
+        "classic": true,
+        "x": 58,
+        "y": 758,
+        "w": 279,
+        "h": 73
+      },
+      {
+        "code": "W",
+        "flashId": 10,
+        "name": "智慧阵",
+        "bonus": "暴击闪避+10%",
+        "classic": true,
+        "x": 58,
+        "y": 842,
+        "w": 279,
+        "h": 73
+      },
+      {
+        "code": "Q",
+        "flashId": 11,
+        "name": "奇迹阵",
+        "bonus": "全属性+5%",
+        "classic": true,
+        "x": 58,
+        "y": 926,
+        "w": 279,
+        "h": 73
+      }
+    ],
+    "bar_mini_local": {
+      "x": 13,
+      "y": 9,
+      "w": 52,
+      "h": 54
+    },
+    "grid_cells": [
+      {
+        "row": 0,
+        "screenCol": 0,
+        "x": 481,
+        "y": 351,
+        "w": 148,
+        "h": 151
+      },
+      {
+        "row": 0,
+        "screenCol": 1,
+        "x": 652,
+        "y": 351,
+        "w": 148,
+        "h": 151
+      },
+      {
+        "row": 0,
+        "screenCol": 2,
+        "x": 822,
+        "y": 351,
+        "w": 148,
+        "h": 151
+      },
+      {
+        "row": 1,
+        "screenCol": 0,
+        "x": 481,
+        "y": 519,
+        "w": 148,
+        "h": 151
+      },
+      {
+        "row": 1,
+        "screenCol": 1,
+        "x": 652,
+        "y": 519,
+        "w": 148,
+        "h": 151
+      },
+      {
+        "row": 1,
+        "screenCol": 2,
+        "x": 822,
+        "y": 519,
+        "w": 148,
+        "h": 151
+      },
+      {
+        "row": 2,
+        "screenCol": 0,
+        "x": 481,
+        "y": 686,
+        "w": 148,
+        "h": 151
+      },
+      {
+        "row": 2,
+        "screenCol": 1,
+        "x": 652,
+        "y": 686,
+        "w": 148,
+        "h": 151
+      },
+      {
+        "row": 2,
+        "screenCol": 2,
+        "x": 822,
+        "y": 686,
+        "w": 148,
+        "h": 151
+      }
+    ],
+    "grid_order_local": {
+      "x": 41,
+      "y": 32,
+      "w": 56,
+      "h": 79
+    },
+    "grid_pet_frame_local": {
+      "x": 6,
+      "y": 4,
+      "w": 140,
+      "h": 140
+    },
+    "grid_attr_local": {
+      "x": 7,
+      "y": 3,
+      "w": 50,
+      "h": 50
+    },
+    "bag_slots": [
+      {
+        "index": 0,
+        "x": 1154,
+        "y": 253,
+        "w": 144,
+        "h": 143
+      },
+      {
+        "index": 1,
+        "x": 1311,
+        "y": 253,
+        "w": 144,
+        "h": 143
+      },
+      {
+        "index": 2,
+        "x": 1468,
+        "y": 253,
+        "w": 144,
+        "h": 143
+      },
+      {
+        "index": 3,
+        "x": 1625,
+        "y": 253,
+        "w": 144,
+        "h": 143
+      },
+      {
+        "index": 4,
+        "x": 1154,
+        "y": 406,
+        "w": 144,
+        "h": 143
+      },
+      {
+        "index": 5,
+        "x": 1311,
+        "y": 406,
+        "w": 144,
+        "h": 143
+      },
+      {
+        "index": 6,
+        "x": 1468,
+        "y": 406,
+        "w": 144,
+        "h": 143
+      },
+      {
+        "index": 7,
+        "x": 1625,
+        "y": 406,
+        "w": 144,
+        "h": 143
+      },
+      {
+        "index": 8,
+        "x": 1154,
+        "y": 558,
+        "w": 144,
+        "h": 143
+      },
+      {
+        "index": 9,
+        "x": 1311,
+        "y": 558,
+        "w": 144,
+        "h": 143
+      },
+      {
+        "index": 10,
+        "x": 1468,
+        "y": 558,
+        "w": 144,
+        "h": 143
+      },
+      {
+        "index": 11,
+        "x": 1625,
+        "y": 558,
+        "w": 144,
+        "h": 143
+      },
+      {
+        "index": 12,
+        "x": 1154,
+        "y": 711,
+        "w": 144,
+        "h": 143
+      },
+      {
+        "index": 13,
+        "x": 1311,
+        "y": 711,
+        "w": 144,
+        "h": 143
+      },
+      {
+        "index": 14,
+        "x": 1468,
+        "y": 711,
+        "w": 144,
+        "h": 143
+      },
+      {
+        "index": 15,
+        "x": 1625,
+        "y": 711,
+        "w": 144,
+        "h": 143
+      }
+    ],
+    "bag_fight_local": {
+      "x": 83,
+      "y": -13,
+      "w": 68,
+      "h": 51
+    },
+    "bag_vip_local": {
+      "x": 22,
+      "y": 40,
+      "w": 103,
+      "h": 67
+    },
+    "bag_attr_local": {
+      "x": 6,
+      "y": 9,
+      "w": 50,
+      "h": 50
+    },
+    "power_digits": {
+      "x": 839,
+      "y": 893,
+      "w": 41,
+      "h": 49,
+      "stepX": 34,
+      "count": 6
+    },
+    "speed_digits": {
+      "x": 838,
+      "y": 966,
+      "w": 42,
+      "h": 49,
+      "stepX": 35,
+      "count": 5
+    }
+  },
+  "modern_optional": {
+    "btn_switch_new": {
+      "x": 403,
+      "y": 80,
+      "w": 307,
+      "h": 68,
+      "file": "btn_switch_new.png"
+    },
+    "btn_power_help": {
+      "x": 1048,
+      "y": 884,
+      "w": 55,
+      "h": 58,
+      "file": "btn_power_help.png"
+    },
+    "tab_borrow_off": {
+      "x": 1332,
+      "y": 186,
+      "w": 168,
+      "h": 51,
+      "file": "tab_borrow_off.png"
+    },
+    "opt_psychics": {
+      "x": 369,
+      "y": 163,
+      "w": 221,
+      "h": 56,
+      "file": "opt_psychics.png"
+    },
+    "opt_transform": {
+      "x": 615,
+      "y": 163,
+      "w": 221,
+      "h": 56,
+      "file": "opt_transform.png"
+    },
+    "opt_summon": {
+      "x": 861,
+      "y": 163,
+      "w": 221,
+      "h": 56,
+      "file": "opt_summon.png"
+    },
+    "opt_hero": {
+      "x": 347,
+      "y": 889,
+      "w": 248,
+      "h": 64,
+      "file": "opt_hero.png"
+    },
+    "opt_ride": {
+      "x": 347,
+      "y": 966,
+      "w": 248,
+      "h": 64,
+      "file": "opt_ride.png"
+    }
+  }
+}

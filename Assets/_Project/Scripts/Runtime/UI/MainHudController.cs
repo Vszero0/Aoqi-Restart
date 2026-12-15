@@ -108,6 +108,11 @@ namespace Aoqi.Runtime.UI
             if (demoGrantBtn != null) sysDemoGrantButton = demoGrantBtn;
         }
 
+        public void ConfigureTacticsPanel(TacticsPanelController tactics)
+        {
+            tacticsPanel = tactics;
+        }
+
         void Start()
         {
             if (modalRoot != null) modalRoot.SetActive(false);

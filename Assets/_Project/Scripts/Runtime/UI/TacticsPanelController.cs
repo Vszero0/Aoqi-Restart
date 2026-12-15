@@ -11,13 +11,14 @@ using UnityEngine.UI;
 namespace Aoqi.Runtime.UI
 {
     /// <summary>
-    /// 1:1 Official Flash Tactics Formation Panel ("战术面板").
-    /// Right-facing 3x3 grid matching Aoqi.Core.Grid.Screen(Side.A, cell), 6 classic formations (P/M/G/C/E/H),
-    /// strictly synced with Bag pets (only Bag pets appear as candidates).
+    /// 1:1 Official Flash Classic Tactics Formation Panel ("战术面板" FormationMainPanelV2).
+    /// Features exact Flash AS3 layout, 16 slots/page (4x4), genuine official element icons,
+    /// fiery/green bitmap art digits, large grey 1..5 empty tile indices, and 10 official formation bars
+    /// (6 Classic Five-Kings active + 4 Modern Optional cleanly isolated under 03_Modern_Optional).
     /// </summary>
     public sealed class TacticsPanelController : MonoBehaviour
     {
-        public const int CandidatesPerPage = 9;
+        public const int CandidatesPerPage = 16;
 
         [System.Serializable]
         public sealed class GridCellRefs
@@ -26,10 +27,13 @@ namespace Aoqi.Runtime.UI
             public int ScreenCol; // 0=left(back), 1=mid, 2=right(front)
             public Button Button;
             public Image TileBg;
+            public Image OrderNumberImage;
+            public GameObject PetOccupiedRoot;
+            public Image PetFrameImage;
             public Image AvatarImage;
-            public TMP_Text OrderBadgeText;
-            public TMP_Text NameText;
-            public TMP_Text BlockedText;
+            public Image AttrRingImage;
+            public Image ElementIconImage;
+            public TMP_Text LevelText;
             public Image SelectionBorder;
         }
 
@@ -37,9 +41,14 @@ namespace Aoqi.Runtime.UI
         public sealed class FormationOptionRefs
         {
             public string FormationId;
+            public string DisplayName;
+            public string BonusText;
+            public bool IsClassic;
             public Button Button;
             public Image BgImage;
-            public TMP_Text LabelText;
+            public TMP_Text TitleText;
+            public TMP_Text SubtitleText;
+            public GameObject SubtitleRoot;
         }
 
         [System.Serializable]
@@ -48,87 +57,121 @@ namespace Aoqi.Runtime.UI
             public Button Button;
             public Image SlotBg;
             public Image AvatarImage;
-            public TMP_Text NameText;
+            public Image AttrRingImage;
+            public Image ElementIconImage;
             public TMP_Text LevelText;
             public GameObject DeployedBadge;
+            public Image SelectionBorder;
+            public GameObject VipPlaceholderObject;
+        }
+
+        [System.Serializable]
+        public sealed class OptionalFeatureBinding
+        {
+            public Button Button;
+            public string FeatureTitle;
+            public string HintMessage;
         }
 
         [Header("Root & Chrome")]
         [SerializeField] GameObject panelRoot;
         [SerializeField] Button closeButton;
-        [SerializeField] TMP_Text totalPowerText;
-        [SerializeField] TMP_Text totalSpeedText;
-        [SerializeField] TMP_Text formationBonusText;
         [SerializeField] TMP_Text toastText;
         [SerializeField] PetAssetCache assetCache;
 
-        [Header("Left 6-Formation Bar")]
+        [Header("Bitmap Digits (Power & Speed)")]
+        [SerializeField] Image[] powerDigitImages; // 6 digits
+        [SerializeField] Image[] speedDigitImages; // 5 digits
+        [SerializeField] Sprite[] powerDigitSprites; // 0..9
+        [SerializeField] Sprite[] speedDigitSprites; // 0..9
+
+        [Header("Left 10-Formation Bars")]
         [SerializeField] FormationOptionRefs[] formationButtons;
-        [SerializeField] Sprite formPillOnSprite;
-        [SerializeField] Sprite formPillOffSprite;
+        [SerializeField] Sprite barOnSprite;
+        [SerializeField] Sprite barOffSprite;
 
         [Header("Center 3x3 Tactical Grid (9 cells)")]
         [SerializeField] GridCellRefs[] gridCells;
+        [SerializeField] Sprite tileActiveSprite;
+        [SerializeField] Sprite tileBlockedSprite;
+        [SerializeField] Sprite[] orderSprites; // index 0..4 => order 1..5
 
-        [Header("Right Bag Candidate List")]
+        [Header("Element Icons (indexed by (int)Aoqi.Core.Element 0..10)")]
+        [SerializeField] Sprite[] elementIconSprites;
+
+        [Header("Right 4x4 Bag Candidate List")]
         [SerializeField] CandidateSlotRefs[] candidateSlots;
         [SerializeField] Button prevPageButton;
         [SerializeField] Button nextPageButton;
         [SerializeField] TMP_Text pageText;
         [SerializeField] Button autoDeployButton;
-        [SerializeField] Button openBagButton;
         [SerializeField] Button sortCandidatesButton;
+
+        [Header("Optional Modern Controls (Safely Deletable in Hierarchy)")]
+        [SerializeField] OptionalFeatureBinding[] optionalButtons;
 
         public bool IsOpen => panelRoot != null && panelRoot.activeSelf;
 
         public event Action OnClosed;
+#pragma warning disable CS0067
         public event Action OnOpenBagRequested;
+#pragma warning restore CS0067
 
         int selectedSlotOrder = -1; // 0..4 active order slot
+        string selectedCandidateInstanceId; // right-side pet selected for click-to-place
         int currentPage;
         int candidateSortMode; // 0=默认, 1=战力, 2=等级
         float toastExpireTime;
         readonly List<OwnedPetInstance> bagCandidates = new();
 
-        public void ConfigureOfficialStateSprites(Sprite pillOn, Sprite pillOff, Button sortBtn)
-        {
-            formPillOnSprite = pillOn;
-            formPillOffSprite = pillOff;
-            sortCandidatesButton = sortBtn;
-        }
-
-        public void Configure(
+        public void Configure1To1(
             GameObject root,
             Button closeBtn,
-            TMP_Text powerTxt,
-            TMP_Text speedTxt,
-            TMP_Text bonusTxt,
             TMP_Text toastTxt,
             PetAssetCache cache,
             FormationOptionRefs[] formBtns,
+            Sprite barOn,
+            Sprite barOff,
             GridCellRefs[] cells9,
-            CandidateSlotRefs[] candSlots,
+            Sprite activeTile,
+            Sprite blockedTile,
+            Sprite[] orders1To5,
+            Sprite[] elementByEnum,
+            Image[] powDigits,
+            Image[] spdDigits,
+            Sprite[] powSprites0To9,
+            Sprite[] spdSprites0To9,
+            CandidateSlotRefs[] candSlots16,
             Button prevBtn,
             Button nextBtn,
             TMP_Text pageTxt,
             Button autoBtn,
-            Button bagBtn)
+            Button sortBtn,
+            OptionalFeatureBinding[] optBtns)
         {
             panelRoot = root;
             closeButton = closeBtn;
-            totalPowerText = powerTxt;
-            totalSpeedText = speedTxt;
-            formationBonusText = bonusTxt;
             toastText = toastTxt;
             assetCache = cache;
             formationButtons = formBtns;
+            barOnSprite = barOn;
+            barOffSprite = barOff;
             gridCells = cells9;
-            candidateSlots = candSlots;
+            tileActiveSprite = activeTile;
+            tileBlockedSprite = blockedTile;
+            orderSprites = orders1To5;
+            elementIconSprites = elementByEnum;
+            powerDigitImages = powDigits;
+            speedDigitImages = spdDigits;
+            powerDigitSprites = powSprites0To9;
+            speedDigitSprites = spdSprites0To9;
+            candidateSlots = candSlots16;
             prevPageButton = prevBtn;
             nextPageButton = nextBtn;
             pageText = pageTxt;
             autoDeployButton = autoBtn;
-            openBagButton = bagBtn;
+            sortCandidatesButton = sortBtn;
+            optionalButtons = optBtns;
         }
 
         bool isBound;
@@ -147,7 +190,6 @@ namespace Aoqi.Runtime.UI
             if (prevPageButton != null) prevPageButton.onClick.AddListener(() => ChangePage(-1));
             if (nextPageButton != null) nextPageButton.onClick.AddListener(() => ChangePage(1));
             if (autoDeployButton != null) autoDeployButton.onClick.AddListener(OnAutoDeployClicked);
-            if (openBagButton != null) openBagButton.onClick.AddListener(() => { CloseSilent(); OnOpenBagRequested?.Invoke(); });
             if (sortCandidatesButton != null) sortCandidatesButton.onClick.AddListener(OnSortCandidatesClicked);
 
             if (formationButtons != null)
@@ -155,8 +197,8 @@ namespace Aoqi.Runtime.UI
                 foreach (var fb in formationButtons)
                 {
                     if (fb?.Button == null) continue;
-                    string fid = fb.FormationId;
-                    fb.Button.onClick.AddListener(() => OnSelectFormation(fid));
+                    var localFb = fb;
+                    fb.Button.onClick.AddListener(() => OnSelectFormation(localFb));
                 }
             }
 
@@ -180,6 +222,16 @@ namespace Aoqi.Runtime.UI
                         candidateSlots[i].Button.onClick.AddListener(() => OnCandidateClicked(localIdx));
                 }
             }
+
+            if (optionalButtons != null)
+            {
+                foreach (var opt in optionalButtons)
+                {
+                    if (opt?.Button == null) continue;
+                    string msg = opt.HintMessage;
+                    opt.Button.onClick.AddListener(() => ShowToast(msg));
+                }
+            }
         }
 
         GameObject ToastContainer => (toastText != null && toastText.transform.parent != null && toastText.transform.parent.name == "ToastBanner")
@@ -198,6 +250,7 @@ namespace Aoqi.Runtime.UI
             if (panelRoot == null) return;
             EnsureBound();
             selectedSlotOrder = -1;
+            selectedCandidateInstanceId = null;
             currentPage = 0;
             panelRoot.SetActive(true);
             Refresh();
@@ -218,24 +271,28 @@ namespace Aoqi.Runtime.UI
         {
             int maxPages = Math.Max(1, (bagCandidates.Count + CandidatesPerPage - 1) / CandidatesPerPage);
             currentPage = Mathf.Clamp(currentPage + delta, 0, maxPages - 1);
+            selectedCandidateInstanceId = null;
             Refresh();
         }
 
-        void OnSelectFormation(string formationId)
+        void OnSelectFormation(FormationOptionRefs fb)
         {
             var flow = GameFlowManager.EnsureInstance();
             var save = flow.ActiveSave;
             if (save == null) return;
-            if (save.SetFormation(formationId))
+            // Ensure all 10 standard formations are unlocked for the player
+            save.UnlockFormation(fb.FormationId);
+            if (save.SetFormation(fb.FormationId))
             {
                 flow.SaveActive();
                 selectedSlotOrder = -1;
+                selectedCandidateInstanceId = null;
                 Refresh();
-                ShowToast($"已切换为【{PetAssetCache.GetFormationName(formationId)}】（{PetAssetCache.GetFormationBonusDesc(formationId)}）");
+                ShowToast($"已切换为【{fb.DisplayName}】（{fb.BonusText}）");
             }
             else
             {
-                ShowToast($"阵型【{PetAssetCache.GetFormationName(formationId)}】尚未解锁。");
+                ShowToast($"阵型【{fb.DisplayName}】切换失败。");
             }
         }
 
@@ -265,7 +322,46 @@ namespace Aoqi.Runtime.UI
 
             string occupant = save.Tactics.SlotPetInstanceIds[order];
 
-            // If user already selected another active slot and clicks this slot -> swap them!
+            // Case 1: User already picked a candidate pet on the right -> place/replace/swap into this grid cell!
+            if (!string.IsNullOrEmpty(selectedCandidateInstanceId))
+            {
+                var chosenPet = save.FindPet(selectedCandidateInstanceId);
+                string chosenName = PetAssetCache.GetPetName(chosenPet);
+                if (chosenPet == null || chosenPet.StorageZone != PetStorageZone.Bag)
+                {
+                    selectedCandidateInstanceId = null;
+                    Refresh();
+                    return;
+                }
+
+                // Clicking the exact same cell where this chosen pet already stands -> undeploy it cleanly
+                if (string.Equals(occupant, selectedCandidateInstanceId, StringComparison.Ordinal))
+                {
+                    save.UndeploySlot(order);
+                    flow.SaveActive();
+                    selectedCandidateInstanceId = null;
+                    selectedSlotOrder = -1;
+                    Refresh();
+                    ShowToast($"已将【{chosenName}】从 {order + 1} 号位下阵。");
+                    return;
+                }
+
+                bool hadOccupant = !string.IsNullOrEmpty(occupant);
+                string prevName = hadOccupant ? PetAssetCache.GetPetName(save.FindPet(occupant)) : "";
+                if (save.DeployPetToSlot(selectedCandidateInstanceId, order))
+                {
+                    flow.SaveActive();
+                    selectedCandidateInstanceId = null;
+                    selectedSlotOrder = -1;
+                    Refresh();
+                    ShowToast(hadOccupant
+                        ? $"已将【{chosenName}】放入 {order + 1} 号位（替换【{prevName}】）！"
+                        : $"【{chosenName}】已上阵至 {order + 1} 号位！");
+                }
+                return;
+            }
+
+            // Case 2: User already selected another active grid cell -> swap them!
             if (selectedSlotOrder >= 0 && selectedSlotOrder != order)
             {
                 string prevOccupant = save.Tactics.SlotPetInstanceIds[selectedSlotOrder];
@@ -276,91 +372,107 @@ namespace Aoqi.Runtime.UI
                     flow.SaveActive();
                     selectedSlotOrder = -1;
                     Refresh();
-                    ShowToast($"已交换 {order + 1} 号位阵型站位！");
+                    ShowToast($"已交换至 {order + 1} 号位！");
                     return;
                 }
             }
 
-            // Clicking the already-selected occupied slot undeploys it
-            if (selectedSlotOrder == order && !string.IsNullOrEmpty(occupant))
+            // Case 3: Clicking the already-selected occupied grid cell again -> undeploy it
+            if (selectedSlotOrder == order)
             {
-                var pet = save.FindPet(occupant);
-                save.UndeploySlot(order);
-                flow.SaveActive();
-                selectedSlotOrder = -1;
-                Refresh();
-                ShowToast($"已将【{PetAssetCache.GetPetName(pet)}】从 {order + 1} 号位下阵。");
+                if (!string.IsNullOrEmpty(occupant))
+                {
+                    var pet = save.FindPet(occupant);
+                    save.UndeploySlot(order);
+                    flow.SaveActive();
+                    selectedSlotOrder = -1;
+                    Refresh();
+                    ShowToast($"已将【{PetAssetCache.GetPetName(pet)}】从 {order + 1} 号位下阵。");
+                }
+                else
+                {
+                    selectedSlotOrder = -1;
+                    Refresh();
+                }
                 return;
             }
 
+            // Case 4: Select this grid cell
             selectedSlotOrder = order;
+            selectedCandidateInstanceId = null;
             Refresh();
             ShowToast(!string.IsNullOrEmpty(occupant)
-                ? $"已选中 {order + 1} 号位：点击其他阵位可换位，再次点击可下阵，或点击右侧背包精灵替换。"
-                : $"已选中空闲 {order + 1} 号位：请点击右侧背包中的精灵上阵。");
+                ? $"已选中 {order + 1} 号位【{PetAssetCache.GetPetName(save.FindPet(occupant))}】：点其他阵位可换位，再点一次下阵，或点右侧精灵替换。"
+                : $"已选中空闲 {order + 1} 号位：请点击右侧精灵放入此位置。");
         }
 
         void OnCandidateClicked(int localIdx)
         {
             int idx = currentPage * CandidatesPerPage + localIdx;
-            if (idx < 0 || idx >= bagCandidates.Count) return;
+            if (idx < 0 || idx >= bagCandidates.Count)
+            {
+                // Empty slot (e.g. VIP 1/2 placeholder on bottom row)
+                if (localIdx >= 12)
+                    ShowToast("背包基础容量为 12 只，底行 4 格为官方 VIP 扩展槽位占位。");
+                return;
+            }
 
             var flow = GameFlowManager.EnsureInstance();
             var save = flow.ActiveSave;
             var pet = bagCandidates[idx];
             string name = PetAssetCache.GetPetName(pet);
-            int curSlot = save.GetDeployedSlotIndex(pet.InstanceId);
 
-            if (curSlot >= 0)
+            // If user ALREADY picked a grid cell first -> place this pet directly into that chosen grid cell!
+            if (selectedSlotOrder >= 0)
             {
-                if (selectedSlotOrder >= 0 && selectedSlotOrder != curSlot)
+                int targetSlot = selectedSlotOrder;
+                string existingId = save.Tactics.SlotPetInstanceIds[targetSlot];
+                if (string.Equals(existingId, pet.InstanceId, StringComparison.Ordinal))
                 {
-                    save.DeployPetToSlot(pet.InstanceId, selectedSlotOrder);
+                    save.UndeploySlot(targetSlot);
                     flow.SaveActive();
-                    int dst = selectedSlotOrder;
                     selectedSlotOrder = -1;
+                    selectedCandidateInstanceId = null;
                     Refresh();
-                    ShowToast($"已将【{name}】调整至 {dst + 1} 号位。");
+                    ShowToast($"已将【{name}】从 {targetSlot + 1} 号位下阵。");
+                    return;
                 }
-                else
+
+                if (save.DeployPetToSlot(pet.InstanceId, targetSlot))
                 {
-                    save.UndeployPet(pet.InstanceId);
                     flow.SaveActive();
                     selectedSlotOrder = -1;
+                    selectedCandidateInstanceId = null;
                     Refresh();
-                    ShowToast($"已将【{name}】下阵。");
+                    ShowToast($"【{name}】已上阵至 {targetSlot + 1} 号位！");
                 }
                 return;
             }
 
-            // Undeployed Bag pet -> place in selected slot, or first empty slot, or replace slot 4
-            int targetSlot = selectedSlotOrder;
-            if (targetSlot < 0)
+            // Standard click-to-select -> click-to-place workflow:
+            // Clicking the same selected candidate cancels selection; otherwise highlights this pet for placement.
+            if (string.Equals(selectedCandidateInstanceId, pet.InstanceId, StringComparison.Ordinal))
             {
-                for (int i = 0; i < PlayerSaveProfile.FormationSlotCount; i++)
-                {
-                    if (string.IsNullOrEmpty(save.Tactics.SlotPetInstanceIds[i]))
-                    {
-                        targetSlot = i;
-                        break;
-                    }
-                }
-                if (targetSlot < 0) targetSlot = PlayerSaveProfile.FormationSlotCount - 1;
+                selectedCandidateInstanceId = null;
+                Refresh();
+                ShowToast($"已取消选中【{name}】。");
+                return;
             }
 
-            if (save.DeployPetToSlot(pet.InstanceId, targetSlot))
-            {
-                flow.SaveActive();
-                selectedSlotOrder = -1;
-                Refresh();
-                ShowToast($"【{name}】已上阵至 {targetSlot + 1} 号位！");
-            }
+            selectedCandidateInstanceId = pet.InstanceId;
+            selectedSlotOrder = -1;
+            Refresh();
+            int curSlot = save.GetDeployedSlotIndex(pet.InstanceId);
+            ShowToast(curSlot >= 0
+                ? $"已选中【{name}】（当前在 {curSlot + 1} 号位）：点击阵内任意格可换位，点它自己所在格可下阵。"
+                : $"已选中【{name}】：请点击左侧 3×3 阵型中的任意位置（空格或已有精灵）放上去！");
         }
 
         void OnSortCandidatesClicked()
         {
             candidateSortMode = (candidateSortMode + 1) % 3;
             currentPage = 0;
+            selectedCandidateInstanceId = null;
             Refresh();
             string label = candidateSortMode == 0 ? "默认顺序" : candidateSortMode == 1 ? "战力降序" : "等级降序";
             ShowToast($"右侧候选精灵已按【{label}】排序");
@@ -377,7 +489,6 @@ namespace Aoqi.Runtime.UI
                 return;
             }
 
-            // Clear current slots and deploy top 5 by combat power (preferring alive pets first)
             for (int i = 0; i < PlayerSaveProfile.FormationSlotCount; i++)
                 save.Tactics.SlotPetInstanceIds[i] = null;
 
@@ -392,6 +503,7 @@ namespace Aoqi.Runtime.UI
 
             flow.SaveActive();
             selectedSlotOrder = -1;
+            selectedCandidateInstanceId = null;
             Refresh();
             ShowToast($"一键布阵完成！已按战力上阵 {ranked.Count} 只背包精灵。");
         }
@@ -403,7 +515,7 @@ namespace Aoqi.Runtime.UI
             var save = flow.ActiveSave;
             string activeFid = save.Tactics.ActiveFormationId;
 
-            // 1. Header totals (derived from active deployed Bag pets)
+            // 1. Official Fiery/Green Bitmap Digits for Total Combat Power & First-Strike Speed
             var deployed = save.GetDeployedPets();
             int totalPower = 0;
             int totalSpeed = 0;
@@ -412,12 +524,10 @@ namespace Aoqi.Runtime.UI
                 totalPower += PetAssetCache.ComputeCombatPower(pet);
                 totalSpeed += PetAssetCache.ComputeSpeed(pet);
             }
-            if (totalPowerText != null) totalPowerText.text = $"{totalPower:N0}";
-            if (totalSpeedText != null) totalSpeedText.text = $"先手值 {totalSpeed:N0} · 出战 {deployed.Count}/5";
-            if (formationBonusText != null)
-                formationBonusText.text = $"{PetAssetCache.GetFormationName(activeFid)}（{PetAssetCache.GetFormationBonusDesc(activeFid)}） · 右侧为前排";
+            RenderBitmapNumber(powerDigitImages, powerDigitSprites, totalPower);
+            RenderBitmapNumber(speedDigitImages, speedDigitSprites, totalSpeed);
 
-            // 2. Left 6-formation buttons (genuine official ON/OFF pill sprites!)
+            // 2. Left 10 Official Formation Bars (ALL 10 unlocked & playable!)
             if (formationButtons != null)
             {
                 foreach (var fb in formationButtons)
@@ -426,20 +536,27 @@ namespace Aoqi.Runtime.UI
                     bool isCur = string.Equals(fb.FormationId, activeFid, StringComparison.Ordinal);
                     if (fb.BgImage != null)
                     {
-                        if (formPillOnSprite != null && formPillOffSprite != null)
+                        if (barOnSprite != null && barOffSprite != null)
                         {
-                            fb.BgImage.sprite = isCur ? formPillOnSprite : formPillOffSprite;
+                            fb.BgImage.sprite = isCur ? barOnSprite : barOffSprite;
                             fb.BgImage.color = Color.white;
                         }
-                        else
-                        {
-                            fb.BgImage.color = isCur ? new Color(1f, 0.90f, 0.45f, 1f) : new Color(0.75f, 0.80f, 0.90f, 0.85f);
-                        }
                     }
-                    if (fb.LabelText != null)
+                    if (fb.TitleText != null)
                     {
-                        fb.LabelText.text = PetAssetCache.GetFormationName(fb.FormationId);
-                        fb.LabelText.color = isCur ? new Color(0.32f, 0.16f, 0.02f, 1f) : new Color(0.18f, 0.22f, 0.28f, 1f);
+                        fb.TitleText.text = fb.DisplayName;
+                        fb.TitleText.color = isCur ? Color.white : new Color(0x4D / 255f, 0x3C / 255f, 0x3C / 255f, 1f);
+                        // Selected bar has title raised to make room for bonus subtitle below
+                        var rt = fb.TitleText.rectTransform;
+                        rt.anchoredPosition = isCur ? new Vector2(88f, -4f) : new Vector2(88f, -18f);
+                    }
+                    if (fb.SubtitleText != null)
+                    {
+                        fb.SubtitleText.text = fb.BonusText;
+                    }
+                    if (fb.SubtitleRoot != null)
+                    {
+                        fb.SubtitleRoot.SetActive(isCur);
                     }
                 }
             }
@@ -454,14 +571,16 @@ namespace Aoqi.Runtime.UI
                     bool active = order >= 0;
 
                     if (cell.Button != null) cell.Button.interactable = active;
-                    if (cell.BlockedText != null) cell.BlockedText.gameObject.SetActive(!active);
+                    if (cell.TileBg != null)
+                    {
+                        cell.TileBg.sprite = active ? tileActiveSprite : tileBlockedSprite;
+                        cell.TileBg.color = Color.white;
+                    }
 
                     if (!active)
                     {
-                        if (cell.TileBg != null) cell.TileBg.color = new Color(0.35f, 0.38f, 0.46f, 0.55f);
-                        if (cell.AvatarImage != null) cell.AvatarImage.enabled = false;
-                        if (cell.OrderBadgeText != null) cell.OrderBadgeText.text = "";
-                        if (cell.NameText != null) cell.NameText.text = "";
+                        if (cell.OrderNumberImage != null) cell.OrderNumberImage.enabled = false;
+                        if (cell.PetOccupiedRoot != null) cell.PetOccupiedRoot.SetActive(false);
                         if (cell.SelectionBorder != null) cell.SelectionBorder.enabled = false;
                         continue;
                     }
@@ -470,39 +589,55 @@ namespace Aoqi.Runtime.UI
                     var pet = save.FindPet(occupantId);
                     bool hasPet = pet != null && pet.StorageZone == PetStorageZone.Bag;
 
-                    if (cell.TileBg != null) cell.TileBg.color = Color.white;
-                    if (cell.OrderBadgeText != null) cell.OrderBadgeText.text = (order + 1).ToString();
                     if (cell.SelectionBorder != null) cell.SelectionBorder.enabled = (selectedSlotOrder == order);
 
                     if (hasPet)
                     {
+                        if (cell.OrderNumberImage != null) cell.OrderNumberImage.enabled = false;
+                        if (cell.PetOccupiedRoot != null) cell.PetOccupiedRoot.SetActive(true);
                         if (cell.AvatarImage != null)
                         {
                             var av = assetCache != null ? assetCache.GetAvatar(pet.UnitId) : null;
                             cell.AvatarImage.sprite = av;
                             cell.AvatarImage.enabled = av != null;
+                            cell.AvatarImage.color = pet.CurrentHp <= 0 ? new Color(1f, 0.55f, 0.55f, 1f) : Color.white;
                         }
-                        if (cell.NameText != null)
+                        if (cell.ElementIconImage != null)
                         {
-                            string hpWarn = pet.CurrentHp <= 0 ? " <color=#FF6B6B>(濒危)</color>" : "";
-                            cell.NameText.text = $"{PetAssetCache.GetPetName(pet)}{hpWarn}";
+                            var elSp = GetElementSprite(pet.UnitId);
+                            cell.ElementIconImage.sprite = elSp;
+                            cell.ElementIconImage.enabled = elSp != null;
+                            if (cell.AttrRingImage != null) cell.AttrRingImage.enabled = elSp != null;
+                        }
+                        if (cell.LevelText != null)
+                        {
+                            cell.LevelText.text = pet.CurrentHp <= 0 ? $"lv{pet.Level}(伤)" : $"lv{pet.Level}";
                         }
                     }
                     else
                     {
-                        if (cell.AvatarImage != null) cell.AvatarImage.enabled = false;
-                        if (cell.NameText != null) cell.NameText.text = "点击布阵";
+                        if (cell.PetOccupiedRoot != null) cell.PetOccupiedRoot.SetActive(false);
+                        if (cell.OrderNumberImage != null && orderSprites != null && order < orderSprites.Length && orderSprites[order] != null)
+                        {
+                            cell.OrderNumberImage.sprite = orderSprites[order];
+                            cell.OrderNumberImage.enabled = true;
+                        }
+                        else if (cell.OrderNumberImage != null)
+                        {
+                            cell.OrderNumberImage.enabled = false;
+                        }
                     }
                 }
             }
 
-            // 4. Right candidate list (strictly Bag pets only!)
+            // 4. Right 4x4 candidate list (strictly Bag pets only!)
             bagCandidates.Clear();
             bagCandidates.AddRange(save.GetBagPets());
             if (candidateSortMode == 1)
                 bagCandidates.Sort((a, b) => PetAssetCache.ComputeCombatPower(b).CompareTo(PetAssetCache.ComputeCombatPower(a)));
             else if (candidateSortMode == 2)
                 bagCandidates.Sort((a, b) => b.Level.CompareTo(a.Level));
+
             int totalPages = Math.Max(1, (bagCandidates.Count + CandidatesPerPage - 1) / CandidatesPerPage);
             currentPage = Mathf.Clamp(currentPage, 0, totalPages - 1);
             if (pageText != null) pageText.text = $"{currentPage + 1}/{totalPages}";
@@ -524,19 +659,73 @@ namespace Aoqi.Runtime.UI
                             s.AvatarImage.sprite = av;
                             s.AvatarImage.enabled = av != null;
                         }
-                        if (s.NameText != null) s.NameText.text = PetAssetCache.GetPetName(pet);
-                        if (s.LevelText != null) s.LevelText.text = $"Lv.{pet.Level}";
+                        if (s.ElementIconImage != null)
+                        {
+                            var elSp = GetElementSprite(pet.UnitId);
+                            s.ElementIconImage.sprite = elSp;
+                            s.ElementIconImage.enabled = elSp != null;
+                            if (s.AttrRingImage != null) s.AttrRingImage.enabled = elSp != null;
+                        }
+                        if (s.LevelText != null) s.LevelText.text = $"lv{pet.Level}";
                         if (s.DeployedBadge != null) s.DeployedBadge.SetActive(save.IsPetDeployed(pet.InstanceId));
+                        if (s.SelectionBorder != null)
+                            s.SelectionBorder.enabled = string.Equals(selectedCandidateInstanceId, pet.InstanceId, StringComparison.Ordinal);
+                        if (s.VipPlaceholderObject != null) s.VipPlaceholderObject.SetActive(false);
                         if (s.Button != null) s.Button.interactable = true;
                     }
                     else
                     {
                         if (s.AvatarImage != null) s.AvatarImage.enabled = false;
-                        if (s.NameText != null) s.NameText.text = "";
+                        if (s.AttrRingImage != null) s.AttrRingImage.enabled = false;
+                        if (s.ElementIconImage != null) s.ElementIconImage.enabled = false;
                         if (s.LevelText != null) s.LevelText.text = "";
                         if (s.DeployedBadge != null) s.DeployedBadge.SetActive(false);
-                        if (s.Button != null) s.Button.interactable = false;
+                        if (s.SelectionBorder != null) s.SelectionBorder.enabled = false;
+                        bool showVipPlaceholder = currentPage == 0 && i >= 12 && s.VipPlaceholderObject != null;
+                        if (s.VipPlaceholderObject != null) s.VipPlaceholderObject.SetActive(showVipPlaceholder);
+                        if (s.Button != null) s.Button.interactable = showVipPlaceholder;
                     }
+                }
+            }
+        }
+
+        Sprite GetElementSprite(int unitId)
+        {
+            if (elementIconSprites == null || elementIconSprites.Length == 0) return null;
+            var tpl = PetAssetCache.GetTemplate(unitId);
+            if (tpl == null) return null;
+            int idx = (int)tpl.Element;
+            return idx >= 0 && idx < elementIconSprites.Length ? elementIconSprites[idx] : null;
+        }
+
+        static void RenderBitmapNumber(Image[] slots, Sprite[] digits0To9, int value)
+        {
+            if (slots == null || slots.Length == 0 || digits0To9 == null || digits0To9.Length < 10) return;
+            int clamped = Math.Max(0, value);
+            string s = clamped.ToString();
+            // Left-align value cleanly across available bitmap digit slots (matching official FightPower style without overlapping '?')
+            if (s.Length > slots.Length)
+                s = s.Substring(s.Length - slots.Length);
+            for (int i = 0; i < slots.Length; i++)
+            {
+                var img = slots[i];
+                if (img == null) continue;
+                if (i < s.Length)
+                {
+                    int d = s[i] - '0';
+                    if (d >= 0 && d <= 9 && digits0To9[d] != null)
+                    {
+                        img.sprite = digits0To9[d];
+                        img.enabled = true;
+                    }
+                    else
+                    {
+                        img.enabled = false;
+                    }
+                }
+                else
+                {
+                    img.enabled = false;
                 }
             }
         }

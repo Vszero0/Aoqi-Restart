@@ -20,9 +20,56 @@ namespace Aoqi.Editor
     {
         const string ArtUiRoot = "Assets/_Project/ArtUI";
         const string PanelsArtRoot = ArtUiRoot + "/Panels";
+        const string TacticsArtRoot = PanelsArtRoot + "/Tactics";
+        const string ElementsArtRoot = ArtUiRoot + "/Icons/Elements";
         const string FontSdfPath = ArtUiRoot + "/Fonts/SourceHanSansCN_SDF.asset";
         const string LayoutConfigPath = "Assets/_Project/Configs/phase2-ui-layout.json";
+        const string TacticsLayoutPath = "Assets/_Project/Configs/tactics-1to1-layout.json";
         const string WorldScenePath = "Assets/_Project/Scenes/WorldScene.unity";
+
+        [MenuItem("Aoqi/World Flow/Update Tactics Panel (1:1 Classic)")]
+        public static void UpdateTacticsPanelOnlyInteractive()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (!File.Exists(WorldScenePath) || !File.Exists(TacticsLayoutPath))
+            {
+                EditorUtility.DisplayDialog("缺少必要文件", "请确认 WorldScene.unity 与 tactics-1to1-layout.json 均存在。", "好的");
+                return;
+            }
+
+            AssetDatabase.Refresh(ImportAssetOptions.ForceUpdate);
+            ConfigurePanelSprites();
+
+            var scene = EditorSceneManager.OpenScene(WorldScenePath, OpenSceneMode.Single);
+            var hud = Object.FindObjectOfType<MainHudController>(true);
+            if (hud == null)
+            {
+                EditorUtility.DisplayDialog("更新失败", "WorldScene 中未找到 MainHudController。", "好的");
+                return;
+            }
+
+            var stageRt = FindStageRoot(hud.transform);
+            var cnFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontSdfPath);
+            var assetCache = hud.GetComponent<PetAssetCache>() ?? hud.gameObject.AddComponent<PetAssetCache>();
+
+            DestroyChildIfExists(stageRt, "OfficialTacticsPanel");
+            var tacCfg = JObject.Parse(File.ReadAllText(TacticsLayoutPath));
+            var tacCtrl = BuildTacticsPanel(stageRt, tacCfg, assetCache, cnFont);
+            hud.ConfigureTacticsPanel(tacCtrl);
+            EditorUtility.SetDirty(hud);
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            EditorUtility.DisplayDialog(
+                "战术面板 (1:1 经典版) 更新完成",
+                "已按 0px 校准配置 tactics-1to1-layout.json 重建【OfficialTacticsPanel】，并清晰划分为：\n"
+                + "• 01_Frame_Static\n"
+                + "• 02_Core_Classic\n"
+                + "• 03_Modern_Optional（可安全整体删除精简）\n\n"
+                + "请直接 Play 测试【战术】按钮与首次点击！",
+                "好的");
+        }
 
         [MenuItem("Aoqi/World Flow/Install Phase 2 Panels into WorldScene")]
         public static void InstallIntoWorldSceneInteractive()
@@ -65,8 +112,14 @@ namespace Aoqi.Editor
 
         public static void ConfigurePanelSprites()
         {
-            if (!Directory.Exists(PanelsArtRoot)) return;
-            foreach (string file in Directory.GetFiles(PanelsArtRoot))
+            ConfigureSpritesInFolder(PanelsArtRoot, SearchOption.AllDirectories);
+            ConfigureSpritesInFolder(ElementsArtRoot, SearchOption.AllDirectories);
+        }
+
+        static void ConfigureSpritesInFolder(string folder, SearchOption option)
+        {
+            if (!Directory.Exists(folder)) return;
+            foreach (string file in Directory.GetFiles(folder, "*.*", option))
             {
                 if (!file.EndsWith(".png") && !file.EndsWith(".jpg")) continue;
                 string assetPath = file.Replace('\\', '/');
@@ -117,7 +170,10 @@ namespace Aoqi.Editor
             var (hospitalRoot, hospitalBtn) = BuildHospitalHealBanner(stageRt, cnFont);
             var bagCtrl = BuildPetBagPanel(stageRt, (JObject)layout["bag"], assetCache, cnFont);
             var whCtrl = BuildPetWarehousePanel(stageRt, (JObject)layout["warehouse"], assetCache, cnFont);
-            var tacCtrl = BuildTacticsPanel(stageRt, (JObject)layout["tactics"], assetCache, cnFont);
+            JObject tacCfg = File.Exists(TacticsLayoutPath)
+                ? JObject.Parse(File.ReadAllText(TacticsLayoutPath))
+                : (JObject)layout["tactics"];
+            var tacCtrl = BuildTacticsPanel(stageRt, tacCfg, assetCache, cnFont);
             var rewardCtrl = BuildRewardModal(stageRt, assetCache, cnFont);
             var demoBtn = EnsureDemoGrantButtonInSystemMenu(stageRt, cnFont);
 
@@ -591,193 +647,368 @@ namespace Aoqi.Editor
             var rootRt = rootGo.GetComponent<RectTransform>();
             StretchFull(rootRt);
 
-            var dim = CreateImage("BackdropDim", rootRt, null, Image.Type.Simple);
-            dim.color = new Color(0f, 0f, 0f, 0.65f);
+            // Hierarchy clearly grouped into 3 folders so user can safely delete 03_Modern_Optional in Editor!
+            var gStatic = CreateLayerGroup("01_Frame_Static", rootRt);
+            var gCore = CreateLayerGroup("02_Core_Classic", rootRt);
+            var gOptional = CreateLayerGroup("03_Modern_Optional", rootRt);
+
+            var staticSec = (JObject)cfg["static"];
+            var coreSec = (JObject)cfg["core"];
+            var optSec = (JObject)cfg["modern_optional"];
+
+            // === 01_Frame_Static ===
+            var dim = CreateImage("BackdropDim", gStatic, null, Image.Type.Simple);
+            dim.color = new Color(0f, 0f, 0f, 0.56f);
             StretchFull(dim.rectTransform);
 
-            // 1. Official Tactics Background + Close Button
-            var bg = CreateRectImage("TacticsBg", rootRt, LoadPanelSprite("tac_bg.png"), cfg["bg"]);
-            var closeBtn = CreateRectImage("BtnClose", rootRt, LoadPanelSprite("tac_btn_close.png"), cfg["close"]).gameObject.AddComponent<Button>();
+            var panelBg = CreateRectImage("PanelBg", gStatic, LoadTacticsSprite(staticSec["panel_bg"].Value<string>("file")), staticSec["panel_bg"]);
+            panelBg.raycastTarget = true;
 
-            // 2. Top Header: Official '全员战斗力' Flame Badge + Crisp Readable Dark-Brown Stats on Cream Header!
-            var powBadge = CreateRectImage("PowerFlameBadge", rootRt, LoadPanelSprite("tac_power_badge.png"), cfg["power_badge"]);
-            powBadge.raycastTarget = false;
+            // === 02_Core_Classic ===
+            // Top active tab & Close button & AutoDeploy button
+            var tabArena = CreateRectImage("Tab_ArenaTactics", gCore, LoadTacticsSprite(coreSec["tab_arena_active"].Value<string>("file")), coreSec["tab_arena_active"]);
+            tabArena.raycastTarget = false;
 
-            var powerTxt = CreateText("TotalPowerText", rootRt, "0", 34, new Color(1f, 0.88f, 0.28f, 1f), TextAlignmentOptions.MidlineLeft, cnFont);
-            powerTxt.outlineWidth = 0.24f;
-            powerTxt.outlineColor = new Color32(64, 28, 4, 255);
-            PlaceTopLeft(powerTxt.rectTransform, 622f, 140f, 260f, 52f);
+            var closeBtn = CreateRectImage("Btn_Close", gCore, LoadTacticsSprite(coreSec["btn_close"].Value<string>("file")), coreSec["btn_close"]).gameObject.AddComponent<Button>();
+            var autoBtn = CreateRectImage("Btn_AutoDeploy", gCore, LoadTacticsSprite(coreSec["btn_auto_deploy"].Value<string>("file")), coreSec["btn_auto_deploy"]).gameObject.AddComponent<Button>();
 
-            var speedTxt = CreateText("TotalSpeedText", rootRt, "先手值 0 · 出战 0/5", 22, new Color(0.32f, 0.18f, 0.04f, 1f), TextAlignmentOptions.MidlineLeft, cnFont);
-            PlaceTopLeft(speedTxt.rectTransform, 96f, 66f, 440f, 38f);
+            // Left 10 Official Formation Bars (ALL 10 open under 02_Core_Classic/FormationBars!)
+            var barsFolder = CreateLayerGroup("FormationBars", gCore);
+            var barOnSp = LoadTacticsSprite("bar_on.png");
+            var barOffSp = LoadTacticsSprite("bar_off.png");
+            var miniLocal = (JObject)coreSec["bar_mini_local"];
+            var barsArr = (JArray)coreSec["formation_bars"];
+            var formBtns = new TacticsPanelController.FormationOptionRefs[barsArr.Count];
 
-            var bonusTxt = CreateText("FormationBonusText", rootRt, "物攻阵（全阵物攻 +20%） · 右侧为前排", 22, new Color(0.38f, 0.20f, 0.04f, 1f), TextAlignmentOptions.MidlineRight, cnFont);
-            PlaceTopLeft(bonusTxt.rectTransform, 880f, 66f, 840f, 38f);
-
-            var toastBg = CreateImage("ToastBanner", rootRt, null, Image.Type.Simple);
-            toastBg.color = new Color(0.24f, 0.14f, 0.04f, 0.90f);
-            PlaceTopLeft(toastBg.rectTransform, 340f, 1004f, 760f, 42f);
-            var toastTxt = CreateText("ToastText", toastBg.rectTransform, "", 19, new Color(1f, 0.94f, 0.58f, 1f), TextAlignmentOptions.Center, cnFont);
-            StretchFull(toastTxt.rectTransform, 14f, 4f);
-            toastBg.gameObject.SetActive(false);
-
-            // 3. Left 6 Official Formation Buttons (genuine ON gold / OFF silver sprites!)
-            var pillOn = LoadPanelSprite("tac_form_pill_on.png");
-            var pillOff = LoadPanelSprite("tac_form_pill_off.png");
-            var pillsArr = (JArray)cfg["formation_pills"];
-            var formBtns = new TacticsPanelController.FormationOptionRefs[pillsArr.Count];
-            for (int i = 0; i < pillsArr.Count; i++)
+            for (int i = 0; i < barsArr.Count; i++)
             {
-                var tok = (JObject)pillsArr[i];
-                string fid = tok.Value<string>("id");
-                var fImg = CreateRectImage($"BtnFormation_{fid}", rootRt, i == 0 ? pillOn : pillOff, tok);
-                var fBtn = fImg.gameObject.AddComponent<Button>();
-                fBtn.targetGraphic = fImg;
+                var tok = (JObject)barsArr[i];
+                string code = tok.Value<string>("code");
+                int flashId = tok.Value<int>("flashId");
+                string dispName = tok.Value<string>("name");
+                string bonusDesc = tok.Value<string>("bonus");
+                bool isClassic = tok.Value<bool>("classic");
 
-                var fLbl = CreateText("Label", fImg.rectTransform, PetAssetCache.GetFormationName(fid), 23, new Color(0.20f, 0.14f, 0.08f, 1f), TextAlignmentOptions.Center, cnFont);
-                StretchFull(fLbl.rectTransform, 16f, 6f);
-                fLbl.raycastTarget = false;
+                var barImg = CreateRectImage($"Bar_{code}", barsFolder, i == 1 ? barOnSp : barOffSp, tok);
+                var barBtn = barImg.gameObject.AddComponent<Button>();
+                barBtn.targetGraphic = barImg;
+
+                var miniImg = CreateRectImage("MiniGrid", barImg.rectTransform, LoadTacticsSprite($"mini_form_{flashId:D2}.png"), miniLocal);
+                miniImg.preserveAspect = true;
+                miniImg.raycastTarget = false;
+
+                var titleTxt = CreateText("Title", barImg.rectTransform, dispName, 26, new Color(0x4D / 255f, 0x3C / 255f, 0x3C / 255f, 1f), TextAlignmentOptions.Center, cnFont);
+                titleTxt.fontStyle = FontStyles.Bold;
+                PlaceTopLeft(titleTxt.rectTransform, 88f, 18f, 174f, 34f);
+                titleTxt.raycastTarget = false;
+
+                var subTxt = CreateText("BonusSubtitle", barImg.rectTransform, bonusDesc, 19, Color.white, TextAlignmentOptions.Center, cnFont);
+                PlaceTopLeft(subTxt.rectTransform, 88f, 41f, 174f, 26f);
+                subTxt.raycastTarget = false;
+                subTxt.gameObject.SetActive(false);
 
                 formBtns[i] = new TacticsPanelController.FormationOptionRefs
                 {
-                    FormationId = fid,
-                    Button = fBtn,
-                    BgImage = fImg,
-                    LabelText = fLbl
+                    FormationId = code,
+                    DisplayName = dispName,
+                    BonusText = bonusDesc,
+                    IsClassic = isClassic,
+                    Button = barBtn,
+                    BgImage = barImg,
+                    TitleText = titleTxt,
+                    SubtitleText = subTxt,
+                    SubtitleRoot = subTxt.gameObject
                 };
             }
 
-            // 4. Center 3x3 Tactical Grid (0px-Exact aligned to blue cells of tac_bg.png!)
-            var tileSp = LoadPanelSprite("tac_tile.png");
-            var gridArr = (JArray)cfg["grid_cells"];
+            // Element Icons mapped 1:1 to Aoqi.Core.Element enum indices 0..10:
+            // { 水=0, 火=1, 草=2, 光=3, 暗=4, 武=5, 机械=6, 风=7, 电=8, 土=9, 龙=10 }
+            var elemFileMap = new[]
+            {
+                "elem_03.png", "elem_04.png", "elem_02.png", "elem_11.png",
+                "elem_08.png", "elem_14.png", "elem_13.png", "elem_05.png",
+                "elem_06.png", "elem_07.png", "elem_09.png"
+            };
+            var elementByEnum = new Sprite[elemFileMap.Length];
+            for (int e = 0; e < elemFileMap.Length; e++)
+                elementByEnum[e] = LoadElementSprite(elemFileMap[e]);
+
+            // Center 3x3 Tactical Grid
+            var gridFolder = CreateLayerGroup("Grid_3x3", gCore);
+            var activeTileSp = LoadTacticsSprite("grid_tile_active.png");
+            var blockTileSp = LoadTacticsSprite("grid_tile_block.png");
+            var petFrameSp = LoadTacticsSprite("grid_pet_frame.png");
+            var attrRingSp = LoadTacticsSprite("attr_ring.png");
+            var orderSprites = new Sprite[5];
+            for (int o = 0; o < 5; o++) orderSprites[o] = LoadTacticsSprite($"order_{o + 1}.png");
+
+            var orderLocal = (JObject)coreSec["grid_order_local"];
+            var petFrameLocal = (JObject)coreSec["grid_pet_frame_local"];
+            var gridAttrLocal = (JObject)coreSec["grid_attr_local"];
+            var gridArr = (JArray)coreSec["grid_cells"];
             var cells9 = new TacticsPanelController.GridCellRefs[gridArr.Count];
+
             for (int i = 0; i < gridArr.Count; i++)
             {
                 var tok = (JObject)gridArr[i];
                 int r = tok.Value<int>("row");
-                int c = tok.Value<int>("col");
-                float cw = tok.Value<float>("w");
-                float ch = tok.Value<float>("h");
+                int c = tok.Value<int>("screenCol");
 
-                var tileBg = CreateRectImage($"GridCell_R{r}_C{c}", rootRt, tileSp, tok);
-                var btn = tileBg.gameObject.AddComponent<Button>();
-                btn.targetGraphic = tileBg;
+                var tileImg = CreateRectImage($"GridCell_R{r}_C{c}", gridFolder, blockTileSp, tok);
+                var btn = tileImg.gameObject.AddComponent<Button>();
+                btn.targetGraphic = tileImg;
 
-                var selBorder = CreateImage("SelectionBorder", tileBg.rectTransform, null, Image.Type.Simple);
-                selBorder.color = new Color(0.25f, 0.92f, 1f, 0.36f);
+                var ordImg = CreateRectImage("OrderNumber", tileImg.rectTransform, orderSprites[0], orderLocal);
+                ordImg.preserveAspect = true;
+                ordImg.raycastTarget = false;
+                ordImg.enabled = false;
+
+                var occRoot = new GameObject("PetOccupied", typeof(RectTransform));
+                occRoot.transform.SetParent(tileImg.rectTransform, false);
+                StretchFull(occRoot.GetComponent<RectTransform>());
+
+                var pFrameImg = CreateRectImage("PetFrame", occRoot.transform as RectTransform, petFrameSp, petFrameLocal);
+                pFrameImg.raycastTarget = false;
+
+                float avSize = pFrameImg.rectTransform.sizeDelta.x - 14f;
+                var avImg = CreateImage("Avatar", pFrameImg.rectTransform, null, Image.Type.Simple);
+                avImg.preserveAspect = true;
+                PlaceTopLeft(avImg.rectTransform, 7f, 7f, avSize, avSize);
+                avImg.raycastTarget = false;
+
+                var gRingImg = CreateRectImage("AttrRing", occRoot.transform as RectTransform, attrRingSp, gridAttrLocal);
+                gRingImg.raycastTarget = false;
+
+                var gElemImg = CreateImage("ElementIcon", gRingImg.rectTransform, null, Image.Type.Simple);
+                gElemImg.preserveAspect = true;
+                StretchFull(gElemImg.rectTransform, 6f, 6f);
+                gElemImg.raycastTarget = false;
+
+                var lvTxt = CreateText("Level", pFrameImg.rectTransform, "", 20, Color.white, TextAlignmentOptions.BottomLeft, cnFont);
+                lvTxt.fontStyle = FontStyles.Bold;
+                lvTxt.outlineWidth = 0.34f;
+                lvTxt.outlineColor = new Color32(8, 12, 24, 255);
+                PlaceTopLeft(lvTxt.rectTransform, 10f, pFrameImg.rectTransform.sizeDelta.y - 30f, 118f, 26f);
+                lvTxt.raycastTarget = false;
+
+                var selBorder = CreateImage("SelectionBorder", tileImg.rectTransform, null, Image.Type.Simple);
+                selBorder.color = new Color(0.25f, 0.92f, 1f, 0.42f);
                 StretchFull(selBorder.rectTransform, 3f, 3f);
                 selBorder.raycastTarget = false;
                 selBorder.enabled = false;
 
-                float avSize = Mathf.Min(cw, ch) - 44f;
-                var avImg = CreateImage("Avatar", tileBg.rectTransform, null, Image.Type.Simple);
-                avImg.preserveAspect = true;
-                PlaceTopLeft(avImg.rectTransform, (cw - avSize) * 0.5f, 14f, avSize, avSize);
-                avImg.raycastTarget = false;
-
-                var orderTxt = CreateText("OrderBadge", tileBg.rectTransform, "", 22, new Color(1f, 0.90f, 0.25f, 1f), TextAlignmentOptions.TopLeft, cnFont);
-                orderTxt.outlineWidth = 0.25f;
-                orderTxt.outlineColor = new Color32(25, 15, 5, 255);
-                PlaceTopLeft(orderTxt.rectTransform, 10f, 6f, 36f, 30f);
-                orderTxt.raycastTarget = false;
-
-                var nmTxt = CreateText("PetName", tileBg.rectTransform, "", 17, Color.white, TextAlignmentOptions.Center, cnFont);
-                PlaceTopLeft(nmTxt.rectTransform, 6f, ch - 32f, cw - 12f, 26f);
-                nmTxt.raycastTarget = false;
-
-                var blkTxt = CreateText("BlockedMark", tileBg.rectTransform, "×", 46, new Color(0.85f, 0.38f, 0.38f, 0.65f), TextAlignmentOptions.Center, cnFont);
-                StretchFull(blkTxt.rectTransform);
-                blkTxt.raycastTarget = false;
-                blkTxt.gameObject.SetActive(false);
+                occRoot.SetActive(false);
 
                 cells9[i] = new TacticsPanelController.GridCellRefs
                 {
                     Row = r,
                     ScreenCol = c,
                     Button = btn,
-                    TileBg = tileBg,
+                    TileBg = tileImg,
+                    OrderNumberImage = ordImg,
+                    PetOccupiedRoot = occRoot,
+                    PetFrameImage = pFrameImg,
                     AvatarImage = avImg,
-                    OrderBadgeText = orderTxt,
-                    NameText = nmTxt,
-                    BlockedText = blkTxt,
+                    AttrRingImage = gRingImg,
+                    ElementIconImage = gElemImg,
+                    LevelText = lvTxt,
                     SelectionBorder = selBorder
                 };
             }
 
-            // 5. Genuine Official Golden '一键布阵' Button below grid (ZERO blue login pills!)
-            var autoBtn = CreateRectImage("BtnAutoDeploy", rootRt, LoadPanelSprite("tac_btn_auto.png"), cfg["btn_auto"]).gameObject.AddComponent<Button>();
+            // Fight Power & First-Strike Speed Panel + Official Bitmap Digits
+            var powerFolder = CreateLayerGroup("FightPower_Panel", gCore);
+            var fpBg = CreateRectImage("FightPowerBg", powerFolder, LoadTacticsSprite(coreSec["fight_power_bg"].Value<string>("file")), coreSec["fight_power_bg"]);
+            fpBg.raycastTarget = false;
 
-            // 6. Right Official Tab ('竞技精灵') + Sort Button ('排序')
-            var tabBagImg = CreateRectImage("Tab_BagCandidates", rootRt, LoadPanelSprite("tac_tab_bag_on.png"), cfg["tab_bag"]);
-            tabBagImg.raycastTarget = false;
-            var sortCandBtn = CreateRectImage("BtnSortCandidates", rootRt, LoadPanelSprite("tac_btn_sort.png"), cfg["btn_sort"]).gameObject.AddComponent<Button>();
-
-            // 7. Right 3x3 Bag Candidate Slots (cleanly inside right parchment box, properly scaled '出战' badge!)
-            var candSlotSp = LoadPanelSprite("tac_bag_slot.png");
-            var fightBadgeSp = LoadPanelSprite("tac_badge_fight.png");
-            var candArr = (JArray)cfg["candidates"];
-            var candSlots = new TacticsPanelController.CandidateSlotRefs[candArr.Count];
-            for (int i = 0; i < candArr.Count; i++)
+            var powSprites = new Sprite[10];
+            var spdSprites = new Sprite[10];
+            for (int d = 0; d < 10; d++)
             {
-                var tok = (JObject)candArr[i];
-                float cw = tok.Value<float>("w");
-                float ch = tok.Value<float>("h");
+                powSprites[d] = LoadTacticsSprite($"pow_digit_{d}.png");
+                spdSprites[d] = LoadTacticsSprite($"spd_digit_{d}.png");
+            }
 
-                var slotBg = CreateRectImage($"BagCandidate_{i}", rootRt, candSlotSp, tok);
-                var btn = slotBg.gameObject.AddComponent<Button>();
-                btn.targetGraphic = slotBg;
+            var pdCfg = (JObject)coreSec["power_digits"];
+            int pdCount = pdCfg.Value<int>("count");
+            float pdX = pdCfg.Value<float>("x"), pdY = pdCfg.Value<float>("y"), pdW = pdCfg.Value<float>("w"), pdH = pdCfg.Value<float>("h"), pdStep = pdCfg.Value<float>("stepX");
+            var powImgs = new Image[pdCount];
+            for (int i = 0; i < pdCount; i++)
+            {
+                var img = CreateImage($"PowDigit_{i}", powerFolder, powSprites[0], Image.Type.Simple);
+                img.preserveAspect = true;
+                PlaceTopLeft(img.rectTransform, pdX + i * pdStep, pdY, pdW, pdH);
+                img.raycastTarget = false;
+                img.enabled = false;
+                powImgs[i] = img;
+            }
 
-                float avSize = Mathf.Min(cw, ch) - 46f;
-                var avImg = CreateImage("Avatar", slotBg.rectTransform, null, Image.Type.Simple);
+            var sdCfg = (JObject)coreSec["speed_digits"];
+            int sdCount = sdCfg.Value<int>("count");
+            float sdX = sdCfg.Value<float>("x"), sdY = sdCfg.Value<float>("y"), sdW = sdCfg.Value<float>("w"), sdH = sdCfg.Value<float>("h"), sdStep = sdCfg.Value<float>("stepX");
+            var spdImgs = new Image[sdCount];
+            for (int i = 0; i < sdCount; i++)
+            {
+                var img = CreateImage($"SpdDigit_{i}", powerFolder, spdSprites[0], Image.Type.Simple);
+                img.preserveAspect = true;
+                PlaceTopLeft(img.rectTransform, sdX + i * sdStep, sdY, sdW, sdH);
+                img.raycastTarget = false;
+                img.enabled = false;
+                spdImgs[i] = img;
+            }
+
+            // Right 4x4 Pet Candidate List
+            var rightFolder = CreateLayerGroup("Right_PetList_4x4", gCore);
+            var tabBagImg = CreateRectImage("Tab_BagActive", rightFolder, LoadTacticsSprite(coreSec["tab_bag_on"].Value<string>("file")), coreSec["tab_bag_on"]);
+            tabBagImg.raycastTarget = false;
+
+            var sortCandBtn = CreateRectImage("Btn_Sort", rightFolder, LoadTacticsSprite(coreSec["btn_sort"].Value<string>("file")), coreSec["btn_sort"]).gameObject.AddComponent<Button>();
+
+            var bagSlotSp = LoadTacticsSprite("bag_slot_bg.png");
+            var fightBadgeSp = LoadTacticsSprite("bag_fight_badge.png");
+            var vip1Sp = LoadTacticsSprite("vip_lock_1.png");
+            var vip2Sp = LoadTacticsSprite("vip_lock_2.png");
+            var fightLocal = (JObject)coreSec["bag_fight_local"];
+            var vipLocal = (JObject)coreSec["bag_vip_local"];
+            var bagAttrLocal = (JObject)coreSec["bag_attr_local"];
+            var slotsArr = (JArray)coreSec["bag_slots"];
+            var candSlots = new TacticsPanelController.CandidateSlotRefs[slotsArr.Count];
+
+            for (int i = 0; i < slotsArr.Count; i++)
+            {
+                var tok = (JObject)slotsArr[i];
+                var slotImg = CreateRectImage($"BagSlot_{i}", rightFolder, bagSlotSp, tok);
+                var btn = slotImg.gameObject.AddComponent<Button>();
+                btn.targetGraphic = slotImg;
+
+                float avSize = slotImg.rectTransform.sizeDelta.x - 14f;
+                var avImg = CreateImage("Avatar", slotImg.rectTransform, null, Image.Type.Simple);
                 avImg.preserveAspect = true;
-                PlaceTopLeft(avImg.rectTransform, (cw - avSize) * 0.5f, 16f, avSize, avSize);
+                PlaceTopLeft(avImg.rectTransform, 7f, 7f, avSize, avSize);
                 avImg.raycastTarget = false;
 
-                var nmTxt = CreateText("PetName", slotBg.rectTransform, "", 17, Color.white, TextAlignmentOptions.Center, cnFont);
-                PlaceTopLeft(nmTxt.rectTransform, 6f, ch - 30f, cw - 12f, 26f);
-                nmTxt.raycastTarget = false;
+                var ringImg = CreateRectImage("AttrRing", slotImg.rectTransform, attrRingSp, bagAttrLocal);
+                ringImg.raycastTarget = false;
 
-                var lvTxt = CreateText("Level", slotBg.rectTransform, "", 15, new Color(1f, 0.92f, 0.48f, 1f), TextAlignmentOptions.TopLeft, cnFont);
-                PlaceTopLeft(lvTxt.rectTransform, 10f, 8f, 64f, 24f);
+                var elemImg = CreateImage("ElementIcon", ringImg.rectTransform, null, Image.Type.Simple);
+                elemImg.preserveAspect = true;
+                StretchFull(elemImg.rectTransform, 6f, 6f);
+                elemImg.raycastTarget = false;
+
+                var lvTxt = CreateText("Level", slotImg.rectTransform, "", 20, Color.white, TextAlignmentOptions.BottomLeft, cnFont);
+                lvTxt.fontStyle = FontStyles.Bold;
+                lvTxt.outlineWidth = 0.34f;
+                lvTxt.outlineColor = new Color32(8, 12, 24, 255);
+                PlaceTopLeft(lvTxt.rectTransform, 10f, slotImg.rectTransform.sizeDelta.y - 30f, 118f, 26f);
                 lvTxt.raycastTarget = false;
 
-                var badgeImg = CreateImage("FightBadge", slotBg.rectTransform, fightBadgeSp, Image.Type.Simple);
+                var badgeImg = CreateRectImage("FightBadge", slotImg.rectTransform, fightBadgeSp, fightLocal);
                 badgeImg.preserveAspect = true;
-                PlaceTopLeft(badgeImg.rectTransform, cw - 58f, 4f, 54f, 39f);
                 badgeImg.raycastTarget = false;
                 badgeImg.gameObject.SetActive(false);
+
+                // Selection highlight border when clicked for 2-step click-to-place!
+                var candSel = CreateImage("SelectionBorder", slotImg.rectTransform, null, Image.Type.Simple);
+                candSel.color = new Color(1f, 0.90f, 0.25f, 0.42f);
+                StretchFull(candSel.rectTransform, 3f, 3f);
+                candSel.raycastTarget = false;
+                candSel.enabled = false;
+
+                // Official VIP 1/2 placeholder badge on bottom row (slots 12..15) when unoccupied!
+                GameObject vipObj = null;
+                if (i >= 12 && vipLocal != null)
+                {
+                    var vipSp = i < 14 ? vip1Sp : vip2Sp;
+                    var vipImg = CreateRectImage("VipPlaceholder_Optional", slotImg.rectTransform, vipSp, vipLocal);
+                    vipImg.preserveAspect = true;
+                    vipImg.raycastTarget = false;
+                    vipObj = vipImg.gameObject;
+                }
 
                 candSlots[i] = new TacticsPanelController.CandidateSlotRefs
                 {
                     Button = btn,
-                    SlotBg = slotBg,
+                    SlotBg = slotImg,
                     AvatarImage = avImg,
-                    NameText = nmTxt,
+                    AttrRingImage = ringImg,
+                    ElementIconImage = elemImg,
                     LevelText = lvTxt,
-                    DeployedBadge = badgeImg.gameObject
+                    DeployedBadge = badgeImg.gameObject,
+                    SelectionBorder = candSel,
+                    VipPlaceholderObject = vipObj
                 };
             }
 
-            // Right Candidate Paging
-            var tacArr = LoadPanelSprite("tac_btn_arrow.png");
-            var prevImg = CreateRectImage("BtnCandPrev", rootRt, tacArr, cfg["btn_prev"]);
-            FlipHorizontalInPlace(prevImg.rectTransform);
-            var prevBtn = prevImg.gameObject.AddComponent<Button>();
+            // Bottom Pagination (< 1/1 >)
+            var prevBtn = CreateRectImage("Btn_PagePrev", rightFolder, LoadTacticsSprite(coreSec["btn_page_l"].Value<string>("file")), coreSec["btn_page_l"]).gameObject.AddComponent<Button>();
+            var pagePill = CreateRectImage("PagePillBg", rightFolder, LoadTacticsSprite(coreSec["page_pill_bg"].Value<string>("file")), coreSec["page_pill_bg"]);
+            pagePill.raycastTarget = false;
+            var pageTxt = CreateText("PageText", pagePill.rectTransform, "1/1", 24, Color.yellow, TextAlignmentOptions.Center, cnFont);
+            pageTxt.fontStyle = FontStyles.Bold;
+            StretchFull(pageTxt.rectTransform);
+            pageTxt.raycastTarget = false;
+            var nextBtn = CreateRectImage("Btn_PageNext", rightFolder, LoadTacticsSprite(coreSec["btn_page_r"].Value<string>("file")), coreSec["btn_page_r"]).gameObject.AddComponent<Button>();
 
-            var pageTxt = CreateText("CandPageText", rootRt, "1/1", 21, new Color(0.28f, 0.16f, 0.04f, 1f), TextAlignmentOptions.Center, cnFont);
-            PlaceRect(pageTxt.rectTransform, cfg["page_text"]);
+            // === 03_Modern_Optional (Cleanly grouped so user can delete ANY child in Unity Hierarchy!) ===
+            var optSpecs = new (string key, string objName, string title, string hint)[]
+            {
+                ("btn_switch_new", "Btn_SwitchNewVersion", "切换新战术版本", "当前为【经典五王旧版战术面板】（可在 Hierarchy 03_Modern_Optional 删除此按钮）。"),
+                ("btn_power_help", "Btn_PowerHelp",        "战力说明",       "全员战力与先手值由上阵的 5 只精灵属性合计（可在 03_Modern_Optional 删除）。"),
+                ("tab_borrow_off", "Tab_BorrowPet",        "租借精灵",       "单机初代版本无需租借好友精灵（可在 Hierarchy 03_Modern_Optional 删除）。"),
+                ("opt_psychics",   "Dropdown_Psychics",    "通灵技",         "通灵技系统为后期版本玩法，初代五王暂未启用（可在 03_Modern_Optional 删除）。"),
+                ("opt_transform",  "Dropdown_Transform",   "元&能",          "元能系统为后期版本玩法，初代五王暂未启用（可在 03_Modern_Optional 删除）。"),
+                ("opt_summon",     "Dropdown_Summon",      "契约兽",         "契约兽系统将在后续专题版本探讨（可在 03_Modern_Optional 删除）。"),
+                ("opt_hero",       "Dropdown_Hero",        "英雄",           "英雄技系统将在五王后续版本按需开放（可在 03_Modern_Optional 删除）。"),
+                ("opt_ride",       "Dropdown_Ride",        "灵骑",           "灵骑助战系统暂未启用（可在 03_Modern_Optional 删除）。"),
+            };
+            var optBindings = new TacticsPanelController.OptionalFeatureBinding[optSpecs.Length];
+            for (int i = 0; i < optSpecs.Length; i++)
+            {
+                var (key, objName, title, hint) = optSpecs[i];
+                var tok = optSec[key];
+                var oImg = CreateRectImage(objName, gOptional, LoadTacticsSprite(tok.Value<string>("file")), tok);
+                var oBtn = oImg.gameObject.AddComponent<Button>();
+                oBtn.targetGraphic = oImg;
+                optBindings[i] = new TacticsPanelController.OptionalFeatureBinding
+                {
+                    Button = oBtn,
+                    FeatureTitle = title,
+                    HintMessage = hint
+                };
+            }
 
-            var nextBtn = CreateRectImage("BtnCandNext", rootRt, tacArr, cfg["btn_next"]).gameObject.AddComponent<Button>();
+            // Toast Banner on Top Layer (generous width so single-line hints never clip!)
+            var toastBg = CreateImage("ToastBanner", rootRt, null, Image.Type.Simple);
+            toastBg.color = new Color(0.08f, 0.14f, 0.26f, 0.92f);
+            PlaceTopLeft(toastBg.rectTransform, 360f, 1026f, 1200f, 48f);
+            var toastTxt = CreateText("ToastText", toastBg.rectTransform, "", 19, new Color(1f, 0.94f, 0.58f, 1f), TextAlignmentOptions.Center, cnFont);
+            StretchFull(toastTxt.rectTransform, 16f, 4f);
+            toastBg.gameObject.SetActive(false);
 
             var ctrl = rootGo.AddComponent<TacticsPanelController>();
-            ctrl.Configure(
-                rootGo, closeBtn, powerTxt, speedTxt, bonusTxt, toastTxt, cache,
-                formBtns, cells9, candSlots, prevBtn, nextBtn, pageTxt, autoBtn, null);
-            ctrl.ConfigureOfficialStateSprites(pillOn, pillOff, sortCandBtn);
+            ctrl.Configure1To1(
+                rootGo, closeBtn, toastTxt, cache,
+                formBtns, barOnSp, barOffSp,
+                cells9, activeTileSp, blockTileSp, orderSprites, elementByEnum,
+                powImgs, spdImgs, powSprites, spdSprites,
+                candSlots, prevBtn, nextBtn, pageTxt, autoBtn, sortCandBtn,
+                optBindings);
 
             rootGo.SetActive(false);
             return ctrl;
         }
+
+        static RectTransform CreateLayerGroup(string name, RectTransform parent)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var rt = go.GetComponent<RectTransform>();
+            StretchFull(rt);
+            return rt;
+        }
+
+        static Sprite LoadTacticsSprite(string fileName) => LoadSprite($"{TacticsArtRoot}/{fileName}");
+        static Sprite LoadElementSprite(string fileName) => LoadSprite($"{ElementsArtRoot}/{fileName}");
 
         static RewardModalController BuildRewardModal(RectTransform stageRt, PetAssetCache cache, TMP_FontAsset cnFont)
         {

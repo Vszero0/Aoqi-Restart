@@ -21,7 +21,11 @@ namespace Aoqi.Data
                 ["G"] = new Formation(Stat.Block, 1000, 4, 1, 7, 3, 9),
                 ["C"] = new Formation(Stat.Crit, 2000, 1, 7, 5, 3, 9),
                 ["E"] = new Formation(Stat.Dodge, 1500, 2, 4, 8, 6, 5),
-                ["H"] = new Formation(Stat.Hit, 2000, 4, 5, 2, 8, 6)
+                ["H"] = new Formation(Stat.Hit, 2000, 4, 5, 2, 8, 6),
+                ["D"] = new Formation(Stat.PDef, 2000, 1, 7, 2, 8, 6),
+                ["S"] = new Formation(Stat.SAtk, 1000, 1, 4, 7, 5, 6),
+                ["W"] = new Formation(Stat.Crit, 1000, 7, 2, 5, 3, 9),
+                ["Q"] = new Formation(Stat.PAtk, 500, 7, 2, 8, 3, 6)
             };
             var roles = new Dictionary<Role, RoleBonus>
             {

@@ -91,7 +91,7 @@ namespace Aoqi.Data
     [Serializable]
     public sealed class FormationSaveData
     {
-        public static readonly string[] ClassicFormationIds = { "P", "M", "G", "C", "E", "H" };
+        public static readonly string[] ClassicFormationIds = { "P", "M", "G", "C", "E", "H", "D", "S", "W", "Q" };
 
         [JsonProperty("activeFormationId")] public string ActiveFormationId { get; set; } = "P";
         [JsonProperty("unlockedFormations")] public List<string> UnlockedFormations { get; set; } = new(ClassicFormationIds);
@@ -302,8 +302,11 @@ namespace Aoqi.Data
 
             Tactics ??= new FormationSaveData();
             Tactics.UnlockedFormations ??= new List<string>(FormationSaveData.ClassicFormationIds);
-            if (Tactics.UnlockedFormations.Count == 0)
-                Tactics.UnlockedFormations.AddRange(FormationSaveData.ClassicFormationIds);
+            foreach (string fid in FormationSaveData.ClassicFormationIds)
+            {
+                if (!Tactics.UnlockedFormations.Contains(fid))
+                    Tactics.UnlockedFormations.Add(fid);
+            }
             if (string.IsNullOrWhiteSpace(Tactics.ActiveFormationId) || !Tactics.UnlockedFormations.Contains(Tactics.ActiveFormationId))
                 Tactics.ActiveFormationId = Tactics.UnlockedFormations[0];
             if (Tactics.SlotPetInstanceIds == null || Tactics.SlotPetInstanceIds.Length != FormationSlotCount)
