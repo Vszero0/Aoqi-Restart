@@ -38,15 +38,16 @@ namespace Aoqi.Tests.EditMode
             var engine = new BattleEngine(input);
             Assert.AreEqual(Side.A, engine.State.FirstSide);
             var opening = engine.Start();
-            CollectionAssert.AreEqual(new[] { "A1", "B1" }, opening.Skip(1).Select(item => item.TargetId));
-            CollectionAssert.AreEqual(new[] { 468, 452 }, opening.Skip(1).Select(item => ((Change)item.Payload).After));
-            Assert.IsTrue(opening.Skip(1).All(item => item.Kind == EventKind.ShieldChanged && item.Round == 0 && item.Action == 0));
+            var shields = opening.Where(item => item.Kind == EventKind.ShieldChanged);
+            CollectionAssert.AreEqual(new[] { "A1", "B1" }, shields.Select(item => item.TargetId));
+            CollectionAssert.AreEqual(new[] { 468, 452 }, shields.Select(item => ((Change)item.Payload).After));
+            Assert.IsTrue(opening.Skip(1).All(item => item.Round == 0 && item.Action == 0));
             var streamed = opening.ToList();
             while (!engine.Finished) streamed.AddRange(engine.Step());
             Assert.IsNull(result.FirstDifference(streamed));
             Assert.AreEqual(result.DrawCount, engine.DrawCount);
             Assert.IsTrue(streamed.Select((item, index) => item.Seq == index).All(valid => valid));
-            Assert.AreEqual(3 * streamed.Count(item => item.Kind == EventKind.HitRolled), result.DrawCount);
+            Assert.AreEqual(1 + 3 * streamed.Count(item => item.Kind == EventKind.HitRolled), result.DrawCount);
             for (int iteration = 0; iteration < 100; iteration++)
                 Assert.IsNull(result.FirstDifference(BattleEngine.Run(input).Events), "run " + iteration);
             Assert.IsNull(RuleSetFactory.VerifyReplay(result, catalog, RuleSetFactory.CreateFiveKingsV1()));
@@ -60,12 +61,12 @@ namespace Aoqi.Tests.EditMode
         {
             var result = BattleEngine.Run(new BattleInput(Team("P", 9001), Kings, rules, catalog, 1));
             var firstRound = result.Events.Where(item => item.Round == 1).ToArray();
-            CollectionAssert.AreEqual(new[] { "B1", "A1", "B2", "B3", "B4", "B5" },
+            CollectionAssert.AreEqual(new[] { "B1", "A1", "B2", "B3", "B4", "A1", "B5" },
                 firstRound.Where(item => item.Kind == EventKind.ActionStarted).Select(item => item.SourceId));
-            CollectionAssert.AreEqual(new[] { 820, 398, 0 }, firstRound.Where(item => item.Kind == EventKind.ShieldChanged)
+            CollectionAssert.AreEqual(new[] { 608, 51, 0 }, firstRound.Where(item => item.Kind == EventKind.ShieldChanged)
                 .Select(item => ((Change)item.Payload).After));
             var first = (Damage)firstRound.First(item => item.Kind == EventKind.DamageResolved).Payload;
-            Assert.AreEqual((164L, 164, 0), (first.Theoretical, first.Absorbed, first.Loss));
+            Assert.AreEqual((376L, 376, 0), (first.Theoretical, first.Absorbed, first.Loss));
             Assert.IsTrue(result.Events.Any(item => item.TargetId == "B1" && item.Kind == EventKind.DamageResolved && ((Damage)item.Payload).Absorbed == 842));
         }
 
@@ -79,7 +80,8 @@ namespace Aoqi.Tests.EditMode
             var events = engine.Step();
             Assert.AreEqual(3, engine.DrawCount - before);
             Assert.AreEqual(2, events.Single(item => item.Kind == EventKind.DamageResolved).EffectIndex);
-            Assert.AreEqual(3, events.Single(item => item.Kind == EventKind.EffectSkipped).EffectIndex);
+            CollectionAssert.AreEqual(new[] { 3, 4 }, events.Where(item => item.Kind == EventKind.EffectSkipped)
+                .Select(item => item.EffectIndex));
             Assert.AreEqual(Winner.A, engine.Result.Winner);
         }
 
@@ -118,7 +120,9 @@ namespace Aoqi.Tests.EditMode
             if (id != 1009) return;
             CollectionAssert.AreEqual(new[] { "B1", "B5" }, events.Where(item => item.Kind == EventKind.QiChanged && item.EffectIndex == 1)
                 .Select(item => item.TargetId));
-            Assert.AreEqual(SkipReason.ConditionFailed, events.Single(item => item.Kind == EventKind.EffectSkipped).Payload);
+            CollectionAssert.AreEqual(new[] { (1, "B4", SkipReason.ConditionFailed), (2, "B4", SkipReason.ConditionFailed) },
+                events.Where(item => item.Kind == EventKind.EffectSkipped)
+                    .Select(item => (item.EffectIndex.Value, item.TargetId, (SkipReason)item.Payload)));
         }
 
         [Test]

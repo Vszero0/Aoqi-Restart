@@ -322,6 +322,83 @@ namespace Aoqi.Tests.EditMode
         }
 
         [Test]
+        public void BlockCountersAfterActionWithoutSpendingTurn()
+        {
+            var block = Fixtures.Skill(new Effect(Primitive.AddBuff, Target.Self, 10000, stat: Stat.Block, turns: 2));
+            var counter = new PassiveDef(PassiveHook.OnBlock, Fixtures.Skill(new Effect(Primitive.Counter, Target.Enemy, 8500)));
+            var unit = new UnitTemplate(1, "guard", Element.水, Role.射击, Fixtures.Unit(1).BaseStats,
+                Fixtures.Strike, Fixtures.Rest, block, passives: new[] { counter });
+            var engine = Fixtures.Start(Fixtures.Match(Fixtures.Team("P", 1), Fixtures.Team("P", 1), unit));
+            var events = engine.Step();
+            CollectionAssert.AreEqual(new[] { "normal", "normal", "counter", "counter" }, events
+                .Where(e => e.Kind == EventKind.ActionStarted || e.Kind == EventKind.ActionEnded).Select(e => e.SkillKey));
+            Assert.AreEqual("A1", events.Last(e => e.Kind == EventKind.DamageResolved).TargetId);
+            Assert.AreEqual(85, engine.State.TeamB.Units[0].Qi);
+            Assert.AreEqual(2, engine.State.TeamB.Units[0].Statuses[Stat.Block].Turns);
+        }
+
+        [Test]
+        public void BurnTicksBeforeTurn()
+        {
+            var burn = Fixtures.Skill(new Effect(Primitive.InflictStatus, Target.Enemy, 800, stat: Stat.Burn, turns: 2));
+            var engine = Fixtures.Start(Fixtures.Match(Fixtures.Team("P", 1), Fixtures.Team("P", 2),
+                Fixtures.Unit(1, burn), Fixtures.Unit(2)));
+            engine.Step();
+            var events = engine.Step();
+            Assert.AreEqual(new DotDamage(Stat.Burn, 10000, 9200), events.First().Payload);
+            Assert.AreEqual(1, engine.State.TeamB.Units[0].Statuses[Stat.Burn].Turns);
+        }
+
+        [Test]
+        public void StunThenSleepSkipAndExpire()
+        {
+            var control = Fixtures.Skill(new Effect(Primitive.InflictStatus, Target.Self, 1, stat: Stat.Stun, turns: 1),
+                new Effect(Primitive.InflictStatus, Target.Self, 1, stat: Stat.Sleep, turns: 2));
+            var engine = Fixtures.Start(Fixtures.Match(Fixtures.Team("P", 1), Fixtures.Team("P", 2),
+                Fixtures.Unit(1, passive: control), Fixtures.Unit(2)));
+            Assert.AreEqual(Stat.Stun, engine.Step().Single(e => e.Kind == EventKind.ActionSkipped).Payload);
+            engine.Step();
+            Assert.AreEqual(Stat.Sleep, engine.Step().Single(e => e.Kind == EventKind.ActionSkipped).Payload);
+            Assert.IsEmpty(engine.State.TeamA.Units[0].Statuses);
+        }
+
+        [Test]
+        public void ImmunityBlocksDebuffAndStripButAllowsCleanse()
+        {
+            var guard = Fixtures.Skill(new Effect(Primitive.InflictStatus, Target.Self, 500, stat: Stat.Poison, turns: 2),
+                new Effect(Primitive.InflictStatus, Target.Self, 1, stat: Stat.Immune, turns: 2));
+            var attack = Fixtures.Skill(new Effect(Primitive.InflictStatus, Target.Enemy, 1, stat: Stat.Sleep, turns: 1),
+                new Effect(Primitive.Dispel, Target.Enemy, 1));
+            var cleanse = Fixtures.Skill(new Effect(Primitive.Dispel, Target.AllyAll, -1));
+            var engine = Fixtures.Start(Fixtures.Match(Fixtures.Team("P", 1), Fixtures.Team("P", 2),
+                Fixtures.Unit(1, attack), Fixtures.Unit(2, cleanse, passive: guard)));
+            Assert.AreEqual(2, engine.Step().Count(e => e.Kind == EventKind.StatusBlocked));
+            Assert.AreEqual(Stat.Poison, ((Status)engine.Step().Single(e => e.Kind == EventKind.StatusDispelled).Payload).Key);
+        }
+
+        [Test]
+        public void DragonSurvivesOnlyFirstLethalHit()
+        {
+            var dragon = CatalogReader.Parse(RosterFile.Read())[1005];
+            var twice = Fixtures.Skill(Fixtures.Strike.Effects[0], Fixtures.Strike.Effects[0]);
+            var engine = Fixtures.Start(Fixtures.Match(Fixtures.Team("P", 1), Fixtures.Team("P", 1005),
+                Fixtures.Unit(1, twice, attack: 50000, speed: 1000, role: Role.射击), dragon));
+            var events = engine.Step();
+            Assert.AreEqual(engine.State.TeamB.Units[0].MaxHp * 15 / 100, events.Single(e => e.Kind == EventKind.LethalPrevented).Payload);
+            Assert.AreEqual(Winner.A, engine.Result.Winner);
+        }
+
+        [Test]
+        public void FirstEligibleHeroBuffsWholeTeamOnce()
+        {
+            var catalog = CatalogReader.Parse(RosterFile.Read());
+            var engine = new BattleEngine(new BattleInput(Fixtures.Team("P", 1001, 1006, 1007), Fixtures.Team("P", 1010),
+                RuleSetFactory.CreateFiveKingsV1(), catalog, 1));
+            Assert.AreEqual("A2", engine.Start().Single(e => e.Kind == EventKind.HeroSkillActivated).SourceId);
+            Assert.IsTrue(engine.State.TeamA.Units.All(u => u.Qi == 75 && u.Get(Stat.DamageReduce) == 1000));
+        }
+
+        [Test]
         public void LifecycleAndRoundLimit()
         {
             var engine = new BattleEngine(Fixtures.Match(Fixtures.Team("P", 1), Fixtures.Team("P", 1), Fixtures.Unit(1)));

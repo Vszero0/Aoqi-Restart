@@ -24,6 +24,7 @@ namespace Aoqi.Core
         private readonly RuleSet rules;
         private readonly Formation formation;
         private readonly UnitSpec spec;
+        internal Dictionary<PassiveDef, int> PassiveTriggers { get; } = new Dictionary<PassiveDef, int>();
         internal SortedDictionary<Stat, Status> Effects { get; } = new SortedDictionary<Stat, Status>();
         public IReadOnlyDictionary<Stat, Status> Statuses { get; }
         public UnitTemplate Template { get; }
@@ -61,6 +62,7 @@ namespace Aoqi.Core
 
         public int Get(Stat stat)
         {
+            if (stat >= Stat.Burn) return 0;
             checked
             {
                 int modifier = formation.Modifier(stat) + (Effects.TryGetValue(stat, out var status) ? status.Value : 0);

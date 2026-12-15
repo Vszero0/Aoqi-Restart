@@ -7,7 +7,7 @@
     "element": "光",
     "role": "魔法",
     "isBoss": false,
-    "loreSummary": "初代五王之一（由小诺进化），光/超能系魔法核心。普攻锋芒破晓叠加命中与魔攻，超杀创世天芒阵随机轰击敌方单体。",
+    "loreSummary": "初代五王之一（由小诺进化），光/超能系魔法核心。普攻锋芒破晓提升命中与魔攻，超杀创世天芒阵随机轰击敌方单体。",
     "baseStats": {
       "hp": 3250,
       "pAtk": 1150,
@@ -20,7 +20,7 @@
     },
     "normalSkill": {
       "name": "锋芒破晓",
-      "loreDescription": "魔攻攻击对手，提升自身命中率与魔攻（可叠加）。",
+      "loreDescription": "魔攻攻击对手，提升自身命中率与魔攻，持续3回合。",
       "effects": [
         {
           "type": "damage",
@@ -56,7 +56,62 @@
         }
       ]
     },
-    "passive": []
+    "passive": [
+      {
+        "hook": "onKill",
+        "name": "圣光余晖",
+        "loreDescription": "击败对手后，气势增加50点，魔攻提升15%，持续2回合。",
+        "effects": [
+          {
+            "type": "modifyQi",
+            "target": "self",
+            "amount": 50
+          },
+          {
+            "type": "addBuff",
+            "target": "self",
+            "stat": "mAtk",
+            "amountBP": 1500,
+            "turns": 2
+          }
+        ]
+      }
+    ],
+    "faction": "五王",
+    "heroSkill": {
+      "name": "五王·创世圣辉",
+      "loreDescription": "至少三位五王上阵时，全队气势增加25点，魔攻、物攻和超攻提升10%，持续3回合。",
+      "requiredFaction": "五王",
+      "minCount": 3,
+      "effects": [
+        {
+          "type": "modifyQi",
+          "target": "allyAll",
+          "amount": 25
+        },
+        {
+          "type": "addBuff",
+          "target": "allyAll",
+          "stat": "mAtk",
+          "amountBP": 1000,
+          "turns": 3
+        },
+        {
+          "type": "addBuff",
+          "target": "allyAll",
+          "stat": "pAtk",
+          "amountBP": 1000,
+          "turns": 3
+        },
+        {
+          "type": "addBuff",
+          "target": "allyAll",
+          "stat": "sAtk",
+          "amountBP": 1000,
+          "turns": 3
+        }
+      ]
+    }
   },
   {
     "id": 1002,
@@ -98,7 +153,7 @@
     },
     "superSkill": {
       "name": "末日天星落",
-      "loreDescription": "高爆发超物攻，命中后附带暗影压制（MVP 近似为高倍率伤害 + 削减敌方气势）。",
+      "loreDescription": "超杀命中后削减对手25点气势，并使其沉睡1回合。",
       "effects": [
         {
           "type": "damage",
@@ -111,10 +166,39 @@
           "target": "enemy",
           "condition": "onHit",
           "amount": -25
+        },
+        {
+          "type": "inflictStatus",
+          "target": "enemy",
+          "stat": "sleep",
+          "value": 1,
+          "turns": 1,
+          "condition": "onHit"
         }
       ]
     },
-    "passive": []
+    "passive": [
+      {
+        "hook": "onKill",
+        "name": "暗影猎杀",
+        "loreDescription": "击败对手后，气势增加50点，暴击率提升15%，持续2回合。",
+        "effects": [
+          {
+            "type": "modifyQi",
+            "target": "self",
+            "amount": 50
+          },
+          {
+            "type": "addBuff",
+            "target": "self",
+            "stat": "crit",
+            "amountBP": 1500,
+            "turns": 2
+          }
+        ]
+      }
+    ],
+    "faction": "五王"
   },
   {
     "id": 1003,
@@ -137,7 +221,7 @@
     },
     "normalSkill": {
       "name": "天神之翼",
-      "loreDescription": "物攻攻击对手并提升自身暴击率（原版可领悟对手增益，v1 简化为提暴击）。",
+      "loreDescription": "物攻攻击对手并提升自身暴击率，命中后驱散对手的增益。",
       "effects": [
         {
           "type": "damage",
@@ -151,6 +235,12 @@
           "stat": "crit",
           "amountBP": 1500,
           "turns": 2
+        },
+        {
+          "type": "dispel",
+          "target": "enemy",
+          "value": 1,
+          "condition": "onHit"
         }
       ]
     },
@@ -173,7 +263,23 @@
         }
       ]
     },
-    "passive": []
+    "passive": [
+      {
+        "hook": "onRoundStart",
+        "name": "星神洞察",
+        "loreDescription": "每回合开始时，命中率提升10%，持续1回合。",
+        "effects": [
+          {
+            "type": "addBuff",
+            "target": "self",
+            "stat": "hit",
+            "amountBP": 1000,
+            "turns": 1
+          }
+        ]
+      }
+    ],
+    "faction": "五王"
   },
   {
     "id": 1004,
@@ -250,10 +356,37 @@
             "type": "shield",
             "target": "self",
             "powerBP": 1000
+          },
+          {
+            "type": "inflictStatus",
+            "target": "self",
+            "stat": "immune",
+            "value": 1,
+            "turns": 2
+          }
+        ]
+      },
+      {
+        "hook": "onBlock",
+        "name": "森罗反击",
+        "loreDescription": "格挡后以85%物攻反击，并以魔攻的10%恢复自身生命。",
+        "effects": [
+          {
+            "type": "counter",
+            "target": "enemy",
+            "channel": "physical",
+            "powerBP": 8500
+          },
+          {
+            "type": "heal",
+            "target": "self",
+            "stat": "mAtk",
+            "powerBP": 1000
           }
         ]
       }
-    ]
+    ],
+    "faction": "五王"
   },
   {
     "id": 1005,
@@ -276,7 +409,7 @@
     },
     "normalSkill": {
       "name": "爆炎流星",
-      "loreDescription": "物攻攻击对手并强化自身物攻与物防（原版吸收对手攻防，v1 映射为自身双强化）。",
+      "loreDescription": "强化自身物攻与物防，命中后灼烧对手2回合，每回合扣除其最大生命的8%。",
       "effects": [
         {
           "type": "damage",
@@ -297,12 +430,20 @@
           "stat": "pDef",
           "amountBP": 1500,
           "turns": 2
+        },
+        {
+          "type": "inflictStatus",
+          "target": "enemy",
+          "stat": "burn",
+          "value": 800,
+          "turns": 2,
+          "condition": "onHit"
         }
       ]
     },
     "superSkill": {
       "name": "战龙火炎啸",
-      "loreDescription": "超物攻并进入战神血脉状态：大幅降低所受伤害并获得护盾续航。",
+      "loreDescription": "超物攻并进入战神血脉状态：大幅降低所受伤害并提升自身物攻。",
       "effects": [
         {
           "type": "damage",
@@ -326,7 +467,27 @@
         }
       ]
     },
-    "passive": []
+    "passive": [
+      {
+        "hook": "onLethal",
+        "name": "不灭龙魂",
+        "loreDescription": "首次受到致命伤害时，保留最大生命的15%，气势增加25点。",
+        "maxTriggers": 1,
+        "effects": [
+          {
+            "type": "surviveLethal",
+            "target": "self",
+            "powerBP": 1500
+          },
+          {
+            "type": "modifyQi",
+            "target": "self",
+            "amount": 25
+          }
+        ]
+      }
+    ],
+    "faction": "五王"
   },
   {
     "id": 1006,
@@ -361,7 +522,7 @@
     },
     "superSkill": {
       "name": "圣水祈福",
-      "loreDescription": "若有阵亡友军则优先复活，随后大幅治疗己方重伤精灵并回复气势。",
+      "loreDescription": "复活一位阵亡友军，治疗重伤友军并回复气势，净化全队负面状态。",
       "effects": [
         {
           "type": "revive",
@@ -378,10 +539,36 @@
           "type": "modifyQi",
           "target": "allyLow",
           "amount": 25
+        },
+        {
+          "type": "dispel",
+          "target": "allyAll",
+          "value": -1
         }
       ]
     },
-    "passive": []
+    "passive": [],
+    "faction": "梦之队",
+    "heroSkill": {
+      "name": "梦之队·星梦守护",
+      "loreDescription": "至少两位梦之队成员上阵时，全队气势增加25点，减伤提升10%，持续3回合。",
+      "requiredFaction": "梦之队",
+      "minCount": 2,
+      "effects": [
+        {
+          "type": "modifyQi",
+          "target": "allyAll",
+          "amount": 25
+        },
+        {
+          "type": "addBuff",
+          "target": "allyAll",
+          "stat": "damageReduce",
+          "amountBP": 1000,
+          "turns": 3
+        }
+      ]
+    }
   },
   {
     "id": 1007,
@@ -448,8 +635,28 @@
             "powerBP": 1000
           }
         ]
+      },
+      {
+        "hook": "onBlock",
+        "name": "铁甲反震",
+        "loreDescription": "格挡后气势增加20点，物防提升15%，持续2回合。",
+        "effects": [
+          {
+            "type": "modifyQi",
+            "target": "self",
+            "amount": 20
+          },
+          {
+            "type": "addBuff",
+            "target": "self",
+            "stat": "pDef",
+            "amountBP": 1500,
+            "turns": 2
+          }
+        ]
       }
-    ]
+    ],
+    "faction": "梦之队"
   },
   {
     "id": 1008,
@@ -472,13 +679,21 @@
     },
     "normalSkill": {
       "name": "烈焰突袭",
-      "loreDescription": "高倍率火系物理突击。",
+      "loreDescription": "烈焰突袭命中后灼烧对手2回合，每回合扣除其最大生命的7%。",
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "channel": "physical",
           "powerBP": 11000
+        },
+        {
+          "type": "inflictStatus",
+          "target": "enemy",
+          "stat": "burn",
+          "value": 700,
+          "turns": 2,
+          "condition": "onHit"
         }
       ]
     },
@@ -505,7 +720,29 @@
         }
       ]
     },
-    "passive": []
+    "passive": [
+      {
+        "hook": "onLethal",
+        "name": "热血不熄",
+        "loreDescription": "首次受到致命伤害时，保留最大生命的15%，物攻提升20%，持续2回合。",
+        "maxTriggers": 1,
+        "effects": [
+          {
+            "type": "surviveLethal",
+            "target": "self",
+            "powerBP": 1500
+          },
+          {
+            "type": "addBuff",
+            "target": "self",
+            "stat": "pAtk",
+            "amountBP": 2000,
+            "turns": 2
+          }
+        ]
+      }
+    ],
+    "faction": "梦之队"
   },
   {
     "id": 1009,
@@ -554,7 +791,7 @@
     },
     "superSkill": {
       "name": "雷神天罚",
-      "loreDescription": "打击敌方整条横排并大幅削减命中目标气势。",
+      "loreDescription": "攻击敌方横排，削减命中目标50点气势，并使其眩晕1回合。",
       "effects": [
         {
           "type": "damage",
@@ -567,6 +804,14 @@
           "target": "enemyRow",
           "condition": "onHit",
           "amount": -50
+        },
+        {
+          "type": "inflictStatus",
+          "target": "enemyRow",
+          "stat": "stun",
+          "value": 1,
+          "turns": 1,
+          "condition": "onHit"
         }
       ]
     },
@@ -636,7 +881,22 @@
         }
       ]
     },
-    "passive": []
+    "passive": [
+      {
+        "hook": "onDamaged",
+        "name": "沙暴护体",
+        "loreDescription": "受到攻击后减伤提升10%，持续1回合。",
+        "effects": [
+          {
+            "type": "addBuff",
+            "target": "self",
+            "stat": "damageReduce",
+            "amountBP": 1000,
+            "turns": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": 1011,
@@ -702,7 +962,20 @@
         }
       ]
     },
-    "passive": []
+    "passive": [
+      {
+        "hook": "onKill",
+        "name": "疾风连斩",
+        "loreDescription": "击败对手后，气势增加40点。",
+        "effects": [
+          {
+            "type": "modifyQi",
+            "target": "self",
+            "amount": 40
+          }
+        ]
+      }
+    ]
   },
   {
     "id": 1012,
@@ -744,7 +1017,7 @@
     },
     "superSkill": {
       "name": "暗冥绝杀",
-      "loreDescription": "提升自身命中率与魔攻，轰出高额暗系超杀。",
+      "loreDescription": "提升命中率与魔攻后发动超杀，命中后使对手中毒2回合，每回合扣除其最大生命的8%。",
       "effects": [
         {
           "type": "addBuff",
@@ -765,6 +1038,14 @@
           "target": "enemy",
           "channel": "super",
           "powerBP": 15500
+        },
+        {
+          "type": "inflictStatus",
+          "target": "enemy",
+          "stat": "poison",
+          "value": 800,
+          "turns": 2,
+          "condition": "onHit"
         }
       ]
     },
@@ -810,7 +1091,7 @@
     },
     "superSkill": {
       "name": "霸者横栏",
-      "loreDescription": "强势护体，获得护盾与大幅减伤并嘲讽敌方（后续版本可扩展原版反伤机制）。",
+      "loreDescription": "重击对手，大幅降低自身所受伤害并嘲讽敌方，持续2回合。",
       "effects": [
         {
           "type": "damage",
@@ -840,6 +1121,19 @@
             "type": "shield",
             "target": "self",
             "powerBP": 1000
+          }
+        ]
+      },
+      {
+        "hook": "onBlock",
+        "name": "霸者反击",
+        "loreDescription": "格挡后以90%物攻反击。",
+        "effects": [
+          {
+            "type": "counter",
+            "target": "enemy",
+            "channel": "physical",
+            "powerBP": 9000
           }
         ]
       }
@@ -915,10 +1209,31 @@
             "type": "shield",
             "target": "self",
             "powerBP": 1200
+          },
+          {
+            "type": "inflictStatus",
+            "target": "self",
+            "stat": "immune",
+            "value": 1,
+            "turns": 3
+          }
+        ]
+      },
+      {
+        "hook": "onBlock",
+        "name": "圣龙震怒",
+        "loreDescription": "格挡后以80%物攻反击。",
+        "effects": [
+          {
+            "type": "counter",
+            "target": "enemy",
+            "channel": "physical",
+            "powerBP": 8000
           }
         ]
       }
-    ]
+    ],
+    "faction": "龙族"
   },
   {
     "id": 9002,
@@ -974,7 +1289,7 @@
     },
     "superSkill": {
       "name": "宇宙星爆",
-      "loreDescription": "提升高额命中与暴击后释放双段超杀爆发。",
+      "loreDescription": "提升命中和暴击后连击两次，第二击命中后冰冻对手2回合，每回合扣除其最大生命的9%。",
       "effects": [
         {
           "type": "addBuff",
@@ -1001,9 +1316,32 @@
           "target": "enemy",
           "channel": "super",
           "powerBP": 9000
+        },
+        {
+          "type": "inflictStatus",
+          "target": "enemy",
+          "stat": "freeze",
+          "value": 900,
+          "turns": 2,
+          "condition": "onHit"
         }
       ]
     },
-    "passive": []
+    "passive": [
+      {
+        "hook": "battleStart",
+        "name": "碎空屏障",
+        "loreDescription": "开战时获得3回合免疫。",
+        "effects": [
+          {
+            "type": "inflictStatus",
+            "target": "self",
+            "stat": "immune",
+            "value": 1,
+            "turns": 3
+          }
+        ]
+      }
+    ]
   }
 ]

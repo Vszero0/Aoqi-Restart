@@ -9,8 +9,8 @@ namespace Aoqi.Runtime
     {
         readonly Dictionary<Stat, Status> statuses = new();
         readonly ExternalAssetProvider assets;
-        readonly SpriteRenderer art, fullAngerBack, fullAngerGold, ring, hpBg, hpFill, shieldFill, qiBg, qiFill, elemIcon;
-        readonly SpriteRenderer[] buffSlots = new SpriteRenderer[3];
+        readonly SpriteRenderer statusFx, art, fullAngerBack, fullAngerGold, ring, hpBg, hpFill, shieldFill, qiBg, qiFill, elemIcon;
+        readonly SpriteRenderer[] buffSlots = new SpriteRenderer[6];
         readonly Vector3 ringBaseScale;
         readonly bool officialHud;
         readonly Transform root, panel;
@@ -21,7 +21,22 @@ namespace Aoqi.Runtime
         int lastFrameIndex = -1, lastFlameIndex = -1, lastGoldIndex = -1;
         bool hurt, flashing, charged, dying;
         float elapsed, auraTime, deathFade, ringTime;
-        int hp, qi, armor;
+        int hp, qi, shield;
+        ActionClip statusClip;
+        float statusTime;
+        Stat activeEffect;
+        int statusFrame;
+        static readonly Stat[] Priority = { Stat.Stun, Stat.Sleep, Stat.Burn, Stat.Freeze, Stat.Poison, Stat.Immune };
+        internal string Id => Opening.Id;
+        internal UnitTemplate Template { get; }
+        internal InitialUnit Opening { get; }
+        internal int Hp => hp;
+        internal int MaxHp => maxHp;
+        internal int Shield => shield;
+        internal int Qi => qi;
+        internal bool Alive => hp > 0;
+        internal int StatusVersion { get; private set; }
+        internal IReadOnlyDictionary<Stat, Status> ActiveStatuses => statuses;
         internal readonly string Name;
         internal readonly Side Team;
         internal readonly bool Melee;
@@ -38,6 +53,8 @@ namespace Aoqi.Runtime
             InitialUnit unit, Side side, UnitTemplate model, Vector2 feet, int row)
         {
             this.assets = assets;
+            Template = model;
+            Opening = unit;
             targetHeightUnits = 1.48f + row * .13f;
             baseOrder = 100 + row * 20;
             Home = feet;
@@ -55,6 +72,8 @@ namespace Aoqi.Runtime
             ring = stage.Draw(root, "Highlight", targetRing ?? assets.Ring, 15, Vector2.zero, ringBaseScale, Color.white);
             ring.enabled = false;
             art = stage.Draw(root, "Art", null, 0, Vector2.zero, Vector2.one, Color.white);
+            statusFx = stage.Draw(root, "Status", null, 0, Vector2.zero, Vector2.one, Color.white);
+            statusFx.enabled = false;
             // Classic 2012-2013 golden-yellow full-anger aura (buffer10000) layered behind AND in front of pet!
             flameClip = goldClip = assets.Effect("full_anger_gold") ?? assets.Effect("full_anger");
             SpriteRenderer Aura(string key, ActionClip clip, float up, float size, Color tint) =>
@@ -109,22 +128,23 @@ namespace Aoqi.Runtime
         void Sort(int order)
         {
             fullAngerBack.sortingOrder = order;
+            statusFx.sortingOrder = order + 6;
             art.sortingOrder = order + 2;
             fullAngerGold.sortingOrder = order + 4;
             hpBg.sortingOrder = qiBg.sortingOrder = order + 12;
             hpFill.sortingOrder = qiFill.sortingOrder = order + 13;
             shieldFill.sortingOrder = order + 14;
             if (elemIcon) elemIcon.sortingOrder = order + 15;
-            for (int i = 0; i < buffSlots.Length; i++) buffSlots[i].sortingOrder = order + 16 + i;
+            for (int i = 0; i < buffSlots.Length; i++) buffSlots[i].sortingOrder = order + 16;
         }
 
         void Refresh()
         {
             art.color = dying ? Color.white : (flashing ? new Color(1,.52f,.52f) : Color.white);
             float hpRatio = Mathf.Clamp01((float)hp / maxHp);
-            float shieldRatio = Mathf.Clamp01((float)armor / maxHp);
+            float shieldRatio = Mathf.Clamp01((float)shield / maxHp);
             float qiRatio = Mathf.Clamp01(qi / 100f);
-            bool hasShield = armor > 0 && hp > 0;
+            bool hasShield = shield > 0 && hp > 0;
             if (officialHud)
             {
                 const float s = .64f;
@@ -141,28 +161,71 @@ namespace Aoqi.Runtime
                 shieldFill.transform.localScale = new Vector3(.76f * shieldRatio, .035f, 1);
                 qiFill.transform.localScale = new Vector3(.76f * qiRatio, .048f, 1);
             }
-            float chipY = hasShield ? .265f : .205f;
-            var activeBuffs = statuses.Values.Take(buffSlots.Length).ToArray();
-            float spacing = .39f;
-            float startX = -(activeBuffs.Length - 1) * spacing * .5f;
-            for (int i = 0; i < buffSlots.Length; i++)
-            {
-                if (i < activeBuffs.Length && hp > 0)
-                {
-                    var st = activeBuffs[i];
-                    string dir = st.Value >= 0 ? "up" : "dn";
-                    var spr = assets.Hud($"buff_chip_{(int)st.Key}_{dir}") ?? assets.Hud($"buff_pop_{(int)st.Key}_{dir}");
-                    buffSlots[i].sprite = spr;
-                    buffSlots[i].enabled = spr != null;
-                    buffSlots[i].transform.localPosition = new Vector3(startX + i * spacing, chipY, 0);
-                }
-                else buffSlots[i].enabled = false;
-            }
+            RefreshChips(hasShield ? .265f : .205f);
+            RefreshStatusVfx();
             charged = hp > 0 && qi >= 100;
             fullAngerBack.enabled = charged && flameClip != null;
             fullAngerGold.enabled = charged && goldClip != null;
             if (!charged) auraTime = 0;
             else UpdateAura();
+        }
+
+        internal static string SpecialKey(Stat stat) => stat switch
+        {
+            Stat.Stun => "stun", Stat.Sleep => "sleep", Stat.Burn => "burn",
+            Stat.Freeze => "freeze", Stat.Poison => "poison", Stat.Immune => "immune",
+            _ => null
+        };
+
+        void RefreshStatusVfx()
+        {
+            Stat selected = default;
+            if (Alive)
+                foreach (var stat in Priority)
+                    if (statuses.ContainsKey(stat)) { selected = stat; break; }
+            if (selected == activeEffect) return;
+            activeEffect = selected;
+            var next = selected == default ? null : assets.Effect("status_" + SpecialKey(selected));
+            statusFx.enabled = next != null;
+            statusClip = next;
+            if (next == null) return;
+            statusTime = 0;
+            statusFrame = 0;
+            bool head = StatusMeta.IsControl(selected);
+            statusFx.transform.localPosition = Vector2.up * (head ? 1.18f : .58f);
+            statusFx.transform.localScale = Vector3.one * ((head ? 85f : 105f) / next.SourceMaxSide);
+            statusFx.sprite = next.FrameAt(0);
+        }
+
+        void RefreshChips(float y)
+        {
+            int count = 0;
+            void Add(Sprite sprite)
+            {
+                if (!sprite || count == buffSlots.Length) return;
+                var slot = buffSlots[count++];
+                slot.sprite = sprite;
+                slot.enabled = true;
+                slot.transform.localScale = Vector3.one * Mathf.Min(.22f / sprite.bounds.size.y, .45f / sprite.bounds.size.x);
+            }
+            if (Alive)
+            {
+                foreach (var stat in Priority)
+                    if (statuses.ContainsKey(stat)) Add(assets.Word(SpecialKey(stat)));
+                foreach (var st in statuses.Values)
+                {
+                    // Speed has no packed badge. Taunt has only the larger pop art.
+                    if (st.Key < Stat.PAtk || st.Key > Stat.Taunt || st.Key == Stat.Speed) continue;
+                    string dir = st.Value >= 0 ? "up" : "dn";
+                    Add(assets.Hud(st.Key == Stat.Taunt ? $"buff_pop_13_{dir}" : $"buff_chip_{(int)st.Key}_{dir}"));
+                }
+            }
+            for (int i = 0; i < buffSlots.Length; i++)
+            {
+                if (i >= count) { buffSlots[i].enabled = false; continue; }
+                int columns = Mathf.Min(3, count - i / 3 * 3);
+                buffSlots[i].transform.localPosition = new Vector2((i % 3 - (columns - 1) * .5f) * .46f, y + i / 3 * .23f);
+            }
         }
 
         void UpdateAura()
@@ -215,6 +278,17 @@ namespace Aoqi.Runtime
         {
             switch (entry.Kind)
             {
+                case EventKind.DotDamageResolved:
+                    hp = ((DotDamage)entry.Payload).After;
+                    if (animate) Play("hurt");
+                    break;
+                case EventKind.LethalPrevented:
+                    // Core currently emits the surviving HP directly.
+                    hp = entry.Payload is Change survival ? survival.After : (int)entry.Payload;
+                    dying = false;
+                    root.gameObject.SetActive(true);
+                    panel.gameObject.SetActive(true);
+                    break;
                 case EventKind.DamageResolved:
                     hp = ((Damage)entry.Payload).After;
                     if (animate) Play("hurt");
@@ -233,22 +307,29 @@ namespace Aoqi.Runtime
                     panel.gameObject.SetActive(true);
                     break;
                 case EventKind.QiChanged: qi = ((Change)entry.Payload).After; break;
-                case EventKind.ShieldChanged: armor = ((Change)entry.Payload).After; break;
+                case EventKind.ShieldChanged: shield = ((Change)entry.Payload).After; break;
                 case EventKind.Died:
                     hp = 0;
                     var death = (Death)entry.Payload;
                     qi = death.QiAfter;
-                    armor = death.ShieldAfter;
+                    shield = death.ShieldAfter;
                     statuses.Clear();
+                    StatusVersion++;
+                    RefreshStatusVfx();
                     ring.enabled = false;
                     panel.gameObject.SetActive(false);
                     dying = animate;
                     if (!animate) root.gameObject.SetActive(false);
                     deathFade = .28f;
                     break;
+                case EventKind.StatusDispelled:
+                    statuses.Remove(((Status)entry.Payload).Key);
+                    StatusVersion++;
+                    break;
                 case EventKind.StatusSet:
                 case EventKind.StatusTicked:
                 case EventKind.StatusExpired:
+                    StatusVersion++;
                     var change = (StatusChange)entry.Payload;
                     if (change.After.HasValue) statuses[change.After.Value.Key] = change.After.Value;
                     else statuses.Remove(change.Before.Value.Key);
@@ -290,6 +371,12 @@ namespace Aoqi.Runtime
                 ringTime += delta;
                 float pulse = 1f + .055f * Mathf.Sin(ringTime * 11f);
                 ring.transform.localScale = ringBaseScale * pulse;
+            }
+            if (statusClip != null)
+            {
+                statusTime += delta;
+                int frame = statusClip.FrameIndex(statusTime);
+                if (frame != statusFrame) statusFx.sprite = statusClip.FrameAt(statusFrame = frame);
             }
             if (charged)
             {

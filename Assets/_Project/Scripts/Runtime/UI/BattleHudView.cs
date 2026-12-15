@@ -8,6 +8,10 @@ namespace Aoqi.Runtime
     {
         readonly Text round, teamA, teamB, first, report, arrow;
         readonly Image log;
+        readonly CanvasGroup toast;
+        readonly Text heroTitle, heroEffect;
+        readonly System.Collections.Generic.Queue<(string title, string effect)> banners = new(2);
+        float toastTime;
         readonly (Image image, Text fallback) pause, speed, skip, audio, back;
         ExternalAssetProvider sprites;
         internal event Action Pause, Speed, Skip, Audio, Back, Fold;
@@ -24,6 +28,20 @@ namespace Aoqi.Runtime
             teamB = ui.Label(bar, "", 144, 4, 146, 28, 14, true);
             teamB.color = new Color(1, .68f, .38f);
             first = ui.Label(bar, "", 0, -25, 110, 18, 11, true);
+
+            var heroStrip = Art(root, "panel_card_bg", 0, -80, 370, 46).rectTransform;
+            SandboxWidgets.Anchor(heroStrip, .5f, 1);
+            toast = heroStrip.gameObject.AddComponent<CanvasGroup>();
+            toast.blocksRaycasts = toast.interactable = false;
+            Art(heroStrip, "icon_hero", -159, 0, 32, 32).preserveAspect = true;
+            Art(heroStrip, "callout_hero", -116, 0, 48, 26).preserveAspect = true;
+            heroTitle = ui.Label(heroStrip, "", 44, 9, 266, 19, 14, true);
+            heroTitle.color = SandboxWidgets.Gold;
+            heroEffect = ui.Label(heroStrip, "", 44, -9, 266, 17, 11);
+            heroEffect.resizeTextForBestFit = true;
+            heroEffect.resizeTextMinSize = 9;
+            heroEffect.resizeTextMaxSize = 11;
+            ClearHeroes();
 
             var drawer = ui.Box(root, "Battle Log", 0, 2, 360, 82);
             SandboxWidgets.Anchor(drawer, .5f, 0);
@@ -51,6 +69,36 @@ namespace Aoqi.Runtime
             skip = Icon(0, () => Skip?.Invoke());
             audio = Icon(1, () => Audio?.Invoke());
             back = Icon(2, () => Back?.Invoke());
+        }
+
+        internal void ClearHeroes()
+        {
+            banners.Clear();
+            toast.gameObject.SetActive(false);
+            toastTime = 0;
+        }
+
+        internal void EnqueueHero(string title, string effect)
+        {
+            if (banners.Count < 2) banners.Enqueue((title, effect));
+        }
+
+        internal void Tick(float delta)
+        {
+            if (banners.Count == 0) return;
+            if (!toast.gameObject.activeSelf)
+            {
+                var banner = banners.Peek();
+                heroTitle.text = banner.title;
+                heroEffect.text = banner.effect;
+                toast.gameObject.SetActive(true);
+            }
+            toastTime += delta;
+            toast.alpha = Mathf.SmoothStep(0, 1, Mathf.Min(toastTime / .2f, (3.3f - toastTime) / .3f));
+            if (toastTime < 3.3f) return;
+            banners.Dequeue();
+            toast.gameObject.SetActive(false);
+            toastTime = 0;
         }
 
         internal override void ApplySprites(ExternalAssetProvider assets)

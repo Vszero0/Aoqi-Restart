@@ -28,7 +28,7 @@ namespace Aoqi.Data
             foreach (var entry in entries)
             {
                 var unit = Object(entry, "id", "officialPetId", "name", "era", "element", "role", "isBoss", "loreSummary",
-                    "baseStats", "normalSkill", "superSkill", "passive");
+                    "baseStats", "normalSkill", "superSkill", "passive", "faction", "heroSkill");
                 int id = Number(Field(unit, "id"), 1);
                 if (!ids.Add(id)) throw Error(unit["id"], "duplicate id");
                 var official = Field(unit, "officialPetId");
@@ -38,20 +38,35 @@ namespace Aoqi.Data
                 string[] keys = { "hp", "pAtk", "mAtk", "pDef", "mDef", "sAtk", "sDef", "speed" };
                 var stats = Object(Field(unit, "baseStats"), keys);
                 var values = keys.Select(key => Number(Field(stats, key), 1, 100000)).ToArray();
-                var passives = List(Field(unit, "passive"), 0, 1);
-                Skill passive = null;
-                if (passives.Count != 0)
-                {
-                    var hook = Object(passives[0], "hook", "effects");
-                    if (Text(Field(hook, "hook")) != "battleStart") throw Error(hook["hook"], "expected battleStart");
-                    passive = new Skill("battleStart", Effects(hook));
-                }
+                var passives = List(Field(unit, "passive"), 0, 4).Select(ParsePassive).ToArray();
                 units.Add(new UnitTemplate(id, Text(Field(unit, "name")), Choice<Element>(Field(unit, "element")),
                     Choice<Role>(Field(unit, "role")), values, ParseSkill(Field(unit, "normalSkill")),
-                    ParseSkill(Field(unit, "superSkill")), passive, officialId, Text(Field(unit, "era")),
-                    Text(Field(unit, "loreSummary"), false), (bool)boss));
+                    ParseSkill(Field(unit, "superSkill")), null, officialId, Text(Field(unit, "era")),
+                    Text(Field(unit, "loreSummary"), false), (bool)boss, passives,
+                    unit["faction"] == null ? null : Text(unit["faction"]),
+                    unit["heroSkill"] == null ? null : ParseHero(unit["heroSkill"])));
             }
             return units;
+        }
+
+        private static PassiveDef ParsePassive(JToken token)
+        {
+            var obj = Object(token, "hook", "effects", "name", "loreDescription", "maxTriggers");
+            var hook = Choice<PassiveHook>(Field(obj, "hook"));
+            string name = Text(obj["name"] ?? obj["hook"]);
+            string lore = obj["loreDescription"] == null ? null : Text(obj["loreDescription"], false);
+            int limit = obj["maxTriggers"] == null ? 0 : Number(obj["maxTriggers"], 0);
+            var skill = new Skill(name, Effects(obj, hook), lore);
+            if (hook == PassiveHook.OnLethal && skill.Effects.Count(e => e.Type == Primitive.SurviveLethal) != 1)
+                throw Error(obj["effects"], "onLethal requires one surviveLethal");
+            return new PassiveDef(hook, skill, limit);
+        }
+
+        private static HeroSkillDef ParseHero(JToken token)
+        {
+            var hero = Object(token, "name", "loreDescription", "requiredFaction", "minCount", "effects");
+            return new HeroSkillDef(Text(Field(hero, "requiredFaction")), Number(Field(hero, "minCount"), 1, 5),
+                new Skill(Text(Field(hero, "name")), Effects(hero), Text(Field(hero, "loreDescription"), false)));
         }
 
         private static Skill ParseSkill(JToken token)
@@ -61,13 +76,16 @@ namespace Aoqi.Data
                 skill["loreDescription"] == null ? null : Text(skill["loreDescription"], false));
         }
 
-        private static IEnumerable<Effect> Effects(JObject skill)
+        private static IEnumerable<Effect> Effects(JObject skill, PassiveHook? hook = null)
         {
             bool hasDamage = false;
             foreach (var item in List(Field(skill, "effects"), 1, 8))
             {
                 if (!(item is JObject obj)) throw Error(item, "expected effect");
                 var type = Choice<Primitive>(Field(obj, "type"));
+                if ((type == Primitive.Counter && hook != PassiveHook.OnBlock) ||
+                    (type == Primitive.SurviveLethal && hook != PassiveHook.OnLethal))
+                    throw Error(obj["type"], "invalid hook for " + type);
                 var target = Choice<Target>(Field(obj, "target"));
                 var condition = obj["condition"] == null ? Condition.Always : Choice<Condition>(obj["condition"]);
                 if (condition == Condition.OnHit && !hasDamage) throw Error(obj["condition"], "onHit requires preceding damage");
@@ -77,6 +95,7 @@ namespace Aoqi.Data
                 Channel channel = Channel.Physical;
                 switch (type)
                 {
+                    case Primitive.Counter:
                     case Primitive.Damage:
                         Fields("channel", "powerBP");
                         channel = Choice<Channel>(Field(obj, "channel"));
@@ -92,6 +111,17 @@ namespace Aoqi.Data
                         Fields("amount");
                         value = Number(Field(obj, "amount"));
                         break;
+                    case Primitive.InflictStatus:
+                        Fields("stat", "value", "turns");
+                        stat = Choice<Stat>(Field(obj, "stat"));
+                        value = Number(Field(obj, "value"));
+                        turns = Number(Field(obj, "turns"));
+                        break;
+                    case Primitive.Dispel:
+                        Fields("value");
+                        value = Number(Field(obj, "value"));
+                        break;
+                    case Primitive.SurviveLethal:
                     case Primitive.Shield:
                     case Primitive.Revive:
                         Fields("powerBP");

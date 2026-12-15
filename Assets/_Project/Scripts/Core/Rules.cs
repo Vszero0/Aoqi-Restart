@@ -149,7 +149,7 @@ namespace Aoqi.Core
                 raw = Scale(raw, elementBP);
                 if (critical) raw = Scale(raw, rules.CriticalDamageBP);
                 if (blocked) raw = Scale(raw, rules.BlockDamageBP);
-                if (reductionBP > 0) raw = Scale(raw, Math.Max(rules.MinimumDamageBP, 10000 - reductionBP));
+                if (reductionBP != 0) raw = Scale(raw, Math.Max(rules.MinimumDamageBP, 10000 - reductionBP));
                 return Math.Max(1, raw);
             }
         }

@@ -16,6 +16,8 @@ namespace Aoqi.Runtime
         readonly BattleStageView stage;
         readonly BattleAudio audio;
         readonly FormationSetupView formationView;
+        readonly UnitTooltipView tooltipView;
+        readonly UnitTooltipPresenter tooltip;
         readonly BattleHudView hudView;
         readonly BattleResultView resultView;
         readonly BattleDebugView debugView;
@@ -41,6 +43,8 @@ namespace Aoqi.Runtime
 
             formationView = new FormationSetupView(root, ui);
             hudView = new BattleHudView(root, ui);
+            tooltipView = new UnitTooltipView(root, ui);
+            tooltip = new UnitTooltipPresenter(tooltipView, stage, assets);
             resultView = new BattleResultView(root, ui);
             loading = ui.Panel(root, SandboxWidgets.Ink, 0, 0, 0, 0);
             SandboxWidgets.Stretch(loading.rectTransform);
@@ -79,6 +83,7 @@ namespace Aoqi.Runtime
 
         void SetState(BattleFlowState state)
         {
+            tooltip.Hide();
             session.State = state;
             loading.gameObject.SetActive(state == BattleFlowState.Loading);
             formationView.SetVisible(state == BattleFlowState.FormationSetup);
@@ -146,6 +151,7 @@ namespace Aoqi.Runtime
             if (playback != null) playback.BattleEnded -= OnBattleEnded;
             hud.Unbind();
             playback = null;
+            tooltip.Hide();
             stage.Clear();
             var ids = new HashSet<int>(input.TeamA.Members.Concat(input.TeamB.Members).Select(member => member.UnitId));
             assets.UnloadUnusedUnits(ids);
@@ -179,6 +185,7 @@ namespace Aoqi.Runtime
                         {
                             formationView.ApplySprites(assets);
                             hudView.ApplySprites(assets);
+                            tooltipView.ApplySprites(assets);
                             resultView.ApplySprites(assets);
                             debugView.ApplySprites(assets);
                             audio.StartMusic();
@@ -223,13 +230,15 @@ namespace Aoqi.Runtime
                     break;
                 case BattleFlowState.InBattle:
                     playback.Tick(delta, hud.Rate);
-                    hud.Tick();
+                    hud.Tick(delta);
                     break;
                 case BattleFlowState.Settlement:
                     stage.Tick(delta);
                     resultView.Tick(delta);
                     break;
             }
+            if (session.State is BattleFlowState.FormationSetup or BattleFlowState.InBattle)
+                tooltip.Tick(UnityEngine.Input.mousePosition);
         }
     }
 }

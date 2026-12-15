@@ -272,6 +272,7 @@ namespace Aoqi.Runtime
 
         static Vector4 UiBorder(string name) => name switch
         {
+            "tooltip_bg" => new Vector4(24, 24, 24, 24),
             "panel_card_bg" => new Vector4(24, 24, 24, 24),
             "pill_btn_orange" or "pill_btn_blue" => new Vector4(36, 18, 36, 18),
             "top_plaque" => new Vector4(20, 14, 20, 14),
@@ -343,8 +344,7 @@ namespace Aoqi.Runtime
         internal ActionClip Skill(int id, string key) => units[id].Effects.GetValueOrDefault(key);
         internal ActionClip Effect(string key) => shared.Effects.GetValueOrDefault(key);
         internal Sprite Hud(string key) => shared.Sprites.GetValueOrDefault(key);
-        internal Sprite Word(string key) => shared.Sprites.GetValueOrDefault("callout_" + (key == "dodge" ? "miss" : key))
-            ?? shared.Sprites.GetValueOrDefault("word_" + key);
+        internal Sprite Word(string key) => Hud("callout_" + (key == "dodge" ? "miss" : key));
         internal Sprite Portrait(int id, Side side) => units[id].Sprites.GetValueOrDefault($"units/{id}/portrait.png") ?? Action(id, side, "idle").FrameAt(0);
         internal Sprite SuperName(int id) => units[id].Sprites.GetValueOrDefault($"units/{id}/super_name.png");
         internal AudioClip Sound(string key) => sounds.GetValueOrDefault(key) ?? (key switch

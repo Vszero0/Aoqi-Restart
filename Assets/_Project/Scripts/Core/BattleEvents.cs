@@ -11,7 +11,8 @@ namespace Aoqi.Core
     {
         BattleStarted, RoundStarted, ActionStarted, EffectSkipped, HitRolled, ShieldChanged,
         DamageResolved, Died, HealResolved, QiChanged, StatusSet, Revived, StatusTicked,
-        StatusExpired, ActionEnded, RoundEnded, BattleEnded
+        StatusExpired, ActionEnded, RoundEnded, BattleEnded,
+        HeroSkillActivated, PassiveTriggered, StatusBlocked, StatusDispelled, ActionSkipped, DotDamageResolved, LethalPrevented
     }
     public enum ChangeReason { Normal, Super, Hit, Block, Kill, ModifyQi, Shield, Absorption, Heal, Revive }
     public enum SkipReason { NoTarget, Ineligible, ConditionFailed }
@@ -111,13 +112,37 @@ namespace Aoqi.Core
         }
     }
 
+    public readonly struct HeroActivation
+    {
+        public readonly Side Side;
+        public readonly string Name, Description, Faction;
+        public readonly int Count;
+        public HeroActivation(Side side, string name, string description, string faction, int count) =>
+            (Side, Name, Description, Faction, Count) = (side, name, description, faction, count);
+    }
+
+    public readonly struct PassiveActivation
+    {
+        public readonly PassiveHook Hook;
+        public readonly string Name;
+        public PassiveActivation(PassiveHook hook, string name) => (Hook, Name) = (hook, name);
+    }
+
+    public readonly struct DotDamage
+    {
+        public readonly Stat Kind;
+        public readonly int Before, After;
+        public int Loss => Before - After;
+        public DotDamage(Stat kind, int before, int after) => (Kind, Before, After) = (kind, before, after);
+    }
+
     public readonly struct Damage
     {
         public readonly long Theoretical;
-        public readonly int Absorbed, Before, After;
+        public readonly int Absorbed, Before, After, ElementBP;
         public int Loss => Before - After;
-        internal Damage(long raw, int absorbed, int before, int after) =>
-            (Theoretical, Absorbed, Before, After) = (raw, absorbed, before, after);
+        internal Damage(long raw, int absorbed, int before, int after, int elementBP = 10000) =>
+            (Theoretical, Absorbed, Before, After, ElementBP) = (raw, absorbed, before, after, elementBP);
     }
 
     public readonly struct Death

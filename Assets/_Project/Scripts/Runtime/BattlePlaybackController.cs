@@ -7,14 +7,15 @@ namespace Aoqi.Runtime
 {
     internal sealed class BattlePlaybackController
     {
-        static readonly string[] StatNames = { "生命", "物攻", "魔攻", "物防", "魔防", "超攻", "超防", "速度", "命中", "闪避", "暴击", "格挡", "减伤", "嘲讽" };
+        static readonly string[] StatNames = { "生命", "物攻", "魔攻", "物防", "魔防", "超攻", "超防", "速度", "命中", "闪避", "暴击", "格挡", "减伤", "嘲讽", "烧伤", "冻伤", "中毒", "控制", "睡眠", "免疫" };
+        internal static string StatName(Stat stat) => StatNames[(int)stat];
         readonly BattleStageView stage;
         readonly Action<string> log, sound;
         readonly IReadOnlyList<BattleEvent> events;
         readonly Dictionary<string,string> rolls = new Dictionary<string,string>();
         readonly Dictionary<string,int> buffCount = new Dictionary<string,int>();
         readonly Queue<int> impacts = new Queue<int>();
-        BattleEvent cast;
+        string animationKey;
         readonly List<UnitActorView> targets = new List<UnitActorView>();
         UnitActorView actor;
         ActionClip clip, skill;
@@ -25,6 +26,7 @@ namespace Aoqi.Runtime
         internal bool Finished { get; private set; }
         internal bool Paused { get; private set; }
         internal IReadOnlyList<BattleEvent> Events => events;
+        internal event Action<HeroActivation> HeroSkillActivated;
         internal event Action<int> RoundChanged;
         internal event Action<Outcome> BattleEnded;
         internal int Cursor => cursor;
@@ -106,10 +108,17 @@ namespace Aoqi.Runtime
 
         void Begin()
         {
-            cast = events[cursor++];
+            var cast = events[cursor++];
             actor = stage[cast.SourceId];
-            clip = actor.Action(cast.SkillKey);
-            skill = actor.Skill(cast.SkillKey);
+            bool counter = cast.SkillKey == "counter";
+            animationKey = counter ? "normal" : cast.SkillKey;
+            clip = actor.Action(animationKey);
+            skill = actor.Skill(animationKey);
+            if (counter)
+            {
+                stage.Word(actor, "counter", "反击", lane: 1);
+                log($"<color=#5CE1FF>[{actor.Name}]</color> 触发 <color=#FFB84D>【反击】</color>");
+            }
             super = cast.SkillKey == "super";
             var info = (Cast)cast.Payload;
             targets.Clear();
@@ -131,13 +140,16 @@ namespace Aoqi.Runtime
             rolls.Clear();
             buffCount.Clear();
             impacts.Clear();
-            string kind = cast.SkillKey == "super" ? "超杀" : "普攻";
-            log($"<color=#5CE1FF>[{actor.Name}]</color> 释放 <color=#FFD459>【{kind}·{((Cast)cast.Payload).Name}】</color>");
+            if (!counter)
+            {
+                string kind = super ? "超杀" : "普攻";
+                log($"<color=#5CE1FF>[{actor.Name}]</color> 释放 <color=#FFD459>【{kind}·{info.Name}】</color>");
+            }
             int? lastEffect = null;
             for (int index = cursor; events[index].Kind != EventKind.ActionEnded; index++)
             {
                 var entry = events[index];
-                if (entry.Kind == EventKind.HealResolved || entry.Kind == EventKind.Revived) healing = true;
+                if (!counter && entry.SkillKey == cast.SkillKey && (entry.Kind == EventKind.HealResolved || entry.Kind == EventKind.Revived)) healing = true;
                 if (entry.Kind != EventKind.HitRolled || entry.EffectIndex == lastEffect) continue;
                 if (lastEffect.HasValue && impacts.Count < clip.Timing.ExtraHitFrames.Count) impacts.Enqueue(index);
                 lastEffect = entry.EffectIndex;
@@ -167,7 +179,7 @@ namespace Aoqi.Runtime
             {
                 int current = nextFrame++;
                 Advance((float)current / timing.Fps);
-                if (current == 0) actor.Play(cast.SkillKey);
+                if (current == 0) actor.Play(animationKey);
                 if (!dash && current == Mathf.Max(0, hit - 2))
                     foreach (var target in targets)
                         stage.Bolt(actor.Center, target.Center, (float)(hit - current) / timing.Fps, healing);
@@ -235,11 +247,55 @@ namespace Aoqi.Runtime
 
         void Apply(BattleEvent entry)
         {
+            if (entry.Kind == EventKind.HeroSkillActivated)
+            {
+                var hero = (HeroActivation)entry.Payload;
+                HeroSkillActivated?.Invoke(hero);
+                log($"<color=#FFD459>★ {hero.Side}队激活英雄技【{hero.Name}】({hero.Faction}×{hero.Count})</color>");
+                return;
+            }
             if (entry.TargetId == null) return;
             var target = stage[entry.TargetId];
             target.Apply(entry);
             switch (entry.Kind)
             {
+                case EventKind.PassiveTriggered:
+                    var passive = (PassiveActivation)entry.Payload;
+                    log($"<color=#5CE1FF>[{target.Name}]</color> 触发被动 <color=#FFD459>【{passive.Name}】</color>");
+                    if (passive.Hook is PassiveHook.OnKill or PassiveHook.OnDamaged or PassiveHook.OnRoundStart)
+                        stage.Word(target, "passive", "潜能爆发", lane: 1);
+                    break;
+                case EventKind.DotDamageResolved:
+                    var dot = (DotDamage)entry.Payload;
+                    string dotName = StatName(dot.Kind);
+                    stage.Word(target, UnitActorView.SpecialKey(dot.Kind), dotName, lane: 1);
+                    stage.Number(target, "red", "-" + dot.Loss, new Color(1, .44f, .36f));
+                    sound("hit");
+                    log($"<color=#5CE1FF>[{target.Name}]</color> 受到 <color=#FF8844>{dotName} -{dot.Loss}</color>");
+                    break;
+                case EventKind.ActionSkipped:
+                    var control = (Stat)entry.Payload;
+                    stage.Word(target, UnitActorView.SpecialKey(control), StatName(control), lane: 1);
+                    log($"<color=#5CE1FF>[{target.Name}]</color> 陷入 <color=#C59CFF>{StatName(control)}</color>，无法行动");
+                    break;
+                case EventKind.StatusBlocked:
+                    stage.Word(target, "immune", "免疫", lane: 1);
+                    log($"<color=#5CE1FF>[{target.Name}]</color> <color=#FFE88A>免疫</color> 了负面状态");
+                    break;
+                case EventKind.StatusDispelled:
+                    var removed = (Status)entry.Payload;
+                    if (StatusMeta.IsPositiveBuff(removed.Key, removed.Value))
+                    {
+                        stage.Word(target, "dispel", "清除增益", lane: 1);
+                        log($"<color=#5CE1FF>[{target.Name}]</color> 增益被 <color=#FFCE66>清除</color>");
+                    }
+                    else log($"<color=#5CE1FF>[{target.Name}]</color> 负面状态已 <color=#62F28A>净化</color>");
+                    break;
+                case EventKind.LethalPrevented:
+                    stage.Word(target, "undying", "不灭意志", lane: 1);
+                    sound("heal");
+                    log($"<color=#5CE1FF>[{target.Name}]</color> 触发 <color=#FF9E3B>【不灭意志】</color> 锁血存活！");
+                    break;
                 case EventKind.HitRolled:
                     var roll = (HitRoll)entry.Payload;
                     rolls[entry.TargetId] = (roll.Critical ? "暴击 " : "") + (roll.Blocked ? "格挡 " : "");
@@ -257,7 +313,18 @@ namespace Aoqi.Runtime
                     bool isCrit = prefix.Contains("暴击");
                     stage.Number(target, isCrit ? "yellow" : "red", "-" + damage.Loss,
                         isCrit ? SandboxWidgets.Gold : new Color(1, .44f, .36f), isCrit ? .78f : .62f, 0);
-                    log($"<color=#5CE1FF>[{target.Name}]</color> 受到 <color=#FF7A52>{prefix}-{damage.Loss}</color>");
+                    string element = "";
+                    if (damage.ElementBP > 10000)
+                    {
+                        stage.Word(target, "strong", "强效", lane: 2);
+                        element = "<color=#FFAE42>[强效]</color>";
+                    }
+                    else if (damage.ElementBP < 10000)
+                    {
+                        stage.Word(target, "weak", "弱效", lane: 2);
+                        element = "<color=#9EB2C7>[弱效]</color>";
+                    }
+                    log($"<color=#5CE1FF>[{target.Name}]</color> 受到 {element}<color=#FF7A52>{prefix}-{damage.Loss}</color>");
                     break;
                 case EventKind.Revived:
                 case EventKind.HealResolved:
@@ -281,6 +348,13 @@ namespace Aoqi.Runtime
                     if (statusChange.After.HasValue)
                     {
                         var st = statusChange.After.Value;
+                        string special = UnitActorView.SpecialKey(st.Key);
+                        if (special != null)
+                        {
+                            stage.Word(target, special, StatName(st.Key), lane: 1);
+                            log($"<color=#5CE1FF>[{target.Name}]</color> 获得 <color=#FFD459>{StatName(st.Key)}（{st.Turns}回合）</color>");
+                            break;
+                        }
                         bool up = st.Value >= 0;
                         int idx = buffCount.TryGetValue(entry.TargetId, out int c) ? c : 0;
                         buffCount[entry.TargetId] = idx + 1;

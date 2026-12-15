@@ -175,6 +175,24 @@ namespace Aoqi.Runtime
             }
         }
 
+        internal UnitActorView HitTestUnit(Vector2 screenPos)
+        {
+            var system = UnityEngine.EventSystems.EventSystem.current;
+            if (system && system.IsPointerOverGameObject()) return null;
+            Vector2 point = field.InverseTransformPoint(camera.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, 10)));
+            float nearest = .68f * .68f;
+            UnitActorView result = null;
+            foreach (var unit in actors.Values)
+            {
+                if (!unit.Alive) continue;
+                float distance = (point - unit.Home - Vector2.up * .62f).sqrMagnitude;
+                if (distance > nearest) continue;
+                nearest = distance;
+                result = unit;
+            }
+            return result;
+        }
+
         internal bool TryClickCell(Vector2 screenPos)
         {
             var eventSystem = UnityEngine.EventSystems.EventSystem.current;
@@ -320,8 +338,9 @@ namespace Aoqi.Runtime
 
         internal void Buff(UnitActorView target, Stat stat, bool up, int slotIndex = 0)
         {
+            if (stat < Stat.PAtk || stat > Stat.Taunt || stat == Stat.Speed) return; // No speed artwork in the Flash atlas.
             string dir = up ? "up" : "dn";
-            var spr = assets.Hud($"buff_pop_{(int)stat}_{dir}") ?? assets.Hud($"buff_chip_{(int)stat}_{dir}");
+            var spr = assets.Hud($"buff_pop_{(int)stat}_{dir}");
             if (!spr) return;
             var node = Draw(board, "BuffPop", spr, 388 + slotIndex, Vector2.zero, Vector2.one, Color.white);
             Vector2 origin = target.Center + new Vector2((slotIndex == 0 ? 0 : (slotIndex % 2 == 1 ? .46f : -.46f)), .18f + (slotIndex / 2) * .30f);
@@ -355,7 +374,8 @@ namespace Aoqi.Runtime
         void Pop(Transform node, UnitActorView target, int lane, float size, Action<float> fade)
         {
             Vector2 origin = target.Center;
-            origin.y = Mathf.Min(origin.y + .42f, 1.42f) + lane * .38f;
+            // Reserve room for all three word lanes and the upward drift on the back row.
+            origin.y = Mathf.Min(origin.y + .42f, .93f) + lane * .36f;
             Animate(node, 1.38f, progress =>
             {
                 float scale = progress < .11f ? Mathf.Lerp(.48f, 1.28f, progress / .11f)

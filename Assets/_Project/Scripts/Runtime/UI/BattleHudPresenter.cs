@@ -32,15 +32,30 @@ namespace Aoqi.Runtime
             view.Header("A 队 · " + BattleSession.FormationNames[config.FormationA],
                 "B 队 · " + BattleSession.FormationNames[config.FormationB], opening.FirstSide + " 先手");
             view.SetRound(1);
+            playback.HeroSkillActivated += ShowHero;
             playback.RoundChanged += view.SetRound;
             lines.Clear();
             RefreshLog();
             RefreshControls();
         }
 
+        void ShowHero(HeroActivation hero)
+        {
+            string effect = hero.Description ?? "";
+            int split = effect.IndexOf('，');
+            if (effect.StartsWith("至少") && split >= 0) effect = effect.Substring(split + 1);
+            effect = effect.Replace("增加", "+").Replace("提升", "+").TrimEnd('。');
+            view.EnqueueHero($"{hero.Side}队 · {hero.Name}", effect);
+        }
+
         internal void Unbind()
         {
-            if (playback != null) playback.RoundChanged -= view.SetRound;
+            if (playback != null)
+            {
+                playback.RoundChanged -= view.SetRound;
+                playback.HeroSkillActivated -= ShowHero;
+            }
+            view.ClearHeroes();
             playback = null;
         }
 
@@ -60,8 +75,9 @@ namespace Aoqi.Runtime
             view.Controls(paused, Rate, audible);
         }
 
-        internal void Tick()
+        internal void Tick(float delta)
         {
+            view.Tick(delta);
             if (playback != null && (paused != playback.Paused || audible != audio.Audible)) RefreshControls();
         }
     }

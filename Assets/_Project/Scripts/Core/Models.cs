@@ -8,11 +8,23 @@ namespace Aoqi.Core
     public enum Side { A, B }
     public enum Element { 水, 火, 草, 光, 暗, 武, 机械, 风, 电, 土, 龙 }
     public enum Role { 肉盾, 利爪, 平衡, 治疗, 魔法, 射击 }
-    public enum Stat { Hp, PAtk, MAtk, PDef, MDef, SAtk, SDef, Speed, Hit, Dodge, Crit, Block, DamageReduce, Taunt }
+    public enum Stat { Hp, PAtk, MAtk, PDef, MDef, SAtk, SDef, Speed, Hit, Dodge, Crit, Block, DamageReduce, Taunt, Burn, Freeze, Poison, Stun, Sleep, Immune }
     public enum Target { Enemy, EnemyRandom, EnemyRow, EnemyCol, AllyLow, AllyAll, AllyDead, Self }
-    public enum Primitive { Damage, Heal, ModifyQi, Shield, Revive, AddBuff, Taunt }
+    public enum Primitive { Damage, Heal, ModifyQi, Shield, Revive, AddBuff, Taunt, InflictStatus, Dispel, Counter, SurviveLethal }
     public enum Channel { Physical, Magic, Super }
     public enum Condition { Always, OnHit }
+
+    public enum PassiveHook { BattleStart, OnBlock, OnKill, OnDamaged, OnLethal, OnRoundStart }
+
+    public static class StatusMeta
+    {
+        public static bool IsDoT(Stat s) => s == Stat.Burn || s == Stat.Freeze || s == Stat.Poison;
+        public static bool IsControl(Stat s) => s == Stat.Stun || s == Stat.Sleep;
+        public static bool IsNegative(Stat s, int value) => IsDoT(s) || IsControl(s) ||
+            (s >= Stat.PAtk && s <= Stat.DamageReduce && value < 0);
+        public static bool IsPositiveBuff(Stat s, int value) => s == Stat.Taunt || s == Stat.Immune ||
+            (s >= Stat.PAtk && s <= Stat.DamageReduce && value > 0);
+    }
 
     public static class Grid
     {
@@ -57,31 +69,59 @@ namespace Aoqi.Core
             Condition = condition;
             if (!Enum.IsDefined(typeof(Condition), condition)) throw new ArgumentOutOfRangeException(nameof(condition));
             if (!Supports(type, target)) throw new ArgumentOutOfRangeException(nameof(target));
-            if (type == Primitive.Damage && !Enum.IsDefined(typeof(Channel), channel)) throw new ArgumentOutOfRangeException(nameof(channel));
+            if (type == Primitive.SurviveLethal && condition != Condition.Always)
+                throw new ArgumentOutOfRangeException(nameof(condition));
+            if ((type is Primitive.Damage or Primitive.Counter) && !Enum.IsDefined(typeof(Channel), channel))
+                throw new ArgumentOutOfRangeException(nameof(channel));
             if (type == Primitive.Heal && stat != Stat.MAtk && stat != Stat.SAtk) throw new ArgumentOutOfRangeException(nameof(stat));
             if (type == Primitive.AddBuff && (stat < Stat.PAtk || stat > Stat.DamageReduce || stat == Stat.Speed))
                 throw new ArgumentOutOfRangeException(nameof(stat));
-            if ((type == Primitive.Taunt || type == Primitive.AddBuff) && (turns < 1 || turns > 10))
+            if ((type == Primitive.Taunt || type == Primitive.AddBuff || type == Primitive.InflictStatus) && (turns < 1 || turns > 10))
                 throw new ArgumentOutOfRangeException(nameof(turns));
-            if (type == Primitive.ModifyQi)
+            if (type == Primitive.InflictStatus)
+            {
+                bool valid = stat switch
+                {
+                    Stat.Burn or Stat.Freeze or Stat.Poison => value >= 1 && value <= 5000,
+                    Stat.Stun or Stat.Sleep or Stat.Immune => value == 1,
+                    >= Stat.PAtk and <= Stat.DamageReduce => value >= -10000 && value < 0,
+                    _ => throw new ArgumentOutOfRangeException(nameof(stat))
+                };
+                if (!valid) throw new ArgumentOutOfRangeException(nameof(value));
+            }
+            else if (type == Primitive.Dispel)
+            {
+                if (value != (IsEnemy(target) ? 1 : -1)) throw new ArgumentOutOfRangeException(nameof(value));
+            }
+            else if (type == Primitive.ModifyQi)
             {
                 if (value == 0 || value < -100 || value > 100) throw new ArgumentOutOfRangeException("amount");
             }
             else if (type != Primitive.Taunt)
             {
-                int max = type == Primitive.Damage || type == Primitive.Heal ? 30000 : 10000;
+                int max = type switch
+                {
+                    Primitive.Damage or Primitive.Counter or Primitive.Heal => 30000,
+                    Primitive.SurviveLethal => 5000,
+                    _ => 10000
+                };
                 if (value < 1 || value > max) throw new ArgumentOutOfRangeException(type == Primitive.AddBuff ? "amountBP" : "powerBP");
             }
         }
 
+        private static bool IsEnemy(Target target) => target is Target.Enemy or Target.EnemyRandom or Target.EnemyRow or Target.EnemyCol;
+        private static bool IsAlly(Target target) => target is Target.Self or Target.AllyLow or Target.AllyAll;
+
         private static bool Supports(Primitive type, Target target) => type switch
         {
-            Primitive.Damage => target == Target.Enemy || target == Target.EnemyRandom || target == Target.EnemyRow || target == Target.EnemyCol,
-            Primitive.Heal => target == Target.AllyLow || target == Target.AllyAll || target == Target.Self,
-            Primitive.ModifyQi => target == Target.Self || target == Target.AllyLow || target == Target.Enemy || target == Target.EnemyRow,
+            Primitive.Damage => IsEnemy(target),
+            Primitive.Heal or Primitive.AddBuff => IsAlly(target),
+            Primitive.ModifyQi => IsAlly(target) || target == Target.Enemy || target == Target.EnemyRow,
+            Primitive.InflictStatus or Primitive.Dispel => IsAlly(target) || IsEnemy(target),
+            Primitive.Counter => target == Target.Enemy,
+            Primitive.SurviveLethal => target == Target.Self,
             Primitive.Shield => target == Target.Self || target == Target.AllyLow,
             Primitive.Revive => target == Target.AllyDead,
-            Primitive.AddBuff => target == Target.Self,
             Primitive.Taunt => target == Target.Self,
             _ => false
         };
@@ -92,6 +132,8 @@ namespace Aoqi.Core
         public string Name { get; }
         public string LoreDescription { get; }
         public IReadOnlyList<Effect> Effects { get; }
+
+        internal bool HasPassiveEffect => Effects.Any(e => e.Type is Primitive.Counter or Primitive.SurviveLethal);
 
         public Skill(string name, IEnumerable<Effect> effects, string loreDescription = null)
         {
@@ -104,8 +146,48 @@ namespace Aoqi.Core
             foreach (var effect in Effects)
             {
                 if (effect.Condition == Condition.OnHit && !hasDamage) throw new ArgumentException(nameof(effects));
-                hasDamage |= effect.Type == Primitive.Damage;
+                hasDamage |= effect.Type is Primitive.Damage or Primitive.Counter;
             }
+        }
+    }
+
+    public sealed class PassiveDef
+    {
+        public PassiveHook Hook { get; }
+        public string Name => Skill.Name;
+        public string LoreDescription => Skill.LoreDescription;
+        public int MaxTriggers { get; }
+        public Skill Skill { get; }
+
+        public PassiveDef(PassiveHook hook, Skill skill, int maxTriggers = 0)
+        {
+            if (!Enum.IsDefined(typeof(PassiveHook), hook)) throw new ArgumentOutOfRangeException(nameof(hook));
+            if (maxTriggers < 0) throw new ArgumentOutOfRangeException(nameof(maxTriggers));
+            Hook = hook;
+            Skill = skill ?? throw new ArgumentNullException(nameof(skill));
+            MaxTriggers = maxTriggers;
+            if (skill.Effects.Any(e => e.Type == Primitive.Counter && hook != PassiveHook.OnBlock) ||
+                skill.Effects.Count(e => e.Type == Primitive.SurviveLethal) != (hook == PassiveHook.OnLethal ? 1 : 0))
+                throw new ArgumentException(nameof(skill));
+        }
+    }
+
+    public sealed class HeroSkillDef
+    {
+        public string Name => Skill.Name;
+        public string LoreDescription => Skill.LoreDescription;
+        public string RequiredFaction { get; }
+        public int MinCount { get; }
+        public Skill Skill { get; }
+
+        public HeroSkillDef(string requiredFaction, int minCount, Skill skill)
+        {
+            if (string.IsNullOrWhiteSpace(requiredFaction)) throw new ArgumentException(nameof(requiredFaction));
+            if (minCount < 1 || minCount > 5) throw new ArgumentOutOfRangeException(nameof(minCount));
+            if (skill == null || skill.HasPassiveEffect) throw new ArgumentException(nameof(skill));
+            RequiredFaction = requiredFaction;
+            MinCount = minCount;
+            Skill = skill;
         }
     }
 
@@ -123,10 +205,14 @@ namespace Aoqi.Core
         public Skill NormalSkill { get; }
         public Skill SuperSkill { get; }
         public Skill BattleStart { get; }
+        public IReadOnlyList<PassiveDef> Passives { get; }
+        public string Faction { get; }
+        public HeroSkillDef HeroSkill { get; }
 
         public UnitTemplate(int id, string name, Element element, Role role, IEnumerable<int> stats,
             Skill normalSkill, Skill superSkill, Skill battleStart = null, int? officialPetId = null,
-            string era = null, string loreSummary = null, bool isBoss = false)
+            string era = null, string loreSummary = null, bool isBoss = false,
+            IEnumerable<PassiveDef> passives = null, string faction = null, HeroSkillDef heroSkill = null)
         {
             Id = id;
             Name = name;
@@ -137,7 +223,15 @@ namespace Aoqi.Core
                 throw new ArgumentException(nameof(stats));
             NormalSkill = normalSkill ?? throw new ArgumentNullException(nameof(normalSkill));
             SuperSkill = superSkill ?? throw new ArgumentNullException(nameof(superSkill));
-            BattleStart = battleStart;
+            if (NormalSkill.HasPassiveEffect) throw new ArgumentException(nameof(normalSkill));
+            if (SuperSkill.HasPassiveEffect) throw new ArgumentException(nameof(superSkill));
+            var definitions = passives?.ToList() ?? new List<PassiveDef>();
+            if (battleStart != null) definitions.Insert(0, new PassiveDef(PassiveHook.BattleStart, battleStart));
+            if (definitions.Count > 4 || definitions.Contains(null)) throw new ArgumentException(nameof(passives));
+            Passives = definitions.AsReadOnly();
+            BattleStart = definitions.FirstOrDefault(p => p.Hook == PassiveHook.BattleStart)?.Skill;
+            Faction = faction;
+            HeroSkill = heroSkill;
             OfficialPetId = officialPetId;
             Era = era;
             LoreSummary = loreSummary;

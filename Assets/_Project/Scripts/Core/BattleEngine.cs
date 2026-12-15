@@ -36,9 +36,9 @@ namespace Aoqi.Core
             if (started) throw new InvalidOperationException();
             started = true;
             Write(EventKind.BattleStarted, new Opening(input, State));
-            foreach (var actor in State.TeamA.Units.Concat(State.TeamB.Units))
-                if (actor.Alive && actor.Template.BattleStart != null)
-                    Resolve(actor, actor.Template.BattleStart, "battleStart");
+            ActivateHero(State.TeamA);
+            ActivateHero(State.TeamB);
+            TriggerAll(PassiveHook.BattleStart);
             CheckElimination();
             return Array.AsReadOnly(events.ToArray());
         }
@@ -51,11 +51,17 @@ namespace Aoqi.Core
             {
                 State.Round++;
                 Write(EventKind.RoundStarted, scheduler.Begin(State));
+                TriggerAll(PassiveHook.OnRoundStart);
+                CheckElimination();
+                if (Finished) return events.GetRange(offset, events.Count - offset).AsReadOnly();
             }
             var actor = scheduler.Take();
             State.Action++;
-            bool super = actor.Qi == input.Rules.MaxQi;
-            Resolve(actor, super ? actor.Template.SuperSkill : actor.Template.NormalSkill, super ? "super" : "normal");
+            if (Resolver(actor, "turnStart").BeginTurn())
+            {
+                bool super = actor.Qi == input.Rules.MaxQi;
+                Resolver(actor, super ? "super" : "normal").Execute(super ? actor.Template.SuperSkill : actor.Template.NormalSkill);
+            }
             CheckElimination();
             if (!Finished && !scheduler.HasNext())
             {
@@ -65,10 +71,28 @@ namespace Aoqi.Core
             return events.GetRange(offset, events.Count - offset).AsReadOnly();
         }
 
-        private void Resolve(UnitState actor, Skill skill, string key)
+        private EffectResolver Resolver(UnitState actor, string key) =>
+            new EffectResolver(State, input.Rules, rng, scheduler, Write, actor, key);
+
+        private void ActivateHero(TeamState team)
         {
-            var resolver = new EffectResolver(State, input.Rules, rng, scheduler, Write, actor, key);
-            resolver.Execute(skill);
+            foreach (var actor in team.Units)
+            {
+                var hero = actor.Template.HeroSkill;
+                if (!actor.Alive || hero == null) continue;
+                int count = team.Units.Count(u => u.Alive && u.Template.Faction == hero.RequiredFaction);
+                if (count < hero.MinCount) continue;
+                Write(EventKind.HeroSkillActivated, new HeroActivation(actor.Side, hero.Name, hero.LoreDescription,
+                    hero.RequiredFaction, count), actor.Id, skill: "heroSkill");
+                Resolver(actor, "heroSkill").Execute(hero.Skill);
+                break;
+            }
+        }
+
+        private void TriggerAll(PassiveHook hook)
+        {
+            foreach (var unit in State.TeamA.Units.Concat(State.TeamB.Units))
+                if (unit.Alive) Resolver(unit, null).Trigger(unit, hook);
         }
 
         private void Write(EventKind kind, object payload = null, string source = null, string target = null,
