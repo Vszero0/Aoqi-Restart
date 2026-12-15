@@ -3,6 +3,8 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Aoqi.Core;
+using Aoqi.Data;
+using Aoqi.Runtime.Flow;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -61,12 +63,13 @@ namespace Aoqi.Runtime
             }
             debugView = new BattleDebugView(root, ui);
             formation = new FormationSetupPresenter(formationView, session, stage, Prepare, () => Launch());
-            hud = new BattleHudPresenter(hudView, audio, Prepare);
-            result = new BattleResultPresenter(resultView, assets, audio,
-                () => Launch(unchecked(session.Current.Seed + 1)), Prepare, Replay);
+            hud = new BattleHudPresenter(hudView, audio, Back);
+            result = new BattleResultPresenter(resultView, assets, audio, Rematch, Back, Replay);
             debug = new BattleDebugPresenter(debugView, session, assets, audio,
-                seed => Launch(seed), Step, Replay, Skip, Prepare);
-            Prepare();
+                seed => Launch(seed), Step, Replay, Skip, Back, SimulateBattle);
+            var flow = GameFlowManager.Instance;
+            if (flow != null && flow.PendingBattle != null) StartCampaignBattle(flow.PendingBattle);
+            else Prepare();
         }
 
         void Dispatch(Action action)
@@ -101,8 +104,83 @@ namespace Aoqi.Runtime
             });
         }
 
+        void StartCampaignBattle(BattleTransitionRequest request)
+        {
+            var flow = GameFlowManager.Instance;
+            var input = session.StartCampaign(request);
+            if (flow.PendingBattle != request) flow.RequestBattleTransition(request);
+            debugView.SetCampaign(true, request.IsSimulatedInSandbox);
+            Play(input);
+        }
+
+        void SimulateBattle()
+        {
+            var flow = GameFlowManager.EnsureInstance();
+            flow.EnsureDefaultDevSave();
+            var save = flow.ActiveSave;
+            var team = flow.GetBattlePets();
+            if (team.All(slot => slot.Pet.CurrentHp == 0))
+                flow.HealAllBagPetsAndSave();
+            int level = Math.Max(1, team.Sum(slot => slot.Pet.Level) / Math.Max(1, team.Count));
+            int[] enemies = team.Count <= 1 ? new[] { 4 } : new[] { 4, 7 };
+            int[] enemyLevels = enemies.Length == 1 ? new[] { level } : new[] { level, level };
+            StartCampaignBattle(flow.CreateBattleRequestFromSave("debug_starters", "御三家模拟战", save.CurrentMapId,
+                "P", enemies, enemyLevels,
+                rewardsOnWin: new() { RewardEntry.Currency(CurrencyIds.Gold, 300, "金币") }, simulatedInSandbox: true));
+        }
+
+        void Back()
+        {
+            if (session.IsCampaign)
+            {
+                var request = session.ActiveTransition;
+                var flow = GameFlowManager.Instance;
+                flow.CancelBattleTransition();
+                if (!request.IsSimulatedInSandbox)
+                {
+                    flow.ReturnToWorldMap(request.ReturnMapId);
+                    return;
+                }
+                session.EndCampaign();
+                debugView.SetCampaign(false, false);
+            }
+            Prepare();
+        }
+
+        void Rematch()
+        {
+            uint seed = unchecked(session.Current.Seed + 1);
+            if (!session.IsCampaign)
+            {
+                Launch(seed);
+                return;
+            }
+            var flow = GameFlowManager.Instance;
+            var previous = session.ActiveTransition;
+            for (int i = 0; i < previous.TeamAPetInstanceIds.Length; i++)
+            {
+                var pet = flow.ActiveSave.FindPet(previous.TeamAPetInstanceIds[i]);
+                if (pet == null) continue;
+                int restore = i < previous.TeamAInitialHp.Length && previous.TeamAInitialHp[i] > 0
+                    ? previous.TeamAInitialHp[i]
+                    : pet.MaxHp;
+                pet.CurrentHp = Math.Min(pet.MaxHp, Math.Max(1, restore));
+            }
+            var retry = flow.CreateBattleRequestFromSave(previous.ChallengeId, previous.Title, previous.ReturnMapId,
+                previous.FormationB, previous.TeamBUnitIds, previous.TeamBLevels, seed, previous.RewardClaimFlagId,
+                previous.RewardsOnWin, previous.IsSimulatedInSandbox);
+            retry.BattleBgAsset = previous.BattleBgAsset;
+            retry.AllowCapture = previous.AllowCapture;
+            StartCampaignBattle(retry);
+        }
+
         void Replay()
         {
+            if (session.IsCampaign)
+            {
+                Play(session.LastLaunchedInput);
+                return;
+            }
             session.RestoreLastLaunched();
             Launch(replay: true);
         }
@@ -110,7 +188,7 @@ namespace Aoqi.Runtime
         void Step()
         {
             if (session.State == BattleFlowState.InBattle) playback.Step();
-            else Launch(single: true);
+            else if (!session.IsCampaign) Launch(single: true);
         }
 
         void Skip()
@@ -122,7 +200,11 @@ namespace Aoqi.Runtime
         void Launch(uint? seed = null, bool single = false, bool replay = false, bool skip = false)
         {
             if (!replay && session.Current.Mode == BattleMode.Replay) session.Current.Mode = BattleMode.CustomSandbox;
-            var input = session.BuildBattleInput(seed);
+            Play(session.BuildBattleInput(seed), single, skip);
+        }
+
+        void Play(BattleInput input, bool single = false, bool skip = false)
+        {
             WithAssets(input, () =>
             {
                 playback = new BattlePlaybackController(input, stage, hud.Log, audio.Play);
@@ -140,7 +222,21 @@ namespace Aoqi.Runtime
         void OnBattleEnded(Outcome outcome)
         {
             var summary = session.ComputeSummary(session.LastLaunchedInput, playback.Events);
-            result.Show(summary);
+            if (session.IsCampaign)
+            {
+                var flow = GameFlowManager.Instance;
+                var request = session.ActiveTransition;
+                // Replays keep the original input and display the already settled result.
+                if (flow.PendingBattle == request)
+                    flow.CompleteBattleTransition(new BattleTransitionResult
+                    {
+                        ChallengeId = request.ChallengeId, Victory = outcome.Winner == Winner.A,
+                        SummaryText = summary.PresetName,
+                        RemainingHpByInstanceId = BattleSaveBridge.ExtractRemainingHp(playback.Events, request.TeamAPetInstanceIds)
+                    });
+                result.Show(summary, flow.LastBattleResult, canReturnToMap: !request.IsSimulatedInSandbox);
+            }
+            else result.Show(summary);
             SetState(BattleFlowState.Settlement);
         }
 

@@ -15,7 +15,7 @@ namespace Aoqi.Runtime
         readonly bool officialHud;
         readonly Transform root, panel;
         readonly int template, maxHp, baseOrder;
-        readonly float targetHeightUnits, barOffsetY;
+        readonly float bodyHeightUnits, sizeRatio, barOffsetY;
         readonly ActionClip idle, flameClip, goldClip;
         ActionClip motion, lastClip;
         int lastFrameIndex = -1, lastFlameIndex = -1, lastGoldIndex = -1;
@@ -43,7 +43,7 @@ namespace Aoqi.Runtime
         internal readonly bool IsMagicNormal;
         internal readonly Vector2 Home;
         internal float Facing => Team == Side.A ? 1 : -1;
-        internal Vector2 Center => (Vector2)root.localPosition + Vector2.up * .72f;
+        internal Vector2 Center => (Vector2)root.localPosition + Vector2.up * (bodyHeightUnits * .48f);
         internal Sprite Portrait => assets.Portrait(template, Team);
         internal Sprite SuperName => assets.SuperName(template);
         internal ActionClip Skill(string action) => assets.Skill(template, action);
@@ -55,7 +55,6 @@ namespace Aoqi.Runtime
             this.assets = assets;
             Template = model;
             Opening = unit;
-            targetHeightUnits = 1.48f + row * .13f;
             baseOrder = 100 + row * 20;
             Home = feet;
             Team = side;
@@ -63,9 +62,14 @@ namespace Aoqi.Runtime
             template = unit.TemplateId;
             IsMagicNormal = model.NormalSkill.Effects.Any(e => e.Type == Primitive.Damage && e.Channel == Channel.Magic);
             Name = side + "·" + model.Name;
-            hp = maxHp = unit.Panel[(int)Stat.Hp];
+            hp = unit.Hp;
+            maxHp = unit.Panel[(int)Stat.Hp];
             qi = unit.Qi;
             idle = Action("idle");
+            // 2x HD Flash sprites on 5.4-unit (540p, 100 PPU) camera: 0.50 is exact 1:1 native Flash pixel size.
+            float nativeScale = .52f + row * .04f;
+            bodyHeightUnits = idle.RefHeight / 100f * nativeScale;
+            sizeRatio = Mathf.Clamp(bodyHeightUnits / 1.55f, .52f, 1.15f);
             root = BattleStageView.Node(board, Name, feet);
             var targetRing = assets.Hud("target_ring");
             ringBaseScale = targetRing ? new Vector3(.74f, .64f, 1) : new Vector3(.88f, .68f, 1);
@@ -78,11 +82,11 @@ namespace Aoqi.Runtime
             flameClip = goldClip = assets.Effect("full_anger_gold") ?? assets.Effect("full_anger");
             SpriteRenderer Aura(string key, ActionClip clip, float up, float size, Color tint) =>
                 stage.Draw(root, key, null, 0, Vector2.up * up, Vector2.one * (clip == null ? 1 : size * 100 / clip.SourceMaxSide), tint);
-            fullAngerBack = Aura("FlameBack", flameClip, .70f, 1.80f, new Color(1f, .90f, .28f, .76f));
-            fullAngerGold = Aura("FlameFront", goldClip, .64f, 1.58f, new Color(1f, .96f, .44f, .90f));
+            fullAngerBack = Aura("FlameBack", flameClip, .70f * sizeRatio, 1.80f * sizeRatio, new Color(1f, .90f, .28f, .76f));
+            fullAngerGold = Aura("FlameFront", goldClip, .64f * sizeRatio, 1.58f * sizeRatio, new Color(1f, .96f, .44f, .90f));
 
-            // Overhead HP + Qi capsule bars positioned cleanly ABOVE pet's head (just like classic Flash Aoqi!)
-            barOffsetY = Mathf.Min(targetHeightUnits + .06f, 2.04f - feet.y);
+            // Overhead HP + Qi capsule bars positioned cleanly ABOVE pet's actual head!
+            barOffsetY = Mathf.Min(bodyHeightUnits + .12f, 2.04f - feet.y);
             panel = BattleStageView.Node(root, "OverheadBar", Vector2.up * barOffsetY);
 
             var hpBgSpr = assets.Hud("flash_hp_bg");
@@ -192,8 +196,8 @@ namespace Aoqi.Runtime
             statusTime = 0;
             statusFrame = 0;
             bool head = StatusMeta.IsControl(selected);
-            statusFx.transform.localPosition = Vector2.up * (head ? 1.18f : .58f);
-            statusFx.transform.localScale = Vector3.one * ((head ? 85f : 105f) / next.SourceMaxSide);
+            statusFx.transform.localPosition = Vector2.up * (head ? bodyHeightUnits * .80f : bodyHeightUnits * .42f);
+            statusFx.transform.localScale = Vector3.one * (((head ? 85f : 105f) * sizeRatio) / next.SourceMaxSide);
             statusFx.sprite = next.FrameAt(0);
         }
 
@@ -403,7 +407,7 @@ namespace Aoqi.Runtime
             if (clip == lastClip && index == lastFrameIndex) return;
             if (clip != lastClip)
             {
-                float scale = targetHeightUnits / Mathf.Max(.01f, clip.RefHeight / 100f);
+                float scale = bodyHeightUnits / Mathf.Max(.01f, clip.RefHeight / 100f);
                 art.transform.localScale = new Vector3(Facing * scale, scale, 1);
                 lastClip = clip;
             }

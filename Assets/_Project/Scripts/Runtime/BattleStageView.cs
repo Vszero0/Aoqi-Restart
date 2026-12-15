@@ -182,7 +182,7 @@ namespace Aoqi.Runtime
             foreach (var unit in actors.Values)
             {
                 if (!unit.Alive) continue;
-                float distance = (point - unit.Home - Vector2.up * .62f).sqrMagnitude;
+                float distance = (point - unit.Center).sqrMagnitude;
                 if (distance > nearest) continue;
                 nearest = distance;
                 result = unit;

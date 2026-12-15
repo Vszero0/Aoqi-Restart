@@ -1,0 +1,437 @@
+[
+  {
+    "id": 2,
+    "officialPetId": 2,
+    "name": "爆爆",
+    "era": "初代御三家·一进 (2012)",
+    "element": "火",
+    "role": "利爪",
+    "isBoss": false,
+    "loreSummary": "小爆 20 级进化形态（可进化为爆爆龙），烈焰利爪火力更猛，超杀豪火球附带中度烧伤。",
+    "baseStats": {
+      "hp": 2150,
+      "pAtk": 1880,
+      "mAtk": 760,
+      "pDef": 870,
+      "mDef": 840,
+      "sAtk": 2920,
+      "sDef": 920,
+      "speed": 258
+    },
+    "normalSkill": {
+      "name": "火爪",
+      "loreDescription": "爆爆的怒火汇聚到爪子上，变成火爪，提升自身物攻。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10300
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 1000,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "豪火球",
+      "loreDescription": "豪火球，带有中度烧伤的效果，命中后灼烧对手2回合。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 15200
+        },
+        {
+          "type": "inflictStatus",
+          "target": "enemy",
+          "stat": "burn",
+          "value": 800,
+          "turns": 2,
+          "condition": "onHit"
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 3,
+    "officialPetId": 3,
+    "name": "爆爆龙",
+    "era": "初代御三家·终进 (2012)",
+    "element": "火",
+    "role": "利爪",
+    "isBoss": false,
+    "loreSummary": "小爆 50 级最终进化形态，火系物理强攻利爪。普攻火拳爆发强劲，超杀火龙之怒附带强效烧伤。",
+    "baseStats": {
+      "hp": 2920,
+      "pAtk": 2580,
+      "mAtk": 980,
+      "pDef": 1180,
+      "mDef": 1140,
+      "sAtk": 4120,
+      "sDef": 1280,
+      "speed": 295
+    },
+    "normalSkill": {
+      "name": "火拳",
+      "loreDescription": "与传说中的火拳威力相媲美的拳头，命中后提升自身物攻与暴击。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 1200,
+          "turns": 2
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 1000,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "火龙之怒",
+      "loreDescription": "爆爆龙积聚全身愤怒而释放的绝技，带有强效烧伤的效果。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 16200
+        },
+        {
+          "type": "inflictStatus",
+          "target": "enemy",
+          "stat": "burn",
+          "value": 1000,
+          "turns": 2,
+          "condition": "onHit"
+        }
+      ]
+    },
+    "passive": [
+      {
+        "hook": "onKill",
+        "name": "烈焰狂袭",
+        "loreDescription": "击杀对手时回复自身 35 点气势。",
+        "effects": [
+          {
+            "type": "modifyQi",
+            "target": "self",
+            "amount": 35
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "officialPetId": 5,
+    "name": "酷拉",
+    "era": "初代御三家·一进 (2012)",
+    "element": "草",
+    "role": "平衡",
+    "isBoss": false,
+    "loreSummary": "小酷 20 级进化形态（可进化为酷拉兽），草系攻守兼备平衡手，超杀三倍冲击附带中度中毒。",
+    "baseStats": {
+      "hp": 2520,
+      "pAtk": 1520,
+      "mAtk": 740,
+      "pDef": 1250,
+      "mDef": 1140,
+      "sAtk": 2610,
+      "sDef": 1220,
+      "speed": 225
+    },
+    "normalSkill": {
+      "name": "叶击",
+      "loreDescription": "有一天，酷拉发现用叶子攻击真是酷毙啦，同时提升自身物防。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10300
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pDef",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "三倍冲击",
+      "loreDescription": "三倍冲击，带有中度中毒的效果，命中后使对手中毒2回合。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14800
+        },
+        {
+          "type": "inflictStatus",
+          "target": "enemy",
+          "stat": "poison",
+          "value": 800,
+          "turns": 2,
+          "condition": "onHit"
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 6,
+    "officialPetId": 6,
+    "name": "酷拉兽",
+    "era": "初代御三家·终进 (2012)",
+    "element": "草",
+    "role": "平衡",
+    "isBoss": false,
+    "loreSummary": "小酷 50 级最终进化形态，草系坚实前排平衡手，普攻青牙强固双防，超杀野性冲击附带强效中毒。",
+    "baseStats": {
+      "hp": 3380,
+      "pAtk": 2120,
+      "mAtk": 980,
+      "pDef": 1680,
+      "mDef": 1540,
+      "sAtk": 3680,
+      "sDef": 1650,
+      "speed": 262
+    },
+    "normalSkill": {
+      "name": "青牙",
+      "loreDescription": "用过草和叶之后，酷拉兽发现还是用牙攻击起来更具威力，同时提升物防与格挡。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pDef",
+          "amountBP": 1500,
+          "turns": 2
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "block",
+          "amountBP": 1000,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "野性冲击",
+      "loreDescription": "野性冲击，带有强效中毒的效果，同时为自身提供护盾。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 15500
+        },
+        {
+          "type": "inflictStatus",
+          "target": "enemy",
+          "stat": "poison",
+          "value": 1000,
+          "turns": 2,
+          "condition": "onHit"
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "powerBP": 1200
+        }
+      ]
+    },
+    "passive": [
+      {
+        "hook": "onDamaged",
+        "name": "苍翠坚甲",
+        "loreDescription": "受到攻击后减伤提升 10%，持续 1 回合。",
+        "effects": [
+          {
+            "type": "addBuff",
+            "target": "self",
+            "stat": "damageReduce",
+            "amountBP": 1000,
+            "turns": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "officialPetId": 8,
+    "name": "蓝蓝",
+    "era": "初代御三家·一进 (2012)",
+    "element": "水",
+    "role": "射击",
+    "isBoss": false,
+    "loreSummary": "小蓝 20 级进化形态（可进化为蓝蓝露），水系高暴击射击手，超杀浪花舞附带中度冻伤。",
+    "baseStats": {
+      "hp": 1980,
+      "pAtk": 1790,
+      "mAtk": 790,
+      "pDef": 880,
+      "mDef": 900,
+      "sAtk": 2960,
+      "sDef": 1160,
+      "speed": 244
+    },
+    "normalSkill": {
+      "name": "玩水",
+      "loreDescription": "蓝蓝很聪明，玩水的时候都可以学会威力强大的技能，同时提升暴击率。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10300
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "浪花舞",
+      "loreDescription": "浪花舞，带有中度冻伤的效果，命中后使对手冻伤2回合。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 15200
+        },
+        {
+          "type": "inflictStatus",
+          "target": "enemy",
+          "stat": "freeze",
+          "value": 800,
+          "turns": 2,
+          "condition": "onHit"
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 9,
+    "officialPetId": 9,
+    "name": "蓝蓝露",
+    "era": "初代御三家·终进 (2012)",
+    "element": "水",
+    "role": "射击",
+    "isBoss": false,
+    "loreSummary": "小蓝 50 级最终进化形态，灵动水系高暴击神射手，超杀水舞轻扬附带强效冻伤。",
+    "baseStats": {
+      "hp": 2740,
+      "pAtk": 2460,
+      "mAtk": 1050,
+      "pDef": 1160,
+      "mDef": 1180,
+      "sAtk": 4180,
+      "sDef": 1480,
+      "speed": 286
+    },
+    "normalSkill": {
+      "name": "戏水",
+      "loreDescription": "原来玩水的更高层次就是戏水啦！攻击对手并提升自身暴击与命中。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 1500,
+          "turns": 2
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "hit",
+          "amountBP": 1000,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "水舞轻扬",
+      "loreDescription": "水舞轻扬，带有强效冻伤的效果，命中后削减对手 20 点气势。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 16200
+        },
+        {
+          "type": "inflictStatus",
+          "target": "enemy",
+          "stat": "freeze",
+          "value": 1000,
+          "turns": 2,
+          "condition": "onHit"
+        },
+        {
+          "type": "modifyQi",
+          "target": "enemy",
+          "amount": -20,
+          "condition": "onHit"
+        }
+      ]
+    },
+    "passive": [
+      {
+        "hook": "onRoundStart",
+        "name": "水韵专注",
+        "loreDescription": "每回合开始提升自身 10% 暴击率，持续 1 回合。",
+        "effects": [
+          {
+            "type": "addBuff",
+            "target": "self",
+            "stat": "crit",
+            "amountBP": 1000,
+            "turns": 1
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -14,7 +14,7 @@ namespace Aoqi.Runtime
         string lastAssetError;
 
         internal BattleDebugPresenter(BattleDebugView view, BattleSession session, ExternalAssetProvider assets,
-            BattleAudio audio, Action<uint> restart, Action step, Action replay, Action skip, Action back)
+            BattleAudio audio, Action<uint> restart, Action step, Action replay, Action skip, Action back, Action simulate)
         {
             this.view = view;
             this.session = session;
@@ -34,6 +34,7 @@ namespace Aoqi.Runtime
             view.Effects += () => { audio.ToggleEffects(); refresh = true; };
             view.Skip += skip;
             view.Back += back;
+            view.Simulate += () => { SetVisible(false); simulate(); };
         }
 
         internal void Toggle()
