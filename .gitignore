@@ -78,6 +78,7 @@ Thumbs.db
 
 /ExternalData/*
 !/ExternalData/README.md
+external_root.txt
 
 /Assets/StreamingAssets/External/*
 !/Assets/StreamingAssets/External/README.md

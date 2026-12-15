@@ -1,0 +1,281 @@
+{
+  "stageWidth": 1920,
+  "stageHeight": 1120,
+  "controlbar": {
+    "dock_bg": {
+      "file": "cb_dock_bg.png",
+      "x": 0,
+      "y": 1048,
+      "w": 1920,
+      "h": 72
+    },
+    "btn_map": {
+      "file": "cb_btn_map.png",
+      "x": 892,
+      "y": 984,
+      "w": 136,
+      "h": 136
+    },
+    "btn_music": {
+      "file": "cb_btn_music.png",
+      "x": 851,
+      "y": 1075,
+      "w": 31,
+      "h": 29
+    },
+    "btn_hide_player": {
+      "file": "cb_btn_hide_player.png",
+      "x": 1036,
+      "y": 1079,
+      "w": 37,
+      "h": 22
+    },
+    "btn_vip": {
+      "file": "cb_btn_vip.png",
+      "x": 115,
+      "y": 1056,
+      "w": 95,
+      "h": 52
+    },
+    "btn_chat": {
+      "file": "cb_btn_chat.png",
+      "x": 260,
+      "y": 1032,
+      "w": 78,
+      "h": 81
+    },
+    "btn_mail": {
+      "file": "cb_btn_mail.png",
+      "x": 368,
+      "y": 1017,
+      "w": 108,
+      "h": 100
+    },
+    "btn_league": {
+      "file": "cb_btn_league.png",
+      "x": 513,
+      "y": 1028,
+      "w": 68,
+      "h": 85
+    },
+    "btn_rank": {
+      "file": "cb_btn_rank.png",
+      "x": 638,
+      "y": 1024,
+      "w": 61,
+      "h": 89
+    },
+    "btn_friend": {
+      "file": "cb_btn_friend.png",
+      "x": 762,
+      "y": 1025,
+      "w": 63,
+      "h": 88
+    },
+    "btn_usercard": {
+      "file": "cb_btn_usercard.png",
+      "x": 1098,
+      "y": 1024,
+      "w": 66,
+      "h": 88
+    },
+    "btn_pet": {
+      "file": "cb_btn_pet.png",
+      "x": 1221,
+      "y": 1025,
+      "w": 66,
+      "h": 88
+    },
+    "btn_formation": {
+      "file": "cb_btn_formation.png",
+      "x": 1345,
+      "y": 1027,
+      "w": 63,
+      "h": 86
+    },
+    "btn_develop": {
+      "file": "cb_btn_develop.png",
+      "x": 1464,
+      "y": 1023,
+      "w": 75,
+      "h": 90
+    },
+    "btn_farm": {
+      "file": "cb_btn_farm.png",
+      "x": 1581,
+      "y": 1019,
+      "w": 82,
+      "h": 94
+    },
+    "btn_baixing": {
+      "file": "cb_btn_baixing.png",
+      "x": 1764,
+      "y": 997,
+      "w": 127,
+      "h": 123
+    },
+    "btn_qiqi": {
+      "file": "cb_btn_qiqi.png",
+      "x": -2,
+      "y": 938,
+      "w": 188,
+      "h": 162
+    }
+  },
+  "worldmap": {
+    "bg": {
+      "file": "wm_bg.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1120
+    },
+    "frame": {
+      "file": "wm_frame.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1120
+    },
+    "btn_close": {
+      "file": "wm_btn_close.png",
+      "x": 1855,
+      "y": 9,
+      "w": 52,
+      "h": 52
+    },
+    "btn_show_names": {
+      "file": "wm_btn_show_names.png",
+      "x": 0,
+      "y": 1013,
+      "w": 278,
+      "h": 107
+    },
+    "area_names_layer": {
+      "file": "wm_area_names.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1120
+    }
+  },
+  "worldmap_common": {
+    "zhaohuanshengdi": {
+      "file": "wm_core_zhaohuanshengdi.png",
+      "x": 398,
+      "y": 931,
+      "w": 159,
+      "h": 139
+    },
+    "hospital": {
+      "file": "wm_core_hospital.png",
+      "x": 560,
+      "y": 915,
+      "w": 158,
+      "h": 139
+    },
+    "business": {
+      "file": "wm_core_business.png",
+      "x": 730,
+      "y": 981,
+      "w": 159,
+      "h": 139
+    },
+    "square": {
+      "file": "wm_core_square.png",
+      "x": 900,
+      "y": 975,
+      "w": 160,
+      "h": 139
+    },
+    "zhanshenshengdian": {
+      "file": "wm_core_zhanshenshengdian.png",
+      "x": 1074,
+      "y": 983,
+      "w": 159,
+      "h": 137
+    },
+    "xingguangdadao": {
+      "file": "wm_core_xingguangdadao.png",
+      "x": 1243,
+      "y": 912,
+      "w": 158,
+      "h": 139
+    },
+    "xingshen": {
+      "file": "wm_core_xingshen.png",
+      "x": 1409,
+      "y": 931,
+      "w": 158,
+      "h": 139
+    }
+  },
+  "worldmap_areas": {},
+  "login": {
+    "bg_clean": {
+      "file": "login_bg_official.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1120
+    },
+    "btn_aq_login": {
+      "file": "login_btn_aq_login.png",
+      "x": 877,
+      "y": 974,
+      "w": 322,
+      "h": 69
+    },
+    "btn_register": {
+      "file": "login_btn_register.png",
+      "x": 223,
+      "y": 1064,
+      "w": 134,
+      "h": 44
+    },
+    "btn_other": {
+      "file": "login_btn_other.png",
+      "x": 1433,
+      "y": 1064,
+      "w": 173,
+      "h": 42
+    },
+    "btn_close": {
+      "file": "login_btn_close.png",
+      "x": 960,
+      "y": 560,
+      "w": 81,
+      "h": 56
+    },
+    "btn_ok": {
+      "file": "login_btn_ok.png",
+      "x": 973,
+      "y": 552,
+      "w": 220,
+      "h": 81
+    },
+    "avatar_base": {
+      "file": "login_avatar_base.png",
+      "x": 944,
+      "y": 636,
+      "w": 479,
+      "h": 193
+    },
+    "avatar_name": {
+      "file": "login_avatar_name.png",
+      "x": 931,
+      "y": 558,
+      "w": 336,
+      "h": 96
+    }
+  },
+  "dialog": {
+    "panel_bg": {
+      "file": "dialog_panel_official.png",
+      "x": 520,
+      "y": 280,
+      "w": 744,
+      "h": 477
+    }
+  }
+}

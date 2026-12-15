@@ -1,0 +1,222 @@
+using Aoqi.Data;
+using Aoqi.Runtime.Flow;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Aoqi.Runtime.UI
+{
+    public sealed class TitleScreenController : MonoBehaviour
+    {
+        [System.Serializable]
+        public sealed class SavePedestalRefs
+        {
+            public int SlotIndex;
+            public Button SelectButton;
+            public Image PedestalHighlight;
+            public Image CharacterAvatar;
+            public TMP_Text NameText;
+            public TMP_Text InfoText;
+        }
+
+        [Header("Save Pedestals (1..3)")]
+        [SerializeField] SavePedestalRefs[] pedestals;
+        [SerializeField] Sprite boyAvatarSprite;
+        [SerializeField] Sprite girlAvatarSprite;
+
+        [Header("Official Bottom Login Bar Buttons")]
+        [SerializeField] Button loginButton;
+        [SerializeField] Button registerButton;
+        [SerializeField] Button switchDeleteButton;
+        [SerializeField] TMP_Text selectedSummaryText;
+
+        [Header("Create Character Modal")]
+        [SerializeField] GameObject createModalRoot;
+        [SerializeField] TMP_Text createModalTitle;
+        [SerializeField] TMP_InputField nameInputField;
+        [SerializeField] Button pickBoyButton;
+        [SerializeField] Button pickGirlButton;
+        [SerializeField] Image boyHighlight;
+        [SerializeField] Image girlHighlight;
+        [SerializeField] Button confirmCreateButton;
+        [SerializeField] Button cancelCreateButton;
+
+        int selectedSlot = 1;
+        int chosenGender = 0;
+
+        public void Configure(
+            SavePedestalRefs[] slotPedestals,
+            Sprite boySp,
+            Sprite girlSp,
+            Button aqLoginBtn,
+            Button regBtn,
+            Button otherBtn,
+            TMP_Text summaryTxt,
+            GameObject modalRoot,
+            TMP_Text modalTitle,
+            TMP_InputField inputField,
+            Button boyBtn,
+            Button girlBtn,
+            Image boyHl,
+            Image girlHl,
+            Button confirmBtn,
+            Button cancelBtn)
+        {
+            pedestals = slotPedestals;
+            boyAvatarSprite = boySp;
+            girlAvatarSprite = girlSp;
+            loginButton = aqLoginBtn;
+            registerButton = regBtn;
+            switchDeleteButton = otherBtn;
+            selectedSummaryText = summaryTxt;
+            createModalRoot = modalRoot;
+            createModalTitle = modalTitle;
+            nameInputField = inputField;
+            pickBoyButton = boyBtn;
+            pickGirlButton = girlBtn;
+            boyHighlight = boyHl;
+            girlHighlight = girlHl;
+            confirmCreateButton = confirmBtn;
+            cancelCreateButton = cancelBtn;
+        }
+
+        void Start()
+        {
+            GameFlowManager.EnsureInstance();
+            WorldBgmPlayer.EnsureInstance().PlayBgm("audio/bgm/bgm_home.mp3");
+            if (createModalRoot != null) createModalRoot.SetActive(false);
+
+            if (pedestals != null)
+            {
+                foreach (var p in pedestals)
+                {
+                    if (p?.SelectButton == null) continue;
+                    int idx = p.SlotIndex;
+                    p.SelectButton.onClick.AddListener(() => OnPedestalClicked(idx));
+                }
+            }
+
+            if (loginButton != null) loginButton.onClick.AddListener(OnLoginClicked);
+            if (registerButton != null) registerButton.onClick.AddListener(OpenCreateForSelectedSlot);
+            if (switchDeleteButton != null) switchDeleteButton.onClick.AddListener(OnDeleteSelectedSlot);
+
+            if (pickBoyButton != null) pickBoyButton.onClick.AddListener(() => SetGender(0));
+            if (pickGirlButton != null) pickGirlButton.onClick.AddListener(() => SetGender(1));
+            if (confirmCreateButton != null) confirmCreateButton.onClick.AddListener(OnConfirmCreate);
+            if (cancelCreateButton != null) cancelCreateButton.onClick.AddListener(() => SetCreateModal(false));
+
+            RefreshAll();
+        }
+
+        void OnPedestalClicked(int slotIndex)
+        {
+            selectedSlot = slotIndex;
+            RefreshAll();
+            var existing = GameFlowManager.EnsureInstance().LoadSlot(slotIndex);
+            if (existing == null)
+                OpenCreateForSelectedSlot();
+        }
+
+        void OnLoginClicked()
+        {
+            var flow = GameFlowManager.EnsureInstance();
+            if (flow.LoadSlot(selectedSlot) != null)
+                flow.EnterWorldWithSlot(selectedSlot);
+            else
+                OpenCreateForSelectedSlot();
+        }
+
+        void OpenCreateForSelectedSlot()
+        {
+            if (createModalTitle != null)
+                createModalTitle.text = $"创建新小奥奇（存档 {selectedSlot}）";
+            if (nameInputField != null)
+                nameInputField.text = $"小奥奇{selectedSlot}";
+            SetGender(0);
+            SetCreateModal(true);
+        }
+
+        void OnDeleteSelectedSlot()
+        {
+            var flow = GameFlowManager.EnsureInstance();
+            if (flow.LoadSlot(selectedSlot) != null)
+            {
+                flow.DeleteSlot(selectedSlot);
+                RefreshAll();
+            }
+            else
+            {
+                OpenCreateForSelectedSlot();
+            }
+        }
+
+        void SetGender(int gender)
+        {
+            chosenGender = gender;
+            if (boyHighlight != null) boyHighlight.color = gender == 0 ? Color.white : new Color(0.65f, 0.7f, 0.8f, 0.65f);
+            if (girlHighlight != null) girlHighlight.color = gender == 1 ? Color.white : new Color(0.65f, 0.7f, 0.8f, 0.65f);
+        }
+
+        void OnConfirmCreate()
+        {
+            string nick = nameInputField != null ? nameInputField.text : $"小奥奇{selectedSlot}";
+            SetCreateModal(false);
+            GameFlowManager.EnsureInstance().EnterWorldWithNewSave(selectedSlot, nick, chosenGender);
+        }
+
+        void SetCreateModal(bool visible)
+        {
+            if (createModalRoot != null) createModalRoot.SetActive(visible);
+        }
+
+        void RefreshAll()
+        {
+            var flow = GameFlowManager.EnsureInstance();
+            if (pedestals != null)
+            {
+                foreach (var p in pedestals)
+                {
+                    if (p == null) continue;
+                    SaveSlotData data = flow.LoadSlot(p.SlotIndex);
+                    bool exists = data != null;
+                    bool isSel = p.SlotIndex == selectedSlot;
+
+                    if (p.PedestalHighlight != null)
+                        p.PedestalHighlight.color = isSel ? Color.white : new Color(0.72f, 0.78f, 0.88f, 0.85f);
+
+                    if (p.CharacterAvatar != null)
+                    {
+                        p.CharacterAvatar.sprite = (exists && data.Gender == 1) ? girlAvatarSprite : boyAvatarSprite;
+                        p.CharacterAvatar.color = exists ? Color.white : new Color(0.3f, 0.45f, 0.65f, 0.55f);
+                    }
+
+                    if (p.NameText != null)
+                        p.NameText.text = exists ? data.PlayerName : $"空存档位 {p.SlotIndex}";
+
+                    if (p.InfoText != null)
+                        p.InfoText.text = exists
+                            ? $"{MapName(data.CurrentMapId)} · 金币 {data.Gold}"
+                            : "点击创建新角色";
+                }
+            }
+
+            if (selectedSummaryText != null)
+            {
+                var cur = flow.LoadSlot(selectedSlot);
+                selectedSummaryText.text = cur != null ? cur.PlayerName : $"新建存档{selectedSlot}";
+            }
+        }
+
+        static string MapName(string mapId) => mapId switch
+        {
+            "aoqi_square" => "奥奇广场",
+            "commercial_street" => "商业街",
+            "stargod_hall" => "星神馆",
+            "pet_hospital" => "精灵医院",
+            "ares_hall" => "战神圣殿",
+            "summon_sanctuary" => "召唤圣地",
+            "starlight_avenue" => "星光大道",
+            _ => mapId
+        };
+    }
+}
