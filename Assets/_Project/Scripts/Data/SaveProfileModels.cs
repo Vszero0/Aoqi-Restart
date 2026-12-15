@@ -1,0 +1,774 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json;
+
+namespace Aoqi.Data
+{
+    public static class CurrencyIds
+    {
+        public const string Gold = "gold";
+        public const string Diamond = "diamond";
+        public const string StarShard = "star_shard";
+    }
+
+    public static class ClassicStarterIds
+    {
+        public const int XiaoBao = 1;
+        public const int XiaoKu = 4;
+        public const int XiaoLan = 7;
+
+        public static readonly int[] All = { XiaoBao, XiaoKu, XiaoLan };
+
+        public static bool IsValid(int unitId) => unitId == XiaoBao || unitId == XiaoKu || unitId == XiaoLan;
+
+        public static int Normalize(int unitId) => IsValid(unitId) ? unitId : XiaoBao;
+
+        public static string GetDisplayName(int unitId) => unitId switch
+        {
+            XiaoBao => "小爆",
+            XiaoKu => "小酷",
+            XiaoLan => "小蓝",
+            _ => $"精灵#{unitId}"
+        };
+
+        public static int GetDefaultMaxHp(int unitId) => unitId switch
+        {
+            XiaoBao => 1580,
+            XiaoKu => 1860,
+            XiaoLan => 1460,
+            _ => 1500
+        };
+    }
+
+    public enum PetStorageZone
+    {
+        Bag = 0,
+        Warehouse = 1,
+        Released = 2
+    }
+
+    [Serializable]
+    public sealed class MainQuestProgress
+    {
+        [JsonProperty("chapterId")] public string ChapterId { get; set; } = "ch0_prologue";
+        [JsonProperty("questId")] public string QuestId { get; set; } = "q001_explore_square";
+        [JsonProperty("stepIndex")] public int StepIndex { get; set; }
+        [JsonProperty("summary")] public string Summary { get; set; } = "序章 · 探索奥奇广场";
+        [JsonProperty("completedQuestIds")] public List<string> CompletedQuestIds { get; set; } = new();
+    }
+
+    [Serializable]
+    public sealed class OwnedPetInstance
+    {
+        [JsonProperty("instanceId")] public string InstanceId { get; set; } = "";
+        [JsonProperty("unitId")] public int UnitId { get; set; }
+        [JsonProperty("nickname")] public string Nickname { get; set; } = "";
+        [JsonProperty("level")] public int Level { get; set; } = 1;
+        [JsonProperty("exp")] public long Exp { get; set; }
+        [JsonProperty("currentHp")] public int CurrentHp { get; set; }
+        [JsonProperty("maxHp")] public int MaxHp { get; set; } = 1500;
+        [JsonProperty("storageZone")] public PetStorageZone StorageZone { get; set; } = PetStorageZone.Bag;
+        [JsonProperty("isElite")] public bool IsElite { get; set; }
+        [JsonProperty("talentTier")] public string TalentTier { get; set; } = "百里挑一";
+        [JsonProperty("talentBP")] public int TalentBP { get; set; } = 10000;
+        [JsonProperty("equippedStarGodIds")] public List<string> EquippedStarGodIds { get; set; } = new();
+        [JsonProperty("obtainedUtc")] public string ObtainedUtc { get; set; } = "";
+        [JsonProperty("releasedUtc")] public string ReleasedUtc { get; set; }
+        [JsonProperty("extensions")] public Dictionary<string, string> Extensions { get; set; } = new();
+    }
+
+    [Serializable]
+    public sealed class StarGodInstance
+    {
+        [JsonProperty("instanceId")] public string InstanceId { get; set; } = "";
+        [JsonProperty("configId")] public int ConfigId { get; set; }
+        [JsonProperty("level")] public int Level { get; set; } = 1;
+        [JsonProperty("exp")] public long Exp { get; set; }
+        [JsonProperty("equippedPetInstanceId")] public string EquippedPetInstanceId { get; set; }
+    }
+
+    [Serializable]
+    public sealed class FormationSaveData
+    {
+        public static readonly string[] ClassicFormationIds = { "P", "M", "G", "C", "E", "H" };
+
+        [JsonProperty("activeFormationId")] public string ActiveFormationId { get; set; } = "P";
+        [JsonProperty("unlockedFormations")] public List<string> UnlockedFormations { get; set; } = new(ClassicFormationIds);
+        [JsonProperty("slotPetInstanceIds")] public string[] SlotPetInstanceIds { get; set; } = new string[PlayerSaveProfile.FormationSlotCount];
+        [JsonProperty("activeHeroPetInstanceId")] public string ActiveHeroPetInstanceId { get; set; }
+        [JsonProperty("extraTacticSlots")] public Dictionary<string, string> ExtraTacticSlots { get; set; } = new();
+    }
+
+    public sealed class SaveCompletionSummary
+    {
+        public int CollectedPetCount { get; set; }
+        public int TotalPetCount { get; set; }
+        public float CollectionRatio => TotalPetCount > 0 ? Math.Min(1f, (float)CollectedPetCount / TotalPetCount) : 0f;
+
+        public int CompletedQuestCount { get; set; }
+        public int TotalQuestCount { get; set; }
+        public float QuestRatio => TotalQuestCount > 0 ? Math.Min(1f, (float)CompletedQuestCount / TotalQuestCount) : 0f;
+
+        public int ClearedChallengeCount { get; set; }
+        public int TotalChallengeCount { get; set; }
+        public float ChallengeRatio => TotalChallengeCount > 0 ? Math.Min(1f, (float)ClearedChallengeCount / TotalChallengeCount) : 0f;
+
+        public float OverallRatio
+        {
+            get
+            {
+                int parts = 0;
+                float sum = 0f;
+                if (TotalPetCount > 0) { sum += CollectionRatio; parts++; }
+                if (TotalQuestCount > 0) { sum += QuestRatio; parts++; }
+                if (TotalChallengeCount > 0) { sum += ChallengeRatio; parts++; }
+                return parts > 0 ? sum / parts : 0f;
+            }
+        }
+    }
+
+    [Serializable]
+    public sealed class PlayerSaveProfile
+    {
+        public const int CurrentSchema = 2;
+        public const int DefaultBagCapacity = 12;
+        public const int MaxBagCapacity = 84;
+        public const int FormationSlotCount = 5;
+
+        [JsonProperty("schema")] public int Schema { get; set; }
+        [JsonProperty("slotIndex")] public int SlotIndex { get; set; } = 1;
+        [JsonProperty("playerName")] public string PlayerName { get; set; } = "小奥奇";
+        [JsonProperty("gender")] public int Gender { get; set; } // 0 = boy, 1 = girl
+        [JsonProperty("starterUnitId")] public int StarterUnitId { get; set; } = ClassicStarterIds.XiaoBao;
+        [JsonProperty("currentMapId")] public string CurrentMapId { get; set; } = "aoqi_square";
+        [JsonProperty("createdUtc")] public string CreatedUtc { get; set; } = "";
+        [JsonProperty("lastPlayedUtc")] public string LastPlayedUtc { get; set; } = "";
+
+        // Currencies (extensible map)
+        [JsonProperty("currencies")] public Dictionary<string, long> Currencies { get; set; } = new();
+
+        // Main quest & progression tracking
+        [JsonProperty("mainQuest")] public MainQuestProgress MainQuest { get; set; } = new();
+        [JsonProperty("collectedUnitIds")] public List<int> CollectedUnitIds { get; set; } = new();
+        [JsonProperty("clearedChallengeIds")] public List<string> ClearedChallengeIds { get; set; } = new();
+        [JsonProperty("claimedRewardFlags")] public List<string> ClaimedRewardFlags { get; set; } = new();
+
+        // Bag, warehouse, released storage & tactics
+        [JsonProperty("bagCapacity")] public int BagCapacity { get; set; } = DefaultBagCapacity;
+        [JsonProperty("nextPetSeq")] public int NextPetSeq { get; set; } = 1;
+        [JsonProperty("ownedPets")] public List<OwnedPetInstance> OwnedPets { get; set; } = new();
+        [JsonProperty("bagOrder")] public List<string> BagOrder { get; set; } = new();
+        [JsonProperty("tactics")] public FormationSaveData Tactics { get; set; } = new();
+
+        // Extensible nurturing & inventory containers
+        [JsonProperty("itemInventory")] public Dictionary<string, int> ItemInventory { get; set; } = new();
+        [JsonProperty("ownedStarGods")] public List<StarGodInstance> OwnedStarGods { get; set; } = new();
+        [JsonProperty("extData")] public Dictionary<string, string> ExtData { get; set; } = new();
+
+        // Legacy v1 deserialization shims (read-only on load, never re-emitted in v2 JSON)
+        long? _legacyGold;
+        string _legacyQuestSummary;
+
+        [JsonProperty("gold")]
+        private long? LegacyGold
+        {
+            get => null;
+            set => _legacyGold = value;
+        }
+        public bool ShouldSerializeLegacyGold() => false;
+
+        [JsonProperty("questSummary")]
+        private string LegacyQuestSummary
+        {
+            get => null;
+            set => _legacyQuestSummary = value;
+        }
+        public bool ShouldSerializeLegacyQuestSummary() => false;
+
+        [JsonIgnore]
+        public long Gold
+        {
+            get => GetCurrency(CurrencyIds.Gold);
+            set => SetCurrency(CurrencyIds.Gold, value);
+        }
+
+        [JsonIgnore]
+        public string QuestSummary
+        {
+            get => MainQuest?.Summary ?? "序章 · 探索奥奇广场";
+            set
+            {
+                MainQuest ??= new MainQuestProgress();
+                MainQuest.Summary = value ?? "";
+            }
+        }
+
+        public static PlayerSaveProfile CreateNew(
+            int slotIndex,
+            string playerName,
+            int gender = 0,
+            int starterUnitId = ClassicStarterIds.XiaoBao,
+            string defaultMapId = "aoqi_square",
+            int? starterMaxHp = null)
+        {
+            int normalizedStarter = ClassicStarterIds.Normalize(starterUnitId);
+            string now = UtcNowString();
+            string trimmed = string.IsNullOrWhiteSpace(playerName) ? $"小奥奇{slotIndex}" : playerName.Trim();
+
+            var profile = new PlayerSaveProfile
+            {
+                Schema = CurrentSchema,
+                SlotIndex = Math.Max(1, slotIndex),
+                PlayerName = trimmed,
+                Gender = gender == 1 ? 1 : 0,
+                StarterUnitId = normalizedStarter,
+                CurrentMapId = string.IsNullOrWhiteSpace(defaultMapId) ? "aoqi_square" : defaultMapId,
+                CreatedUtc = now,
+                LastPlayedUtc = now,
+                BagCapacity = DefaultBagCapacity,
+                NextPetSeq = 1,
+                MainQuest = new MainQuestProgress
+                {
+                    ChapterId = "ch0_prologue",
+                    QuestId = "q001_explore_square",
+                    StepIndex = 0,
+                    Summary = "序章 · 探索奥奇广场"
+                }
+            };
+            profile.Currencies[CurrencyIds.Gold] = 10000;
+
+            int maxHp = starterMaxHp.HasValue && starterMaxHp.Value > 0
+                ? starterMaxHp.Value
+                : ClassicStarterIds.GetDefaultMaxHp(normalizedStarter);
+
+            profile.AddPet(normalizedStarter, level: 1, maxHp: maxHp, initialHp: maxHp, autoDeployIfEmpty: true);
+            profile.MigrateAndNormalize();
+            return profile;
+        }
+
+        public static PlayerSaveProfile FromJson(string json)
+        {
+            if (string.IsNullOrWhiteSpace(json)) return null;
+            var profile = JsonConvert.DeserializeObject<PlayerSaveProfile>(json);
+            if (profile == null) return null;
+            profile.MigrateAndNormalize();
+            return profile;
+        }
+
+        public string ToJson(bool indented = true)
+        {
+            MigrateAndNormalize();
+            return JsonConvert.SerializeObject(this, indented ? Formatting.Indented : Formatting.None);
+        }
+
+        public void MigrateAndNormalize()
+        {
+            bool wasLegacyV1 = Schema < CurrentSchema;
+
+            if (SlotIndex <= 0) SlotIndex = 1;
+            if (string.IsNullOrWhiteSpace(PlayerName)) PlayerName = $"小奥奇{SlotIndex}";
+            Gender = Gender == 1 ? 1 : 0;
+            StarterUnitId = ClassicStarterIds.Normalize(StarterUnitId);
+            if (string.IsNullOrWhiteSpace(CurrentMapId)) CurrentMapId = "aoqi_square";
+            if (string.IsNullOrEmpty(CreatedUtc)) CreatedUtc = string.IsNullOrEmpty(LastPlayedUtc) ? UtcNowString() : LastPlayedUtc;
+
+            Currencies ??= new Dictionary<string, long>();
+            if (_legacyGold.HasValue && !Currencies.ContainsKey(CurrencyIds.Gold))
+                Currencies[CurrencyIds.Gold] = Math.Max(0, _legacyGold.Value);
+            if (!Currencies.ContainsKey(CurrencyIds.Gold))
+                Currencies[CurrencyIds.Gold] = 10000;
+            _legacyGold = null;
+
+            MainQuest ??= new MainQuestProgress();
+            MainQuest.CompletedQuestIds ??= new List<string>();
+            if (!string.IsNullOrWhiteSpace(_legacyQuestSummary) && (wasLegacyV1 || string.IsNullOrWhiteSpace(MainQuest.Summary)))
+                MainQuest.Summary = _legacyQuestSummary;
+            if (string.IsNullOrWhiteSpace(MainQuest.Summary))
+                MainQuest.Summary = "序章 · 探索奥奇广场";
+            _legacyQuestSummary = null;
+
+            CollectedUnitIds ??= new List<int>();
+            ClearedChallengeIds ??= new List<string>();
+            ClaimedRewardFlags ??= new List<string>();
+            OwnedPets ??= new List<OwnedPetInstance>();
+            BagOrder ??= new List<string>();
+            ItemInventory ??= new Dictionary<string, int>();
+            OwnedStarGods ??= new List<StarGodInstance>();
+            ExtData ??= new Dictionary<string, string>();
+
+            BagCapacity = Math.Max(1, Math.Min(MaxBagCapacity, BagCapacity <= 0 ? DefaultBagCapacity : BagCapacity));
+            if (NextPetSeq <= 0) NextPetSeq = 1;
+
+            Tactics ??= new FormationSaveData();
+            Tactics.UnlockedFormations ??= new List<string>(FormationSaveData.ClassicFormationIds);
+            if (Tactics.UnlockedFormations.Count == 0)
+                Tactics.UnlockedFormations.AddRange(FormationSaveData.ClassicFormationIds);
+            if (string.IsNullOrWhiteSpace(Tactics.ActiveFormationId) || !Tactics.UnlockedFormations.Contains(Tactics.ActiveFormationId))
+                Tactics.ActiveFormationId = Tactics.UnlockedFormations[0];
+            if (Tactics.SlotPetInstanceIds == null || Tactics.SlotPetInstanceIds.Length != FormationSlotCount)
+            {
+                var fixedSlots = new string[FormationSlotCount];
+                if (Tactics.SlotPetInstanceIds != null)
+                    Array.Copy(Tactics.SlotPetInstanceIds, fixedSlots, Math.Min(Tactics.SlotPetInstanceIds.Length, FormationSlotCount));
+                Tactics.SlotPetInstanceIds = fixedSlots;
+            }
+            Tactics.ExtraTacticSlots ??= new Dictionary<string, string>();
+
+            // Normalize individual pet instances & keep collection permanently in sync
+            var petById = new Dictionary<string, OwnedPetInstance>(StringComparer.Ordinal);
+            foreach (var pet in OwnedPets)
+            {
+                if (pet == null || pet.UnitId <= 0) continue;
+                if (string.IsNullOrWhiteSpace(pet.InstanceId))
+                    pet.InstanceId = AllocatePetInstanceId();
+                pet.Level = Math.Max(1, Math.Min(100, pet.Level));
+                pet.MaxHp = Math.Max(1, pet.MaxHp);
+                pet.CurrentHp = Math.Max(0, Math.Min(pet.MaxHp, pet.CurrentHp));
+                pet.EquippedStarGodIds ??= new List<string>();
+                pet.Extensions ??= new Dictionary<string, string>();
+                if (pet.StorageZone == PetStorageZone.Released)
+                    pet.IsElite = false;
+                petById[pet.InstanceId] = pet;
+                RecordCollectedUnit(pet.UnitId);
+            }
+
+            // Upgrade legacy v1 saves that had zero pets so they immediately receive their classic starter
+            if (OwnedPets.Count == 0 && wasLegacyV1)
+            {
+                int hp = ClassicStarterIds.GetDefaultMaxHp(StarterUnitId);
+                var starter = AddPetInternal(StarterUnitId, 1, hp, hp, PetStorageZone.Bag);
+                petById[starter.InstanceId] = starter;
+                Tactics.SlotPetInstanceIds[0] = starter.InstanceId;
+            }
+
+            // Rebuild canonical BagOrder matching StorageZone == Bag
+            var validBag = new List<string>();
+            var seenBag = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string id in BagOrder)
+            {
+                if (!string.IsNullOrEmpty(id) && seenBag.Add(id) && petById.TryGetValue(id, out var p) && p.StorageZone == PetStorageZone.Bag)
+                    validBag.Add(id);
+            }
+            foreach (var pet in OwnedPets)
+            {
+                if (pet != null && pet.StorageZone == PetStorageZone.Bag && seenBag.Add(pet.InstanceId))
+                    validBag.Add(pet.InstanceId);
+            }
+            // Enforce bag capacity overflow -> move extras to Warehouse
+            while (validBag.Count > BagCapacity)
+            {
+                string overflowId = validBag[validBag.Count - 1];
+                validBag.RemoveAt(validBag.Count - 1);
+                if (petById.TryGetValue(overflowId, out var overflowPet))
+                    overflowPet.StorageZone = PetStorageZone.Warehouse;
+            }
+            BagOrder = validBag;
+
+            // Enforce Tactics invariant: only pets currently in Bag can be deployed, and each pet at most once
+            var seenDeployed = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < FormationSlotCount; i++)
+            {
+                string id = Tactics.SlotPetInstanceIds[i];
+                if (string.IsNullOrEmpty(id)
+                    || !seenDeployed.Add(id)
+                    || !petById.TryGetValue(id, out var p)
+                    || p.StorageZone != PetStorageZone.Bag)
+                {
+                    Tactics.SlotPetInstanceIds[i] = null;
+                }
+            }
+
+            // Deduplicate progression lists
+            CollectedUnitIds = CollectedUnitIds.Where(id => id > 0).Distinct().OrderBy(id => id).ToList();
+            ClearedChallengeIds = ClearedChallengeIds.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct(StringComparer.Ordinal).ToList();
+            ClaimedRewardFlags = ClaimedRewardFlags.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct(StringComparer.Ordinal).ToList();
+            MainQuest.CompletedQuestIds = MainQuest.CompletedQuestIds.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct(StringComparer.Ordinal).ToList();
+
+            Schema = CurrentSchema;
+        }
+
+        // --- Currency Helpers ---
+        public long GetCurrency(string currencyId)
+        {
+            if (string.IsNullOrWhiteSpace(currencyId) || Currencies == null) return 0;
+            return Currencies.TryGetValue(currencyId, out long v) ? v : 0;
+        }
+
+        public void SetCurrency(string currencyId, long value)
+        {
+            if (string.IsNullOrWhiteSpace(currencyId)) return;
+            Currencies ??= new Dictionary<string, long>();
+            Currencies[currencyId] = Math.Max(0, value);
+        }
+
+        public long AddCurrency(string currencyId, long delta)
+        {
+            long next = Math.Max(0, GetCurrency(currencyId) + delta);
+            SetCurrency(currencyId, next);
+            return next;
+        }
+
+        // --- Item Inventory Helpers ---
+        public int GetItemCount(string itemId)
+        {
+            if (string.IsNullOrWhiteSpace(itemId) || ItemInventory == null) return 0;
+            return ItemInventory.TryGetValue(itemId, out int count) ? count : 0;
+        }
+
+        public int AddItem(string itemId, int delta)
+        {
+            if (string.IsNullOrWhiteSpace(itemId)) return 0;
+            ItemInventory ??= new Dictionary<string, int>();
+            int next = Math.Max(0, GetItemCount(itemId) + delta);
+            if (next == 0) ItemInventory.Remove(itemId);
+            else ItemInventory[itemId] = next;
+            return next;
+        }
+
+        // --- Pet Storage & Collection Operations ---
+        public OwnedPetInstance FindPet(string instanceId)
+        {
+            if (string.IsNullOrEmpty(instanceId) || OwnedPets == null) return null;
+            for (int i = 0; i < OwnedPets.Count; i++)
+            {
+                if (string.Equals(OwnedPets[i].InstanceId, instanceId, StringComparison.Ordinal))
+                    return OwnedPets[i];
+            }
+            return null;
+        }
+
+        public List<OwnedPetInstance> GetBagPets()
+        {
+            var result = new List<OwnedPetInstance>();
+            if (BagOrder == null) return result;
+            foreach (string id in BagOrder)
+            {
+                var p = FindPet(id);
+                if (p != null && p.StorageZone == PetStorageZone.Bag)
+                    result.Add(p);
+            }
+            return result;
+        }
+
+        public List<OwnedPetInstance> GetWarehousePets(bool eliteOnly = false)
+        {
+            var result = new List<OwnedPetInstance>();
+            if (OwnedPets == null) return result;
+            foreach (var p in OwnedPets)
+            {
+                if (p == null || p.StorageZone != PetStorageZone.Warehouse) continue;
+                if (eliteOnly && !p.IsElite) continue;
+                result.Add(p);
+            }
+            return result;
+        }
+
+        public List<OwnedPetInstance> GetReleasedPets()
+        {
+            var result = new List<OwnedPetInstance>();
+            if (OwnedPets == null) return result;
+            foreach (var p in OwnedPets)
+            {
+                if (p != null && p.StorageZone == PetStorageZone.Released)
+                    result.Add(p);
+            }
+            return result;
+        }
+
+        public OwnedPetInstance AddPet(
+            int unitId,
+            int level = 1,
+            int maxHp = 1500,
+            int? initialHp = null,
+            bool autoDeployIfEmpty = false)
+        {
+            if (unitId <= 0) throw new ArgumentOutOfRangeException(nameof(unitId));
+            bool fitsBag = BagOrder.Count < BagCapacity;
+            var zone = fitsBag ? PetStorageZone.Bag : PetStorageZone.Warehouse;
+            var pet = AddPetInternal(unitId, level, maxHp, initialHp ?? maxHp, zone);
+            if (zone == PetStorageZone.Bag)
+                BagOrder.Add(pet.InstanceId);
+
+            if (autoDeployIfEmpty && zone == PetStorageZone.Bag && GetDeployedPets().Count == 0)
+                DeployPetToSlot(pet.InstanceId, 0);
+
+            return pet;
+        }
+
+        public bool MovePetToWarehouse(string instanceId)
+        {
+            var pet = FindPet(instanceId);
+            if (pet == null || pet.StorageZone != PetStorageZone.Bag) return false;
+            pet.StorageZone = PetStorageZone.Warehouse;
+            BagOrder.Remove(instanceId);
+            UndeployPet(instanceId);
+            return true;
+        }
+
+        public bool MovePetToBag(string instanceId)
+        {
+            var pet = FindPet(instanceId);
+            if (pet == null || pet.StorageZone != PetStorageZone.Warehouse) return false;
+            if (BagOrder.Count >= BagCapacity) return false;
+            pet.StorageZone = PetStorageZone.Bag;
+            if (!BagOrder.Contains(instanceId))
+                BagOrder.Add(instanceId);
+            return true;
+        }
+
+        public bool ReleasePet(string instanceId)
+        {
+            var pet = FindPet(instanceId);
+            if (pet == null || pet.StorageZone == PetStorageZone.Released) return false;
+            pet.StorageZone = PetStorageZone.Released;
+            pet.IsElite = false;
+            pet.ReleasedUtc = UtcNowString();
+            BagOrder.Remove(instanceId);
+            UndeployPet(instanceId);
+            // Note: CollectedUnitIds is intentionally NOT modified — collection history is permanent.
+            return true;
+        }
+
+        public bool RestoreReleasedPet(string instanceId)
+        {
+            var pet = FindPet(instanceId);
+            if (pet == null || pet.StorageZone != PetStorageZone.Released) return false;
+            pet.StorageZone = PetStorageZone.Warehouse;
+            pet.ReleasedUtc = null;
+            return true;
+        }
+
+        public bool SetPetElite(string instanceId, bool isElite)
+        {
+            var pet = FindPet(instanceId);
+            if (pet == null || pet.StorageZone == PetStorageZone.Released) return false;
+            pet.IsElite = isElite;
+            return true;
+        }
+
+        // --- Out-of-Battle HP Persistence & Healing ---
+        public bool HealPet(string instanceId, int amount = -1)
+        {
+            var pet = FindPet(instanceId);
+            if (pet == null || pet.StorageZone == PetStorageZone.Released) return false;
+            int target = amount < 0 ? pet.MaxHp : Math.Min(pet.MaxHp, pet.CurrentHp + amount);
+            if (target == pet.CurrentHp) return false;
+            pet.CurrentHp = Math.Max(0, target);
+            return true;
+        }
+
+        public int HealAllBagPets()
+        {
+            int healedCount = 0;
+            foreach (var pet in GetBagPets())
+            {
+                if (pet.CurrentHp < pet.MaxHp)
+                {
+                    pet.CurrentHp = pet.MaxHp;
+                    healedCount++;
+                }
+            }
+            return healedCount;
+        }
+
+        public void SyncPostBattleHp(IReadOnlyDictionary<string, int> remainingHpByInstanceId)
+        {
+            if (remainingHpByInstanceId == null) return;
+            foreach (var kv in remainingHpByInstanceId)
+            {
+                var pet = FindPet(kv.Key);
+                if (pet == null) continue;
+                pet.CurrentHp = Math.Max(0, Math.Min(pet.MaxHp, kv.Value));
+            }
+        }
+
+        // --- Tactics / Formation Operations ---
+        public bool SetFormation(string formationId)
+        {
+            if (string.IsNullOrWhiteSpace(formationId)) return false;
+            if (Tactics?.UnlockedFormations == null || !Tactics.UnlockedFormations.Contains(formationId)) return false;
+            Tactics.ActiveFormationId = formationId;
+            return true;
+        }
+
+        public bool UnlockFormation(string formationId)
+        {
+            if (string.IsNullOrWhiteSpace(formationId)) return false;
+            Tactics ??= new FormationSaveData();
+            Tactics.UnlockedFormations ??= new List<string>();
+            if (Tactics.UnlockedFormations.Contains(formationId)) return false;
+            Tactics.UnlockedFormations.Add(formationId);
+            return true;
+        }
+
+        public bool DeployPetToSlot(string instanceId, int slotIndex)
+        {
+            if (slotIndex < 0 || slotIndex >= FormationSlotCount) return false;
+            var pet = FindPet(instanceId);
+            if (pet == null || pet.StorageZone != PetStorageZone.Bag) return false;
+
+            // Remove from any previous slot so one pet instance never occupies two slots
+            int prevSlot = GetDeployedSlotIndex(instanceId);
+            if (prevSlot == slotIndex) return true;
+            if (prevSlot >= 0)
+            {
+                // Swap with existing occupant if any
+                string displaced = Tactics.SlotPetInstanceIds[slotIndex];
+                Tactics.SlotPetInstanceIds[prevSlot] = displaced;
+            }
+            Tactics.SlotPetInstanceIds[slotIndex] = instanceId;
+            return true;
+        }
+
+        public bool UndeploySlot(int slotIndex)
+        {
+            if (slotIndex < 0 || slotIndex >= FormationSlotCount) return false;
+            if (string.IsNullOrEmpty(Tactics.SlotPetInstanceIds[slotIndex])) return false;
+            Tactics.SlotPetInstanceIds[slotIndex] = null;
+            return true;
+        }
+
+        public bool UndeployPet(string instanceId)
+        {
+            int slot = GetDeployedSlotIndex(instanceId);
+            if (slot < 0) return false;
+            Tactics.SlotPetInstanceIds[slot] = null;
+            return true;
+        }
+
+        public int GetDeployedSlotIndex(string instanceId)
+        {
+            if (string.IsNullOrEmpty(instanceId) || Tactics?.SlotPetInstanceIds == null) return -1;
+            for (int i = 0; i < Tactics.SlotPetInstanceIds.Length; i++)
+            {
+                if (string.Equals(Tactics.SlotPetInstanceIds[i], instanceId, StringComparison.Ordinal))
+                    return i;
+            }
+            return -1;
+        }
+
+        public bool IsPetDeployed(string instanceId) => GetDeployedSlotIndex(instanceId) >= 0;
+
+        public List<(int SlotIndex, OwnedPetInstance Pet)> GetDeployedPets()
+        {
+            var list = new List<(int, OwnedPetInstance)>();
+            if (Tactics?.SlotPetInstanceIds == null) return list;
+            for (int i = 0; i < Tactics.SlotPetInstanceIds.Length; i++)
+            {
+                string id = Tactics.SlotPetInstanceIds[i];
+                if (string.IsNullOrEmpty(id)) continue;
+                var pet = FindPet(id);
+                if (pet != null && pet.StorageZone == PetStorageZone.Bag)
+                    list.Add((i, pet));
+            }
+            return list;
+        }
+
+        public int[] GetTeamUnitIds()
+        {
+            var ids = new int[FormationSlotCount];
+            if (Tactics?.SlotPetInstanceIds == null) return ids;
+            for (int i = 0; i < FormationSlotCount; i++)
+            {
+                var pet = FindPet(Tactics.SlotPetInstanceIds[i]);
+                ids[i] = (pet != null && pet.StorageZone == PetStorageZone.Bag) ? pet.UnitId : 0;
+            }
+            return ids;
+        }
+
+        // --- Progression & Completion ---
+        public bool RecordCollectedUnit(int unitId)
+        {
+            if (unitId <= 0) return false;
+            CollectedUnitIds ??= new List<int>();
+            if (CollectedUnitIds.Contains(unitId)) return false;
+            CollectedUnitIds.Add(unitId);
+            CollectedUnitIds.Sort();
+            return true;
+        }
+
+        public bool MarkQuestCompleted(string questId, string nextQuestId = null, string nextSummary = null)
+        {
+            if (string.IsNullOrWhiteSpace(questId)) return false;
+            MainQuest ??= new MainQuestProgress();
+            MainQuest.CompletedQuestIds ??= new List<string>();
+            bool added = false;
+            if (!MainQuest.CompletedQuestIds.Contains(questId))
+            {
+                MainQuest.CompletedQuestIds.Add(questId);
+                added = true;
+            }
+            if (!string.IsNullOrWhiteSpace(nextQuestId))
+            {
+                MainQuest.QuestId = nextQuestId;
+                MainQuest.StepIndex = 0;
+            }
+            if (!string.IsNullOrWhiteSpace(nextSummary))
+                MainQuest.Summary = nextSummary;
+            return added;
+        }
+
+        public bool MarkChallengeCleared(string challengeId)
+        {
+            if (string.IsNullOrWhiteSpace(challengeId)) return false;
+            ClearedChallengeIds ??= new List<string>();
+            if (ClearedChallengeIds.Contains(challengeId)) return false;
+            ClearedChallengeIds.Add(challengeId);
+            return true;
+        }
+
+        public bool HasClaimedReward(string claimFlagId)
+        {
+            if (string.IsNullOrWhiteSpace(claimFlagId) || ClaimedRewardFlags == null) return false;
+            return ClaimedRewardFlags.Contains(claimFlagId);
+        }
+
+        public SaveCompletionSummary ComputeCompletion(int totalCatalogUnits, int totalMainQuests = 0, int totalChallenges = 0)
+        {
+            return new SaveCompletionSummary
+            {
+                CollectedPetCount = CollectedUnitIds?.Count ?? 0,
+                TotalPetCount = Math.Max(0, totalCatalogUnits),
+                CompletedQuestCount = MainQuest?.CompletedQuestIds?.Count ?? 0,
+                TotalQuestCount = Math.Max(0, totalMainQuests),
+                ClearedChallengeCount = ClearedChallengeIds?.Count ?? 0,
+                TotalChallengeCount = Math.Max(0, totalChallenges)
+            };
+        }
+
+        // --- Internal Helpers ---
+        OwnedPetInstance AddPetInternal(int unitId, int level, int maxHp, int initialHp, PetStorageZone zone)
+        {
+            int clampedMaxHp = Math.Max(1, maxHp);
+            var pet = new OwnedPetInstance
+            {
+                InstanceId = AllocatePetInstanceId(),
+                UnitId = unitId,
+                Level = Math.Max(1, Math.Min(100, level)),
+                Exp = 0,
+                MaxHp = clampedMaxHp,
+                CurrentHp = Math.Max(0, Math.Min(clampedMaxHp, initialHp)),
+                StorageZone = zone,
+                IsElite = false,
+                ObtainedUtc = UtcNowString()
+            };
+            OwnedPets.Add(pet);
+            RecordCollectedUnit(unitId);
+            return pet;
+        }
+
+        string AllocatePetInstanceId()
+        {
+            string id;
+            do
+            {
+                id = $"pet_{NextPetSeq:D4}";
+                NextPetSeq++;
+            } while (FindPet(id) != null);
+            return id;
+        }
+
+        static string UtcNowString() => DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm");
+    }
+}

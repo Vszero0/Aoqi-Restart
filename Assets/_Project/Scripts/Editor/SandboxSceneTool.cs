@@ -26,11 +26,11 @@ namespace Aoqi.Editor
         [MenuItem("Aoqi/Open ExternalData Folder")]
         static void OpenFolder() => EditorUtility.RevealInFinder(ExternalRoot);
 
-        [MenuItem("Aoqi/Setup BattleSandbox Scene")]
+        [MenuItem("Aoqi/Setup Permanent BattleSandbox Scene")]
         static void Setup()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            if (File.Exists(ScenePath) && !EditorUtility.DisplayDialog("战斗沙盒", "覆盖已有 BattleSandbox 场景？", "覆盖", "取消")) return;
+            if (File.Exists(ScenePath) && !EditorUtility.DisplayDialog("战斗沙盒", "覆盖已有 BattleSandbox 场景？（手调内容将被重置）", "覆盖", "取消")) return;
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var camera = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener));
             camera.tag = "MainCamera";
@@ -41,9 +41,14 @@ namespace Aoqi.Editor
             BattleSandboxBootstrap.EnsureEventSystem();
             if (!AssetDatabase.IsValidFolder("Assets/_Project/Scenes")) AssetDatabase.CreateFolder("Assets/_Project", "Scenes");
             if (!EditorSceneManager.SaveScene(scene, ScenePath)) return;
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) }
-                .Concat(EditorBuildSettings.scenes.Where(item => item.path != ScenePath)).ToArray();
-            Debug.Log("已将战斗沙盒设为首场景：" + ScenePath);
+
+            // Keep TitleScene (0) -> WorldScene (1) -> BattleSandbox (2), and remove stale deleted scenes (e.g. SampleScene).
+            var existing = EditorBuildSettings.scenes
+                .Where(item => item.path != ScenePath && File.Exists(item.path))
+                .ToList();
+            existing.Add(new EditorBuildSettingsScene(ScenePath, true));
+            EditorBuildSettings.scenes = existing.ToArray();
+            Debug.Log("已生成常驻战斗沙盒场景并加入 Build Settings（保留 TitleScene 为首场景）：" + ScenePath);
         }
 
         [MenuItem("Aoqi/Validate External Base Pack")]
@@ -56,7 +61,9 @@ namespace Aoqi.Editor
                 string folder = Path.Combine(ExternalRoot, "packs", "base");
                 var pack = AtlasReader.ParsePack(File.ReadAllText(Path.Combine(folder, "pack.json")));
                 if (pack.Id != "base" || pack.Kind != "base") throw new InvalidDataException("资源包标识应为 base");
-                var paths = Directory.GetFiles(folder, "*_atlas.json", SearchOption.AllDirectories);
+                var paths = Directory.GetFiles(folder, "*_atlas.json", SearchOption.AllDirectories)
+                    .Where(p => !p.EndsWith("qiqi_anim_atlas.json", System.StringComparison.OrdinalIgnoreCase))
+                    .ToArray();
                 if (paths.Length == 0) throw new InvalidDataException("未发现合图");
                 foreach (string path in paths)
                 {

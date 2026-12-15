@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Aoqi.Core;
 using Newtonsoft.Json;
 
 namespace Aoqi.Data
@@ -39,18 +40,6 @@ namespace Aoqi.Data
         [JsonProperty("spawnY")] public float SpawnY { get; set; } = -2.0f;
     }
 
-    [Serializable]
-    public sealed class SaveSlotData
-    {
-        [JsonProperty("slotIndex")] public int SlotIndex { get; set; }
-        [JsonProperty("playerName")] public string PlayerName { get; set; } = "小奥奇";
-        [JsonProperty("gender")] public int Gender { get; set; } // 0 = boy, 1 = girl
-        [JsonProperty("currentMapId")] public string CurrentMapId { get; set; } = "aoqi_square";
-        [JsonProperty("gold")] public int Gold { get; set; } = 10000;
-        [JsonProperty("questSummary")] public string QuestSummary { get; set; } = "序章 · 探索奥奇广场";
-        [JsonProperty("lastPlayedUtc")] public string LastPlayedUtc { get; set; } = "";
-    }
-
     public static class WorldConfigReader
     {
         public static WorldMapCatalog ParseMapCatalog(string json)
@@ -58,6 +47,20 @@ namespace Aoqi.Data
             if (string.IsNullOrWhiteSpace(json))
                 return new WorldMapCatalog();
             return JsonConvert.DeserializeObject<WorldMapCatalog>(json) ?? new WorldMapCatalog();
+        }
+
+        public static UnitCatalog ParseCombinedRoster(string baseRosterJson, params string[] overlayJsons)
+        {
+            var catalog = CatalogReader.Parse(baseRosterJson);
+            if (overlayJsons != null)
+            {
+                for (int i = 0; i < overlayJsons.Length; i++)
+                {
+                    if (!string.IsNullOrWhiteSpace(overlayJsons[i]))
+                        catalog = CatalogReader.Merge(catalog, overlayJsons[i]);
+                }
+            }
+            return catalog;
         }
     }
 }

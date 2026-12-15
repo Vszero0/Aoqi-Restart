@@ -19,6 +19,16 @@ namespace Aoqi.Runtime.UI
             public TMP_Text InfoText;
         }
 
+        [System.Serializable]
+        public sealed class StarterOptionRefs
+        {
+            public int UnitId;
+            public Button SelectButton;
+            public Image CardHighlight;
+            public Image PortraitImage;
+            public TMP_Text NameLabel;
+        }
+
         [Header("Save Pedestals (1..3)")]
         [SerializeField] SavePedestalRefs[] pedestals;
         [SerializeField] Sprite boyAvatarSprite;
@@ -38,11 +48,14 @@ namespace Aoqi.Runtime.UI
         [SerializeField] Button pickGirlButton;
         [SerializeField] Image boyHighlight;
         [SerializeField] Image girlHighlight;
+        [SerializeField] StarterOptionRefs[] starterOptions;
+        [SerializeField] TMP_Text starterHintText;
         [SerializeField] Button confirmCreateButton;
         [SerializeField] Button cancelCreateButton;
 
         int selectedSlot = 1;
         int chosenGender = 0;
+        int chosenStarterId = ClassicStarterIds.XiaoBao;
 
         public void Configure(
             SavePedestalRefs[] slotPedestals,
@@ -59,6 +72,8 @@ namespace Aoqi.Runtime.UI
             Button girlBtn,
             Image boyHl,
             Image girlHl,
+            StarterOptionRefs[] starters,
+            TMP_Text starterHint,
             Button confirmBtn,
             Button cancelBtn)
         {
@@ -76,6 +91,8 @@ namespace Aoqi.Runtime.UI
             pickGirlButton = girlBtn;
             boyHighlight = boyHl;
             girlHighlight = girlHl;
+            starterOptions = starters;
+            starterHintText = starterHint;
             confirmCreateButton = confirmBtn;
             cancelCreateButton = cancelBtn;
         }
@@ -93,6 +110,16 @@ namespace Aoqi.Runtime.UI
                     if (p?.SelectButton == null) continue;
                     int idx = p.SlotIndex;
                     p.SelectButton.onClick.AddListener(() => OnPedestalClicked(idx));
+                }
+            }
+
+            if (starterOptions != null)
+            {
+                foreach (var opt in starterOptions)
+                {
+                    if (opt?.SelectButton == null) continue;
+                    int uid = opt.UnitId;
+                    opt.SelectButton.onClick.AddListener(() => SetStarter(uid));
                 }
             }
 
@@ -133,6 +160,7 @@ namespace Aoqi.Runtime.UI
             if (nameInputField != null)
                 nameInputField.text = $"小奥奇{selectedSlot}";
             SetGender(0);
+            SetStarter(ClassicStarterIds.XiaoBao);
             SetCreateModal(true);
         }
 
@@ -157,11 +185,39 @@ namespace Aoqi.Runtime.UI
             if (girlHighlight != null) girlHighlight.color = gender == 1 ? Color.white : new Color(0.65f, 0.7f, 0.8f, 0.65f);
         }
 
+        void SetStarter(int unitId)
+        {
+            chosenStarterId = ClassicStarterIds.Normalize(unitId);
+            if (starterOptions != null)
+            {
+                foreach (var opt in starterOptions)
+                {
+                    if (opt == null) continue;
+                    bool sel = opt.UnitId == chosenStarterId;
+                    if (opt.CardHighlight != null)
+                        opt.CardHighlight.color = sel ? new Color(1f, 0.92f, 0.55f, 1f) : new Color(0.68f, 0.76f, 0.88f, 0.75f);
+                    if (opt.PortraitImage != null)
+                        opt.PortraitImage.color = sel ? Color.white : new Color(0.75f, 0.8f, 0.88f, 0.85f);
+                }
+            }
+
+            if (starterHintText != null)
+            {
+                starterHintText.text = chosenStarterId switch
+                {
+                    ClassicStarterIds.XiaoBao => "初始伙伴：小爆（火系·利爪）—— 普攻热爪，超杀火球附带灼烧！",
+                    ClassicStarterIds.XiaoKu => "初始伙伴：小酷（草系·平衡）—— 普攻草击提防，超杀冲击附带中毒！",
+                    ClassicStarterIds.XiaoLan => "初始伙伴：小蓝（水系·射击）—— 普攻拍水提暴，超杀浪花附带冻伤！",
+                    _ => "请选择你的初代初始伙伴"
+                };
+            }
+        }
+
         void OnConfirmCreate()
         {
             string nick = nameInputField != null ? nameInputField.text : $"小奥奇{selectedSlot}";
             SetCreateModal(false);
-            GameFlowManager.EnsureInstance().EnterWorldWithNewSave(selectedSlot, nick, chosenGender);
+            GameFlowManager.EnsureInstance().EnterWorldWithNewSave(selectedSlot, nick, chosenGender, chosenStarterId);
         }
 
         void SetCreateModal(bool visible)
@@ -177,7 +233,7 @@ namespace Aoqi.Runtime.UI
                 foreach (var p in pedestals)
                 {
                     if (p == null) continue;
-                    SaveSlotData data = flow.LoadSlot(p.SlotIndex);
+                    PlayerSaveProfile data = flow.LoadSlot(p.SlotIndex);
                     bool exists = data != null;
                     bool isSel = p.SlotIndex == selectedSlot;
 
@@ -195,7 +251,7 @@ namespace Aoqi.Runtime.UI
 
                     if (p.InfoText != null)
                         p.InfoText.text = exists
-                            ? $"{MapName(data.CurrentMapId)} · 金币 {data.Gold}"
+                            ? $"{MapName(data.CurrentMapId)} · 精灵 {data.OwnedPets.Count} · 金币 {data.Gold}"
                             : "点击创建新角色";
                 }
             }

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Aoqi.Data;
 using Aoqi.Runtime.Flow;
 using Aoqi.Runtime.UI;
 using Aoqi.Runtime.World;
@@ -23,16 +24,44 @@ namespace Aoqi.Editor
         const string ScenesRoot = "Assets/_Project/Scenes";
         const string TitleScenePath = ScenesRoot + "/TitleScene.unity";
         const string WorldScenePath = ScenesRoot + "/WorldScene.unity";
+        const string BattleSandboxPath = ScenesRoot + "/BattleSandbox.unity";
         const string MapConfigPath = "Assets/_Project/Configs/world-maps.json";
         const string LayoutConfigPath = "Assets/_Project/Configs/flash-ui-layout.json";
 
         const float StageW = 1920f;
         const float StageH = 1120f;
 
-        [MenuItem("Aoqi/World Flow/Build 1:1 Official Title & World Scenes")]
+        [MenuItem("Aoqi/World Flow/Update TitleScene (Add Classic Starter Picker)")]
+        public static void UpdateTitleOnlyInteractive()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (File.Exists(TitleScenePath) && !EditorUtility.DisplayDialog(
+                    "更新 TitleScene",
+                    "将重建 TitleScene 以接入初代御三家（小爆/小酷/小蓝）创角选择，并清理 Build Settings 中失效的 SampleScene。\n\nWorldScene 不会被改动。",
+                    "更新 TitleScene", "取消"))
+                return;
+
+            AssetDatabase.Refresh(ImportAssetOptions.ForceUpdate);
+            ConfigureArtUiSprites();
+            TMP_FontAsset cnFont = EnsureChineseTmpFont();
+            EnsureFolder(ScenesRoot);
+            JObject layout = JObject.Parse(File.ReadAllText(LayoutConfigPath));
+            BuildTitleScene(layout, cnFont);
+            RegisterBuildScenes();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            EditorUtility.DisplayDialog("Aoqi World Flow", "TitleScene 已更新（已加入初代御三家三选一，WorldScene 未受影响）！", "好的");
+        }
+
+        [MenuItem("Aoqi/Tools (Danger - Overwrite)/Rebuild 1:1 Official Title & World Scenes")]
         public static void BuildAllInteractive()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (!EditorUtility.DisplayDialog(
+                    "警告：覆盖重建场景",
+                    "此操作会从零覆盖重建 TitleScene.unity 和 WorldScene.unity，你在 Unity Hierarchy 中手动调整的布局将会丢失！\n\n确定要覆盖重建吗？",
+                    "确定覆盖", "取消"))
+                return;
             BuildAllCore();
             EditorUtility.DisplayDialog("Aoqi World Flow", "已按官方 Flash 1:1 原图与精确像素坐标重建 TitleScene 与 WorldScene！", "好的");
         }
@@ -161,7 +190,9 @@ namespace Aoqi.Editor
                 "菜单按开关继续游戏保存进度成功所在角色到本地琪琪助手欢迎来到点击地图球传" +
                 "畅游七大核心穿梭随时静音开启背景音乐嘿戴上红框眼镜是不是看起来很聪明呀方向键" +
                 "控制自由走动啦哇以后花金币猎星唤醒强力就在这里呢受伤或进化都可以找医护好霸气" +
-                "等接好就能挑战神秘先四处逛逛熟悉一下地形吧闪亮听说必经之路专属于你加油提示";
+                "等接好就能挑战神秘先四处逛逛熟悉一下地形吧闪亮听说必经之路专属于你加油提示" +
+                "初始伙伴御三家小爆酷蓝火系利爪草平衡水射击普攻热爪超杀球附带灼烧提防冲击中毒拍暴浪花冻伤" +
+                "图鉴背包仓库精英放生回血入库出阵布阵挑战奖励获得物品确定取消选择你的";
             fontAsset.TryAddCharacters(preloadChars, out _);
 
             fontAsset.name = "SourceHanSansCN_SDF";
@@ -203,7 +234,6 @@ namespace Aoqi.Editor
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             CreateMainCamera(5.6f, new Color(0.03f, 0.08f, 0.18f, 1f));
             CreateEventSystem();
-            new GameObject("GameFlowManager", typeof(GameFlowManager));
 
             var canvasGo = CreateCanvas("TitleCanvas");
             var canvasRt = CreateStageRoot(canvasGo.GetComponent<RectTransform>());
@@ -287,14 +317,14 @@ namespace Aoqi.Editor
             var regBtn = CreateFlashButton("Btn_Register", canvasRt, layout["login"]["btn_register"]);
             var otherBtn = CreateFlashButton("Btn_OtherDelete", canvasRt, layout["login"]["btn_other"]);
 
-            // 5. Create Character Modal (using official dialog_panel_official.png + real boy/girl art + official buttons)
+            // 5. Create Character Modal (official golden-cream dialog + Boy/Girl + Classic 3 Starters + Nickname)
             var modalDim = CreateImage("CreateCharacterModal", canvasRt, null, Image.Type.Simple);
             StretchFull(modalDim.rectTransform);
             modalDim.color = new Color(0f, 0f, 0f, 0.62f);
 
             var modalBox = CreateImage("DialogPanel", modalDim.rectTransform, LoadSprite("dialog_panel_official.png"), Image.Type.Sliced);
             modalBox.pixelsPerUnitMultiplier = 1.35f;
-            modalBox.rectTransform.sizeDelta = new Vector2(760f, 580f);
+            modalBox.rectTransform.sizeDelta = new Vector2(860f, 740f);
 
             var mTitle = CreateText("ModalTitle", modalBox.rectTransform, "创建新小奥奇", 28, new Color(0.38f, 0.20f, 0.04f, 1f), TextAlignmentOptions.Center, cnFont);
             mTitle.rectTransform.anchorMin = new Vector2(0f, 1f);
@@ -306,20 +336,66 @@ namespace Aoqi.Editor
             // Boy / Girl selector cards
             var boyImg = CreateImage("PickBoyButton", modalBox.rectTransform, boySprite, Image.Type.Simple);
             boyImg.preserveAspect = true;
-            boyImg.rectTransform.anchoredPosition = new Vector2(-150f, 42f);
-            boyImg.rectTransform.sizeDelta = new Vector2(210f, 250f);
+            boyImg.rectTransform.anchoredPosition = new Vector2(-160f, 152f);
+            boyImg.rectTransform.sizeDelta = new Vector2(180f, 210f);
             var boyBtn = boyImg.gameObject.AddComponent<Button>();
 
             var girlImg = CreateImage("PickGirlButton", modalBox.rectTransform, girlSprite, Image.Type.Simple);
             girlImg.preserveAspect = true;
-            girlImg.rectTransform.anchoredPosition = new Vector2(150f, 42f);
-            girlImg.rectTransform.sizeDelta = new Vector2(210f, 250f);
+            girlImg.rectTransform.anchoredPosition = new Vector2(160f, 152f);
+            girlImg.rectTransform.sizeDelta = new Vector2(180f, 210f);
             var girlBtn = girlImg.gameObject.AddComponent<Button>();
+
+            // Classic Starter 3-Pick-1 row (1 小爆 / 4 小酷 / 7 小蓝)
+            var starterSectionTitle = CreateText("StarterSectionTitle", modalBox.rectTransform, "选择初代初始伙伴（御三家三选一）", 21, new Color(0.36f, 0.22f, 0.08f, 1f), TextAlignmentOptions.Center, cnFont);
+            starterSectionTitle.rectTransform.anchoredPosition = new Vector2(0f, 28f);
+            starterSectionTitle.rectTransform.sizeDelta = new Vector2(680f, 34f);
+
+            var starterSpecs = new (int unitId, string spriteFile, string label, float posX)[]
+            {
+                (ClassicStarterIds.XiaoBao, "starter_1.png", "小爆 · 火", -210f),
+                (ClassicStarterIds.XiaoKu,  "starter_4.png", "小酷 · 草", 0f),
+                (ClassicStarterIds.XiaoLan, "starter_7.png", "小蓝 · 水", 210f),
+            };
+            var starterOptions = new TitleScreenController.StarterOptionRefs[starterSpecs.Length];
+            for (int i = 0; i < starterSpecs.Length; i++)
+            {
+                var spec = starterSpecs[i];
+                var cardBg = CreateImage($"PickStarter_{spec.unitId}", modalBox.rectTransform, nameSprite, Image.Type.Simple);
+                cardBg.rectTransform.anchoredPosition = new Vector2(spec.posX, -52f);
+                cardBg.rectTransform.sizeDelta = new Vector2(186f, 118f);
+                var cardBtn = cardBg.gameObject.AddComponent<Button>();
+                cardBtn.targetGraphic = cardBg;
+
+                var portrait = CreateImage("Portrait", cardBg.rectTransform, LoadSprite(spec.spriteFile), Image.Type.Simple);
+                portrait.preserveAspect = true;
+                portrait.rectTransform.anchoredPosition = new Vector2(0f, 14f);
+                portrait.rectTransform.sizeDelta = new Vector2(88f, 88f);
+                portrait.raycastTarget = false;
+
+                var lbl = CreateText("Label", cardBg.rectTransform, spec.label, 19, Color.white, TextAlignmentOptions.Center, cnFont);
+                lbl.rectTransform.anchoredPosition = new Vector2(0f, -40f);
+                lbl.rectTransform.sizeDelta = new Vector2(170f, 28f);
+                lbl.raycastTarget = false;
+
+                starterOptions[i] = new TitleScreenController.StarterOptionRefs
+                {
+                    UnitId = spec.unitId,
+                    SelectButton = cardBtn,
+                    CardHighlight = cardBg,
+                    PortraitImage = portrait,
+                    NameLabel = lbl
+                };
+            }
+
+            var starterHintTxt = CreateText("StarterHint", modalBox.rectTransform, "初始伙伴：小爆（火系·利爪）—— 普攻热爪，超杀火球附带灼烧！", 18, new Color(0.20f, 0.28f, 0.42f, 1f), TextAlignmentOptions.Center, cnFont);
+            starterHintTxt.rectTransform.anchoredPosition = new Vector2(0f, -126f);
+            starterHintTxt.rectTransform.sizeDelta = new Vector2(740f, 34f);
 
             // Nickname input field
             var inputBg = CreateImage("NameInputField", modalBox.rectTransform, LoadSprite("login_avatar_name.png"), Image.Type.Simple);
-            inputBg.rectTransform.anchoredPosition = new Vector2(0f, -124f);
-            inputBg.rectTransform.sizeDelta = new Vector2(420f, 68f);
+            inputBg.rectTransform.anchoredPosition = new Vector2(0f, -190f);
+            inputBg.rectTransform.sizeDelta = new Vector2(420f, 64f);
 
             var textArea = new GameObject("Text Area", typeof(RectTransform), typeof(RectMask2D));
             textArea.transform.SetParent(inputBg.rectTransform, false);
@@ -338,7 +414,7 @@ namespace Aoqi.Editor
 
             // Official Flash OK (确定) & Golden Close (×) buttons
             var okImg = CreateImage("BtnConfirmCreate", modalBox.rectTransform, LoadSprite("dialog_btn_ok.png"), Image.Type.Simple);
-            okImg.rectTransform.anchoredPosition = new Vector2(0f, -214f);
+            okImg.rectTransform.anchoredPosition = new Vector2(0f, -284f);
             okImg.rectTransform.sizeDelta = new Vector2(170f, 80f);
             var confirmBtn = okImg.gameObject.AddComponent<Button>();
 
@@ -355,7 +431,9 @@ namespace Aoqi.Editor
                 pedestals, boySprite, girlSprite,
                 loginBtn, regBtn, otherBtn, summaryTxt,
                 modalDim.gameObject, mTitle, inputField,
-                boyBtn, girlBtn, boyImg, girlImg, confirmBtn, cancelBtn);
+                boyBtn, girlBtn, boyImg, girlImg,
+                starterOptions, starterHintTxt,
+                confirmBtn, cancelBtn);
 
             modalDim.gameObject.SetActive(false);
 
@@ -635,6 +713,8 @@ namespace Aoqi.Editor
             modalDim.gameObject.SetActive(false);
             sysDim.gameObject.SetActive(false);
 
+            Phase2WorldPanelBuilder.InstallIntoStage(hudCtrl, canvasRt, cnFont);
+
             EditorSceneManager.SaveScene(scene, WorldScenePath);
             Debug.Log("[WorldFlowSceneBuilder] Saved 1:1 Official " + WorldScenePath);
         }
@@ -669,16 +749,15 @@ namespace Aoqi.Editor
 
         static void RegisterBuildScenes()
         {
-            var desired = new[] { TitleScenePath, WorldScenePath };
+            var desired = new[] { TitleScenePath, WorldScenePath, BattleSandboxPath };
             var existing = EditorBuildSettings.scenes
-                .Where(s => !desired.Contains(s.path))
+                .Where(s => !desired.Contains(s.path) && File.Exists(s.path))
                 .ToList();
 
-            var merged = new List<EditorBuildSettingsScene>
-            {
-                new EditorBuildSettingsScene(TitleScenePath, true),
-                new EditorBuildSettingsScene(WorldScenePath, true)
-            };
+            var merged = new List<EditorBuildSettingsScene>();
+            if (File.Exists(TitleScenePath)) merged.Add(new EditorBuildSettingsScene(TitleScenePath, true));
+            if (File.Exists(WorldScenePath)) merged.Add(new EditorBuildSettingsScene(WorldScenePath, true));
+            if (File.Exists(BattleSandboxPath)) merged.Add(new EditorBuildSettingsScene(BattleSandboxPath, true));
             merged.AddRange(existing);
             EditorBuildSettings.scenes = merged.ToArray();
         }

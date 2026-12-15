@@ -1,0 +1,175 @@
+[
+  {
+    "id": 1,
+    "officialPetId": 1,
+    "name": "小爆",
+    "era": "初代御三家 (2012)",
+    "element": "火",
+    "role": "利爪",
+    "isBoss": false,
+    "loreSummary": "初代火系初始精灵（可进化为爆爆、爆爆龙），爆发型物理利爪。普攻热爪凌厉突击，超杀火球附带灼烧效果。",
+    "baseStats": {
+      "hp": 1580,
+      "pAtk": 1380,
+      "mAtk": 560,
+      "pDef": 640,
+      "mDef": 620,
+      "sAtk": 2150,
+      "sDef": 680,
+      "speed": 215
+    },
+    "normalSkill": {
+      "name": "热爪",
+      "loreDescription": "小爆从小就学会的技能，以炽热利爪猛击对手。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "火球",
+      "loreDescription": "火球，带有烧伤的效果，命中后灼烧对手2回合。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14500
+        },
+        {
+          "type": "inflictStatus",
+          "target": "enemy",
+          "stat": "burn",
+          "value": 600,
+          "turns": 2,
+          "condition": "onHit"
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 4,
+    "officialPetId": 4,
+    "name": "小酷",
+    "era": "初代御三家 (2012)",
+    "element": "草",
+    "role": "平衡",
+    "isBoss": false,
+    "loreSummary": "初代草系初始精灵（可进化为酷拉、酷拉兽），稳健攻守兼备平衡手。普攻草击稳扎稳打，超杀冲击附带中毒效果。",
+    "baseStats": {
+      "hp": 1860,
+      "pAtk": 1120,
+      "mAtk": 540,
+      "pDef": 920,
+      "mDef": 840,
+      "sAtk": 1920,
+      "sDef": 900,
+      "speed": 188
+    },
+    "normalSkill": {
+      "name": "草击",
+      "loreDescription": "小酷说，什么牙啊爪啊的，还是用草攻击比较酷，并提升自身物防。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pDef",
+          "amountBP": 1000,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "冲击",
+      "loreDescription": "冲击，带有中毒的效果，命中后使对手中毒2回合。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14000
+        },
+        {
+          "type": "inflictStatus",
+          "target": "enemy",
+          "stat": "poison",
+          "value": 600,
+          "turns": 2,
+          "condition": "onHit"
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 7,
+    "officialPetId": 7,
+    "name": "小蓝",
+    "era": "初代御三家 (2012)",
+    "element": "水",
+    "role": "射击",
+    "isBoss": false,
+    "loreSummary": "初代水系初始精灵（可进化为蓝蓝、蓝蓝露），精准水系射击手。普攻拍水强化暴击，超杀浪花附带冻伤效果。",
+    "baseStats": {
+      "hp": 1460,
+      "pAtk": 1320,
+      "mAtk": 580,
+      "pDef": 650,
+      "mDef": 660,
+      "sAtk": 2180,
+      "sDef": 860,
+      "speed": 202
+    },
+    "normalSkill": {
+      "name": "拍水",
+      "loreDescription": "小蓝喜欢水，没想到拍呀拍的，竟然领悟到一门技能，并提升自身暴击率。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 1000,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "浪花",
+      "loreDescription": "浪花，带有冻伤的效果，命中后使对手冻伤2回合。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14500
+        },
+        {
+          "type": "inflictStatus",
+          "target": "enemy",
+          "stat": "freeze",
+          "value": 600,
+          "turns": 2,
+          "condition": "onHit"
+        }
+      ]
+    },
+    "passive": []
+  }
+]
