@@ -175,9 +175,209 @@ def clone_sprite(root, src_cid, new_cid, frame_idx=None, strip_names=(), strip_c
     )
 
 
-def export_stage_batch(xml_path, work_dir, batch_name, prepare_fn, specs, zoom=2):
+def strip_scaling_grids(root, cids=None):
+    """Remove DefineScalingGridTag entries (all or matching characterId set) so FFDec
+    does not introduce 9-slice tile-compositing seams on unscaled/1:1 exported sprites."""
+    tags = root.find("tags")
+    if tags is None:
+        return
+    cid_set = {int(c) for c in cids} if cids is not None else None
+    for el in list(tags):
+        if el.attrib.get("type") == "DefineScalingGridTag":
+            cid = int(el.attrib["characterId"])
+            if cid_set is None or cid in cid_set:
+                tags.remove(el)
+
+
+def bake_scaling_grid_for_placement(root, parent_sprite_id, child_sprite_id):
+    """Analytically bake Flash DefineScalingGridTag (Scale-9) into cloned DefineShape
+    vertices placed inside parent_sprite_id at scale=(1,1). Preserves exact original
+    Flash corner radius & hairline stroke width while completely eliminating FFDec's
+    9-slice tile-compositing vertical/horizontal seams."""
+    tags = root.find("tags")
+    if tags is None:
+        return
+    grid_el = None
+    for el in tags:
+        if el.attrib.get("type") == "DefineScalingGridTag" and int(el.attrib["characterId"]) == int(child_sprite_id):
+            grid_el = el
+            break
+    if grid_el is None:
+        return
+    sp = grid_el.find("splitter")
+    if sp is None:
+        return
+    gx0, gx1 = int(sp.attrib["Xmin"]), int(sp.attrib["Xmax"])
+    gy0, gy1 = int(sp.attrib["Ymin"]), int(sp.attrib["Ymax"])
+
+    parent = find_sprite(root, int(parent_sprite_id))
+    if parent is None:
+        return
+    place = None
+    for sub in parent.findall("./subTags/item"):
+        if sub.attrib.get("type") in ("PlaceObject2Tag", "PlaceObject3Tag") and sub.attrib.get("characterId") == str(child_sprite_id):
+            place = sub
+            break
+    if place is None:
+        return
+    mat = place.find("matrix")
+    sx = float(mat.attrib.get("scaleX", 1.0)) if (mat is not None and mat.attrib.get("hasScale") == "true") else 1.0
+    sy = float(mat.attrib.get("scaleY", 1.0)) if (mat is not None and mat.attrib.get("hasScale") == "true") else 1.0
+
+    child_sp = find_sprite(root, int(child_sprite_id))
+    if child_sp is None:
+        return
+    shape_ids = [
+        int(sub.attrib["characterId"])
+        for sub in child_sp.findall("./subTags/item")
+        if sub.attrib.get("type") in ("PlaceObject2Tag", "PlaceObject3Tag") and sub.attrib.get("characterId")
+    ]
+    shape_els = {}
+    max_id = 3000
+    for el in tags:
+        for attr in ("spriteId", "shapeId", "characterId", "characterID", "buttonId"):
+            v = el.attrib.get(attr)
+            if v and v.isdigit():
+                max_id = max(max_id, int(v))
+        sid = el.attrib.get("shapeId")
+        if sid and int(sid) in shape_ids:
+            shape_els[int(sid)] = el
+    if not shape_els:
+        return
+
+    bx0 = min(int(e.find("shapeBounds").attrib["Xmin"]) for e in shape_els.values())
+    bx1 = max(int(e.find("shapeBounds").attrib["Xmax"]) for e in shape_els.values())
+    by0 = min(int(e.find("shapeBounds").attrib["Ymin"]) for e in shape_els.values())
+    by1 = max(int(e.find("shapeBounds").attrib["Ymax"]) for e in shape_els.values())
+
+    def make_axis_map(b0, b1, g0, g1, scale):
+        nb0, nb1 = b0 * scale, b1 * scale
+        left, right = g0 - b0, b1 - g1
+        mid = max(1.0, float(g1 - g0))
+        mid_new = (nb1 - nb0) - left - right
+        if mid_new <= 1.0:
+            return lambda v: int(round(v * scale))
+
+        def fn(v):
+            if v <= g0:
+                return int(round(nb0 + (v - b0)))
+            if v >= g1:
+                return int(round(nb1 - (b1 - v)))
+            return int(round(nb0 + left + (v - g0) * (mid_new / mid)))
+
+        return fn
+
+    fx = make_axis_map(bx0, bx1, gx0, gx1, sx)
+    fy = make_axis_map(by0, by1, gy0, gy1, sy)
+
+    new_sp_id = max_id + 1
+    next_id = new_sp_id + 1
+    new_sprite = copy.deepcopy(child_sp)
+    new_sprite.attrib["spriteId"] = str(new_sp_id)
+
+    insert_pos = list(tags).index(parent)
+    remap = {}
+    for old_sid, old_el in shape_els.items():
+        ns = copy.deepcopy(old_el)
+        ns_id = next_id
+        next_id += 1
+        ns.attrib["shapeId"] = str(ns_id)
+        remap[old_sid] = ns_id
+
+        for btag in ("shapeBounds", "edgeBounds"):
+            bel = ns.find(btag)
+            if bel is not None:
+                bel.attrib["Xmin"] = str(fx(int(bel.attrib["Xmin"])))
+                bel.attrib["Xmax"] = str(fx(int(bel.attrib["Xmax"])))
+                bel.attrib["Ymin"] = str(fy(int(bel.attrib["Ymin"])))
+                bel.attrib["Ymax"] = str(fy(int(bel.attrib["Ymax"])))
+                bel.attrib["nbits"] = "16"
+
+        for gm in ns.iter("gradientMatrix"):
+            for k, sc in (("scaleX", sx), ("scaleY", sy), ("rotateSkew0", sy), ("rotateSkew1", sx)):
+                if k in gm.attrib:
+                    gm.attrib[k] = str(float(gm.attrib[k]) * sc)
+            if "translateX" in gm.attrib:
+                gm.attrib["translateX"] = str(fx(int(gm.attrib["translateX"])))
+            if "translateY" in gm.attrib:
+                gm.attrib["translateY"] = str(fy(int(gm.attrib["translateY"])))
+            gm.attrib["nScaleBits"] = "20"
+            gm.attrib["nRotateBits"] = "20"
+            gm.attrib["nTranslateBits"] = "16"
+
+        ox = oy = nx = ny = 0
+        for rec in ns.findall(".//shapeRecords/item"):
+            rt = rec.attrib.get("type")
+            if rt == "StyleChangeRecord":
+                if rec.attrib.get("stateMoveTo") == "true":
+                    ox = int(rec.attrib.get("moveDeltaX", 0))
+                    oy = int(rec.attrib.get("moveDeltaY", 0))
+                    nx, ny = fx(ox), fy(oy)
+                    rec.attrib["moveDeltaX"] = str(nx)
+                    rec.attrib["moveDeltaY"] = str(ny)
+                    rec.attrib["moveBits"] = "16"
+            elif rt == "StraightEdgeRecord":
+                dx = int(rec.attrib.get("deltaX", 0))
+                dy = int(rec.attrib.get("deltaY", 0))
+                ox += dx
+                oy += dy
+                nx2, ny2 = fx(ox), fy(oy)
+                ndx, ndy = nx2 - nx, ny2 - ny
+                nx, ny = nx2, ny2
+                if ndx == 0:
+                    rec.attrib["generalLineFlag"] = "false"
+                    rec.attrib["vertLineFlag"] = "true"
+                    rec.attrib["deltaY"] = str(ndy)
+                    rec.attrib.pop("deltaX", None)
+                elif ndy == 0:
+                    rec.attrib["generalLineFlag"] = "false"
+                    rec.attrib["vertLineFlag"] = "false"
+                    rec.attrib["deltaX"] = str(ndx)
+                    rec.attrib.pop("deltaY", None)
+                else:
+                    rec.attrib["generalLineFlag"] = "true"
+                    rec.attrib.pop("vertLineFlag", None)
+                    rec.attrib["deltaX"] = str(ndx)
+                    rec.attrib["deltaY"] = str(ndy)
+                rec.attrib["numBits"] = "14"
+            elif rt == "CurvedEdgeRecord":
+                cdx = int(rec.attrib.get("controlDeltaX", 0))
+                cdy = int(rec.attrib.get("controlDeltaY", 0))
+                adx = int(rec.attrib.get("anchorDeltaX", 0))
+                ady = int(rec.attrib.get("anchorDeltaY", 0))
+                ocx, ocy = ox + cdx, oy + cdy
+                oax, oay = ocx + adx, ocy + ady
+                ncx, ncy = fx(ocx), fy(ocy)
+                nax, nay = fx(oax), fy(oay)
+                rec.attrib["controlDeltaX"] = str(ncx - nx)
+                rec.attrib["controlDeltaY"] = str(ncy - ny)
+                rec.attrib["anchorDeltaX"] = str(nax - ncx)
+                rec.attrib["anchorDeltaY"] = str(nay - ncy)
+                rec.attrib["numBits"] = "14"
+                ox, oy = oax, oay
+                nx, ny = nax, nay
+
+        tags.insert(insert_pos, ns)
+        insert_pos += 1
+
+    for sub in new_sprite.findall("./subTags/item"):
+        ch = sub.attrib.get("characterId")
+        if ch and int(ch) in remap:
+            sub.attrib["characterId"] = str(remap[int(ch)])
+    tags.insert(insert_pos, new_sprite)
+
+    place.attrib["characterId"] = str(new_sp_id)
+    if mat is not None:
+        mat.attrib["hasScale"] = "false"
+        mat.attrib.pop("scaleX", None)
+        mat.attrib.pop("scaleY", None)
+        mat.attrib["nScaleBits"] = "0"
+
+
+def export_stage_batch(xml_path, work_dir, batch_name, prepare_fn, specs, zoom=2, msaa=True, msaa_grid=4):
     """Place each spec (key, target_cid, stage_x, stage_y) on 2-frame calibrated 960x560 stage,
-    export via FFDec at zoom=2 (1920x1120), and return {key: (cropped_PIL, {'x','y','w','h'})}."""
+    export via FFDec at zoom=2 (1920x1120) with Flash-style MSAA scanline coverage enabled by
+    default, and return {key: (cropped_PIL, {'x','y','w','h'})}."""
     work_dir = pathlib.Path(work_dir)
     work_dir.mkdir(parents=True, exist_ok=True)
     tree = ET.parse(xml_path)
@@ -227,11 +427,12 @@ def export_stage_batch(xml_path, work_dir, batch_name, prepare_fn, specs, zoom=2
         raise RuntimeError(f"xml2swf failed for {batch_name}: {res.stderr.decode('utf-8', 'replace')[:500]}")
 
     sel = ",".join(str(w) for w in wrapper_ids.values())
-    res2 = subprocess.run(
-        ["java", "-Xmx1024m", "-jar", str(FFDEC), "-zoom", str(zoom), "-format", "sprite:png",
-         "-selectid", sel, "-export", "sprite", str(out_dir), str(out_swf)],
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-    )
+    cmd = ["java", "-Xmx1024m", "-jar", str(FFDEC)]
+    if msaa:
+        cmd.extend(["-config", f"useMsaaForExport=true,msaaGridForExport={msaa_grid}"])
+    cmd.extend(["-zoom", str(zoom), "-format", "sprite:png",
+                "-selectid", sel, "-export", "sprite", str(out_dir), str(out_swf)])
+    res2 = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if res2.returncode != 0:
         raise RuntimeError(f"ffdec export failed for {batch_name}: {res2.stderr.decode('utf-8', 'replace')[:500]}")
 

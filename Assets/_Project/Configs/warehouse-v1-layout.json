@@ -248,19 +248,19 @@
           "x": 447,
           "y": -9,
           "w": 80,
-          "h": 77,
+          "h": 76,
           "file": "skill_tip_tag_phys.png"
         },
         "magic": {
           "x": 447,
           "y": -10,
           "w": 80,
-          "h": 80,
+          "h": 79,
           "file": "skill_tip_tag_magic.png"
         },
         "super": {
           "x": 447,
-          "y": -10,
+          "y": -11,
           "w": 80,
           "h": 78,
           "file": "skill_tip_tag_super.png"

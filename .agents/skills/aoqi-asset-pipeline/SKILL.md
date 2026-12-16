@@ -91,7 +91,10 @@ Always disable Windows system proxy in Python (`session.trust_env = False; sessi
 
 ## 5. Step 4 — Unpack & Pack into `ExternalData/packs/base/`
 
-### Standard Tools Installed Locally
+### Verified Local Toolchain Quick Reference (Do NOT Re-Probe)
+- **Unity**: `2022.3.62f2` at `D:\Program Files\2022.3.62f2\Editor\Data` (`com.unity.modules.video`, `audio`, `imageconversion`, `unitywebrequestaudio`, `newtonsoft-json 3.2.1`, `textmeshpro 3.0.7`, `test-framework 1.1.33` are all enabled in `Packages/manifest.json`).
+- **Python**: `3.12.6` (`C:\Python312\python.exe`) with **`Pillow` (`PIL`)**, **`numpy`**, **`requests`** + stdlib (`xml.etree.ElementTree`, `zipfile`, `zlib`, `json`). **NOT installed**: `imageio`, `imageio_ffmpeg`, `cv2`, `av`, `lxml`.
+- **CLI Tools**: `java`, `git`, `codex` are on PATH. **NOT installed on PATH**: `ffmpeg`, `ffprobe`, `magick` (do not waste turns searching for them; use `Pillow` + `numpy` or `ffdec.jar`).
 - **JPEXS FFDec CLI**: `LocalAssets/tools/ffdec/ffdec.jar`
   - Export XML tree: `java -jar LocalAssets/tools/ffdec/ffdec.jar -swf2xml <in.swf> <out.xml>`
   - Decompile AS3 scripts: `java -jar LocalAssets/tools/ffdec/ffdec.jar -export script <out_dir> <in.swf>`

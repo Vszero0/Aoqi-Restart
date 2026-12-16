@@ -42,6 +42,10 @@
    - **`LocalAssets/raw/aoqi-h5/` 仅作为结构化静态表与静态头像补充源**：仅用于批量查询纯 JSON 静态数据（如 `petdictionarydata.json`、`petdata.json`、`petevoconfig.json`、`skill_config.json`、`heroskillconfig.json`、`buffer_config.json`、`ConfigureFormationDefines.json`、`itemdata.json`、`npcconfig.json`、`stargodconfig.json`）以及 `pets/{id}/` 静态图参考；**若 H5 现代改版配置与初代五王 Flash 端冲突，一律以 Flash 端与项目经典定位为准**。
 6. **视觉检查卫生**：
    - 批量检视导出图/QA 图时使用拼贴图或交由隔离的子代理查看，避免向主对话直接读入大量图片。
+7. **排查效率与大文件/脚本卫生（防多轮串行空耗）**：
+   - **复合取证，禁止挤牙膏**：排查问题时优先用 **1 条复合诊断脚本** 或 **单轮并行多次 `read_file`** 一次性取齐全部证据，禁止连续 10+ 轮单步串行试探。
+   - **大文件区块索引**：超过 500 行的核心 C# 文件（如 `Phase2WorldPanelBuilder.cs`、`SaveProfileModels.cs`、`MainHudController.cs`）优先按模块拆分或在顶部维护极简 `// === SECTION MAP ===` 注释，减少分段盲读。
+   - **脚本语义化命名**：`LocalAssets/work/` 下可复用的导出/打包脚本统一命名为 `compile_<module>_1to1.py` / `export_<module>.py` / `pack_<module>.py`，避免 `more.py`、`baseq.py` 等无语义临时名。
 
 ---
 
