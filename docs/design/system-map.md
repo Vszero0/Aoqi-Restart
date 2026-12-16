@@ -32,14 +32,15 @@
 | 模块目录 | 所属程序集 | 核心类与职责 |
 |---|---|---|
 | `Core/` | `Aoqi.Core` | `BattleEngine`、`BattleState`、`EffectResolver`、`BattleEvents`、`Models`、`Rules`（纯 C# 确定性战斗引擎，零 Unity 依赖） |
-| `Data/` | `Aoqi.Data` | `CatalogReader`、`RuleSetFactory`、`SaveProfileModels`、`PetProgressionService`、`BattleSaveBridge`、`RewardService`、`WorldConfigModels`、`AtlasReader`、`FrameEventsReader`、`ManifestReader`、`StrictJson` |
+| `Data/` | `Aoqi.Data` | `CatalogReader`、`RuleSetFactory`、`SaveProfileModels`、`PetProgressionService`、`BattleSaveBridge`、`RewardService`、`QuestModels`、`QuestService`、`WorldConfigModels`、`AtlasReader`、`FrameEventsReader`、`ManifestReader`、`StrictJson` |
 | `Runtime/Flow/` | `Aoqi.Runtime` | `GameFlowManager`（跨场景会话/存档/名册/战斗过渡总控）、`WorldBgmPlayer`（BGM 播放与静音事件） |
+| `Runtime/Quest/` | `Aoqi.Runtime` | `QuestPanelController`（1:1 官方主线任务总览与片区详情、24片区悬停发光与软引导）、`QuestAssetStore`、`QuestMoviePlayer`（H.264 MP4 原生 `VideoPlayer` 播片）、`QuestTalkView`、`QuestRewardPopupView`、`IWorldQuestHost`、`QuestPreviewHost` |
 | `Runtime/World/` | `Aoqi.Runtime` | `WorldMapController`（7 大主城底图/碰撞遮罩/传送点与场景切换）、`WorldPlayerController`（点击 A* 寻路与移动锁） |
 | `Runtime/UI/` | `Aoqi.Runtime` | `MainHudController`（底栏、弹窗、跨面板跳转、移动锁与事件中心）、`TitleScreenController`、`WorldMapOverlayController`、`PetBagPanelController`、`PetWarehousePanelController`、`TacticsPanelController`、`RewardModalController`、`QiqiAssistantController`、`OfficialUiHoverEffects`、`PetAssetCache`、`RuntimeChineseFont`、战斗 HUD/布阵/结算/调试/Tooltip Presenter & View |
 | `Runtime/Session/` | `Aoqi.Runtime` | `BattleSession`（沙盒/战役会话状态、10 阵型映射、MVP 统计）、`BattleLaunchConfig` |
 | `Runtime/`（根） | `Aoqi.Runtime` | `BattleSandboxBootstrap`、`BattleAppCoordinator`、`BattleStageView`、`BattlePlaybackController`、`UnitActorView`、`BattleAudio`、`ExternalAssetProvider` |
-| `Editor/` | `Aoqi.Editor` | `Phase2WorldPanelBuilder`（单面板非破坏性构建）、`WorldFlowSceneBuilder`、`SandboxSceneTool` |
-| `Tests/EditMode/` | `Aoqi.Tests.EditMode` | `BattleRulesTests`、`DataTests`、`RosterSmokeTests`、`SaveProfileTests` |
+| `Editor/` | `Aoqi.Editor` | `Phase2WorldPanelBuilder`（单面板非破坏性构建）、`QuestPanelBuilder`（`QuestPreview.unity` 独立预览场景构建）、`WorldFlowSceneBuilder`、`SandboxSceneTool` |
+| `Tests/EditMode/` | `Aoqi.Tests.EditMode` | `BattleRulesTests`、`DataTests`、`RosterSmokeTests`、`SaveProfileTests`、`QuestSystemTests` |
 
 ---
 
@@ -57,6 +58,8 @@
 | `Assets/_Project/Configs/phase2-ui-layout.json` | `Phase2WorldPanelBuilder` | Phase 2 面板（背包、奖励弹窗、医院横幅等）坐标配置 |
 | `Assets/_Project/Configs/tactics-1to1-layout.json` | `Phase2WorldPanelBuilder` | 阵型面板（10 经典阵型）1:1 Stage-Space 坐标配置 |
 | `Assets/_Project/Configs/warehouse-v1-layout.json` | `Phase2WorldPanelBuilder` | 精灵仓库面板 V1 Classic 1:1 Stage-Space 坐标配置 |
+| `Assets/_Project/Configs/official-main-quests.json` | `QuestService` / `QuestPanelController` | 官方 24 片区 / 127 章节 / 651 主线任务、小五王 13 话前置主线与对话奖励表 |
+| `Assets/_Project/Configs/quest-ui-1to1-layout.json` | `QuestAssetStore` / `QuestPanelController` | 1:1 官方主线任务面板、24 片区悬停发光图、播片与对话弹窗坐标配置 |
 
 > **名册合并顺序**：`mvp-roster.json` → `world-roster-overlay.json` → `evolution-roster-overlay.json` → `ExternalData/packs/base/data/roster.json`（同 `id` 后者覆盖前者）。
 >
@@ -69,6 +72,7 @@
 ## 4. Unity Editor 菜单入口清单
 
 ### 推荐日常菜单（单模块非破坏性）
+- `Aoqi/World Flow/Update Quest Preview Scene (1:1 Official)` — 同步主线任务 Sprite 导入器并更新独立预览场景 `QuestPreview.unity`
 - `Aoqi/World Flow/Update Warehouse Panel (1:1 V1 Classic)` — 仅重建仓库面板并重绑 `MainHudController`
 - `Aoqi/World Flow/Update Tactics Panel (1:1 Classic)` — 仅重建阵型面板并重绑 `MainHudController`
 - `Aoqi/World Flow/Install Phase 2 Panels into WorldScene` — 安装/同步 Phase 2 面板集合至 `WorldScene`

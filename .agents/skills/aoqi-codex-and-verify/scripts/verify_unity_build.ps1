@@ -65,6 +65,7 @@ $refsCommon = @(
     "$engineDir\UnityEngine.TextCoreFontEngineModule.dll",
     "$engineDir\UnityEngine.TextCoreTextEngineModule.dll",
     "$engineDir\UnityEngine.AudioModule.dll",
+    "$engineDir\UnityEngine.VideoModule.dll",
     "$engineDir\UnityEngine.AnimationModule.dll",
     "$engineDir\UnityEngine.UIModule.dll",
     "$engineDir\UnityEngine.InputLegacyModule.dll",
