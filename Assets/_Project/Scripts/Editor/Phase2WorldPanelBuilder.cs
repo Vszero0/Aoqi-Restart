@@ -206,6 +206,7 @@ namespace Aoqi.Editor
         {
             ConfigurePanelSprites();
             JObject layout = JObject.Parse(File.ReadAllText(LayoutConfigPath));
+            var bagCfg = JObject.Parse(File.ReadAllText(BagLayoutPath));
 
             var assetCache = hud.GetComponent<PetAssetCache>();
             if (assetCache == null) assetCache = hud.gameObject.AddComponent<PetAssetCache>();
@@ -219,7 +220,7 @@ namespace Aoqi.Editor
             DestroyChildIfExists(stageRt, "OfficialRewardModal");
 
             var (hospitalRoot, hospitalBtn) = BuildHospitalHealBanner(stageRt, cnFont);
-            var bagCtrl = BuildPetBagPanel(stageRt, (JObject)layout["bag"], assetCache, cnFont);
+            var bagCtrl = BuildPetBagPanel(stageRt, bagCfg, assetCache, cnFont);
             JObject whCfg = File.Exists(WarehouseV1LayoutPath)
                 ? JObject.Parse(File.ReadAllText(WarehouseV1LayoutPath))
                 : (JObject)layout["warehouse"];
@@ -259,249 +260,313 @@ namespace Aoqi.Editor
             return (bg.gameObject, btn);
         }
 
+        const string BagLayoutPath = "Assets/_Project/Configs/petbag-v1-layout.json";
+
+        [MenuItem("Aoqi/World Flow/Update Pet Bag Panel (1:1 V1)")]
+        public static void UpdateBagV1Only()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            var cfg = JObject.Parse(File.ReadAllText(BagLayoutPath));
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            AssetDatabase.Refresh();
+            ConfigureSpritesInFolder(PanelsArtRoot + "/PetBagV1", SearchOption.AllDirectories);
+            ConfigureSpritesInFolder(ElementsArtRoot, SearchOption.AllDirectories);
+            ConfigureSpritesInFolder(RolesArtRoot, SearchOption.AllDirectories);
+            var scene = EditorSceneManager.OpenScene(WorldScenePath, OpenSceneMode.Single);
+            var hud = Object.FindObjectOfType<MainHudController>(true);
+            if (hud == null) throw new System.InvalidOperationException("WorldScene 缺少 MainHudController");
+            var stage = FindStageRoot(hud.transform);
+            var old = stage.Find("OfficialPetBagPanel");
+            var cache = hud.GetComponent<PetAssetCache>() ?? hud.gameObject.AddComponent<PetAssetCache>();
+            var controller = BuildPetBagPanel(stage, cfg, cache, AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontSdfPath));
+            // Preserve all other Phase 2 references and the original sibling order.
+            var binding = new SerializedObject(hud);
+            binding.FindProperty("petBagPanel").objectReferenceValue = controller;
+            binding.ApplyModifiedPropertiesWithoutUndo();
+            if (old != null)
+            {
+                controller.transform.SetSiblingIndex(old.GetSiblingIndex());
+                Object.DestroyImmediate(old.gameObject);
+            }
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+
         static PetBagPanelController BuildPetBagPanel(RectTransform stageRt, JObject cfg, PetAssetCache cache, TMP_FontAsset cnFont)
         {
-            var rootGo = new GameObject("OfficialPetBagPanel", typeof(RectTransform));
-            rootGo.transform.SetParent(stageRt, false);
-            var rootRt = rootGo.GetComponent<RectTransform>();
-            StretchFull(rootRt);
-
-            // 1. Official Full Background
-            var bg = CreateImage("BagBackground", rootRt, LoadPanelSprite("bag_bg.png"), Image.Type.Simple);
-            StretchFull(bg.rectTransform);
-
-            // Top summary bar & official Close button
-            var headerTxt = CreateText("HeaderSummary", rootRt, "背包 1/12 · 仓库 0 · 图鉴收集 1/18", 21, new Color(0.90f, 0.96f, 1f, 1f), TextAlignmentOptions.MidlineLeft, cnFont);
-            PlaceTopLeft(headerTxt.rectTransform, 38f, 18f, 1280f, 40f);
-
-            var closeImg = CreateRectImage("BtnClose", rootRt, LoadPanelSprite("bag_btn_close.png"), cfg["close"]);
-            var closeBtn = closeImg.gameObject.AddComponent<Button>();
-
-            // Toast banner (sleek translucent glass matching bag palette)
-            var toastBg = CreateImage("ToastBanner", rootRt, null, Image.Type.Simple);
-            toastBg.color = new Color(0.04f, 0.12f, 0.28f, 0.88f);
-            PlaceTopLeft(toastBg.rectTransform, 510f, 62f, 900f, 42f);
-            var toastTxt = CreateText("ToastText", toastBg.rectTransform, "", 20, new Color(1f, 0.94f, 0.58f, 1f), TextAlignmentOptions.Center, cnFont);
-            StretchFull(toastTxt.rectTransform, 14f, 4f);
-            toastBg.gameObject.SetActive(false);
-
-            // 2. Left Vertical Circular Official Buttons (exact 1:1 Flash glass circles!)
-            var circleSp = LoadPanelSprite("bag_side_circle.png");
-            var sideObj = (JObject)cfg["side_actions"];
-
-            var (toWhBtn, _) = CreateCircleActionButton("BtnToWarehouse", rootRt, circleSp, LoadPanelSprite("bag_btn_to_warehouse.png"), sideObj["warehouse"]);
-            var eliteOffSp = LoadPanelSprite("wh_btn_elite_off.png");
-            var eliteOnSp = LoadPanelSprite("wh_btn_elite_on.png");
-            var (eliteBtn, eliteIconImg) = CreateCircleActionButton("BtnToggleElite", rootRt, circleSp, eliteOffSp, sideObj["elite"]);
-            var (followBtn, _) = CreateCircleActionButton("BtnLocked_Follow", rootRt, circleSp, LoadPanelSprite("bag_btn_follow.png"), sideObj["follow"]);
-            var (effectBtn, _) = CreateCircleActionButton("BtnLocked_Effect", rootRt, circleSp, LoadPanelSprite("bag_btn_effect.png"), sideObj["effect"]);
-
-            // Release circular glass button matching the exact same 84x84 glass circle style
-            var relBg = CreateRectImage("BtnReleasePet", rootRt, circleSp, sideObj["release"]);
-            var relBtn = relBg.gameObject.AddComponent<Button>();
-            relBtn.targetGraphic = relBg;
-            var relLbl = CreateText("Label", relBg.rectTransform, "放生", 20, new Color(1f, 0.78f, 0.72f, 1f), TextAlignmentOptions.Center, cnFont);
-            StretchFull(relLbl.rectTransform, 6f, 6f);
-            relLbl.raycastTarget = false;
-
-            var sideLocked = new[]
+            var sprites = new System.Collections.Generic.Dictionary<string, Sprite>();
+            foreach (var field in ((JObject)cfg["sprites"]).Properties())
             {
-                new PetBagPanelController.LockedFeatureButton { Button = followBtn, FeatureName = "跟随", HintMessage = "精灵跟随功能将在后续开放（可在 Hierarchy 删除 BtnLocked_Follow 精简）。" },
-                new PetBagPanelController.LockedFeatureButton { Button = effectBtn, FeatureName = "特效", HintMessage = "精灵外观特效预留入口（可在 Hierarchy 删除 BtnLocked_Effect 精简）。" },
-            };
-
-            // 3. Center Pet Showcase
-            var selNameTxt = CreateText("SelectedPetName", rootRt, "小爆", 36, Color.white, TextAlignmentOptions.Center, cnFont);
-            PlaceTopLeft(selNameTxt.rectTransform, 180f, 94f, 740f, 52f);
-
-            var selMetaTxt = CreateText("SelectedPetMeta", rootRt, "火系 · 利爪 | 天赋：百里挑一", 20, new Color(0.84f, 0.94f, 1f, 1f), TextAlignmentOptions.Center, cnFont);
-            PlaceTopLeft(selMetaTxt.rectTransform, 180f, 148f, 740f, 34f);
-
-            var selPortrait = CreateImage("SelectedPetPortrait", rootRt, null, Image.Type.Simple);
-            selPortrait.preserveAspect = true;
-            PlaceTopLeft(selPortrait.rectTransform, 360f, 196f, 380f, 380f);
-            selPortrait.raycastTarget = false;
-
-            var selPowerTxt = CreateText("SelectedPetPower", rootRt, "战斗力：2,930", 28, new Color(1f, 0.88f, 0.34f, 1f), TextAlignmentOptions.Center, cnFont);
-            PlaceTopLeft(selPowerTxt.rectTransform, 220f, 596f, 660f, 40f);
-
-            var selHpTxt = CreateText("SelectedPetHp", rootRt, "当前血量：1580 / 1580", 22, new Color(0.62f, 1f, 0.72f, 1f), TextAlignmentOptions.Center, cnFont);
-            PlaceTopLeft(selHpTxt.rectTransform, 220f, 640f, 660f, 34f);
-
-            // 4. Right Official Info / Develop Glass Panel (high-contrast dark-navy glass + genuine ON/OFF tabs!)
-            var infoBg = CreateRectImage("RightInfoPanelBg", rootRt, LoadPanelSprite("bag_info_bg.png"), cfg["info_bg"]);
-            infoBg.raycastTarget = false;
-
-            var tabInfoOn = LoadPanelSprite("bag_tab_info_on.png");
-            var tabInfoOff = LoadPanelSprite("bag_tab_info_off.png");
-            var tabDevOn = LoadPanelSprite("bag_tab_dev_on.png");
-            var tabDevOff = LoadPanelSprite("bag_tab_dev_off.png");
-
-            var tabInfoImg = CreateRectImage("Tab_PetInfo", rootRt, tabInfoOn, cfg["tab_info"]);
-            var tabInfoBtn = tabInfoImg.gameObject.AddComponent<Button>();
-
-            var tabDevImg = CreateRectImage("Tab_PetDevelop", rootRt, tabDevOff, cfg["tab_develop"]);
-            var tabDevBtn = tabDevImg.gameObject.AddComponent<Button>();
-
-            var infoPage = new GameObject("Page_PetInfo", typeof(RectTransform));
-            infoPage.transform.SetParent(rootRt, false);
-            var infoPageRt = infoPage.GetComponent<RectTransform>();
-            PlaceTopLeft(infoPageRt, 1034f, 174f, 792f, 588f);
-
-            var statsTxt = CreateText("StatsBody", infoPageRt, "", 22, Color.white, TextAlignmentOptions.TopLeft, cnFont);
-            statsTxt.lineSpacing = 7f;
-            PlaceTopLeft(statsTxt.rectTransform, 14f, 6f, 764f, 220f);
-
-            var skillsTxt = CreateText("SkillsBody", infoPageRt, "", 20, new Color(0.92f, 0.96f, 1f, 1f), TextAlignmentOptions.TopLeft, cnFont);
-            skillsTxt.lineSpacing = 6f;
-            PlaceTopLeft(skillsTxt.rectTransform, 14f, 232f, 764f, 348f);
-
-            var devPage = new GameObject("Page_PetDevelop", typeof(RectTransform));
-            devPage.transform.SetParent(rootRt, false);
-            var devPageRt = devPage.GetComponent<RectTransform>();
-            PlaceTopLeft(devPageRt, 1034f, 174f, 792f, 588f);
-
-            var devSummaryTxt = CreateText("DevelopSummary", devPageRt, "", 21, Color.white, TextAlignmentOptions.TopLeft, cnFont);
-            devSummaryTxt.lineSpacing = 8f;
-            PlaceTopLeft(devSummaryTxt.rectTransform, 14f, 8f, 764f, 210f);
-
-            var devSpecs = new (string objName, string title, string hint)[]
-            {
-                ("BtnDev_Level",       "等级提升", "后续可通过主线/经验果升级（初代核心保留）。"),
-                ("BtnDev_Talent",      "天赋改造", "商业街·天赋改造屋花金币改造天赋（初代核心保留）。"),
-                ("BtnDev_StarGod",     "星神装配", "星神馆·花金币猎星并装配星神（初代核心保留）。"),
-                ("BtnDev_Study",       "学习力(预留)", "现代养成预留入口，可在 Hierarchy 直接删除精简。"),
-                ("BtnDev_Equip",       "装备(预留)", "现代养成预留入口，可在 Hierarchy 直接删除精简。"),
-                ("BtnDev_LegendStone", "传说石(预留)", "现代养成预留入口，可在 Hierarchy 直接删除精简。"),
-            };
-            var devLocked = new PetBagPanelController.LockedFeatureButton[devSpecs.Length];
-            var slotNormSp = LoadPanelSprite("bag_slot_normal.png");
-            for (int i = 0; i < devSpecs.Length; i++)
-            {
-                int row = i / 3;
-                int col = i % 3;
-                var cardImg = CreateImage(devSpecs[i].objName, devPageRt, slotNormSp, Image.Type.Simple);
-                PlaceTopLeft(cardImg.rectTransform, 16f + col * 256f, 244f + row * 100f, 240f, 76f);
-                var dBtn = cardImg.gameObject.AddComponent<Button>();
-                dBtn.targetGraphic = cardImg;
-                var dTxt = CreateText("Label", cardImg.rectTransform, devSpecs[i].title, 21, Color.white, TextAlignmentOptions.Center, cnFont);
-                StretchFull(dTxt.rectTransform, 8f, 4f);
-                dTxt.raycastTarget = false;
-                devLocked[i] = new PetBagPanelController.LockedFeatureButton
-                {
-                    Button = dBtn,
-                    FeatureName = devSpecs[i].title,
-                    HintMessage = devSpecs[i].hint
-                };
+                var path = "Assets/_Project/" + (string)field.Value;
+                sprites.Add(field.Name, LoadSprite(path) ?? throw new FileNotFoundException(path));
             }
-            devPage.SetActive(false);
+            var areas = cfg["areas"];
+            var root = CreateLayerGroup("OfficialPetBagPanel", stageRt);
+            root.gameObject.SetActive(false);
+            var frame = CreateLayerGroup("01_Frame_Static", root);
+            var core = CreateLayerGroup("02_Core_Classic", root);
+            var modern = CreateLayerGroup("03_Modern_Optional", root);
+            var ui = new PetBagPanelController.View();
+            Color ink = new Color32(16, 58, 82, 255);
+            Color gold = new Color32(255, 227, 104, 255);
 
-            // 5. Bottom Official Pet Dock (100% genuine Flash dock + page bar + search bar + action icons!)
-            var dockBg = CreateRectImage("BottomDockBg", rootRt, LoadPanelSprite("bag_dock_bg.png"), cfg["dock_bg"]);
-            dockBg.raycastTarget = false;
-
-            var pageBarBg = CreateRectImage("PageSelectorBg", rootRt, LoadPanelSprite("bag_page_bg.png"), cfg["page_bg"]);
-            pageBarBg.raycastTarget = false;
-            var pageTxt = CreateText("PageIndicator", pageBarBg.rectTransform, "1/1", 21, new Color(0.10f, 0.20f, 0.36f, 1f), TextAlignmentOptions.MidlineLeft, cnFont);
-            PlaceTopLeft(pageTxt.rectTransform, 24f, 4f, 110f, 38f);
-            var sortModeTxt = CreateText("SortModeLabel", pageBarBg.rectTransform, "默认顺序", 18, new Color(0.14f, 0.26f, 0.44f, 1f), TextAlignmentOptions.MidlineRight, cnFont);
-            PlaceTopLeft(sortModeTxt.rectTransform, 140f, 4f, 158f, 38f);
-
-            // Genuine official Flash search bar (shape 1695 + magnifying glass 1698)
-            var searchBg = CreateRectImage("BagSearchInput", rootRt, LoadPanelSprite("bag_search_bg.png"), cfg["search_bg"]);
-            var searchIcon = CreateImage("SearchIcon", searchBg.rectTransform, LoadPanelSprite("bag_search_icon.png"), Image.Type.Simple);
-            PlaceTopLeft(searchIcon.rectTransform, 210f, 8f, 26f, 26f);
-            searchIcon.raycastTarget = false;
-            var searchInput = AttachInputField(searchBg.gameObject, "搜索精灵名...", 18, Color.white, new Color(0.84f, 0.92f, 1f, 0.72f), 16f, 44f, cnFont);
-
-            // Official Bottom Action Buttons
-            var healBtn = CreateRectImage("BtnHealAll", rootRt, LoadPanelSprite("bag_btn_heal.png"), cfg["btn_heal"]).gameObject.AddComponent<Button>();
-            var tacBtn = CreateRectImage("BtnOpenTactics", rootRt, LoadPanelSprite("bag_btn_tactics.png"), cfg["btn_tactics"]).gameObject.AddComponent<Button>();
-            var whBtn = CreateRectImage("BtnOpenWarehouse", rootRt, LoadPanelSprite("bag_btn_warehouse.png"), cfg["btn_warehouse"]).gameObject.AddComponent<Button>();
-            var sortBtn = CreateRectImage("BtnSortBag", rootRt, LoadPanelSprite("bag_btn_sort.png"), cfg["btn_sort"]).gameObject.AddComponent<Button>();
-
-            // Page arrows
-            var arrSprite = LoadPanelSprite("bag_btn_arrow.png");
-            var prevBtn = CreateRectImage("BtnPrevPage", rootRt, arrSprite, cfg["btn_prev"]).gameObject.AddComponent<Button>();
-            var nextImg = CreateRectImage("BtnNextPage", rootRt, arrSprite, cfg["btn_next"]);
-            FlipHorizontalInPlace(nextImg.rectTransform);
-            var nextBtn = nextImg.gameObject.AddComponent<Button>();
-
-            // 12 Official Bag Pet Slots
-            var slotNormal = LoadPanelSprite("bag_slot_normal.png");
-            var slotSelected = LoadPanelSprite("bag_slot_selected.png");
-            var slotEmpty = LoadPanelSprite("bag_slot_empty.png");
-            var deployedBadgeSp = LoadPanelSprite("bag_badge_deployed.png");
-
-            var slotsArr = (JArray)cfg["slots"];
-            var bagSlots = new PetBagPanelController.BagSlotRefs[slotsArr.Count];
-            for (int i = 0; i < slotsArr.Count; i++)
+            Image Art(RectTransform parent, string key, string sprite = null)
             {
-                var sTok = slotsArr[i];
-                var cardImg = CreateRectImage($"BagSlot_{i}", rootRt, slotNormal, sTok);
-                var btn = cardImg.gameObject.AddComponent<Button>();
-                btn.targetGraphic = cardImg;
-
-                var avImg = CreateImage("Avatar", cardImg.rectTransform, null, Image.Type.Simple);
-                avImg.preserveAspect = true;
-                PlaceTopLeft(avImg.rectTransform, 13f, 12f, 70f, 70f);
-                avImg.raycastTarget = false;
-
-                var nmTxt = CreateText("PetName", cardImg.rectTransform, "", 20, Color.white, TextAlignmentOptions.MidlineLeft, cnFont);
-                PlaceTopLeft(nmTxt.rectTransform, 96f, 8f, 124f, 30f);
-                nmTxt.raycastTarget = false;
-
-                var lvTxt = CreateText("Level", cardImg.rectTransform, "", 16, new Color(1f, 0.94f, 0.56f, 1f), TextAlignmentOptions.MidlineRight, cnFont);
-                PlaceTopLeft(lvTxt.rectTransform, 220f, 10f, 60f, 26f);
-                lvTxt.raycastTarget = false;
-
-                var hpBarBg = CreateImage("HpBarBg", cardImg.rectTransform, null, Image.Type.Simple);
-                hpBarBg.color = new Color(0.06f, 0.10f, 0.18f, 0.85f);
-                PlaceTopLeft(hpBarBg.rectTransform, 96f, 42f, 184f, 14f);
-                hpBarBg.raycastTarget = false;
-
-                var hpFill = CreateImage("HpFill", hpBarBg.rectTransform, null, Image.Type.Simple);
-                hpFill.color = new Color(0.24f, 0.86f, 0.36f, 1f);
-                StretchFull(hpFill.rectTransform);
-                hpFill.raycastTarget = false;
-
-                var hpTxt = CreateText("HpText", cardImg.rectTransform, "", 15, new Color(0.94f, 0.98f, 1f, 1f), TextAlignmentOptions.MidlineLeft, cnFont);
-                PlaceTopLeft(hpTxt.rectTransform, 96f, 60f, 118f, 24f);
-                hpTxt.raycastTarget = false;
-
-                // Official '出阵' badge neatly at bottom-right (zero overlap with Lv.50!)
-                var badgeImg = CreateImage("DeployedBadge", cardImg.rectTransform, deployedBadgeSp, Image.Type.Simple);
-                PlaceTopLeft(badgeImg.rectTransform, 214f, 60f, 65f, 27f);
-                badgeImg.raycastTarget = false;
-                badgeImg.gameObject.SetActive(false);
-
-                bagSlots[i] = new PetBagPanelController.BagSlotRefs
+                var img = CreateRectImage(key, parent, sprites[sprite ?? key], areas[key]);
+                img.raycastTarget = false;
+                return img;
+            }
+            Image Fill(RectTransform parent, string key, string sprite)
+            {
+                var img = Art(parent, key, sprite);
+                img.type = Image.Type.Filled;
+                img.fillMethod = Image.FillMethod.Horizontal;
+                img.fillOrigin = 0;
+                return img;
+            }
+            Image Icon(RectTransform parent, string key)
+            {
+                var img = CreateRectImage(key, parent, null, areas[key]);
+                img.preserveAspect = true;
+                img.raycastTarget = false;
+                return img;
+            }
+            Button Btn(RectTransform parent, string key, string sprite = null, string caption = null)
+            {
+                var img = Art(parent, key, sprite);
+                img.raycastTarget = true;
+                if (caption != null) img.name = caption;
+                var button = img.gameObject.AddComponent<Button>();
+                button.targetGraphic = img;
+                button.navigation = new Navigation { mode = Navigation.Mode.None };
+                return button;
+            }
+            TMP_Text Text(RectTransform parent, string key, int size = 24, string value = "", Color? color = null,
+                bool wrap = false, float outline = .18f)
+            {
+                var text = CreateText(key, parent, value, size, color ?? Color.white,
+                    wrap ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.Center, cnFont);
+                PlaceRect(text.rectTransform, areas[key]);
+                text.enableAutoSizing = true;
+                text.fontSizeMin = 14;
+                text.fontSizeMax = size;
+                text.enableWordWrapping = wrap;
+                text.raycastTarget = false;
+                text.richText = false;
+                text.fontStyle = FontStyles.Bold;
+                if (color != ink)
                 {
-                    Button = btn,
-                    CardBg = cardImg,
-                    AvatarImage = avImg,
-                    NameText = nmTxt,
-                    LevelText = lvTxt,
-                    HpText = hpTxt,
-                    HpFillImage = hpFill,
-                    HpBarRoot = hpBarBg.gameObject,
-                    DeployedBadge = badgeImg.gameObject
-                };
+                    text.outlineColor = new Color32(10, 24, 53, 255);
+                    text.outlineWidth = outline;
+                }
+                return text;
+            }
+            Sprite[] Series(string prefix, int count, int start = 0)
+            {
+                var result = new Sprite[count];
+                for (int i = 0; i < count; i++) result[i] = sprites[prefix + (start+i)];
+                return result;
+            }
+            PetBagPanelController.Switch[] Switches(string prefix, int count)
+            {
+                var result = new PetBagPanelController.Switch[count];
+                for (int i = 0; i < count; i++)
+                {
+                    result[i] = new PetBagPanelController.Switch
+                    {
+                        Off = Btn(core, prefix + i + "_1"), On = Btn(core, prefix + i + "_2")
+                    };
+                    result[i].Show(i == 0);
+                }
+                return result;
             }
 
-            var ctrl = rootGo.AddComponent<PetBagPanelController>();
-            ctrl.Configure(
-                rootGo, closeBtn, toastTxt, headerTxt, cache,
-                slotNormal, slotSelected, slotEmpty,
-                bagSlots, prevBtn, nextBtn, pageTxt, searchInput,
-                healBtn, tacBtn, whBtn, sortBtn, sortModeTxt,
-                selPortrait, selNameTxt, selMetaTxt, selPowerTxt, selHpTxt,
-                toWhBtn, eliteBtn, null, relBtn, relLbl, sideLocked,
-                tabInfoBtn, tabDevBtn, tabInfoImg, tabDevImg,
-                infoPage, devPage, statsTxt, skillsTxt, devSummaryTxt, devLocked);
-            ctrl.ConfigureOfficialStateSprites(tabInfoOn, tabInfoOff, tabDevOn, tabDevOff, eliteOnSp, eliteOffSp, eliteIconImg);
+            // Full-bleed opaque dark-navy backdrop so WorldScene never peeks out on any aspect ratio.
+            var backdrop = CreateImage("BackdropBleed", frame, null, Image.Type.Simple);
+            backdrop.color = new Color32(7, 17, 41, 255);
+            backdrop.raycastTarget = true;
+            backdrop.rectTransform.anchorMin = Vector2.zero;
+            backdrop.rectTransform.anchorMax = Vector2.one;
+            backdrop.rectTransform.offsetMin = new Vector2(-800f, -500f);
+            backdrop.rectTransform.offsetMax = new Vector2(800f, 500f);
 
-            rootGo.SetActive(false);
+            var stageImg = Art(frame, "stage");
+            StretchFull(stageImg.rectTransform);
+            stageImg.raycastTarget = true;
+            Art(frame, "name");
+            Art(frame, "heading");
+            Art(frame, "frame");
+            Art(frame, "pages");
+            ui.Close = Btn(core, "close");
+            ui.Tabs = Switches("tab", 3);
+            ui.Pages = Switches("page", 5);
+            ui.Prev = Btn(core, "btnL");
+            ui.Next = Btn(core, "btnR");
+            ui.Sort = Btn(core, "btnSort");
+            ui.Heal = Btn(core, "btnHeal");
+            ui.Tactics = Btn(core, "btnFormation");
+            ui.Warehouse = Btn(core, "btnVipPetHouse");
+            ui.Summary = Text(core, "summary", 23);
+            ui.PageExtra = Text(core, "pageExtra", 22);
+            ui.Empty = Text(core, "empty", 32, "背包里还没有精灵").gameObject;
+            ui.Empty.SetActive(false);
+
+            var view = CreateLayerGroup("ViewModule", core);
+            ui.Showcase = view.gameObject;
+            ui.Portrait = Icon(view, "portrait");
+            ui.Name = Text(view, "petName", 30);
+            Art(view, "badges");
+            ui.Element = Icon(view, "element");
+            ui.Role = Icon(view, "role");
+            ui.Elements = Series("elem", 11);
+            ui.Roles = Series("role", 6);
+            ui.Store = Btn(view, "store");
+            ui.Elite = Btn(view, "elite", "btn_elite_off");
+            ui.EliteOn = sprites["btn_elite_on"];
+            ui.EliteOff = sprites["btn_elite_off"];
+            ui.Release = Btn(view, "release", "btn_release");
+
+            var info = CreateLayerGroup("InfoModule", core);
+            var ability = CreateLayerGroup("AbilitySubModule", core);
+            var detail = CreateLayerGroup("DetailSubModule", core);
+            ui.Panels = new[] { info.gameObject, ability.gameObject, detail.gameObject };
+            ability.gameObject.SetActive(false);
+            detail.gameObject.SetActive(false);
+            PetBagPanelController.Number Digits(string key, string prefix)
+            {
+                var r = areas[key];
+                var cells = new Image[10];
+                for (int i = 0; i < cells.Length; i++)
+                {
+                    cells[i] = Icon(info, key);
+                    cells[i].enabled = false;
+                }
+                return new PetBagPanelController.Number
+                {
+                    Area = new Rect((float)r["x"], (float)r["y"], (float)r["w"], (float)r["h"]),
+                    Cells = cells, Glyphs = Series(prefix, 10)
+                };
+            }
+            Art(info, "info");
+            Art(info, "power");
+            ui.ClassicExp = Text(info, "classicExp", 23, color: ink);
+            ui.ClassicExp.gameObject.SetActive(false);
+            ui.Power = Digits("powerDigits", "pow");
+            ui.Level = Digits("level", "lv");
+            Art(info, "levelBar");
+            Art(info, "giftBar");
+            Art(info, "starBar");
+            ui.Exp = Fill(info, "levelBar", "expFull");
+            ui.Talent = Fill(info, "giftBar", "expFull");
+            ui.Stars = Fill(info, "starBar", "expFull");
+            ui.Crests = Series("gift_crest_", 5, 1);
+            ui.Crest = Icon(info, "crest");
+            ui.Gift = Text(info, "gift", 26, color: ink);
+            ui.StarCount = Text(info, "stars", 26, color: ink);
+            ui.Magic = sprites["skill_card_normal_magic"];
+            ui.Physical = sprites["skill_card_normal_phys"];
+            ui.NormalCard = Art(info, "normal", "skill_card_normal_magic");
+            ui.SuperCard = Art(info, "super", "skill_card_super");
+            ui.NormalCard.raycastTarget = ui.SuperCard.raycastTarget = true;
+            ui.NormalName = Text(info, "normalName", 24, color: gold);
+            ui.SuperName = Text(info, "superName", 24, color: gold);
+
+            Art(ability, "ability");
+            Text(ability, "talentTitle", 24, "天赋", ink);
+            string[] names = { "物攻", "物防", "魔攻", "魔防", "超攻", "超防", "生命", "速度" };
+            ui.Values = new TMP_Text[8];
+            ui.TalentStars = new Image[40];
+            ui.Gold = sprites["talent_gold"];
+            ui.Blank = sprites["talent_empty"];
+            for (int i = 0; i < names.Length; i++)
+            {
+                Text(ability, "stat"+i, 21, names[i]);
+                ui.Values[i] = Text(ability, "value"+i, 22);
+                Text(ability, "bonus"+i, 22, "+0");
+                for (int j = 0; j < 5; j++)
+                    ui.TalentStars[i*5+j] = Art(ability, $"star{i}_{j}", "talent_empty");
+            }
+
+            Art(detail, "detail");
+            ui.Id = Text(detail, "number", 22);
+            ui.Height = Text(detail, "height", 22);
+            ui.Weight = Text(detail, "weight", 22);
+            ui.Hobby = Text(detail, "hobby", 22);
+            ui.Place = Text(detail, "place", 22, wrap: true);
+            var viewport = CreateLayerGroup("StoryViewport", detail);
+            PlaceRect(viewport, areas["story"]);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            ui.Story = viewport.gameObject.AddComponent<ScrollRect>();
+            ui.Story.horizontal = false;
+            ui.Story.movementType = ScrollRect.MovementType.Clamped;
+            ui.Story.viewport = viewport;
+            ui.Description = Text(viewport, "story", 22, wrap: true);
+            ui.Description.enableAutoSizing = false;
+            ui.Description.raycastTarget = true;
+            ui.Story.content = ui.Description.rectTransform;
+            ui.Story.content.anchoredPosition = Vector2.zero;
+
+            var list = CreateLayerGroup("ListModule", core);
+            ui.NormalSlot = sprites["slot"];
+            ui.SelectedSlot = sprites["selected"];
+            ui.Slots = new PetBagPanelController.Slot[12];
+            for (int i = 0; i < ui.Slots.Length; i++)
+            {
+                var ball = CreateLayerGroup("ball"+i, list);
+                var button = Btn(ball, "slot"+i, "slot");
+                var body = CreateLayerGroup("Pet", ball);
+                var mask = Art(body, "avatar"+i, "avatarMask");
+                mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+                var avatar = CreateImage("Avatar", mask.rectTransform, null, Image.Type.Simple);
+                StretchFull(avatar.rectTransform);
+                avatar.preserveAspect = true;
+                avatar.raycastTarget = false;
+                Art(body, "hp"+i, "hp");
+                ui.Slots[i] = new PetBagPanelController.Slot
+                {
+                    Background = button.image, Button = button, Avatar = avatar, Content = body.gameObject,
+                    Hp = Fill(body, "hpFull"+i, "hpFull"), Deployed = Art(body, "deployed"+i, "deployed").gameObject,
+                    Name = Text(body, "slotName"+i, 21), Level = Text(body, "lvText"+i, 23, outline: .36f),
+                    Health = Text(body, "health"+i, 20)
+                };
+                body.gameObject.SetActive(false);
+            }
+
+            var extraView = CreateLayerGroup("ViewModule", modern);
+            var extraInfo = CreateLayerGroup("InfoModule", modern);
+            ui.ModernView = extraView.gameObject;
+            ui.ModernInfo = extraInfo.gameObject;
+            var godBtn = Btn(extraInfo, "god", caption: "神属GO");
+            var evolveBtn = Btn(extraInfo, "evolve", caption: "神职GO");
+            godBtn.gameObject.SetActive(false);
+            evolveBtn.gameObject.SetActive(false);
+            ui.Optional = new[]
+            {
+                Btn(extraView, "follow", caption: "跟随"), Btn(extraView, "ride", caption: "坐骑"),
+                Btn(modern, "tab3_1", caption: "评价"), Btn(extraInfo, "perfect", caption: "特惠养成"),
+                Btn(extraInfo, "share", caption: "晒一晒"), godBtn, evolveBtn,
+                Btn(extraInfo, "default", caption: "默认显示详细信息"),
+                Btn(extraInfo, "limit", caption: "极限战斗力"), Btn(extraInfo, "potential", caption: "潜能")
+            };
+            Art(extraInfo, "potentialBar");
+            Text(extraInfo, "potentialValue", 23, "—", ink);
+            Text(extraInfo, "limitDigits", 28, "—", ink);
+            ui.Toast = Text(core, "toast", 24, color: gold);
+            // Place SkillTooltip directly on panel root as the last sibling (after 03_Modern_Optional)
+            // so it always renders strictly above both Classic and Modern_Optional layers.
+            var tip = Art(root, "tip", "skill_tip_bg");
+            tip.name = "SkillTooltip";
+            tip.type = Image.Type.Sliced;
+            ui.Tip = tip.rectTransform;
+            ui.Tag = Art(ui.Tip, "tipTag", "skill_tip_tag_magic");
+            ui.Tag.preserveAspect = true;
+            ui.Tags = new[] { sprites["skill_tip_tag_phys"], sprites["skill_tip_tag_magic"], sprites["skill_tip_tag_super"] };
+            ui.Title = Text(ui.Tip, "tipTitle", 28);
+            ui.Title.alignment = TextAlignmentOptions.TopLeft;
+            ui.Lore = Text(ui.Tip, "tipText", 23, color: new Color32(255, 204, 0, 255), wrap: true);
+            ui.Tip.gameObject.SetActive(false);
+            var ctrl = root.gameObject.AddComponent<PetBagPanelController>();
+            ctrl.ConfigureV1(cache, ui);
             return ctrl;
         }
 

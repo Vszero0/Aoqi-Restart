@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using Aoqi.Core;
 using Aoqi.Data;
 using Aoqi.Runtime.Flow;
@@ -11,652 +10,419 @@ using UnityEngine.UI;
 
 namespace Aoqi.Runtime.UI
 {
-    /// <summary>
-    /// 1:1 Official Flash Pet Bag Panel ("精灵背包面板").
-    /// Reads/writes PlayerSaveProfile directly via GameFlowManager and keeps Tactics/Warehouse synchronized.
-    /// </summary>
     public sealed class PetBagPanelController : MonoBehaviour
     {
-        public const int SlotsPerPage = 12;
-
-        [System.Serializable]
-        public sealed class BagSlotRefs
+        [Serializable]
+        public class Slot
         {
             public Button Button;
-            public Image CardBg;
-            public Image AvatarImage;
-            public TMP_Text NameText;
-            public TMP_Text LevelText;
-            public TMP_Text HpText;
-            public Image HpFillImage;
-            public GameObject HpBarRoot;
-            public GameObject DeployedBadge;
+            public Image Background, Avatar, Hp;
+            public GameObject Content, Deployed;
+            public TMP_Text Name, Level, Health;
         }
 
-        [System.Serializable]
-        public sealed class LockedFeatureButton
+        [Serializable]
+        public class Switch
         {
-            public Button Button;
-            public string FeatureName;
-            public string HintMessage;
+            public Button Off, On;
+            public void Bind(UnityEngine.Events.UnityAction click)
+            {
+                Off.onClick.AddListener(click);
+                On.onClick.AddListener(click);
+            }
+            public void Show(bool active)
+            {
+                Off.gameObject.SetActive(!active);
+                On.gameObject.SetActive(active);
+            }
         }
 
-        [Header("Root & Chrome")]
-        [SerializeField] GameObject panelRoot;
-        [SerializeField] Button closeButton;
-        [SerializeField] TMP_Text statusToastText;
-        [SerializeField] TMP_Text headerSummaryText;
-        [SerializeField] PetAssetCache assetCache;
-
-        [Header("Sprites")]
-        [SerializeField] Sprite slotNormalSprite;
-        [SerializeField] Sprite slotSelectedSprite;
-        [SerializeField] Sprite slotEmptySprite;
-        [SerializeField] Sprite tabInfoOnSprite;
-        [SerializeField] Sprite tabInfoOffSprite;
-        [SerializeField] Sprite tabDevOnSprite;
-        [SerializeField] Sprite tabDevOffSprite;
-        [SerializeField] Sprite eliteOnSprite;
-        [SerializeField] Sprite eliteOffSprite;
-        [SerializeField] Image toggleEliteImage;
-
-        [Header("Bottom 12-Slot Dock")]
-        [SerializeField] BagSlotRefs[] slots;
-        [SerializeField] Button prevPageButton;
-        [SerializeField] Button nextPageButton;
-        [SerializeField] TMP_Text pageText;
-        [SerializeField] TMP_InputField searchInputField;
-        [SerializeField] Button healAllButton;
-        [SerializeField] Button openTacticsButton;
-        [SerializeField] Button openWarehouseButton;
-        [SerializeField] Button sortButton;
-        [SerializeField] TMP_Text sortModeText;
-
-        [Header("Center Pet Stage")]
-        [SerializeField] Image selectedPortraitImage;
-        [SerializeField] TMP_Text selectedNameText;
-        [SerializeField] TMP_Text selectedMetaText;
-        [SerializeField] TMP_Text selectedPowerText;
-        [SerializeField] TMP_Text selectedHpText;
-        [SerializeField] Button toWarehouseButton;
-        [SerializeField] Button toggleEliteButton;
-        [SerializeField] TMP_Text toggleEliteLabel;
-        [SerializeField] Button releaseButton;
-        [SerializeField] TMP_Text releaseLabel;
-        [SerializeField] LockedFeatureButton[] lockedSideButtons;
-
-        [Header("Right Info / Develop Tabs")]
-        [SerializeField] Button tabInfoButton;
-        [SerializeField] Button tabDevelopButton;
-        [SerializeField] Image tabInfoImage;
-        [SerializeField] Image tabDevelopImage;
-        [SerializeField] GameObject infoPageRoot;
-        [SerializeField] GameObject developPageRoot;
-        [SerializeField] TMP_Text statsBodyText;
-        [SerializeField] TMP_Text skillsBodyText;
-        [SerializeField] TMP_Text developSummaryText;
-        [SerializeField] LockedFeatureButton[] developFeatureButtons;
-
-        public bool IsOpen => panelRoot != null && panelRoot.activeSelf;
-
-        public event Action OnClosed;
-        public event Action OnOpenWarehouseRequested;
-        public event Action OnOpenTacticsRequested;
-
-        int currentPage;
-        int sortMode; // 0=默认, 1=战力, 2=等级, 3=编号
-        int activeRightTab; // 0=精灵信息, 1=精灵强化
-        string selectedInstanceId;
-        string pendingReleaseConfirmId;
-        float toastExpireTime;
-        readonly List<OwnedPetInstance> filteredBag = new();
-
-        static readonly string[] SortLabels = { "默认顺序", "战力降序", "等级降序", "图鉴编号" };
-
-        public void Configure(
-            GameObject root,
-            Button closeBtn,
-            TMP_Text toastTxt,
-            TMP_Text headerTxt,
-            PetAssetCache cache,
-            Sprite normalSp,
-            Sprite selectedSp,
-            Sprite emptySp,
-            BagSlotRefs[] bagSlots,
-            Button prevBtn,
-            Button nextBtn,
-            TMP_Text pageTxt,
-            TMP_InputField searchInput,
-            Button healBtn,
-            Button tacticsBtn,
-            Button warehouseBtn,
-            Button sortBtn,
-            TMP_Text sortTxt,
-            Image portraitImg,
-            TMP_Text nameTxt,
-            TMP_Text metaTxt,
-            TMP_Text powerTxt,
-            TMP_Text hpTxt,
-            Button toWhBtn,
-            Button eliteBtn,
-            TMP_Text eliteLbl,
-            Button relBtn,
-            TMP_Text relLbl,
-            LockedFeatureButton[] sideLocked,
-            Button infoTabBtn,
-            Button devTabBtn,
-            Image infoTabImg,
-            Image devTabImg,
-            GameObject infoRoot,
-            GameObject devRoot,
-            TMP_Text statsTxt,
-            TMP_Text skillsTxt,
-            TMP_Text devSummaryTxt,
-            LockedFeatureButton[] devLocked)
+        [Serializable]
+        public class Number
         {
-            panelRoot = root;
-            closeButton = closeBtn;
-            statusToastText = toastTxt;
-            headerSummaryText = headerTxt;
-            assetCache = cache;
-            slotNormalSprite = normalSp;
-            slotSelectedSprite = selectedSp;
-            slotEmptySprite = emptySp;
-            slots = bagSlots;
-            prevPageButton = prevBtn;
-            nextPageButton = nextBtn;
-            pageText = pageTxt;
-            searchInputField = searchInput;
-            healAllButton = healBtn;
-            openTacticsButton = tacticsBtn;
-            openWarehouseButton = warehouseBtn;
-            sortButton = sortBtn;
-            sortModeText = sortTxt;
-            selectedPortraitImage = portraitImg;
-            selectedNameText = nameTxt;
-            selectedMetaText = metaTxt;
-            selectedPowerText = powerTxt;
-            selectedHpText = hpTxt;
-            toWarehouseButton = toWhBtn;
-            toggleEliteButton = eliteBtn;
-            toggleEliteLabel = eliteLbl;
-            releaseButton = relBtn;
-            releaseLabel = relLbl;
-            lockedSideButtons = sideLocked;
-            tabInfoButton = infoTabBtn;
-            tabDevelopButton = devTabBtn;
-            tabInfoImage = infoTabImg;
-            tabDevelopImage = devTabImg;
-            infoPageRoot = infoRoot;
-            developPageRoot = devRoot;
-            statsBodyText = statsTxt;
-            skillsBodyText = skillsTxt;
-            developSummaryText = devSummaryTxt;
-            developFeatureButtons = devLocked;
+            public Rect Area;
+            public Sprite[] Glyphs;
+            public Image[] Cells;
+
+            public void Render(int value)
+            {
+                string text = Math.Max(0, value).ToString();
+                float total = 0;
+                for (int i = 0; i < Cells.Length; i++)
+                {
+                    var cell = Cells[i];
+                    cell.enabled = i < text.Length;
+                    if (!cell.enabled) continue;
+                    cell.sprite = Glyphs[text[i] - '0'];
+                    total += cell.sprite.rect.width / cell.sprite.rect.height;
+                }
+                float h = Mathf.Min(Area.height, (Area.width - text.Length + 1) / total);
+                float x = Area.x;
+                foreach (var cell in Cells)
+                {
+                    if (!cell.enabled) break;
+                    var r = cell.sprite.rect;
+                    float w = h * r.width / r.height;
+                    cell.rectTransform.anchoredPosition = new Vector2(x, -Area.y - (Area.height - h) / 2);
+                    cell.rectTransform.sizeDelta = new Vector2(w, h);
+                    x += w + 1;
+                }
+            }
         }
 
-        bool isBound;
-
-        public void ConfigureOfficialStateSprites(
-            Sprite infoOn, Sprite infoOff,
-            Sprite devOn, Sprite devOff,
-            Sprite eliteOn, Sprite eliteOff,
-            Image eliteImg)
+        [Serializable]
+        public class View
         {
-            tabInfoOnSprite = infoOn;
-            tabInfoOffSprite = infoOff;
-            tabDevOnSprite = devOn;
-            tabDevOffSprite = devOff;
-            eliteOnSprite = eliteOn;
-            eliteOffSprite = eliteOff;
-            toggleEliteImage = eliteImg;
+            public Button Close, Prev, Next, Sort, Heal, Warehouse, Tactics, Store, Elite, Release;
+            public Button[] Optional;
+            public GameObject Showcase, ModernView, ModernInfo, Empty;
+            public GameObject[] Panels;
+            public Switch[] Tabs, Pages;
+            public Slot[] Slots;
+            public Sprite NormalSlot, SelectedSlot, EliteOn, EliteOff, Magic, Physical, Gold, Blank;
+            public Sprite[] Elements, Roles, Crests, Tags;
+            public Image Portrait, Element, Role, Crest, Exp, Talent, Stars, NormalCard, SuperCard, Tag;
+            public Number Power, Level;
+            public TMP_Text ClassicExp, Toast, Summary, PageExtra, Name, Gift, StarCount, NormalName, SuperName;
+            public TMP_Text Id, Height, Weight, Place, Hobby, Description, Title, Lore;
+            public TMP_Text[] Values;
+            public Image[] TalentStars;
+            public ScrollRect Story;
+            public RectTransform Tip;
         }
 
-        void Awake()
+        [SerializeField] View ui;
+        [SerializeField] PetAssetCache cache;
+        public event Action OnClosed, OnOpenWarehouseRequested, OnOpenTacticsRequested;
+        public bool IsOpen => gameObject.activeSelf;
+        static readonly string[] Sorts = { "默认", "战力", "等级", "图鉴编号" };
+        static readonly Stat[] Stats = { Stat.PAtk, Stat.PDef, Stat.MAtk, Stat.MDef, Stat.SAtk, Stat.SDef, Stat.Hp, Stat.Speed };
+        List<OwnedPetInstance> pets = new();
+        OwnedPetInstance selected;
+        Skill normal, super;
+        int page, tab, sort;
+        bool bound;
+        string pending;
+        float toastUntil;
+        const int Size = 12;
+
+        public void ConfigureV1(PetAssetCache assets, View view)
         {
-            EnsureBound();
+            cache = assets;
+            ui = view;
         }
+
+        void Awake() => EnsureBound();
 
         void EnsureBound()
         {
-            if (isBound) return;
-            isBound = true;
-
-            if (closeButton != null) closeButton.onClick.AddListener(Close);
-            if (prevPageButton != null) prevPageButton.onClick.AddListener(() => ChangePage(-1));
-            if (nextPageButton != null) nextPageButton.onClick.AddListener(() => ChangePage(1));
-            if (searchInputField != null) searchInputField.onValueChanged.AddListener(_ => { currentPage = 0; Refresh(); });
-
-            if (healAllButton != null) healAllButton.onClick.AddListener(OnHealAllClicked);
-            if (openTacticsButton != null) openTacticsButton.onClick.AddListener(() => { CloseSilent(); OnOpenTacticsRequested?.Invoke(); });
-            if (openWarehouseButton != null) openWarehouseButton.onClick.AddListener(() => { CloseSilent(); OnOpenWarehouseRequested?.Invoke(); });
-            if (sortButton != null) sortButton.onClick.AddListener(OnSortClicked);
-
-            if (toWarehouseButton != null) toWarehouseButton.onClick.AddListener(OnMoveToWarehouseClicked);
-            if (toggleEliteButton != null) toggleEliteButton.onClick.AddListener(OnToggleEliteClicked);
-            if (releaseButton != null) releaseButton.onClick.AddListener(OnReleaseClicked);
-
-            if (tabInfoButton != null) tabInfoButton.onClick.AddListener(() => SetRightTab(0));
-            if (tabDevelopButton != null) tabDevelopButton.onClick.AddListener(() => SetRightTab(1));
-
-            if (slots != null)
+            if (bound || ui?.Close == null) return;
+            bound = true;
+            ui.Close.onClick.AddListener(Close);
+            ui.Prev.onClick.AddListener(() => Page(page - 1));
+            ui.Next.onClick.AddListener(() => Page(page + 1));
+            ui.Warehouse.onClick.AddListener(() => { Hide(); OnOpenWarehouseRequested?.Invoke(); });
+            ui.Tactics.onClick.AddListener(() => { Hide(); OnOpenTacticsRequested?.Invoke(); });
+            ui.Sort.onClick.AddListener(() =>
             {
-                for (int i = 0; i < slots.Length; i++)
+                sort = (sort + 1) % Sorts.Length;
+                Page(0);
+                Toast("排序 · " + Sorts[sort]);
+            });
+            ui.Heal.onClick.AddListener(() =>
+            {
+                int count = GameFlowManager.EnsureInstance().HealAllBagPetsAndSave();
+                Refresh();
+                Toast(count > 0 ? $"已为 {count} 只精灵恢复满血！" : "没有需要回血的精灵。");
+            });
+            ui.Store.onClick.AddListener(() => ChangePet(false));
+            ui.Release.onClick.AddListener(() => ChangePet(true));
+            ui.Elite.onClick.AddListener(() =>
+            {
+                if (selected == null) return;
+                var flow = GameFlowManager.EnsureInstance();
+                bool elite = !selected.IsElite;
+                if (!flow.ActiveSave.SetPetElite(selected.InstanceId, elite)) return;
+                flow.SaveActive();
+                Refresh();
+                Toast(elite ? "已设为精英。" : "已取消精英标记。");
+            });
+            for (int i = 0; i < Size; i++)
+            {
+                int local = i;
+                ui.Slots[i].Button.onClick.AddListener(() =>
                 {
-                    int localIndex = i;
-                    if (slots[i]?.Button != null)
-                        slots[i].Button.onClick.AddListener(() => OnSlotClicked(localIndex));
-                }
+                    int index = page * Size + local;
+                    if (index >= pets.Count) return;
+                    selected = pets[index];
+                    Refresh();
+                });
             }
-
-            BindLockedButtons(lockedSideButtons);
-            BindLockedButtons(developFeatureButtons);
-        }
-
-        GameObject ToastContainer => (statusToastText != null && statusToastText.transform.parent != null && statusToastText.transform.parent.name == "ToastBanner")
-            ? statusToastText.transform.parent.gameObject
-            : statusToastText != null ? statusToastText.gameObject : null;
-
-        void Update()
-        {
-            var container = ToastContainer;
-            if (container != null && container.activeSelf && Time.unscaledTime > toastExpireTime)
-                container.SetActive(false);
-        }
-
-        void BindLockedButtons(LockedFeatureButton[] list)
-        {
-            if (list == null) return;
-            foreach (var item in list)
+            for (int i = 0; i < ui.Pages.Length; i++)
             {
-                if (item?.Button == null) continue;
-                string msg = string.IsNullOrWhiteSpace(item.HintMessage)
-                    ? $"【{item.FeatureName}】将在后续版本开放（可在 Hierarchy 自由精简）。"
-                    : item.HintMessage;
-                item.Button.onClick.AddListener(() => ShowToast(msg));
+                int local = i;
+                ui.Pages[i].Bind(() => Page(local));
             }
+            for (int i = 0; i < ui.Tabs.Length; i++)
+            {
+                int local = i;
+                ui.Tabs[i].Bind(() => { tab = local; Refresh(); });
+            }
+            foreach (var button in ui.Optional)
+                if (button != null)
+                    button.onClick.AddListener(() =>
+                    {
+                        pending = null;
+                        Toast($"「{button.name}」暂未开放，敬请期待！");
+                    });
+            BindHover(ui.NormalCard, false);
+            BindHover(ui.SuperCard, true);
         }
 
         public void Open()
         {
-            if (panelRoot == null) return;
             EnsureBound();
-            pendingReleaseConfirmId = null;
-            currentPage = 0;
-            panelRoot.SetActive(true);
-            SetRightTab(activeRightTab);
-            Refresh();
+            if (!bound) { Debug.LogWarning("请先在 World Flow 菜单更新精灵背包 V1。"); return; }
+            gameObject.SetActive(true);
+            tab = 0;
+            Page(0);
         }
 
-        public void Close()
+        public void Close() { Hide(); OnClosed?.Invoke(); }
+        void Hide()
         {
-            CloseSilent();
-            OnClosed?.Invoke();
+            if (bound) HideTip();
+            pending = null;
+            gameObject.SetActive(false);
         }
 
-        void CloseSilent()
+        void Toast(string message)
         {
-            pendingReleaseConfirmId = null;
-            if (panelRoot != null) panelRoot.SetActive(false);
+            ui.Toast.text = message;
+            toastUntil = Time.unscaledTime + 3.2f;
         }
 
-        void SetRightTab(int tab)
+        void Update()
         {
-            activeRightTab = tab == 1 ? 1 : 0;
-            if (infoPageRoot != null) infoPageRoot.SetActive(activeRightTab == 0);
-            if (developPageRoot != null) developPageRoot.SetActive(activeRightTab == 1);
-            if (tabInfoImage != null)
+            if (bound && Time.unscaledTime >= toastUntil && !string.IsNullOrEmpty(ui.Toast.text))
             {
-                if (tabInfoOnSprite != null && tabInfoOffSprite != null)
-                {
-                    tabInfoImage.sprite = activeRightTab == 0 ? tabInfoOnSprite : tabInfoOffSprite;
-                    tabInfoImage.color = Color.white;
-                }
-                else
-                {
-                    tabInfoImage.color = activeRightTab == 0 ? Color.white : new Color(0.72f, 0.80f, 0.92f, 0.85f);
-                }
-            }
-            if (tabDevelopImage != null)
-            {
-                if (tabDevOnSprite != null && tabDevOffSprite != null)
-                {
-                    tabDevelopImage.sprite = activeRightTab == 1 ? tabDevOnSprite : tabDevOffSprite;
-                    tabDevelopImage.color = Color.white;
-                }
-                else
-                {
-                    tabDevelopImage.color = activeRightTab == 1 ? Color.white : new Color(0.72f, 0.80f, 0.92f, 0.85f);
-                }
+                ui.Toast.text = "";
+                pending = null;
             }
         }
 
-        void ChangePage(int delta)
+        void ChangePet(bool release)
         {
-            int maxPages = Math.Max(1, (filteredBag.Count + SlotsPerPage - 1) / SlotsPerPage);
-            currentPage = Mathf.Clamp(currentPage + delta, 0, maxPages - 1);
-            Refresh();
-        }
-
-        void OnSortClicked()
-        {
-            sortMode = (sortMode + 1) % SortLabels.Length;
-            currentPage = 0;
-            Refresh();
-            ShowToast($"背包排序方式已切换为：{SortLabels[sortMode]}");
-        }
-
-        void OnSlotClicked(int localIndex)
-        {
-            int idx = currentPage * SlotsPerPage + localIndex;
-            if (idx < 0 || idx >= filteredBag.Count) return;
-            selectedInstanceId = filteredBag[idx].InstanceId;
-            pendingReleaseConfirmId = null;
-            Refresh();
-        }
-
-        void OnHealAllClicked()
-        {
-            var flow = GameFlowManager.EnsureInstance();
-            int healed = flow.HealAllBagPetsAndSave();
-            Refresh();
-            ShowToast(healed > 0
-                ? $"回血成功！已为背包中 {healed} 只精灵恢复满血！"
-                : "背包里的所有精灵目前都是满血状态哦！");
-        }
-
-        void OnMoveToWarehouseClicked()
-        {
+            if (selected == null) return;
             var flow = GameFlowManager.EnsureInstance();
             var save = flow.ActiveSave;
-            var pet = save?.FindPet(selectedInstanceId);
-            if (pet == null) return;
-
-            bool wasDeployed = save.IsPetDeployed(pet.InstanceId);
-            string name = PetAssetCache.GetPetName(pet);
-            if (save.MovePetToWarehouse(pet.InstanceId))
+            string id = selected.InstanceId;
+            string petName = PetAssetCache.GetPetName(selected);
+            if (release && selected.IsElite) { Toast("请先取消精英标记，再放生。"); return; }
+            if (release && (pending != id || Time.unscaledTime >= toastUntil))
             {
-                flow.SaveActive();
-                selectedInstanceId = null;
-                pendingReleaseConfirmId = null;
-                Refresh();
-                ShowToast(wasDeployed
-                    ? $"已将【{name}】移入精灵仓库，并自动从当前阵型中下阵。"
-                    : $"已将【{name}】移入精灵仓库。");
-            }
-        }
-
-        void OnToggleEliteClicked()
-        {
-            var flow = GameFlowManager.EnsureInstance();
-            var save = flow.ActiveSave;
-            var pet = save?.FindPet(selectedInstanceId);
-            if (pet == null) return;
-
-            bool next = !pet.IsElite;
-            save.SetPetElite(pet.InstanceId, next);
-            flow.SaveActive();
-            Refresh();
-            ShowToast(next
-                ? $"已将【{PetAssetCache.GetPetName(pet)}】标记为精英精灵（精英仓库可见）。"
-                : $"已取消【{PetAssetCache.GetPetName(pet)}】的精英标记。");
-        }
-
-        void OnReleaseClicked()
-        {
-            var flow = GameFlowManager.EnsureInstance();
-            var save = flow.ActiveSave;
-            var pet = save?.FindPet(selectedInstanceId);
-            if (pet == null) return;
-
-            if (!string.Equals(pendingReleaseConfirmId, pet.InstanceId, StringComparison.Ordinal))
-            {
-                pendingReleaseConfirmId = pet.InstanceId;
-                if (releaseLabel != null) releaseLabel.text = "确认放生?";
-                ShowToast($"再次点击“确认放生”可将【{PetAssetCache.GetPetName(pet)}】放生至放生仓库（图鉴记录永久保留）。");
+                pending = id;
+                Toast($"再次点击放生，将【{petName}】移至放生仓库。");
                 return;
             }
-
-            string name = PetAssetCache.GetPetName(pet);
-            if (save.ReleasePet(pet.InstanceId))
-            {
-                flow.SaveActive();
-                selectedInstanceId = null;
-                pendingReleaseConfirmId = null;
-                Refresh();
-                ShowToast($"已将【{name}】放入放生仓库，可随时在仓库中取回。");
-            }
+            if (!(release ? save.ReleasePet(id) : save.MovePetToWarehouse(id))) return;
+            flow.SaveActive();
+            selected = null;
+            Refresh();
+            Toast($"【{petName}】已移至{(release ? "放生仓库" : "精灵仓库")}。");
         }
+
+        void Page(int index)
+        {
+            page = index;
+            selected = null;
+            Refresh();
+        }
+
+        static int OfficialId(OwnedPetInstance p) => PetAssetCache.GetTemplate(p.UnitId)?.OfficialPetId ?? p.UnitId;
 
         public void Refresh()
         {
+            if (ui?.Close == null) return;
+            HideTip();
+            pending = null;
+            ui.Toast.text = "";
             var flow = GameFlowManager.EnsureInstance();
             flow.EnsureDefaultDevSave();
             var save = flow.ActiveSave;
-
-            // 1. Build filtered & sorted bag list
-            filteredBag.Clear();
-            string query = searchInputField != null ? searchInputField.text?.Trim() : "";
-            foreach (var pet in save.GetBagPets())
+            pets = save.GetBagPets();
+            pets = sort switch
             {
-                if (!string.IsNullOrEmpty(query))
-                {
-                    string pname = PetAssetCache.GetPetName(pet);
-                    if (pname.IndexOf(query, StringComparison.OrdinalIgnoreCase) < 0 &&
-                        !pet.UnitId.ToString().Contains(query))
-                        continue;
-                }
-                filteredBag.Add(pet);
-            }
-
-            switch (sortMode)
+                1 => pets.OrderByDescending(PetAssetCache.ComputeCombatPower).ToList(),
+                2 => pets.OrderByDescending(p => p.Level).ToList(),
+                3 => pets.OrderBy(OfficialId).ToList(),
+                _ => pets
+            };
+            int last = Math.Max(0, (save.BagCapacity - 1) / Size);
+            page = Mathf.Clamp(page, 0, last);
+            int first = page * Size;
+            var visible = pets.Skip(first).Take(Size);
+            selected = visible.FirstOrDefault(p => p.InstanceId == selected?.InstanceId) ?? visible.FirstOrDefault();
+            ui.Summary.text = $"背包 {pets.Count} / {save.BagCapacity}";
+            ui.PageExtra.text = page >= 5 ? $"{page+1}/{last+1}" : "";
+            ui.Prev.interactable = page > 0;
+            ui.Next.interactable = page < last;
+            for (int i = 0; i < ui.Pages.Length; i++)
             {
-                case 1:
-                    filteredBag.Sort((a, b) => PetAssetCache.ComputeCombatPower(b).CompareTo(PetAssetCache.ComputeCombatPower(a)));
-                    break;
-                case 2:
-                    filteredBag.Sort((a, b) => b.Level.CompareTo(a.Level));
-                    break;
-                case 3:
-                    filteredBag.Sort((a, b) => a.UnitId.CompareTo(b.UnitId));
-                    break;
+                ui.Pages[i].Show(i == page);
+                ui.Pages[i].Off.interactable = i <= last;
             }
-
-            // Ensure valid selection
-            var selectedPet = filteredBag.FirstOrDefault(p => string.Equals(p.InstanceId, selectedInstanceId, StringComparison.Ordinal));
-            if (selectedPet == null && filteredBag.Count > 0)
+            for (int i = 0; i < Size; i++)
             {
-                selectedPet = filteredBag[0];
-                selectedInstanceId = selectedPet.InstanceId;
+                var slot = ui.Slots[i];
+                var pet = first + i < pets.Count ? pets[first+i] : null;
+                slot.Background.sprite = pet != null && pet == selected ? ui.SelectedSlot : ui.NormalSlot;
+                slot.Content.SetActive(pet != null);
+                if (pet == null) continue;
+                SetIcon(slot.Avatar, cache.GetAvatar(pet.UnitId));
+                slot.Name.text = PetAssetCache.GetPetName(pet);
+                slot.Level.text = $"lv:{pet.Level}";
+                slot.Health.text = $"{pet.CurrentHp}/{pet.MaxHp}";
+                slot.Hp.fillAmount = Mathf.Clamp01((float)pet.CurrentHp / Math.Max(1, pet.MaxHp));
+                slot.Deployed.SetActive(save.IsPetDeployed(pet.InstanceId));
             }
-
-            int totalPages = Math.Max(1, (filteredBag.Count + SlotsPerPage - 1) / SlotsPerPage);
-            currentPage = Mathf.Clamp(currentPage, 0, totalPages - 1);
-
-            if (pageText != null) pageText.text = $"{currentPage + 1}/{totalPages}";
-            if (sortModeText != null) sortModeText.text = SortLabels[sortMode];
-
-            int totalCatalog = flow.FullUnitCatalog?.Count ?? 18;
-            if (headerSummaryText != null)
+            bool hasPet = selected != null;
+            ui.Empty.SetActive(!hasPet);
+            ui.Showcase.SetActive(hasPet);
+            if (ui.ModernView != null) ui.ModernView.SetActive(hasPet);
+            if (ui.ModernInfo != null) ui.ModernInfo.SetActive(hasPet && tab == 0);
+            for (int i = 0; i < ui.Tabs.Length; i++)
             {
-                headerSummaryText.text =
-                    $"背包 {save.GetBagPets().Count}/{save.BagCapacity}  ·  仓库 {save.GetWarehousePets().Count}  ·  图鉴收集 {save.CollectedUnitIds.Count}/{totalCatalog}  ·  金币 {save.Gold:N0}";
+                ui.Tabs[i].Show(hasPet && tab == i);
+                ui.Panels[i].SetActive(hasPet && tab == i);
             }
-
-            // 2. Render 12 bag slots
-            if (slots != null)
-            {
-                for (int i = 0; i < slots.Length; i++)
-                {
-                    var s = slots[i];
-                    if (s == null) continue;
-                    int idx = currentPage * SlotsPerPage + i;
-                    bool hasPet = idx < filteredBag.Count;
-                    if (hasPet)
-                    {
-                        var pet = filteredBag[idx];
-                        bool isSel = selectedPet != null && string.Equals(pet.InstanceId, selectedPet.InstanceId, StringComparison.Ordinal);
-                        if (s.CardBg != null) s.CardBg.sprite = isSel ? slotSelectedSprite : slotNormalSprite;
-                        if (s.AvatarImage != null)
-                        {
-                            var av = assetCache != null ? assetCache.GetAvatar(pet.UnitId) : null;
-                            s.AvatarImage.sprite = av;
-                            s.AvatarImage.enabled = av != null;
-                        }
-                        if (s.NameText != null) s.NameText.text = PetAssetCache.GetPetName(pet);
-                        if (s.LevelText != null) s.LevelText.text = $"Lv.{pet.Level}";
-                        if (s.HpText != null) s.HpText.text = $"{pet.CurrentHp}/{pet.MaxHp}";
-                        if (s.HpBarRoot != null) s.HpBarRoot.SetActive(true);
-                        if (s.HpFillImage != null)
-                        {
-                            float ratio = pet.MaxHp > 0 ? Mathf.Clamp01((float)pet.CurrentHp / pet.MaxHp) : 0f;
-                            var rt = s.HpFillImage.rectTransform;
-                            rt.anchorMin = Vector2.zero;
-                            rt.anchorMax = new Vector2(ratio, 1f);
-                            rt.offsetMin = Vector2.zero;
-                            rt.offsetMax = Vector2.zero;
-                            s.HpFillImage.color = ratio > 0.5f
-                                ? new Color(0.24f, 0.86f, 0.36f, 1f)
-                                : ratio > 0.2f ? new Color(0.98f, 0.78f, 0.20f, 1f) : new Color(0.92f, 0.24f, 0.24f, 1f);
-                        }
-                        if (s.DeployedBadge != null) s.DeployedBadge.SetActive(save.IsPetDeployed(pet.InstanceId));
-                        if (s.Button != null) s.Button.interactable = true;
-                    }
-                    else
-                    {
-                        if (s.CardBg != null) s.CardBg.sprite = slotEmptySprite;
-                        if (s.AvatarImage != null) s.AvatarImage.enabled = false;
-                        if (s.NameText != null) s.NameText.text = "";
-                        if (s.LevelText != null) s.LevelText.text = "";
-                        if (s.HpText != null) s.HpText.text = "";
-                        if (s.HpBarRoot != null) s.HpBarRoot.SetActive(false);
-                        if (s.DeployedBadge != null) s.DeployedBadge.SetActive(false);
-                        if (s.Button != null) s.Button.interactable = false;
-                    }
-                }
-            }
-
-            // 3. Render selected pet center stage & right info/develop tabs
-            RenderSelectedPet(save, selectedPet);
+            if (hasPet) Render(selected);
         }
 
-        void RenderSelectedPet(PlayerSaveProfile save, OwnedPetInstance pet)
+        static void SetIcon(Image image, Sprite sprite)
         {
-            bool hasPet = pet != null;
-            if (toWarehouseButton != null) toWarehouseButton.interactable = hasPet;
-            if (toggleEliteButton != null) toggleEliteButton.interactable = hasPet;
-            if (releaseButton != null) releaseButton.interactable = hasPet;
+            image.sprite = sprite;
+            image.enabled = sprite != null;
+        }
 
-            if (!hasPet)
-            {
-                if (selectedPortraitImage != null) selectedPortraitImage.enabled = false;
-                if (selectedNameText != null) selectedNameText.text = "背包暂无精灵";
-                if (selectedMetaText != null) selectedMetaText.text = "可点击右下角【仓库】放入精灵，或通过主线/挑战获取新精灵。";
-                if (selectedPowerText != null) selectedPowerText.text = "";
-                if (selectedHpText != null) selectedHpText.text = "";
-                if (statsBodyText != null) statsBodyText.text = "请先在下方选择一只精灵。";
-                if (skillsBodyText != null) skillsBodyText.text = "";
-                if (developSummaryText != null) developSummaryText.text = "";
-                return;
-            }
+        static Sprite Icon(Sprite[] icons, int index) => (uint)index < icons.Length ? icons[index] : null;
 
+        void Render(OwnedPetInstance pet)
+        {
             var tpl = PetAssetCache.GetTemplate(pet.UnitId);
-            string name = PetAssetCache.GetPetName(pet);
-            int power = PetAssetCache.ComputeCombatPower(pet);
-            int deploySlot = save.GetDeployedSlotIndex(pet.InstanceId);
-
-            if (selectedPortraitImage != null)
+            ui.Name.text = PetAssetCache.GetPetName(pet);
+            var portraitSprite = cache.GetPortrait(pet.UnitId);
+            SetIcon(ui.Portrait, portraitSprite);
+            if (portraitSprite != null && ui.Portrait != null)
             {
-                var pSp = assetCache != null ? assetCache.GetPortrait(pet.UnitId) : null;
-                selectedPortraitImage.sprite = pSp;
-                selectedPortraitImage.enabled = pSp != null;
+                // Preserve relative pet height differences at uniform 2x Flash stage scale
+                // (never upscale tiny starter pets like 小爆 5x into blurry giants; only clamp down huge bosses).
+                const float UniformScale = 2.0f;
+                const float MaxW = 640f;
+                const float MaxH = 500f;
+                var sr = portraitSprite.rect;
+                float w = sr.width * UniformScale;
+                float h = sr.height * UniformScale;
+                float clamp = Mathf.Min(1f, Mathf.Min(MaxW / Mathf.Max(1f, w), MaxH / Mathf.Max(1f, h)));
+                var rt = ui.Portrait.rectTransform;
+                rt.anchorMin = new Vector2(0f, 1f);
+                rt.anchorMax = new Vector2(0f, 1f);
+                rt.pivot = new Vector2(0.5f, 0f);
+                rt.anchoredPosition = new Vector2(590f, -708f);
+                rt.sizeDelta = new Vector2(w * clamp, h * clamp);
             }
-            if (selectedNameText != null)
-                selectedNameText.text = $"{name}  <size=24><color=#FFD966>Lv.{pet.Level}</color></size>";
-            if (selectedMetaText != null)
+            SetIcon(ui.Element, tpl == null ? null : Icon(ui.Elements, (int)tpl.Element));
+            SetIcon(ui.Role, tpl == null ? null : Icon(ui.Roles, (int)tpl.Role));
+            ui.Elite.image.sprite = pet.IsElite ? ui.EliteOn : ui.EliteOff;
+            var cfg = GameFlowManager.Instance.ProgressionConfig;
+            int grade = Grade(pet.TalentTier, pet.TalentBP);
+            if (tab == 0)
             {
-                string elem = tpl != null ? $"{tpl.Element}系 · {tpl.Role}" : $"编号 #{pet.UnitId}";
-                string deployStr = deploySlot >= 0 ? $"<color=#7CFF9B>已出阵（{PetAssetCache.GetFormationName(save.Tactics.ActiveFormationId)} #{deploySlot + 1}）</color>" : "待命中";
-                selectedMetaText.text = $"{elem}  |  天赋：{pet.TalentTier}  |  {deployStr}";
+                ui.Power.Render(PetAssetCache.ComputeCombatPower(pet));
+                ui.Level.Render(pet.Level);
+                bool capped = pet.Level >= (cfg?.MaxLevel ?? 100);
+                long threshold = capped || cfg == null ? 0 :
+                    PetProgressionService.GetRequiredTotalExp(cfg, pet.UnitId, pet.Level + 1);
+                ui.Exp.fillAmount = capped ? 1 : threshold > 0 ? Mathf.Clamp01((float)pet.Exp / threshold) : 0;
+                ui.ClassicExp.gameObject.SetActive(ui.ModernInfo == null || !ui.ModernInfo.activeSelf);
+                ui.ClassicExp.text = capped ? "经验 · 已满级" : threshold > 0 ? $"经验 {pet.Exp}/{threshold}" : $"经验 {pet.Exp}";
+                ui.Gift.text = pet.TalentTier ?? "";
+                ui.Crest.sprite = ui.Crests[grade];
+                ui.Talent.fillAmount = (grade + 1) / 5f;
+                int count = pet.EquippedStarGodIds?.Count(id => !string.IsNullOrWhiteSpace(id)) ?? 0;
+                ui.StarCount.text = $"{count}/5";
+                ui.Stars.fillAmount = count / 5f;
+                normal = tpl?.NormalSkill;
+                super = tpl?.SuperSkill;
+                ui.NormalName.text = normal?.Name ?? "";
+                ui.SuperName.text = super?.Name ?? "";
+                ui.NormalCard.sprite = Magic ? ui.Magic : ui.Physical;
             }
-            if (selectedPowerText != null) selectedPowerText.text = $"战斗力：{power:N0}";
-            if (selectedHpText != null) selectedHpText.text = $"当前血量：{pet.CurrentHp} / {pet.MaxHp}";
-
-            if (toggleEliteImage != null && eliteOnSprite != null && eliteOffSprite != null)
-                toggleEliteImage.sprite = pet.IsElite ? eliteOnSprite : eliteOffSprite;
-            if (toggleEliteLabel != null) toggleEliteLabel.text = pet.IsElite ? "★ 精英" : "☆ 精英";
-            if (releaseLabel != null)
-                releaseLabel.text = string.Equals(pendingReleaseConfirmId, pet.InstanceId, StringComparison.Ordinal) ? "确认放生?" : "放生";
-
-            // Stats & Skills text
-            if (statsBodyText != null)
+            else if (tab == 1)
             {
-                if (tpl != null)
+                int scale = cfg == null ? 10000 : PetProgressionService.ComputeStatScaleBP(cfg, pet.UnitId, pet.Level);
+                for (int i = 0; i < Stats.Length; i++)
                 {
-                    statsBodyText.text =
-                        $"<b>基础属性（满级基准）</b>\n" +
-                        $"生命：{tpl.BaseStats[(int)Stat.Hp],-6}  速度：{tpl.BaseStats[(int)Stat.Speed]}\n" +
-                        $"物攻：{tpl.BaseStats[(int)Stat.PAtk],-6}  魔攻：{tpl.BaseStats[(int)Stat.MAtk]}\n" +
-                        $"物防：{tpl.BaseStats[(int)Stat.PDef],-6}  魔防：{tpl.BaseStats[(int)Stat.MDef]}\n" +
-                        $"超攻：{tpl.BaseStats[(int)Stat.SAtk],-6}  超防：{tpl.BaseStats[(int)Stat.SDef]}\n" +
-                        $"<color=#B8D4F4>时代：{tpl.Era}  |  官方编号：#{tpl.OfficialPetId ?? tpl.Id}</color>";
-                }
-                else
-                {
-                    statsBodyText.text = $"编号：#{pet.UnitId}\n生命：{pet.CurrentHp}/{pet.MaxHp}\n天赋：{pet.TalentTier}";
+                    var stat = Stats[i];
+                    ui.Values[i].text = stat == Stat.Hp ? pet.MaxHp.ToString() : tpl == null ? "—" :
+                        Math.Max(1, DamageCalculator.Scale(tpl.BaseStats[(int)stat], scale)).ToString();
+                    for (int j = 0; j < 5; j++) ui.TalentStars[i*5+j].sprite = j <= grade ? ui.Gold : ui.Blank;
                 }
             }
-
-            if (skillsBodyText != null)
+            else
             {
-                var sb = new StringBuilder();
-                if (tpl != null)
-                {
-                    sb.AppendLine($"<color=#FFD966><b>【普攻】{tpl.NormalSkill.Name}</b></color>");
-                    sb.AppendLine(tpl.NormalSkill.LoreDescription ?? "常规攻击。");
-                    sb.AppendLine();
-                    sb.AppendLine($"<color=#FF9E66><b>【超杀】{tpl.SuperSkill.Name}</b></color>");
-                    sb.AppendLine(tpl.SuperSkill.LoreDescription ?? "满气势释放强力超杀。");
-                    if (tpl.Passives != null && tpl.Passives.Count > 0)
-                    {
-                        sb.AppendLine();
-                        foreach (var pa in tpl.Passives)
-                        {
-                            if (!string.IsNullOrWhiteSpace(pa.Skill?.Name))
-                                sb.AppendLine($"<color=#8BE9FD><b>【被动】{pa.Skill.Name}</b></color>：{pa.Skill.LoreDescription}");
-                        }
-                    }
-                    if (tpl.HeroSkill != null)
-                    {
-                        sb.AppendLine();
-                        sb.AppendLine($"<color=#C792EA><b>【英雄技】{tpl.HeroSkill.Skill.Name}</b></color>：{tpl.HeroSkill.Skill.LoreDescription}");
-                    }
-                }
-                else
-                {
-                    sb.Append("暂无技能描述。");
-                }
-                skillsBodyText.text = sb.ToString().TrimEnd();
-            }
-
-            if (developSummaryText != null)
-            {
-                developSummaryText.text =
-                    $"<b>{name} 养成概览（初代五王经典体系）</b>\n" +
-                    $"• 当前等级：Lv.{pet.Level} / 100（经验 {pet.Exp}）\n" +
-                    $"• 天赋评级：{pet.TalentTier}（商业街·天赋改造屋后续开放）\n" +
-                    $"• 星神装配：{pet.EquippedStarGodIds.Count} / 5（星神馆·猎星后续开放）\n" +
-                    $"<color=#B8D4F4>以下按钮按官方 1:1 预留，可在 Unity Hierarchy 自由裁剪不需要的现代养成入口。</color>";
+                var bio = PetAssetCache.GetPetBio(pet.UnitId, tpl?.OfficialPetId ?? 0);
+                ui.Id.text = (bio?.OfficialPetId ?? OfficialId(pet)).ToString();
+                ui.Height.text = bio?.Height ?? "";
+                ui.Weight.text = bio?.Weight ?? "";
+                ui.Place.text = bio?.BirthPlace ?? "";
+                ui.Hobby.text = bio?.Favour ?? "";
+                ui.Description.text = bio?.Desc ?? "";
+                ui.Story.StopMovement();
+                var size = ui.Story.viewport.sizeDelta;
+                float height = ui.Description.GetPreferredValues(ui.Description.text, size.x, Mathf.Infinity).y;
+                ui.Story.content.sizeDelta = new Vector2(size.x, Mathf.Max(size.y, height + 8));
+                ui.Story.content.anchoredPosition = Vector2.zero;
             }
         }
 
-        void ShowToast(string msg)
+        static int Grade(string tier, int bp)
         {
-            if (statusToastText == null) return;
-            statusToastText.text = msg;
-            var container = ToastContainer;
-            if (container != null) container.SetActive(true);
-            toastExpireTime = Time.unscaledTime + 3.2f;
+            if (tier == "王者无敌" || bp >= 11500) return 4;
+            if (tier == "万众瞩目" || bp >= 10800) return 3;
+            if (tier == "千载难逢" || bp >= 10200) return 2;
+            return tier == "百里挑一" || bp >= 9500 ? 1 : 0;
         }
+
+        bool Magic => normal?.Effects?.Count > 0 && normal.Effects[0]?.Channel == Channel.Magic;
+
+        void BindHover(Image card, bool special)
+        {
+            var trigger = card.GetComponent<SkillHoverTrigger>() ?? card.gameObject.AddComponent<SkillHoverTrigger>();
+            trigger.Exit = HideTip;
+            trigger.Enter = () =>
+            {
+                Skill skill = special ? super : normal;
+                if (skill == null || selected == null || tab != 0) return;
+                var effect = skill.Effects?.Count > 0 ? skill.Effects[0] : null;
+                ui.Title.text = skill.Name ?? "";
+                ui.Lore.text = !string.IsNullOrWhiteSpace(skill.LoreDescription) ? skill.LoreDescription :
+                    effect?.Type == Primitive.Damage ? $"造成 {effect.Value / 100f:0.##}% 伤害" : "暂无技能说明";
+                SetIcon(ui.Tag, Icon(ui.Tags, special ? 2 : Magic ? 1 : 0));
+                var pos = card.rectTransform.anchoredPosition;
+                float width = ui.Tip.sizeDelta.x;
+                var body = ui.Lore.rectTransform;
+                float h = Mathf.Clamp(ui.Lore.GetPreferredValues(ui.Lore.text, body.sizeDelta.x, Mathf.Infinity).y + 80, 166, 460);
+                body.sizeDelta = new Vector2(body.sizeDelta.x, h - 76);
+                ui.Tip.sizeDelta = new Vector2(width, h);
+                float x = pos.x + (special ? card.rectTransform.sizeDelta.x - width : 0);
+                ui.Tip.anchoredPosition = new Vector2(Mathf.Clamp(x, 0, 1920 - width - 12),
+                    -Mathf.Clamp(-pos.y - h - 12, 14, 1120 - h));
+                ui.Tip.SetAsLastSibling();
+                ui.Tip.gameObject.SetActive(true);
+            };
+        }
+
+        void HideTip() => ui.Tip.gameObject.SetActive(false);
     }
 }
