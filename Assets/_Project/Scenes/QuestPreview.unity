@@ -122,7 +122,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &33337631
+--- !u!1 &841852331
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -130,9 +130,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 33337634}
-  - component: {fileID: 33337633}
-  - component: {fileID: 33337632}
+  - component: {fileID: 841852334}
+  - component: {fileID: 841852333}
+  - component: {fileID: 841852332}
   m_Layer: 0
   m_Name: QuestPreviewRoot
   m_TagString: Untagged
@@ -140,13 +140,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &33337632
+--- !u!114 &841852332
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 33337631}
+  m_GameObject: {fileID: 841852331}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1a2b3c4d5e6f4789a0b1c2d3e4f50617, type: 3}
@@ -799,26 +799,28 @@ MonoBehaviour:
     Sprite: {fileID: 21300000, guid: 38ad867fac5f4d9ea023834e29494a4d, type: 3}
   - Key: gift23_1
     Sprite: {fileID: 21300000, guid: a14143caa2bb4604957de12a40b93e3e, type: 3}
---- !u!114 &33337633
+  - Key: map_phase_badge
+    Sprite: {fileID: 21300000, guid: 5eac88648a8c4c8dad0a296e59ad8a15, type: 3}
+--- !u!114 &841852333
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 33337631}
+  m_GameObject: {fileID: 841852331}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2b3c4d5e6f70489ab1c2d3e4f5061728, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  panelController: {fileID: 33337632}
---- !u!4 &33337634
+  panelController: {fileID: 841852332}
+--- !u!4 &841852334
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 33337631}
+  m_GameObject: {fileID: 841852331}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -827,7 +829,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1263255559
+--- !u!1 &1454379050
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -835,9 +837,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1263255562}
-  - component: {fileID: 1263255561}
-  - component: {fileID: 1263255560}
+  - component: {fileID: 1454379053}
+  - component: {fileID: 1454379052}
+  - component: {fileID: 1454379051}
   m_Layer: 0
   m_Name: EventSystem
   m_TagString: Untagged
@@ -845,13 +847,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1263255560
+--- !u!114 &1454379051
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1263255559}
+  m_GameObject: {fileID: 1454379050}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4f231c4fb786f3946a6b90b886c48677, type: 3}
@@ -865,13 +867,13 @@ MonoBehaviour:
   m_InputActionsPerSecond: 10
   m_RepeatDelay: 0.5
   m_ForceModuleActive: 0
---- !u!114 &1263255561
+--- !u!114 &1454379052
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1263255559}
+  m_GameObject: {fileID: 1454379050}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 76c392e42b5098c458856cdf6ecaaaa1, type: 3}
@@ -880,13 +882,13 @@ MonoBehaviour:
   m_FirstSelected: {fileID: 0}
   m_sendNavigationEvents: 1
   m_DragThreshold: 10
---- !u!4 &1263255562
+--- !u!4 &1454379053
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1263255559}
+  m_GameObject: {fileID: 1454379050}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -895,7 +897,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1967855574
+--- !u!1 &1542984358
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -903,9 +905,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1967855577}
-  - component: {fileID: 1967855576}
-  - component: {fileID: 1967855575}
+  - component: {fileID: 1542984361}
+  - component: {fileID: 1542984360}
+  - component: {fileID: 1542984359}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -913,21 +915,21 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!81 &1967855575
+--- !u!81 &1542984359
 AudioListener:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1967855574}
+  m_GameObject: {fileID: 1542984358}
   m_Enabled: 1
---- !u!20 &1967855576
+--- !u!20 &1542984360
 Camera:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1967855574}
+  m_GameObject: {fileID: 1542984358}
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 1
@@ -972,13 +974,13 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!4 &1967855577
+--- !u!4 &1542984361
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1967855574}
+  m_GameObject: {fileID: 1542984358}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: -10}
@@ -991,6 +993,6 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1967855577}
-  - {fileID: 1263255562}
-  - {fileID: 33337634}
+  - {fileID: 1542984361}
+  - {fileID: 1454379053}
+  - {fileID: 841852334}

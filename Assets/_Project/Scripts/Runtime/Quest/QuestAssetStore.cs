@@ -5,6 +5,7 @@ using System.Linq;
 using Aoqi.Data;
 using Aoqi.Runtime.Flow;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
@@ -110,7 +111,9 @@ namespace Aoqi.Runtime.Quest
         static Vector4 ResolveBorder(string key) => key switch
         {
             "tooltip" => new Vector4(18, 18, 18, 18),
+            "menu" => new Vector4(0, 42, 0, 42),
             "menu_thumb" => new Vector4(6, 14, 6, 14),
+            "map_phase_badge" => new Vector4(36, 16, 36, 16),
             _ => Vector4.zero
         };
 
@@ -204,6 +207,21 @@ namespace Aoqi.Runtime.Quest
             var img = rt.gameObject.AddComponent<Image>();
             img.color = Color.clear;
             return BindClick(img, onClick, false);
+        }
+
+        public static void BindHover(Component target, Action<bool> onHover)
+        {
+            if (target == null || onHover == null) return;
+            var trigger = target.gameObject.GetComponent<EventTrigger>();
+            if (trigger == null) trigger = target.gameObject.AddComponent<EventTrigger>();
+
+            var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+            enter.callback.AddListener(_ => onHover(true));
+            trigger.triggers.Add(enter);
+
+            var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+            exit.callback.AddListener(_ => onHover(false));
+            trigger.triggers.Add(exit);
         }
 
         public Text Label(Transform parent, string text, float x, float y, float w, float h, int fontSize,

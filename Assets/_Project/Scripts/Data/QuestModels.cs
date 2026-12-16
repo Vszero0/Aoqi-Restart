@@ -189,4 +189,23 @@ namespace Aoqi.Data
 
         public RegionQuestStats(int completed, int total) => (Completed, Total) = (completed, total);
     }
+
+    public readonly struct MainQuestRecommendation
+    {
+        public OfficialRegionDef Region { get; }
+        public OfficialQuestDef Quest { get; }
+        public bool IsHeadPhase { get; }
+        public int PhaseCompleted { get; }
+        public int PhaseTotal { get; }
+        public bool HasTarget => Region != null && Quest != null;
+
+        public MainQuestRecommendation(OfficialRegionDef region, OfficialQuestDef quest, bool isHeadPhase, int phaseCompleted, int phaseTotal)
+        {
+            Region = region;
+            Quest = quest;
+            IsHeadPhase = isHeadPhase;
+            PhaseCompleted = phaseCompleted;
+            PhaseTotal = phaseTotal;
+        }
+    }
 }

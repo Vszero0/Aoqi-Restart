@@ -1511,7 +1511,7 @@
       "external": false,
       "source": "taskpanel_res",
       "x": 430,
-      "y": 809,
+      "y": 966,
       "w": 362,
       "h": 38
     },
@@ -1521,7 +1521,7 @@
       "external": false,
       "source": "taskpanel_res",
       "x": 430,
-      "y": 809,
+      "y": 966,
       "w": 362,
       "h": 38
     },
@@ -1531,7 +1531,7 @@
       "external": false,
       "source": "taskpanel_res",
       "x": 349,
-      "y": 835,
+      "y": 970,
       "w": 28,
       "h": 31
     },
@@ -1770,240 +1770,240 @@
       "path": "ArtUI/Panels/TaskPanelV2/region_1.png",
       "external": false,
       "source": "taskpanel_res",
-      "x": 238,
+      "x": 540,
       "y": 36,
-      "w": 941,
-      "h": 982
+      "w": 639,
+      "h": 113
     },
     {
       "key": "region_2",
       "path": "ArtUI/Panels/TaskPanelV2/region_2.png",
       "external": false,
       "source": "taskpanel_res",
-      "x": 230,
+      "x": 540,
       "y": 32,
-      "w": 925,
-      "h": 1001
+      "w": 615,
+      "h": 130
     },
     {
       "key": "region_3",
       "path": "ArtUI/Panels/TaskPanelV2/region_3.png",
       "external": false,
       "source": "taskpanel_res",
-      "x": 248,
+      "x": 544,
       "y": 32,
-      "w": 876,
-      "h": 993
+      "w": 580,
+      "h": 117
     },
     {
       "key": "region_4",
       "path": "ArtUI/Panels/TaskPanelV2/region_4.png",
       "external": false,
       "source": "taskpanel_res",
-      "x": 246,
+      "x": 566,
       "y": 33,
-      "w": 909,
-      "h": 993
+      "w": 589,
+      "h": 117
     },
     {
       "key": "region_5",
       "path": "ArtUI/Panels/TaskPanelV2/region_5.png",
       "external": false,
       "source": "taskpanel_res",
-      "x": 247,
+      "x": 589,
       "y": 30,
-      "w": 908,
-      "h": 1000
+      "w": 566,
+      "h": 123
     },
     {
       "key": "region_6",
       "path": "ArtUI/Panels/TaskPanelV2/region_6.png",
       "external": false,
       "source": "taskpanel_res",
-      "x": 245,
+      "x": 582,
       "y": 46,
-      "w": 910,
-      "h": 978
+      "w": 573,
+      "h": 105
     },
     {
       "key": "region_7",
       "path": "ArtUI/Panels/TaskPanelV2/region_7.png",
       "external": false,
       "source": "taskpanel_res",
-      "x": 237,
+      "x": 540,
       "y": 34,
-      "w": 918,
-      "h": 1001
+      "w": 615,
+      "h": 123
     },
     {
       "key": "region_8",
       "path": "ArtUI/Panels/TaskPanelV2/region_8.png",
       "external": false,
       "source": "taskpanel_res",
-      "x": 250,
+      "x": 537,
       "y": 28,
-      "w": 905,
-      "h": 1014
+      "w": 618,
+      "h": 142
     },
     {
       "key": "region_9",
       "path": "ArtUI/Panels/TaskPanelV2/region_9.png",
       "external": false,
       "source": "taskpanel_res",
-      "x": 253,
+      "x": 541,
       "y": 23,
-      "w": 944,
-      "h": 992
+      "w": 656,
+      "h": 124
     },
     {
       "key": "region_10",
       "path": "ArtUI/Panels/TaskPanelV2/region_10.png",
       "external": false,
       "source": "taskpanel_res",
-      "x": 230,
+      "x": 520,
       "y": 32,
-      "w": 936,
-      "h": 985
+      "w": 646,
+      "h": 116
     },
     {
       "key": "region_11",
       "path": "ArtUI/Panels/TaskPanelV2/region_11.png",
       "external": false,
       "source": "taskpanel_res",
-      "x": 228,
+      "x": 525,
       "y": 27,
-      "w": 938,
-      "h": 1004
+      "w": 641,
+      "h": 133
     },
     {
       "key": "region_12",
       "path": "ArtUI/Panels/TaskPanelV2/region_12.png",
       "external": false,
       "source": "taskpanel_res",
-      "x": 243,
+      "x": 552,
       "y": 36,
-      "w": 923,
-      "h": 980
+      "w": 614,
+      "h": 106
     },
     {
       "key": "region_13",
       "path": "ArtUI/Panels/TaskPanelV2/region_13.png",
       "external": false,
       "source": "taskpanel_res",
-      "x": 248,
+      "x": 563,
       "y": 34,
-      "w": 919,
-      "h": 981
+      "w": 604,
+      "h": 111
     },
     {
       "key": "region_14",
       "path": "ArtUI/Panels/TaskPanelV2/region_14.png",
       "external": false,
       "source": "taskpanel_res",
-      "x": 221,
+      "x": 523,
       "y": 49,
-      "w": 946,
-      "h": 963
+      "w": 644,
+      "h": 94
     },
     {
       "key": "region_15",
       "path": "ArtUI/Panels/TaskPanelV2/region_15.png",
       "external": false,
       "source": "taskpanel_res",
-      "x": 232,
+      "x": 552,
       "y": 40,
-      "w": 978,
-      "h": 984
+      "w": 658,
+      "h": 119
     },
     {
       "key": "region_16",
       "path": "ArtUI/Panels/TaskPanelV2/region_16.png",
       "external": false,
       "source": "taskpanel_res",
-      "x": 233,
+      "x": 558,
       "y": 6,
-      "w": 967,
-      "h": 1048
+      "w": 642,
+      "h": 165
     },
     {
       "key": "region_17",
       "path": "ArtUI/Panels/TaskPanelV2/region_17.png",
       "external": false,
       "source": "taskpanel_res",
-      "x": 239,
+      "x": 561,
       "y": 15,
-      "w": 968,
-      "h": 1015
+      "w": 646,
+      "h": 133
     },
     {
       "key": "region_18",
       "path": "ArtUI/Panels/TaskPanelV2/region_18.png",
       "external": false,
       "source": "taskpanel_res",
-      "x": 245,
+      "x": 565,
       "y": 21,
-      "w": 960,
-      "h": 1013
+      "w": 640,
+      "h": 154
     },
     {
       "key": "region_19",
       "path": "ArtUI/Panels/TaskPanelV2/region_19.png",
       "external": false,
       "source": "taskpanel_res",
-      "x": 251,
+      "x": 550,
       "y": 18,
-      "w": 961,
-      "h": 1001
+      "w": 662,
+      "h": 164
     },
     {
       "key": "region_20",
       "path": "ArtUI/Panels/TaskPanelV2/region_20.png",
       "external": false,
       "source": "taskpanel_res",
-      "x": 232,
+      "x": 535,
       "y": 26,
-      "w": 1007,
-      "h": 986
+      "w": 704,
+      "h": 138
     },
     {
       "key": "region_21",
       "path": "ArtUI/Panels/TaskPanelV2/region_21.png",
       "external": false,
       "source": "taskpanel_res",
-      "x": 221,
+      "x": 537,
       "y": 32,
-      "w": 1017,
-      "h": 980
+      "w": 701,
+      "h": 125
     },
     {
       "key": "region_22",
       "path": "ArtUI/Panels/TaskPanelV2/region_22.png",
       "external": false,
       "source": "taskpanel_res",
-      "x": 235,
+      "x": 577,
       "y": 31,
-      "w": 946,
-      "h": 990
+      "w": 604,
+      "h": 123
     },
     {
       "key": "region_23",
       "path": "ArtUI/Panels/TaskPanelV2/region_23.png",
       "external": false,
       "source": "taskpanel_res",
-      "x": 235,
+      "x": 572,
       "y": 46,
-      "w": 952,
-      "h": 968
+      "w": 615,
+      "h": 110
     },
     {
       "key": "region_24",
       "path": "ArtUI/Panels/TaskPanelV2/region_24.png",
       "external": false,
       "source": "taskpanel_res",
-      "x": 246,
+      "x": 582,
       "y": -11,
-      "w": 929,
-      "h": 1029
+      "w": 593,
+      "h": 162
     },
     {
       "key": "digit_0",
@@ -2201,9 +2201,9 @@
       "path": "ArtUI/Panels/TaskPanelV2/map_milestones.png",
       "external": false,
       "x": 5,
-      "y": 24,
+      "y": 30,
       "w": 1932,
-      "h": 1062
+      "h": 145
     },
     {
       "key": "menu_thumb",
@@ -5444,6 +5444,256 @@
       "y": 937,
       "w": 249,
       "h": 85
+    },
+    {
+      "key": "map_phase_badge",
+      "path": "ArtUI/Panels/TaskPanelV2/map_phase_badge.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 130,
+      "y": 971,
+      "w": 216,
+      "h": 100
+    },
+    {
+      "key": "area_hover_1",
+      "path": "area_hover/area_hover_1.png",
+      "external": true,
+      "source": "taskpanel_res",
+      "x": 638,
+      "y": 428,
+      "w": 239,
+      "h": 185
+    },
+    {
+      "key": "area_hover_2",
+      "path": "area_hover/area_hover_2.png",
+      "external": true,
+      "source": "taskpanel_res",
+      "x": 413,
+      "y": 334,
+      "w": 277,
+      "h": 249
+    },
+    {
+      "key": "area_hover_3",
+      "path": "area_hover/area_hover_3.png",
+      "external": true,
+      "source": "taskpanel_res",
+      "x": 509,
+      "y": 98,
+      "w": 195,
+      "h": 185
+    },
+    {
+      "key": "area_hover_4",
+      "path": "area_hover/area_hover_4.png",
+      "external": true,
+      "source": "taskpanel_res",
+      "x": 180,
+      "y": 324,
+      "w": 268,
+      "h": 244
+    },
+    {
+      "key": "area_hover_5",
+      "path": "area_hover/area_hover_5.png",
+      "external": true,
+      "source": "taskpanel_res",
+      "x": 319,
+      "y": 215,
+      "w": 275,
+      "h": 282
+    },
+    {
+      "key": "area_hover_6",
+      "path": "area_hover/area_hover_6.png",
+      "external": true,
+      "source": "taskpanel_res",
+      "x": 806,
+      "y": 336,
+      "w": 190,
+      "h": 177
+    },
+    {
+      "key": "area_hover_7",
+      "path": "area_hover/area_hover_7.png",
+      "external": true,
+      "source": "taskpanel_res",
+      "x": 969,
+      "y": 393,
+      "w": 221,
+      "h": 203
+    },
+    {
+      "key": "area_hover_8",
+      "path": "area_hover/area_hover_8.png",
+      "external": true,
+      "source": "taskpanel_res",
+      "x": 315,
+      "y": 409,
+      "w": 245,
+      "h": 251
+    },
+    {
+      "key": "area_hover_9",
+      "path": "area_hover/area_hover_9.png",
+      "external": true,
+      "source": "taskpanel_res",
+      "x": 153,
+      "y": 540,
+      "w": 247,
+      "h": 224
+    },
+    {
+      "key": "area_hover_10",
+      "path": "area_hover/area_hover_10.png",
+      "external": true,
+      "source": "taskpanel_res",
+      "x": 1066,
+      "y": 84,
+      "w": 305,
+      "h": 210
+    },
+    {
+      "key": "area_hover_11",
+      "path": "area_hover/area_hover_11.png",
+      "external": true,
+      "source": "taskpanel_res",
+      "x": 641,
+      "y": 161,
+      "w": 300,
+      "h": 240
+    },
+    {
+      "key": "area_hover_12",
+      "path": "area_hover/area_hover_12.png",
+      "external": true,
+      "source": "taskpanel_res",
+      "x": 275,
+      "y": 687,
+      "w": 264,
+      "h": 238
+    },
+    {
+      "key": "area_hover_13",
+      "path": "area_hover/area_hover_13.png",
+      "external": true,
+      "source": "taskpanel_res",
+      "x": 879,
+      "y": 785,
+      "w": 240,
+      "h": 175
+    },
+    {
+      "key": "area_hover_14",
+      "path": "area_hover/area_hover_14.png",
+      "external": true,
+      "source": "taskpanel_res",
+      "x": 561,
+      "y": 596,
+      "w": 439,
+      "h": 239
+    },
+    {
+      "key": "area_hover_15",
+      "path": "area_hover/area_hover_15.png",
+      "external": true,
+      "source": "taskpanel_res",
+      "x": 1285,
+      "y": 239,
+      "w": 216,
+      "h": 177
+    },
+    {
+      "key": "area_hover_16",
+      "path": "area_hover/area_hover_16.png",
+      "external": true,
+      "source": "taskpanel_res",
+      "x": 1526,
+      "y": 692,
+      "w": 252,
+      "h": 274
+    },
+    {
+      "key": "area_hover_17",
+      "path": "area_hover/area_hover_17.png",
+      "external": true,
+      "source": "taskpanel_res",
+      "x": 1181,
+      "y": 601,
+      "w": 218,
+      "h": 210
+    },
+    {
+      "key": "area_hover_18",
+      "path": "area_hover/area_hover_18.png",
+      "external": true,
+      "source": "taskpanel_res",
+      "x": 1595,
+      "y": 282,
+      "w": 215,
+      "h": 236
+    },
+    {
+      "key": "area_hover_19",
+      "path": "area_hover/area_hover_19.png",
+      "external": true,
+      "source": "taskpanel_res",
+      "x": 1497,
+      "y": 138,
+      "w": 255,
+      "h": 224
+    },
+    {
+      "key": "area_hover_20",
+      "path": "area_hover/area_hover_20.png",
+      "external": true,
+      "source": "taskpanel_res",
+      "x": 884,
+      "y": 118,
+      "w": 235,
+      "h": 138
+    },
+    {
+      "key": "area_hover_21",
+      "path": "area_hover/area_hover_21.png",
+      "external": true,
+      "source": "taskpanel_res",
+      "x": 165,
+      "y": 158,
+      "w": 303,
+      "h": 157
+    },
+    {
+      "key": "area_hover_22",
+      "path": "area_hover/area_hover_22.png",
+      "external": true,
+      "source": "taskpanel_res",
+      "x": 1419,
+      "y": 473,
+      "w": 266,
+      "h": 230
+    },
+    {
+      "key": "area_hover_23",
+      "path": "area_hover/area_hover_23.png",
+      "external": true,
+      "source": "taskpanel_res",
+      "x": 1405,
+      "y": 281,
+      "w": 284,
+      "h": 229
+    },
+    {
+      "key": "area_hover_24",
+      "path": "area_hover/area_hover_24.png",
+      "external": true,
+      "source": "taskpanel_res",
+      "x": 683,
+      "y": 498,
+      "w": 428,
+      "h": 370
     }
   ],
   "rateOrigins": [
@@ -6924,7 +7174,7 @@
     "x": 237.3,
     "y": 165.3,
     "width": 587.7,
-    "height": 603,
+    "height": 755,
     "sceneY": 20,
     "chapterY": 64.9,
     "rowY": 62.4,
@@ -6952,9 +7202,9 @@
     "totalX": 284.3,
     "globalY": 1027,
     "regionX": 311.3,
-    "regionY": 834,
+    "regionY": 970,
     "progressX": 560.7,
-    "progressY": 810.5,
+    "progressY": 967,
     "needX": 489.1,
     "needY": 898.7,
     "needStep": 70

@@ -33,17 +33,104 @@ namespace Aoqi.Data
         public static bool IsQuestCompleted(PlayerSaveProfile save, int questId) =>
             save.MainQuest.CompletedQuestIds.Contains(QuestKey(questId));
 
+        public static int GetBlockingPrerequisiteId(PlayerSaveProfile save, OfficialQuestCatalog catalog, int questId)
+        {
+            if (IsQuestCompleted(save, questId)) return 0;
+            var quest = catalog.Quests.Find(q => q.Id == questId);
+            if (quest == null) return -1;
+            if (catalog.AlwaysAvailable.Contains(questId)) return 0;
+
+            foreach (int req in quest.Prerequisites)
+            {
+                if (req <= 1) continue; // Official task 1 (新手任务) is already complete once a save exists.
+                if (!IsQuestCompleted(save, req)) return req;
+            }
+
+            // Chapter-internal linear progression: in linear chapters, each quest unlocks after the previous one.
+            foreach (var region in catalog.Regions)
+            {
+                foreach (var scene in region.Scenes)
+                {
+                    foreach (var chapter in scene.Chapters)
+                    {
+                        if (!chapter.Linear) continue;
+                        int idx = chapter.QuestIds.IndexOf(questId);
+                        if (idx > 0)
+                        {
+                            int prevId = chapter.QuestIds[idx - 1];
+                            if (!IsQuestCompleted(save, prevId)) return prevId;
+                        }
+                    }
+                }
+            }
+            return 0;
+        }
+
         public static QuestStatus GetQuestStatus(PlayerSaveProfile save, OfficialQuestCatalog catalog, int questId)
         {
             if (IsQuestCompleted(save, questId)) return QuestStatus.Completed;
             var quest = catalog.Quests.Find(q => q.Id == questId);
             if (quest == null) return QuestStatus.Locked;
-            foreach (int req in quest.Prerequisites)
+            return GetBlockingPrerequisiteId(save, catalog, questId) > 0 ? QuestStatus.Locked : QuestStatus.Available;
+        }
+
+        public static OfficialRegionDef FindRegionForQuest(OfficialQuestCatalog catalog, int questId)
+        {
+            foreach (var region in catalog.Regions)
+                foreach (var scene in region.Scenes)
+                    foreach (var chapter in scene.Chapters)
+                        if (chapter.QuestIds.Contains(questId))
+                            return region;
+            return null;
+        }
+
+        public static MainQuestRecommendation GetRecommendedNextQuest(PlayerSaveProfile save, OfficialQuestCatalog catalog)
+        {
+            // Phase 1: Official 「小五王故事」 13-quest core mainline chain
+            if (catalog.Head.QuestIds.Count > 0)
             {
-                if (req <= 1) continue; // Official task 1 (新手任务) is already complete once a save exists.
-                if (!IsQuestCompleted(save, req)) return QuestStatus.Locked;
+                int headDone = 0;
+                int firstUnfinished = 0;
+                int firstAvailable = 0;
+                foreach (int qid in catalog.Head.QuestIds)
+                {
+                    if (IsQuestCompleted(save, qid))
+                    {
+                        headDone++;
+                        continue;
+                    }
+                    if (firstUnfinished == 0) firstUnfinished = qid;
+                    if (firstAvailable == 0 && GetQuestStatus(save, catalog, qid) == QuestStatus.Available)
+                        firstAvailable = qid;
+                }
+
+                int pick = firstAvailable != 0 ? firstAvailable : firstUnfinished;
+                if (pick != 0)
+                {
+                    var q = catalog.Quests.Find(x => x.Id == pick);
+                    var r = FindRegionForQuest(catalog, pick);
+                    if (q != null && r != null)
+                        return new MainQuestRecommendation(r, q, true, headDone, catalog.Head.QuestIds.Count);
+                }
             }
-            return QuestStatus.Available;
+
+            // Phase 2: Walk regions -> scenes -> chapters in canonical order
+            var global = GetGlobalStats(save, catalog);
+            OfficialRegionDef fallbackRegion = null;
+            OfficialQuestDef fallbackQuest = null;
+            foreach (var region in catalog.Regions)
+            {
+                foreach (int qid in RegionQuestIds(region))
+                {
+                    if (IsQuestCompleted(save, qid)) continue;
+                    var q = catalog.Quests.Find(x => x.Id == qid);
+                    if (q == null) continue;
+                    if (fallbackQuest == null) { fallbackRegion = region; fallbackQuest = q; }
+                    if (GetQuestStatus(save, catalog, qid) == QuestStatus.Available)
+                        return new MainQuestRecommendation(region, q, false, global.Completed, global.Total);
+                }
+            }
+            return new MainQuestRecommendation(fallbackRegion, fallbackQuest, false, global.Completed, global.Total);
         }
 
         public static IEnumerable<int> RegionQuestIds(OfficialRegionDef region) =>

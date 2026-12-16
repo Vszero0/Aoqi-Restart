@@ -120,7 +120,9 @@ namespace Aoqi.Editor
         static Vector4 GetTargetBorder(string name) => name switch
         {
             "tooltip" => new Vector4(18, 18, 18, 18),
+            "menu" => new Vector4(0, 42, 0, 42),
             "menu_thumb" => new Vector4(6, 14, 6, 14),
+            "map_phase_badge" => new Vector4(36, 16, 36, 16),
             _ => Vector4.zero
         };
     }

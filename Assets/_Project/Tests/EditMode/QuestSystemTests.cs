@@ -117,5 +117,27 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual(1, QuestService.GetOwnedCount(save, "starBlue", false));
             Assert.AreEqual(goldBefore, QuestService.GetOwnedCount(save, CurrencyIds.Gold, true));
         }
+
+        [Test]
+        public void MainlineRecommendationAndLinearChapterPrerequisitesWorkTogether()
+        {
+            var catalog = LoadCatalog();
+            var save = PlayerSaveProfile.CreateNew(1, "小奥奇");
+
+            // Fresh save recommends first official head quest (#250 谜之精灵)
+            var rec1 = QuestService.GetRecommendedNextQuest(save, catalog);
+            Assert.IsTrue(rec1.HasTarget);
+            Assert.IsTrue(rec1.IsHeadPhase);
+            Assert.AreEqual(250, rec1.Quest.Id);
+
+            // Second quest in the linear head pair (#253 伙伴与过去) is locked until #250 completes
+            Assert.AreEqual(QuestStatus.Locked, QuestService.GetQuestStatus(save, catalog, 253));
+            Assert.AreEqual(250, QuestService.GetBlockingPrerequisiteId(save, catalog, 253));
+
+            QuestService.CompleteQuest(save, catalog, 250);
+            Assert.AreEqual(QuestStatus.Available, QuestService.GetQuestStatus(save, catalog, 253));
+            var rec2 = QuestService.GetRecommendedNextQuest(save, catalog);
+            Assert.AreEqual(253, rec2.Quest.Id);
+        }
     }
 }

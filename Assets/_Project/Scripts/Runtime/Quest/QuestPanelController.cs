@@ -48,7 +48,12 @@ namespace Aoqi.Runtime.Quest
         QuestRewardPopupView rewardPopup;
 
         readonly HashSet<string> collapsedChapters = new(StringComparer.Ordinal);
+        ScrollRect regionScrollRect;
+        RectTransform activeGuideMarker;
+        float savedMenuScrollY;
+        bool pendingScrollToSelected;
         int currentPage = 1;
+        int hoveredRegionId;
         OfficialRegionDef currentRegion;
         int selectedQuestId;
         bool initialized;
@@ -126,15 +131,42 @@ namespace Aoqi.Runtime.Quest
 
         void BuildHoverTooltip(Transform parent)
         {
-            hoverTooltip = QuestAssetStore.Node(parent, "MilestoneHoverTooltip", 0, 0, 326, 114);
-            var backing = QuestAssetStore.Node(hoverTooltip, "Backing", 4, 4, 318, 106).gameObject.AddComponent<Image>();
+            hoverTooltip = QuestAssetStore.Node(parent, "RegionHoverTooltip", 0, 0, 360, 118);
+            var backing = QuestAssetStore.Node(hoverTooltip, "Backing", 4, 4, 352, 110).gameObject.AddComponent<Image>();
             backing.color = new Color32(8, 22, 42, 232);
             backing.raycastTarget = false;
-            var frame = store.PlaceSpriteAt(hoverTooltip, "tooltip", 0, 0, 326, 114, false, false);
+            var frame = store.PlaceSpriteAt(hoverTooltip, "tooltip", 0, 0, 360, 118, false, false);
             if (frame != null) frame.type = Image.Type.Sliced;
-            hoverTitle = store.Label(hoverTooltip, "", 16, 12, 294, 34, 22, QuestAssetStore.Hex(0xffde85), TextAnchor.MiddleLeft, true);
-            hoverBody = store.Label(hoverTooltip, "", 16, 48, 294, 54, 20, Color.white, TextAnchor.UpperLeft, false);
+            hoverTitle = store.Label(hoverTooltip, "", 16, 10, 328, 34, 22, QuestAssetStore.Hex(0xffde85), TextAnchor.MiddleLeft, true);
+            hoverBody = store.Label(hoverTooltip, "", 16, 46, 328, 60, 20, Color.white, TextAnchor.UpperLeft, false);
             hoverTooltip.gameObject.SetActive(false);
+        }
+
+        void ShowRegionTooltip(OfficialRegionDef region, RegionQuestStats stats, MainQuestRecommendation rec, float anchorX, float anchorY)
+        {
+            if (hoverTooltip == null || region == null) return;
+            hoveredRegionId = region.Id;
+            hoverTitle.text = $"{region.Name}  {stats.Completed}/{stats.Total}（{stats.Percent}%）";
+            hoverBody.text = rec.HasTarget && rec.Region.Id == region.Id
+                ? $"当前主线：《{rec.Quest.Name}》\n点击进入片区剧情"
+                : "点击进入片区剧情";
+
+            float w = hoverTooltip.sizeDelta.x;
+            float h = hoverTooltip.sizeDelta.y;
+            float tx = Mathf.Clamp(anchorX - w * 0.5f, 110f, QuestAssetStore.StageWidth - w - 110f);
+            float ty = anchorY - h - 18f;
+            if (ty < 86f) ty = anchorY + 64f;
+            ty = Mathf.Clamp(ty, 86f, 940f - h);
+            hoverTooltip.anchoredPosition = new Vector2(tx, -ty);
+            hoverTooltip.SetAsLastSibling();
+            hoverTooltip.gameObject.SetActive(true);
+        }
+
+        void HideHoverTooltip(int regionId = 0)
+        {
+            if (regionId != 0 && hoveredRegionId != regionId) return;
+            hoveredRegionId = 0;
+            if (hoverTooltip != null) hoverTooltip.gameObject.SetActive(false);
         }
 
         public void OpenTaskUi()
@@ -184,16 +216,28 @@ namespace Aoqi.Runtime.Quest
             RebuildOverview();
         }
 
-        public void OpenRegion(int regionId)
+        public void OpenRegion(int regionId, int focusQuestId = 0)
         {
             var region = Catalog.Regions.Find(r => r.Id == regionId);
             if (region == null) return;
             hoverTooltip.gameObject.SetActive(false);
             currentRegion = region;
-            selectedQuestId = PickDefaultQuest(region);
+            savedMenuScrollY = 0f;
+            regionScrollRect = null;
+            selectedQuestId = focusQuestId > 0 ? focusQuestId : PickDefaultQuest(region);
+            EnsureQuestChapterExpanded(region, selectedQuestId);
+            pendingScrollToSelected = focusQuestId > 0;
             regionRoot.gameObject.SetActive(true);
             regionRoot.SetAsLastSibling();
             RebuildRegionPanel();
+        }
+
+        void EnsureQuestChapterExpanded(OfficialRegionDef region, int questId)
+        {
+            foreach (var scene in region.Scenes)
+                foreach (var chapter in scene.Chapters)
+                    if (chapter.QuestIds.Contains(questId))
+                        collapsedChapters.Remove($"{region.Id}:{scene.Name}:{chapter.Name}");
         }
 
         public void CloseAll()
@@ -222,6 +266,12 @@ namespace Aoqi.Runtime.Quest
             talkView.Tick(dt);
             rewardPopup.Tick(dt);
 
+            if (activeGuideMarker != null && overviewRoot != null && overviewRoot.gameObject.activeInHierarchy)
+            {
+                float s = 1f + 0.06f * Mathf.Sin(Time.unscaledTime * 4.5f);
+                activeGuideMarker.localScale = new Vector3(s, s, 1f);
+            }
+
             if (Input.GetKeyDown(KeyCode.Space))
             {
                 if (talkView.IsOpen) talkView.Advance();
@@ -244,32 +294,21 @@ namespace Aoqi.Runtime.Quest
 
         void RebuildOverview()
         {
+            activeGuideMarker = null;
             ClearChildren(overviewStatic);
             ClearChildren(overviewCore);
             ClearChildren(overviewOptional);
 
             // 01_Frame_Static: exact 1:1 official TaskPanelV2 overview chrome layers
+            // Official SWF z-order: bg -> decoration -> milestones -> mcAreas (hover glow) -> mcCompletedRates (labels)
             store.PlaceSprite(overviewStatic, "map_frame");
             store.PlaceSprite(overviewStatic, currentPage == 1 ? "bg_1" : "bg_2");
             store.PlaceSprite(overviewStatic, "map_decoration");
-            store.PlaceSprite(overviewStatic, "history_empty");
-
-            // Clipped official history_full progress bar (driven by real global completion / 200 cap)
-            var allStats = QuestService.GetGlobalStats(activeSave, Catalog);
-            int maxMilestone = Catalog.GlobalMilestones.Count > 0 ? Catalog.GlobalMilestones[Catalog.GlobalMilestones.Count - 1] : 200;
-            float fillRatio = Mathf.Clamp01((float)allStats.Completed / Math.Max(1, maxMilestone));
-            if (fillRatio > 0f)
-            {
-                var fullEntry = store.Entry("history_full");
-                var clip = QuestAssetStore.Node(overviewStatic, "HistoryFillClip", fullEntry.X, fullEntry.Y, fullEntry.W * fillRatio, fullEntry.H);
-                clip.gameObject.AddComponent<RectMask2D>();
-                store.PlaceSprite(clip, "history_full", -fullEntry.X, -fullEntry.Y);
-            }
-
             store.PlaceSprite(overviewStatic, "map_milestones");
+            var areaHoverLayer = QuestAssetStore.Node(overviewStatic, "AreaHoverLayer", 0, 0, QuestAssetStore.StageWidth, QuestAssetStore.StageHeight);
             store.PlaceSprite(overviewStatic, currentPage == 1 ? "labels_1" : "labels_2");
 
-            // 02_Core_Classic: official controls, region hotspots, bitmap completion numbers, milestones
+            // 02_Core_Classic: official controls, region hotspots, soft-guidance highlight, bottom mainline navigation bar
             var closeImg = store.PlaceSprite(overviewCore, "close", raycast: true);
             if (closeImg != null) store.BindClick(closeImg, CloseAll);
 
@@ -279,44 +318,44 @@ namespace Aoqi.Runtime.Quest
             var pageImg = store.PlaceSprite(overviewCore, currentPage == 1 ? "page_1" : "page_2", raycast: true);
             if (pageImg != null) store.BindClick(pageImg, () => { currentPage = currentPage == 1 ? 2 : 1; RebuildOverview(); });
 
-            // Official bitmap digits for historical completion (spCurrent / spTotal)
-            var dm = store.Layout.Digits;
-            store.RenderBitmapNumber(overviewCore, allStats.Completed.ToString(), dm.CurrentX + 32f, dm.GlobalY - 4f);
-            store.RenderBitmapNumber(overviewCore, allStats.Total.ToString(), dm.TotalX + 32f, dm.GlobalY - 4f);
+            var rec = QuestService.GetRecommendedNextQuest(activeSave, Catalog);
+            var allStats = QuestService.GetGlobalStats(activeSave, Catalog);
 
-            // 5 official global milestones
-            for (int i = 0; i < Catalog.GlobalMilestones.Count; i++)
+            // Bottom official golden bar -> Current Mainline Navigation Bar (all elements centered on y=1021)
+            if (rec.HasTarget)
             {
-                int idx = i;
-                bool claimed = activeSave.HasClaimedReward(QuestService.GlobalMilestoneFlag(idx));
-                bool canClaim = QuestService.CanClaimGlobalMilestone(activeSave, Catalog, idx);
-                string label = idx < Catalog.GlobalRewardLabels.Count ? Catalog.GlobalRewardLabels[idx] : $"里程碑奖励 {idx + 1}";
-                int req = Catalog.GlobalMilestones[idx];
+                var badgeImg = store.PlaceSpriteAt(overviewCore, "map_phase_badge", 130, 978, 336, 86, false, false);
+                if (badgeImg != null) badgeImg.type = Image.Type.Sliced;
 
-                if (claimed)
-                    store.PlaceSprite(overviewCore, "global_spGot_" + idx);
-                else if (canClaim)
-                {
-                    var actionImg = store.PlaceSprite(overviewCore, "global_btnGain_" + idx, raycast: true);
-                    if (actionImg != null) store.BindClick(actionImg, () => OnClaimGlobalMilestone(idx));
-                }
+                string phaseText = rec.IsHeadPhase
+                    ? $"小五王主线  {rec.PhaseCompleted}/{rec.PhaseTotal}"
+                    : $"主线进度  {rec.PhaseCompleted}/{rec.PhaseTotal}";
+                store.Label(overviewCore, phaseText, 130, 978, 336, 86, 26, QuestAssetStore.Hex(0xfff5c0),
+                    TextAnchor.MiddleCenter, true, QuestAssetStore.Hex(0x4a2408));
 
-                // Hover tooltip over each milestone medal / action slot
-                var medalEntry = store.Entry("medal" + idx) ?? store.Entry("global_btnGain_" + idx);
-                if (medalEntry != null)
-                {
-                    var hit = store.PlaceHitbox(overviewCore, "GlobalMilestoneHit_" + idx,
-                        medalEntry.X - 24, medalEntry.Y - 48, Math.Max(120, medalEntry.W + 48), 110,
-                        () => { if (canClaim) OnClaimGlobalMilestone(idx); });
-                    var trig = hit.gameObject.AddComponent<QuestRewardHoverTrigger>();
-                    string stateStr = claimed ? "状态：已领取" : canClaim ? "状态：可点击领取！" : $"需要完成 {req} 个剧情（当前 {allStats.Completed}）";
-                    trig.Bind(
-                        () => ShowHoverTip(label, stateStr, medalEntry.X - 60, medalEntry.Y - 132),
-                        HideHoverTip);
-                }
+                var navTargetHit = store.PlaceHitbox(overviewCore, "MainlineNavHit", 484, 986, 1044, 70,
+                    () => OpenRegion(rec.Region.Id, rec.Quest.Id));
+                var navLbl = store.Label(navTargetHit.transform, $"当前主线：【{rec.Region.Name}】{rec.Quest.Name}", 0, 0, 1044, 70, 32,
+                    Color.white, TextAnchor.MiddleCenter, true, QuestAssetStore.Hex(0x3a1c06));
+                QuestAssetStore.BindHover(navTargetHit, hovered =>
+                    navLbl.color = hovered ? QuestAssetStore.Hex(0xfff28c) : Color.white);
+
+                string goSpriteKey = store.Has("tp310Go") ? "tp310Go" : "tp1080Go";
+                var goBtnImg = store.PlaceSpriteAt(overviewCore, goSpriteKey, 1548, 984, 218, 74, true, true);
+                if (goBtnImg != null) store.BindClick(goBtnImg, () => OpenRegion(rec.Region.Id, rec.Quest.Id));
+            }
+            else
+            {
+                store.Label(overviewCore, $"全部主线剧情已完成（{allStats.Completed}/{allStats.Total}），可自由选择任意片区回顾！",
+                    160, 986, 1600, 70, 30, QuestAssetStore.Hex(0xfff5c0),
+                    TextAnchor.MiddleCenter, true, QuestAssetStore.Hex(0x4a2408));
             }
 
-            // All official regions on current page with exact 0.00px bitmap percentages & clickable hotspots
+            // All official regions on current page:
+            // Layer 1 (under labels): official btnArea Over glow sprites + island body hitboxes
+            // Layer 2 (over labels): bitmap percentages + label card hitboxes + soft mainline guide marker
+            var islandHitLayer = QuestAssetStore.Node(overviewCore, "IslandHitboxes", 0, 0, QuestAssetStore.StageWidth, QuestAssetStore.StageHeight);
+            var labelHitLayer = QuestAssetStore.Node(overviewCore, "LabelHitboxes", 0, 0, QuestAssetStore.StageWidth, QuestAssetStore.StageHeight);
             var origin3 = store.Layout.RateOrigins.Find(r => r.Id == 3);
             foreach (var ro in store.Layout.RateOrigins)
             {
@@ -329,13 +368,62 @@ namespace Aoqi.Runtime.Quest
                 store.RenderRegionRate(overviewCore, stats.Percent, dx, dy);
 
                 int regionId = ro.Id;
-                store.PlaceHitbox(overviewCore, "RegionHit_" + regionId, ro.X - 74, ro.Y - 96, 178, 136,
-                    () => OpenRegion(regionId));
+                bool isMainlineRegion = rec.HasTarget && rec.Region.Id == regionId;
+                Action openAction = () => OpenRegion(regionId, isMainlineRegion ? rec.Quest.Id : 0);
+
+                // Official SWF btnArea Over glow sprite (exact 0.00px stage registration)
+                string hoverKey = "area_hover_" + regionId;
+                var hoverEntry = store.Entry(hoverKey);
+                Image hoverGlowImg = hoverEntry != null ? store.PlaceSprite(areaHoverLayer, hoverKey) : null;
+                if (hoverGlowImg != null) hoverGlowImg.gameObject.SetActive(false);
+
+                bool islandHover = false;
+                bool labelHover = false;
+                float tipAnchorX = hoverEntry != null ? hoverEntry.X + hoverEntry.W * 0.5f : ro.X + 15f;
+                float tipAnchorY = hoverEntry != null ? hoverEntry.Y : ro.Y - 96f;
+                void UpdateRegionHover()
+                {
+                    bool active = islandHover || labelHover;
+                    if (hoverGlowImg != null) hoverGlowImg.gameObject.SetActive(active);
+                    if (active) ShowRegionTooltip(region, stats, rec, tipAnchorX, tipAnchorY);
+                    else HideHoverTooltip(regionId);
+                }
+
+                // Island body hitbox (trimmed slightly inside glow halo to avoid overlapping neighbors)
+                if (hoverEntry != null)
+                {
+                    float pad = 14f;
+                    var islandBtn = store.PlaceHitbox(islandHitLayer, "IslandHit_" + regionId,
+                        hoverEntry.X + pad, hoverEntry.Y + pad,
+                        Mathf.Max(64f, hoverEntry.W - pad * 2f), Mathf.Max(64f, hoverEntry.H - pad * 2f),
+                        openAction);
+                    QuestAssetStore.BindHover(islandBtn, h => { islandHover = h; UpdateRegionHover(); });
+                }
+
+                // Nameplate hitbox (always on top of island hitboxes so clicking any nameplate is exact)
+                var labelBtn = store.PlaceHitbox(labelHitLayer, "RegionHit_" + regionId,
+                    ro.X - 74, ro.Y - 96, 178, 136, openAction);
+                QuestAssetStore.BindHover(labelBtn, h => { labelHover = h; UpdateRegionHover(); });
+
+                if (isMainlineRegion)
+                {
+                    var marker = QuestAssetStore.Node(overviewCore, "MainlineRegionMarker", ro.X - 42, ro.Y - 114, 146, 46);
+                    marker.pivot = new Vector2(0.5f, 0.5f);
+                    marker.anchoredPosition = new Vector2(ro.X + 31, -(ro.Y - 91));
+                    store.PlaceSpriteAt(marker, "state_1", 0, 5, 52, 34, true, false);
+                    store.Label(marker, "主线", 46, 2, 94, 40, 26, QuestAssetStore.Hex(0xfff266),
+                        TextAnchor.MiddleLeft, true, QuestAssetStore.Hex(0x6b1800));
+                    activeGuideMarker = marker;
+                }
             }
         }
 
         void RebuildRegionPanel()
         {
+            if (regionScrollRect != null && regionScrollRect.content != null)
+                savedMenuScrollY = regionScrollRect.content.anchoredPosition.y;
+            regionScrollRect = null;
+
             ClearChildren(regionStatic);
             ClearChildren(regionCore);
             ClearChildren(regionOptional);
@@ -359,44 +447,15 @@ namespace Aoqi.Runtime.Quest
             }
 
             store.PlaceSprite(regionStatic, "region_rate");
-            store.RenderBitmapNumber(regionStatic, stats.Percent.ToString("D3"), 311f, 835f);
-            // Official pure white #ffffff progress count (Visual QA minor polish!)
-            store.Label(regionStatic, $"{stats.Completed}/{stats.Total}", 520, 811, 160, 36, 26, Color.white,
+            var dg = store.Layout.Digits;
+            store.RenderBitmapNumber(regionStatic, stats.Percent.ToString("D3"), dg.RegionX, dg.RegionY);
+            // Official pure white #ffffff progress count
+            store.Label(regionStatic, $"{stats.Completed}/{stats.Total}", 520, dg.ProgressY, 160, 36, 26, Color.white,
                 TextAnchor.MiddleCenter, true, QuestAssetStore.Hex(0x56390c));
 
-            // 02_Core_Classic: close button, region milestones, left scrollable menu, right poster
+            // 02_Core_Classic: close button, extended left scrollable menu, right poster
             var closeImg = store.PlaceSprite(regionCore, "region_close", raycast: true);
             if (closeImg != null) store.BindClick(closeImg, ShowOverview);
-
-            // 2 official region milestones with official gift{regionId}_{idx} icon + yellow #ffff00 count
-            for (int i = 0; i < currentRegion.Milestones.Count; i++)
-            {
-                int idx = i;
-                int req = currentRegion.Milestones[idx];
-                bool claimed = activeSave.HasClaimedReward(QuestService.RegionMilestoneFlag(currentRegion.Id, idx));
-                bool canClaim = QuestService.CanClaimRegionMilestone(activeSave, Catalog, currentRegion.Id, idx);
-                string rewardName = idx < currentRegion.RewardLabels.Count ? currentRegion.RewardLabels[idx].Trim() : $"{currentRegion.Name}剧情奖励";
-
-                store.Label(regionCore, req.ToString(), 484, 902 + idx * 70, 48, 36, 28, QuestAssetStore.Hex(0xffff00),
-                    TextAnchor.MiddleCenter, true, QuestAssetStore.Hex(0x56390c));
-
-                var giftImg = store.PlaceSprite(regionCore, $"gift{currentRegion.Id}_{idx}", raycast: true);
-                if (giftImg != null)
-                {
-                    var trig = giftImg.gameObject.AddComponent<QuestRewardHoverTrigger>();
-                    var ge = store.Entry($"gift{currentRegion.Id}_{idx}");
-                    string stateStr = claimed ? "已领取" : canClaim ? "已达成，点击右侧领取！" : $"完成 {req} 个剧情可领取（当前 {stats.Completed}）";
-                    trig.Bind(() => ShowHoverTip(rewardName, stateStr, ge.X + 40, ge.Y - 110), HideHoverTip);
-                }
-
-                if (claimed)
-                    store.PlaceSprite(regionCore, "region_spGot_" + idx);
-                else if (canClaim)
-                {
-                    var gain = store.PlaceSprite(regionCore, "region_btnGain_" + idx, raycast: true);
-                    if (gain != null) store.BindClick(gain, () => OnClaimRegionMilestone(currentRegion.Id, idx));
-                }
-            }
 
             BuildRegionScrollMenu();
             BuildSelectedQuestPoster();
@@ -422,6 +481,7 @@ namespace Aoqi.Runtime.Quest
             scroll.content = content;
 
             float y = 20f;
+            float selectedRowY = -1f;
             foreach (var scene in currentRegion.Scenes)
             {
                 store.PlaceSprite(content, "scene_2", 0f, y);
@@ -456,27 +516,41 @@ namespace Aoqi.Runtime.Quest
                         if (quest == null) continue;
                         var status = QuestService.GetQuestStatus(activeSave, Catalog, qid);
                         bool isSel = qid == selectedQuestId;
+                        bool isLocked = status == QuestStatus.Locked;
+                        if (isSel) selectedRowY = y;
 
                         var rowImg = store.PlaceSprite(content, isSel ? "row_2" : "row_1", 0f, y, raycast: true);
                         int capturedId = qid;
-                        if (rowImg != null) store.BindClick(rowImg, () => { selectedQuestId = capturedId; RebuildRegionPanel(); });
+                        if (rowImg != null)
+                        {
+                            if (isLocked && !isSel) rowImg.color = new Color(0.84f, 0.87f, 0.92f, 0.82f);
+                            store.BindClick(rowImg, () => { selectedQuestId = capturedId; RebuildRegionPanel(); });
+                        }
 
-                        // Official quest list icon (54px height, Visual QA minor polish!)
+                        // Official quest list icon (54px height)
                         string iconKey = "icon" + qid;
                         if (store.Has(iconKey))
                         {
                             var ie = store.Entry(iconKey);
                             float iw = ie.H > 0 ? ie.W * (54f / ie.H) : 54f;
-                            store.PlaceSpriteAt(content, iconKey, 100.5f - iw * 0.5f, y + 3.5f, iw, 54f, true, false);
+                            var iconImg = store.PlaceSpriteAt(content, iconKey, 100.5f - iw * 0.5f, y + 3.5f, iw, 54f, true, false);
+                            if (iconImg != null && isLocked) iconImg.color = new Color(0.72f, 0.74f, 0.80f, 0.85f);
                         }
 
-                        // Strict 294px horizontal clip box matching Edit 715 bounds (Visual QA Defect #3 fix!)
+                        // Strict 294px horizontal clip box matching Edit 715 bounds
                         var titleClip = QuestAssetStore.Node(content, "TitleClip_" + qid, m.TextX, y + 10, 294, 42);
                         titleClip.gameObject.AddComponent<RectMask2D>();
-                        var tLbl = store.Label(titleClip, quest.Name, 0, 0, 294, 42, 24, QuestAssetStore.Hex(0x330099), TextAnchor.MiddleLeft);
+                        var tLbl = store.Label(titleClip, quest.Name, 0, 0, 294, 42, 24,
+                            isLocked ? QuestAssetStore.Hex(0x6e7d91) : QuestAssetStore.Hex(0x330099),
+                            TextAnchor.MiddleLeft);
                         tLbl.horizontalOverflow = HorizontalWrapMode.Overflow;
 
-                        store.PlaceSprite(content, status == QuestStatus.Completed ? "state_3" : "state_1", 0f, y);
+                        if (status == QuestStatus.Completed)
+                            store.PlaceSprite(content, "state_3", 0f, y);
+                        else if (status == QuestStatus.Available)
+                            store.PlaceSprite(content, "state_1", 0f, y);
+                        else
+                            store.Label(content, "未解锁", 448, y + 10, 96, 40, 20, QuestAssetStore.Hex(0x7b8794), TextAnchor.MiddleCenter);
                         y += m.RowStep;
                     }
                     y += m.ChapterGap;
@@ -484,16 +558,30 @@ namespace Aoqi.Runtime.Quest
             }
 
             content.sizeDelta = new Vector2(m.Width, Mathf.Max(m.Height, y + 12f));
+            float maxScrollY = Mathf.Max(0f, content.sizeDelta.y - m.Height);
+            if (pendingScrollToSelected && selectedRowY >= 0f)
+                savedMenuScrollY = selectedRowY - m.Height * 0.38f;
+            pendingScrollToSelected = false;
+            savedMenuScrollY = Mathf.Clamp(savedMenuScrollY, 0f, maxScrollY);
+            content.anchoredPosition = new Vector2(0f, savedMenuScrollY);
+            regionScrollRect = scroll;
 
-            // Official scrollbar track + 9-sliced thumb clamped cleanly between btnUp (222) and btnDown (718) (Visual QA Defect #4 fix!)
-            var trackImg = store.PlaceSprite(regionCore, "menu");
+            // Official 9-sliced scrollbar track + thumb stretched cleanly to match extended menu height
+            var trackEntry = store.Entry("menu");
             var thumbEntry = store.Entry("menu_thumb");
-            if (trackImg != null && thumbEntry != null)
+            if (trackEntry != null && thumbEntry != null)
             {
-                const float trackTop = 222f, trackBot = 718f, trackH = trackBot - trackTop;
+                float extraH = Mathf.Max(0f, m.Height - 603f);
+                var trackImg = store.PlaceSpriteAt(regionCore, "menu", trackEntry.X, trackEntry.Y, trackEntry.W, trackEntry.H + extraH, false, false);
+                if (trackImg != null) trackImg.type = Image.Type.Sliced;
+
+                float trackTop = trackEntry.Y + 37f;
+                float trackBot = trackEntry.Y + trackEntry.H + extraH - 35f;
+                float trackH = Mathf.Max(48f, trackBot - trackTop);
                 float ratio = Mathf.Clamp01(m.Height / Mathf.Max(m.Height, content.sizeDelta.y));
                 float thumbH = Mathf.Max(36f, trackH * ratio);
-                var thumb = store.PlaceSpriteAt(regionCore, "menu_thumb", thumbEntry.X, trackTop, thumbEntry.W, thumbH, false, false);
+                float initialT = maxScrollY > 0.01f ? Mathf.Clamp01(savedMenuScrollY / maxScrollY) : 0f;
+                var thumb = store.PlaceSpriteAt(regionCore, "menu_thumb", thumbEntry.X, trackTop + initialT * (trackH - thumbH), thumbEntry.W, thumbH, false, false);
                 if (thumb != null)
                 {
                     thumb.type = Image.Type.Sliced;
@@ -517,8 +605,8 @@ namespace Aoqi.Runtime.Quest
             string bgKey = "bg" + quest.Id;
             if (store.Has(bgKey)) store.PlaceSprite(regionCore, bgKey);
 
-            // 2. Official poster board (prefer clean tp<id>Board, fallback to tp<id>, then region's first official board)
-            string boardKey = ResolvePosterBoardKey(quest.Id, out string goKey);
+            // 2. Official poster board (prefer clean tp<id>Board, fallback to tp<id>; never show another quest's poster!)
+            string boardKey = ResolvePosterBoardKey(quest, out string goKey);
             if (!string.IsNullOrEmpty(boardKey))
             {
                 store.PlaceSprite(regionCore, boardKey);
@@ -532,13 +620,16 @@ namespace Aoqi.Runtime.Quest
             }
             else
             {
-                // Fallback to official bg1 backdrop + quest title (still 100% official SWF art, zero hand-drawn chrome)
+                // Official bg1 backdrop + exact selected quest title & status (never displays a mismatched quest poster)
                 store.PlaceSprite(regionCore, "bg1");
-                store.Label(regionCore, quest.Name, 880, 210, 760, 72, 42, QuestAssetStore.Hex(0xfff0a0),
+                store.Label(regionCore, quest.Name, 880, 220, 760, 76, 44, QuestAssetStore.Hex(0xfff0a0),
                     TextAnchor.MiddleCenter, true, QuestAssetStore.Hex(0x4a2206));
+                store.Label(regionCore, $"{currentRegion.Name} · 任务 #{quest.Id}\n（该任务官方海报资源尚未下载至本地 ExternalData，可直接点击右下角体验剧情流程）",
+                    900, 340, 720, 120, 24, QuestAssetStore.Hex(0xf5e9cd),
+                    TextAnchor.UpperCenter, false, QuestAssetStore.Hex(0x1b263b));
             }
 
-            // 3. Official bottom-right action button: 「现在就去」 (tp*Go) vs 「已完成」 (completed_1)
+            // 3. Official bottom-right action button: 「现在就去」 (Available) / 前置引导 (Locked) / 「已完成」 (Completed)
             var goEntry = store.Entry(goKey) ?? store.Entry("tp1080Go") ?? store.Entry("tp310Go");
             if (completed)
             {
@@ -547,6 +638,28 @@ namespace Aoqi.Runtime.Quest
                 var doneImg = store.PlaceSprite(regionCore, "completed_1", dx, dy, raycast: true);
                 if (doneImg != null) store.BindClick(doneImg, () => StartQuestPlaythrough(quest, replayOnly: true));
             }
+            else if (status == QuestStatus.Locked)
+            {
+                int blockerId = QuestService.GetBlockingPrerequisiteId(activeSave, Catalog, quest.Id);
+                var blocker = Catalog.Quests.Find(q => q.Id == blockerId);
+                var blockerRegion = blocker != null ? QuestService.FindRegionForQuest(Catalog, blocker.Id) : null;
+                string hintText = blocker != null
+                    ? $"需先完成前置剧情：《{blocker.Name}》（点击右下角按钮前往）"
+                    : "需先完成前置主线剧情后解锁";
+                store.Label(regionCore, hintText, 878, 868, 770, 54, 24, QuestAssetStore.Hex(0xffe082),
+                    TextAnchor.MiddleCenter, true, QuestAssetStore.Hex(0x3a1804));
+
+                if (goEntry != null)
+                {
+                    var goImg = store.PlaceSprite(regionCore, goEntry.Key, raycast: true);
+                    if (goImg != null)
+                    {
+                        goImg.color = new Color(0.76f, 0.78f, 0.84f, 0.95f);
+                        if (blocker != null && blockerRegion != null)
+                            store.BindClick(goImg, () => OpenRegion(blockerRegion.Id, blocker.Id));
+                    }
+                }
+            }
             else if (goEntry != null)
             {
                 var goImg = store.PlaceSprite(regionCore, goEntry.Key, raycast: true);
@@ -554,21 +667,20 @@ namespace Aoqi.Runtime.Quest
             }
         }
 
-        string ResolvePosterBoardKey(int questId, out string goKey)
+        string ResolvePosterBoardKey(OfficialQuestDef quest, out string goKey)
         {
-            goKey = "tp" + questId + "Go";
-            if (store.Has("tp" + questId + "Board")) return "tp" + questId + "Board";
-            if (store.Has("tp" + questId)) return "tp" + questId;
+            string posterBase = !string.IsNullOrEmpty(quest.Poster)
+                ? quest.Poster.Substring(quest.Poster.LastIndexOf('/') + 1)
+                : "tp" + quest.Id;
+            goKey = posterBase + "Go";
+            if (store.Has(posterBase + "Board")) return posterBase + "Board";
+            if (store.Has(posterBase)) return posterBase;
 
-            // Search same region for an exported official poster board if this quest's SWF wasn't downloaded
-            foreach (int id in QuestService.RegionQuestIds(currentRegion))
-            {
-                if (store.Has("tp" + id + "Board"))
-                {
-                    goKey = "tp" + id + "Go";
-                    return "tp" + id + "Board";
-                }
-            }
+            string idBase = "tp" + quest.Id;
+            goKey = idBase + "Go";
+            if (store.Has(idBase + "Board")) return idBase + "Board";
+            if (store.Has(idBase)) return idBase;
+
             goKey = "tp310Go";
             return null;
         }
@@ -623,34 +735,6 @@ namespace Aoqi.Runtime.Quest
             }
         };
 
-        void OnClaimGlobalMilestone(int index)
-        {
-            var result = QuestService.ClaimGlobalMilestone(activeSave, Catalog, index, Grant);
-            if (result == null || result.AlreadyClaimed) return;
-            onSaveChanged?.Invoke();
-            string label = index < Catalog.GlobalRewardLabels.Count ? Catalog.GlobalRewardLabels[index] : $"全局里程碑 {index + 1}";
-            var items = new List<OfficialRewardItem>
-            {
-                new() { Icon = "medal" + index, Name = label, Description = $"历史完成度达到 {Catalog.GlobalMilestones[index]} 个剧情奖励", Amount = 1, Quality = 5 },
-                new() { Icon = "coin", Name = "金币", Description = "历史完成度阶段金币奖励", Amount = (index + 1) * 10000, Quality = 4 }
-            };
-            rewardPopup.ShowImmediate(items, activeSave, RebuildOverview);
-        }
-
-        void OnClaimRegionMilestone(int regionId, int index)
-        {
-            var result = QuestService.ClaimRegionMilestone(activeSave, Catalog, regionId, index, Grant);
-            if (result == null || result.AlreadyClaimed) return;
-            onSaveChanged?.Invoke();
-            var region = Catalog.Regions.Find(r => r.Id == regionId);
-            string label = index < region.RewardLabels.Count ? region.RewardLabels[index].Trim() : $"{region.Name}阶段奖励";
-            var items = new List<OfficialRewardItem>
-            {
-                new() { Icon = $"gift{regionId}_{index}", Name = label, Description = $"{region.Name}完成 {region.Milestones[index]} 个剧情奖励", Amount = 2, Quality = 4 }
-            };
-            rewardPopup.ShowImmediate(items, activeSave, RebuildRegionPanel);
-        }
-
         RewardGrantResult Grant(IReadOnlyList<RewardEntry> entries, string claimFlagId)
         {
             if (rewardGranter != null) return rewardGranter(entries, claimFlagId);
@@ -659,14 +743,15 @@ namespace Aoqi.Runtime.Quest
 
         int PickDefaultQuest(OfficialRegionDef region)
         {
-            // Prefer an official quest that has a downloaded poster/dialogue (e.g. 1080 or 310 in 星神界!)
+            var rec = QuestService.GetRecommendedNextQuest(activeSave, Catalog);
+            if (rec.HasTarget && rec.Region.Id == region.Id) return rec.Quest.Id;
+
             var ids = QuestService.RegionQuestIds(region).ToList();
-            if (ids.Contains(1080) && !QuestService.IsQuestCompleted(activeSave, 1080)) return 1080;
             foreach (int id in ids)
-                if (!QuestService.IsQuestCompleted(activeSave, id) && store.Has("tp" + id + "Board"))
+                if (QuestService.GetQuestStatus(activeSave, Catalog, id) == QuestStatus.Available && store.Has("tp" + id + "Board"))
                     return id;
             foreach (int id in ids)
-                if (!QuestService.IsQuestCompleted(activeSave, id))
+                if (QuestService.GetQuestStatus(activeSave, Catalog, id) == QuestStatus.Available)
                     return id;
             return ids.Count > 0 ? ids[0] : 0;
         }

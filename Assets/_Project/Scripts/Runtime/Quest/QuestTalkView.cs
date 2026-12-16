@@ -11,21 +11,16 @@ namespace Aoqi.Runtime.Quest
         readonly QuestAssetStore store;
         readonly QuestMoviePlayer moviePlayer;
         readonly RectTransform root;
-        readonly RectTransform modernOptionalDanmaku;
         readonly Image portrait;
         readonly Image nextArrow;
         readonly Text speakerLabel;
         readonly Text bodyLabel;
         readonly RectTransform choicesRoot;
-        readonly Image danmakuBar;
-        readonly Text danmakuToggleText;
-        readonly RectTransform danmakuTicker;
 
         List<OfficialDialogueLine> lines = new();
         int lineIndex;
         float typeElapsed;
         bool open;
-        bool danmakuHidden = true;
         Action onFinished;
         Action onCancelled;
 
@@ -61,21 +56,8 @@ namespace Aoqi.Runtime.Quest
             var skipImg = store.PlaceSprite(coreGroup, "skip", raycast: true);
             if (skipImg != null) store.BindClick(skipImg, Finish);
 
-            // 03_Modern_Optional: official danmaku bar (safe to delete in Unity Hierarchy!)
-            modernOptionalDanmaku = QuestAssetStore.Node(root, "03_Modern_Optional", 0, 0, QuestAssetStore.StageWidth, QuestAssetStore.StageHeight);
-            danmakuBar = store.PlaceSprite(modernOptionalDanmaku, "danmaku_hidden", raycast: false);
-            if (danmakuBar != null)
-            {
-                danmakuTicker = QuestAssetStore.Node(modernOptionalDanmaku, "DanmakuTicker", 686, 638, 332, 92);
-                string[] samples = { "剧情真是太精彩了！", "我要抢在作者君占个赞！", "前方高能！请注意安全！" };
-                for (int i = 0; i < samples.Length; i++)
-                    store.Label(danmakuTicker, samples[i], 0, 4 + i * 28, 328, 26, 18, QuestAssetStore.Hex(0xffe9a8), TextAnchor.MiddleLeft);
-
-                store.Label(modernOptionalDanmaku, "请评论故事", 1074, 672, 240, 42, 29, Color.white, TextAnchor.MiddleCenter, true);
-                // Vertically centered at cy=693.5 matching official mcSwitch (Visual QA Defect #6 fix!)
-                danmakuToggleText = store.Label(modernOptionalDanmaku, "不显示", 1592, 672, 144, 43, 25, QuestAssetStore.Hex(0xffff66), TextAnchor.MiddleCenter, true);
-                store.PlaceHitbox(modernOptionalDanmaku, "ToggleDanmakuHit", 1545, 668, 196, 52, ToggleDanmaku);
-            }
+            // 03_Modern_Optional: reserved empty group (online danmaku bar omitted for single-player)
+            QuestAssetStore.Node(root, "03_Modern_Optional", 0, 0, QuestAssetStore.StageWidth, QuestAssetStore.StageHeight);
 
             root.gameObject.SetActive(false);
         }
@@ -90,14 +72,6 @@ namespace Aoqi.Runtime.Quest
             root.SetAsLastSibling();
             root.gameObject.SetActive(true);
             ShowCurrentLine();
-        }
-
-        void ToggleDanmaku()
-        {
-            if (danmakuBar == null) return;
-            danmakuHidden = !danmakuHidden;
-            danmakuBar.sprite = store.GetSprite(danmakuHidden ? "danmaku_hidden" : "danmaku");
-            if (danmakuToggleText != null) danmakuToggleText.text = danmakuHidden ? "不显示" : "显示";
         }
 
         void ShowCurrentLine()
