@@ -108,7 +108,10 @@ Always disable Windows system proxy in Python (`session.trust_env = False; sessi
   - Orientation rule: face **right** (Side B flips horizontally at runtime); bottom-center foot pivot `(0.5, 0)`.
 - **World Maps (`maps/`)**: `<mapId>.png` + `<mapId>_obs.png` (registered in `Assets/_Project/Configs/world-maps.json`).
 - **Audio (`audio/{bgm,sfx}/`)**: MP3/WAV referenced by `world-maps.json` / `BattleAudio`.
-- **UI Panels**: For 1:1 Flash UI panels living in `Assets/_Project/ArtUI/Panels/`, switch to the `aoqi-flash-ui-panel` skill.
+- **Cutscene Movies (`quest/movies/*.mp4`) — Anti-Jitter & Anti-Stutter Iron Rules**:
+  - **NEVER** rely on `alpha=1/255` 2-frame calibration dots for large-canvas SWF movies or posters: FFDec quantization can drop `alpha=1` pixels (`cbb=None`), falling back to `(0, 0)` and causing severe frame jitter. Use FFDec `-export frame` locked directly to the `960×560` stage at 2× (`1920×1120`) for 0.00px stability.
+  - **NEVER** play long cutscenes by synchronously loading huge sparse PNGs on the main thread (`File.ReadAllBytes` + `Texture2D.LoadImage`). Encode full-frame sequences to **H.264 `.mp4`** and play via Unity native hardware-decoded `VideoPlayer` (clear to black between clips to prevent ghost frames, release `RenderTexture` in `OnDestroy`, keep PNG fallback if `.mp4` is absent).
+- **UI Panels**: For 1:1 Flash UI panels living in `Assets/_Project/ArtUI/Panels/`, switch to the `aoqi-flash-ui-panel` skill (which already enforces FFDec MSAA `useMsaaForExport=true,msaaGridForExport=4` and `DefineScalingGridTag` baking/stripping to eliminate vertical/grid seams).
 
 ---
 

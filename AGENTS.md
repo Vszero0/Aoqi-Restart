@@ -29,9 +29,11 @@
      powershell -NoProfile -ExecutionPolicy Bypass -File "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-codex-and-verify/scripts/verify_unity_build.ps1"
      ```
    - `verify_unity_build.ps1` 以 C# 9.0（`-langversion:9.0`）编译并在无 Unity 原生绑定的独立 Mono 下执行单测；需要被单测调用的纯逻辑/读表方法必须隔离 `UnityEngine` 调用（必要时使用 `[MethodImpl(MethodImplOptions.NoInlining)]`）。
-3. **Unity UI 与生命周期避坑**：
+3. **Unity 分辨率、UI 与生命周期避坑**：
+   - **坚持现代 16:9 分辨率基准**：游戏窗口与目标画幅统一为 **16:9**（逻辑 `960×540` / 高清 `1920×1080`）；1:1 复刻的官方 Flash 舞台（`FlashStage_1920x1120` = 2× 官方 `960×560` 12:7 舞台）在 16:9 画面内**居中完整自适应**（左右自然留黑边或背景延伸铺满），**绝不**上下裁切官方 UI/播片，也不要把窗口比例改离 16:9。
    - **绝不**在面板自身的 `Start()` 中调用 `panelRoot.SetActive(false)`（会导致首次点击打开失效）；按钮事件使用幂等 `EnsureBound()` 并在 `Awake()` 和 `Open()` 中调用。
    - **绝不**在默认 inactive 对象的 `Start()` 里订阅跨面板或 `GameFlowManager` 事件；统一挂在常驻激活对象（如 `MainHudController`）上。
+   - 动态创建的 `Texture2D` / `Sprite` / `RenderTexture` 必须在 `OnDestroy()` 中显式 `Destroy()` / `Release()`，防止切场景内存泄漏。
    - 官方面板 Hierarchy 必须维持 `01_Frame_Static` / `02_Core_Classic` / `03_Modern_Optional` 三层结构，且运行时代码对 `03_Modern_Optional` 引用必须完全判空（允许用户在 Hierarchy 直接删除）。
    - 编辑已有场景优先提供**单面板非破坏性** `Aoqi/World Flow/Update <Panel>` 菜单，避免误用会覆写整张场景的 Danger 菜单。
 4. **C# 常见语法红线**：
