@@ -1,4 +1,5 @@
 using System.IO;
+using Aoqi.Core;
 using Aoqi.Data;
 using Aoqi.Runtime.UI;
 using Newtonsoft.Json.Linq;
@@ -21,11 +22,60 @@ namespace Aoqi.Editor
         const string ArtUiRoot = "Assets/_Project/ArtUI";
         const string PanelsArtRoot = ArtUiRoot + "/Panels";
         const string TacticsArtRoot = PanelsArtRoot + "/Tactics";
+        const string WarehouseV1ArtRoot = PanelsArtRoot + "/WarehouseV1";
         const string ElementsArtRoot = ArtUiRoot + "/Icons/Elements";
+        const string RolesArtRoot = ArtUiRoot + "/Icons/Roles";
         const string FontSdfPath = ArtUiRoot + "/Fonts/SourceHanSansCN_SDF.asset";
         const string LayoutConfigPath = "Assets/_Project/Configs/phase2-ui-layout.json";
         const string TacticsLayoutPath = "Assets/_Project/Configs/tactics-1to1-layout.json";
+        const string WarehouseV1LayoutPath = "Assets/_Project/Configs/warehouse-v1-layout.json";
         const string WorldScenePath = "Assets/_Project/Scenes/WorldScene.unity";
+
+        [MenuItem("Aoqi/World Flow/Update Warehouse Panel (1:1 V1 Classic)")]
+        public static void UpdateWarehouseV1PanelOnlyInteractive()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (!File.Exists(WorldScenePath) || !File.Exists(WarehouseV1LayoutPath))
+            {
+                EditorUtility.DisplayDialog("缺少必要文件", "请确认 WorldScene.unity 与 warehouse-v1-layout.json 均存在。", "好的");
+                return;
+            }
+
+            AssetDatabase.Refresh(ImportAssetOptions.ForceUpdate);
+            ConfigureSpritesInFolder(WarehouseV1ArtRoot, SearchOption.AllDirectories);
+            ConfigureSpritesInFolder(ElementsArtRoot, SearchOption.AllDirectories);
+            ConfigureSpritesInFolder(RolesArtRoot, SearchOption.AllDirectories);
+
+            var scene = EditorSceneManager.OpenScene(WorldScenePath, OpenSceneMode.Single);
+            var hud = Object.FindObjectOfType<MainHudController>(true);
+            if (hud == null)
+            {
+                EditorUtility.DisplayDialog("更新失败", "WorldScene 中未找到 MainHudController。", "好的");
+                return;
+            }
+
+            var stageRt = FindStageRoot(hud.transform);
+            var cnFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontSdfPath);
+            var assetCache = hud.GetComponent<PetAssetCache>() ?? hud.gameObject.AddComponent<PetAssetCache>();
+
+            DestroyChildIfExists(stageRt, "OfficialPetWarehousePanel");
+            var whCfg = JObject.Parse(File.ReadAllText(WarehouseV1LayoutPath));
+            var whCtrl = BuildPetWarehousePanel(stageRt, whCfg, assetCache, cnFont);
+            hud.ConfigureWarehousePanel(whCtrl);
+            EditorUtility.SetDirty(hud);
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            EditorUtility.DisplayDialog(
+                "精灵仓库 (1:1 V1经典胶囊仓) 更新完成",
+                "已按 0px 校准配置 warehouse-v1-layout.json 重建【OfficialPetWarehousePanel】，并清晰划分为：\n"
+                + "• 01_Frame_Static（胶囊穹顶、展示底座、羊皮纸信息底板、底栏）\n"
+                + "• 02_Core_Classic（放入背包/精英/放生·取回、信息/能力/星神/资料 4 页签、6×2 胶囊列表与筛选搜索）\n"
+                + "• 03_Modern_Optional（锻炼按钮、潜能页签、类型筛选，可随时删除）\n\n"
+                + "请直接 Play 从精灵背包点击【仓库】测试！",
+                "好的");
+        }
 
         [MenuItem("Aoqi/World Flow/Update Tactics Panel (1:1 Classic)")]
         public static void UpdateTacticsPanelOnlyInteractive()
@@ -114,6 +164,7 @@ namespace Aoqi.Editor
         {
             ConfigureSpritesInFolder(PanelsArtRoot, SearchOption.AllDirectories);
             ConfigureSpritesInFolder(ElementsArtRoot, SearchOption.AllDirectories);
+            ConfigureSpritesInFolder(RolesArtRoot, SearchOption.AllDirectories);
         }
 
         static void ConfigureSpritesInFolder(string folder, SearchOption option)
@@ -169,7 +220,10 @@ namespace Aoqi.Editor
 
             var (hospitalRoot, hospitalBtn) = BuildHospitalHealBanner(stageRt, cnFont);
             var bagCtrl = BuildPetBagPanel(stageRt, (JObject)layout["bag"], assetCache, cnFont);
-            var whCtrl = BuildPetWarehousePanel(stageRt, (JObject)layout["warehouse"], assetCache, cnFont);
+            JObject whCfg = File.Exists(WarehouseV1LayoutPath)
+                ? JObject.Parse(File.ReadAllText(WarehouseV1LayoutPath))
+                : (JObject)layout["warehouse"];
+            var whCtrl = BuildPetWarehousePanel(stageRt, whCfg, assetCache, cnFont);
             JObject tacCfg = File.Exists(TacticsLayoutPath)
                 ? JObject.Parse(File.ReadAllText(TacticsLayoutPath))
                 : (JObject)layout["tactics"];
@@ -458,187 +512,562 @@ namespace Aoqi.Editor
             var rootRt = rootGo.GetComponent<RectTransform>();
             StretchFull(rootRt);
 
-            // 1. Official 1920x1120 Warehouse Background (0px origin = (0,0)!)
-            var bg = CreateImage("WarehouseBg", rootRt, LoadPanelSprite("wh_bg.png"), Image.Type.Simple);
-            StretchFull(bg.rectTransform);
+            var gStatic = CreateLayerGroup("01_Frame_Static", rootRt);
+            var gCore = CreateLayerGroup("02_Core_Classic", rootRt);
+            var gOptional = CreateLayerGroup("03_Modern_Optional", rootRt);
 
-            // Top summary cleanly placed next to '仓库 STOREHOUSE' logo + official Close button
-            var headerTxt = CreateText("HeaderSummary", rootRt, "精灵仓库（0） · 背包 1/12 · 图鉴 1/18", 22, Color.white, TextAlignmentOptions.MidlineLeft, cnFont);
-            PlaceTopLeft(headerTxt.rectTransform, 210f, 22f, 760f, 42f);
+            var staticSec = (JObject)cfg["static"];
+            var coreSec = (JObject)cfg["core"];
+            var optSec = (JObject)cfg["modern_optional"];
 
-            // Clean unobtrusive top-left "返回背包" link right beside header (no blue login pill!)
-            var goBagGo = new GameObject("BtnGoBag", typeof(RectTransform), typeof(Image), typeof(Button));
-            goBagGo.transform.SetParent(rootRt, false);
-            PlaceTopLeft(goBagGo.GetComponent<RectTransform>(), 868f, 22f, 146f, 40f);
-            goBagGo.GetComponent<Image>().color = new Color(0.10f, 0.32f, 0.62f, 0.72f);
-            var goBagBtn = goBagGo.GetComponent<Button>();
-            var goBagLbl = CreateText("Label", goBagGo.GetComponent<RectTransform>(), "‹ 返回背包", 19, new Color(0.95f, 0.98f, 1f, 1f), TextAlignmentOptions.Center, cnFont);
-            StretchFull(goBagLbl.rectTransform);
-            goBagLbl.raycastTarget = false;
+            Rect Bounds(JToken r) => new Rect(r.Value<float>("x"), r.Value<float>("y"), r.Value<float>("w"), r.Value<float>("h"));
+            PetWarehousePanelController.StateArt State(Image target, JToken on, JToken off) =>
+                new PetWarehousePanelController.StateArt
+                {
+                    Target = target, On = LoadWhV1Sprite(on.Value<string>("file")), Off = LoadWhV1Sprite(off.Value<string>("file")),
+                    Active = Bounds(on), Idle = Bounds(off)
+                };
 
-            var closeBtn = CreateRectImage("BtnClose", rootRt, LoadPanelSprite("wh_btn_close.png"), cfg["close"]).gameObject.AddComponent<Button>();
+            var art = new PetWarehousePanelController.WarehouseVisuals
+            {
+                Level = Bounds(coreSec["level_digits"]), Power = Bounds(coreSec["power_digits"]),
+                Gold = LoadWhV1Sprite("talent_gold.png"), Empty = LoadWhV1Sprite("talent_empty.png"),
+                Tabs = new PetWarehousePanelController.StateArt[8]
+            };
+            void Fit(TMP_Text text, float min)
+            {
+                text.fontSizeMax = text.fontSize;
+                text.fontSizeMin = min;
+                text.enableAutoSizing = true;
+                text.enableWordWrapping = false;
+                text.raycastTarget = false;
+            }
 
-            var toastBg = CreateImage("ToastBanner", rootRt, null, Image.Type.Simple);
-            toastBg.color = new Color(0.04f, 0.14f, 0.30f, 0.88f);
-            PlaceTopLeft(toastBg.rectTransform, 212f, 74f, 740f, 42f);
-            var toastTxt = CreateText("ToastText", toastBg.rectTransform, "", 19, new Color(1f, 0.95f, 0.60f, 1f), TextAlignmentOptions.Center, cnFont);
-            StretchFull(toastTxt.rectTransform, 14f, 4f);
-            toastBg.gameObject.SetActive(false);
+            // === 01_Frame_Static ===
+            var dim = CreateImage("BackdropDim", gStatic, null, Image.Type.Simple);
+            dim.color = new Color(0f, 0f, 0f, 0.56f);
+            StretchFull(dim.rectTransform);
 
-            // 2. Left 3 Official Vertical Warehouse Tabs (genuine ON gold / OFF dark-blue sprites!)
-            var t0On = LoadPanelSprite("wh_tab_normal_on.png");
-            var t0Off = LoadPanelSprite("wh_tab_normal_off.png");
-            var t1On = LoadPanelSprite("wh_tab_elite_on.png");
-            var t1Off = LoadPanelSprite("wh_tab_elite_off.png");
-            var t2On = LoadPanelSprite("wh_tab_released_on.png");
-            var t2Off = LoadPanelSprite("wh_tab_released_off.png");
+            var panelBg = CreateRectImage("PanelBg", gStatic, LoadWhV1Sprite(staticSec["panel_bg"].Value<string>("file")), staticSec["panel_bg"]);
+            panelBg.raycastTarget = true;
+            var viewBg = CreateRectImage("ViewBg", gStatic, LoadWhV1Sprite(staticSec["view_bg"].Value<string>("file")), staticSec["view_bg"]);
+            viewBg.raycastTarget = false;
+            var infoCardBg = CreateRectImage("InfoCardBg", gStatic, LoadWhV1Sprite(staticSec["info_card_bg"].Value<string>("file")), staticSec["info_card_bg"]);
+            infoCardBg.raycastTarget = false;
+            var listBg = CreateRectImage("ListBg", gStatic, LoadWhV1Sprite(staticSec["list_bg"].Value<string>("file")), staticSec["list_bg"]);
+            listBg.raycastTarget = false;
 
-            var t0Img = CreateRectImage("Tab_NormalWarehouse", rootRt, t0On, cfg["tab_0"]);
-            var t0Btn = t0Img.gameObject.AddComponent<Button>();
-            var t1Img = CreateRectImage("Tab_EliteWarehouse", rootRt, t1Off, cfg["tab_1"]);
-            var t1Btn = t1Img.gameObject.AddComponent<Button>();
-            var t2Img = CreateRectImage("Tab_ReleasedWarehouse", rootRt, t2Off, cfg["tab_2"]);
-            var t2Btn = t2Img.gameObject.AddComponent<Button>();
+            // === 02_Core_Classic ===
+            var closeBtn = CreateRectImage("Btn_Close", gCore, LoadWhV1Sprite(coreSec["btn_close"].Value<string>("file")), coreSec["btn_close"]).gameObject.AddComponent<Button>();
 
-            // 3. Left Showcase Official Buttons & Clean Power Ribbon
-            var eliteOffSp = LoadPanelSprite("wh_btn_elite_off.png");
-            var eliteOnSp = LoadPanelSprite("wh_btn_elite_on.png");
-            var pEliteImg = CreateRectImage("BtnPreviewElite", rootRt, eliteOffSp, cfg["btn_elite"]);
-            var pEliteBtn = pEliteImg.gameObject.AddComponent<Button>();
+            // Official Element (0..10) & Classic Role (0..5) icon arrays
+            var elemFileMap = new[]
+            {
+                "elem_03.png", "elem_04.png", "elem_02.png", "elem_11.png",
+                "elem_08.png", "elem_14.png", "elem_13.png", "elem_05.png",
+                "elem_06.png", "elem_07.png", "elem_09.png"
+            };
+            var elementByEnum = new Sprite[elemFileMap.Length];
+            for (int e = 0; e < elemFileMap.Length; e++)
+                elementByEnum[e] = LoadElementSprite(elemFileMap[e]);
 
-            var pRelImg = CreateRectImage("BtnPreviewRelease", rootRt, LoadPanelSprite("wh_btn_detail.png"), cfg["btn_release"]);
-            var pRelBtn = pRelImg.gameObject.AddComponent<Button>();
-            var pRelSub = CreateText("SubLabel", pRelImg.rectTransform, "放生", 15, new Color(1f, 0.82f, 0.72f, 1f), TextAlignmentOptions.Bottom, cnFont);
-            PlaceTopLeft(pRelSub.rectTransform, 0f, 70f, 88f, 22f);
-            pRelSub.raycastTarget = false;
+            // Aoqi.Core.Role enum: { 肉盾=0, 利爪=1, 平衡=2, 治疗=3, 魔法=4, 射击=5 }
+            // Official Flash jobtype_res: R1=利爪, R2=魔法, R3=射击, R4=治疗, R5=平衡, R6=肉盾
+            var roleFileMap = new[] { "role_06.png", "role_01.png", "role_05.png", "role_04.png", "role_02.png", "role_03.png" };
+            var roleByEnum = new Sprite[roleFileMap.Length];
+            for (int r = 0; r < roleFileMap.Length; r++)
+                roleByEnum[r] = LoadRoleSprite(roleFileMap[r]);
 
-            var pNameTxt = CreateText("PreviewName", rootRt, "当前仓库为空", 34, Color.white, TextAlignmentOptions.Center, cnFont);
-            PlaceTopLeft(pNameTxt.rectTransform, 280f, 134f, 640f, 52f);
+            // --- Left Showcase (ViewModule) ---
+            var viewFolder = CreateLayerGroup("Left_ViewModule", gCore);
+            var darkBrown = new Color(0x4A / 255f, 0x2A / 255f, 0x0C / 255f, 1f);
+            var bodyBrown = new Color(0x3C / 255f, 0x24 / 255f, 0x0E / 255f, 1f);
 
-            var pPortrait = CreateImage("PreviewPortrait", rootRt, null, Image.Type.Simple);
+            var pNameTxt = CreateText("PetName", viewFolder, "精灵仓库为空", 27, darkBrown, TextAlignmentOptions.Center, cnFont);
+            pNameTxt.fontStyle = FontStyles.Bold;
+            PlaceRect(pNameTxt.rectTransform, coreSec["pet_name_rect"]);
+            Fit(pNameTxt, 18);
+            pNameTxt.richText = false;
+
+            var pPortrait = CreateImage("PetPortrait", viewFolder, null, Image.Type.Simple);
             pPortrait.preserveAspect = true;
-            PlaceTopLeft(pPortrait.rectTransform, 390f, 214f, 380f, 380f);
+            PlaceRect(pPortrait.rectTransform, coreSec["pet_portrait"]);
             pPortrait.raycastTarget = false;
 
-            var pInfoTxt = CreateText("PreviewInfo", rootRt, "", 21, new Color(0.10f, 0.22f, 0.38f, 1f), TextAlignmentOptions.Center, cnFont);
-            pInfoTxt.lineSpacing = 8f;
-            PlaceTopLeft(pInfoTxt.rectTransform, 250f, 634f, 680f, 176f);
+            var pElemImg = CreateImage("ElemBadge", viewFolder, null, Image.Type.Simple);
+            pElemImg.preserveAspect = true;
+            PlaceRect(pElemImg.rectTransform, coreSec["pet_elem_badge"]);
+            pElemImg.raycastTarget = false;
+            pElemImg.enabled = false;
 
-            // Genuine official clean power ribbon (00000 stripped!)
-            var powerRibbon = CreateRectImage("PowerRibbon", rootRt, LoadPanelSprite("wh_power_ribbon.png"), cfg["power_ribbon"]);
-            powerRibbon.preserveAspect = true;
-            powerRibbon.raycastTarget = false;
-            var pPowerTxt = CreateText("PowerValue", powerRibbon.rectTransform, "", 32, new Color(1f, 0.90f, 0.30f, 1f), TextAlignmentOptions.MidlineLeft, cnFont);
-            PlaceTopLeft(pPowerTxt.rectTransform, 176f, 36f, 220f, 56f);
-            pPowerTxt.raycastTarget = false;
+            var pRoleImg = CreateImage("RoleBadge", viewFolder, null, Image.Type.Simple);
+            pRoleImg.preserveAspect = true;
+            PlaceRect(pRoleImg.rectTransform, coreSec["pet_role_badge"]);
+            pRoleImg.raycastTarget = false;
+            pRoleImg.enabled = false;
 
-            // 4. Top-Right 11 Official Job Icon Hitboxes (directly over icons baked in wh_bg.png — ZERO overlay clutter!)
-            var jobCfg = (JObject)cfg["job_icons_bar"];
-            int jobCount = jobCfg.Value<int>("count");
-            float jx0 = jobCfg.Value<float>("x");
-            float jy0 = jobCfg.Value<float>("y");
-            float jw = jobCfg.Value<float>("w") / jobCount;
-            float jh = jobCfg.Value<float>("h");
-            var jobBtns = new Button[jobCount];
-            for (int i = 0; i < jobCount; i++)
+            var toBagBtn = CreateRectImage("Btn_ToBag", viewFolder, LoadWhV1Sprite(coreSec["btn_to_bag"].Value<string>("file")), coreSec["btn_to_bag"]).gameObject.AddComponent<Button>();
+
+            var eliteOffSp = LoadWhV1Sprite(coreSec["btn_elite_off"].Value<string>("file"));
+            var eliteOnSp = LoadWhV1Sprite(coreSec["btn_elite_on"].Value<string>("file"));
+            var eliteImg = CreateRectImage("Btn_EliteToggle", viewFolder, eliteOffSp, coreSec["btn_elite_off"]);
+            var eliteBtn = eliteImg.gameObject.AddComponent<Button>();
+            eliteBtn.targetGraphic = eliteImg;
+
+            var relSp = LoadWhV1Sprite(coreSec["btn_release"].Value<string>("file"));
+            var restSp = LoadWhV1Sprite(coreSec["btn_restore"].Value<string>("file"));
+            var relImg = CreateRectImage("Btn_ReleaseOrRestore", viewFolder, relSp, coreSec["btn_release"]);
+            var relBtn = relImg.gameObject.AddComponent<Button>();
+            relBtn.targetGraphic = relImg;
+            art.Elite = State(eliteImg, coreSec["btn_elite_on"], coreSec["btn_elite_off"]);
+            art.Release = State(relImg, coreSec["btn_restore"], coreSec["btn_release"]);
+
+            // Optional: 锻炼 button (03_Modern_Optional)
+            var trainBtn = CreateRectImage("Btn_Train", gOptional, LoadWhV1Sprite(optSec["btn_train"].Value<string>("file")), optSec["btn_train"]).gameObject.AddComponent<Button>();
+
+            // --- Top-Right InfoModule (5 Official Classic Tabs) ---
+            var infoFolder = CreateLayerGroup("TopRight_InfoModule", gCore);
+
+            // Tab 0 Page: 信息
+            var pageInfo = CreateLayerGroup("Page_Info", infoFolder);
+            var pageInfoBg = CreateRectImage("Bg", pageInfo, LoadWhV1Sprite(coreSec["page_info_bg"].Value<string>("file")), coreSec["page_info_bg"]);
+            pageInfoBg.raycastTarget = false;
+
+            var expBg = CreateRectImage("ExpBarBg", pageInfo, LoadWhV1Sprite(coreSec["expbar_bg"].Value<string>("file")), coreSec["expbar_bg"]);
+            expBg.raycastTarget = false;
+            var expFillImg = CreateImage("ExpBarFill", expBg.rectTransform, LoadWhV1Sprite(coreSec["expbar_fill"].Value<string>("file")), Image.Type.Simple);
+            StretchFull(expFillImg.rectTransform);
+            expFillImg.type = Image.Type.Filled;
+            expFillImg.fillMethod = Image.FillMethod.Horizontal;
+            expFillImg.fillOrigin = (int)Image.OriginHorizontal.Left;
+            expFillImg.raycastTarget = false;
+
+            var expTxt = CreateText("ExpText", pageInfo, "", 21, Color.white, TextAlignmentOptions.Center, cnFont);
+            expTxt.fontStyle = FontStyles.Bold;
+            PlaceRect(expTxt.rectTransform, coreSec["info_exp_text"]);
+            expTxt.outlineColor = new Color32(10, 20, 40, 255);
+            expTxt.outlineWidth = 0.4f;
+            Fit(expTxt, 13);
+
+            var lvSprites = new Sprite[10];
+            var powSprites = new Sprite[10];
+            for (int d = 0; d < 10; d++)
             {
-                var hit = CreateImage($"TopJobFilter_{i}", rootRt, null, Image.Type.Simple);
-                hit.color = new Color(1f, 1f, 1f, 0.001f);
-                PlaceTopLeft(hit.rectTransform, jx0 + i * jw, jy0, jw, jh);
-                jobBtns[i] = hit.gameObject.AddComponent<Button>();
+                lvSprites[d] = LoadWhV1Sprite($"lv_digit_{d}.png");
+                powSprites[d] = LoadWhV1Sprite($"pow_digit_{d}.png");
             }
 
-            // 5. Right-Edge 9 Official Vertical Attribute Filter Tabs (wh_attr_0..8.png at exact Flash x=1790!)
-            var attrsArr = (JArray)cfg["attrs"];
-            var attrBtns = new Button[attrsArr.Count];
-            for (int i = 0; i < attrsArr.Count; i++)
+            Image[] Digits(string key, Sprite zero)
             {
-                var aTok = (JObject)attrsArr[i];
-                var aImg = CreateRectImage($"RightAttrTab_{i}", rootRt, LoadPanelSprite(aTok.Value<string>("file")), aTok);
-                var aBtn = aImg.gameObject.AddComponent<Button>();
-                aBtn.targetGraphic = aImg;
-                attrBtns[i] = aBtn;
-            }
-
-            // 6. Right 5x5 Official Grid at 0px-Exact Sprite 742 Coords
-            var whSlotSp = LoadPanelSprite("wh_slot.png");
-            var slotsArr = (JArray)cfg["slots"];
-            var slots25 = new PetWarehousePanelController.WarehouseSlotRefs[slotsArr.Count];
-            for (int i = 0; i < slotsArr.Count; i++)
-            {
-                var slotBg = CreateRectImage($"WhSlot_{i}", rootRt, whSlotSp, slotsArr[i]);
-                var btn = slotBg.gameObject.AddComponent<Button>();
-                btn.targetGraphic = slotBg;
-
-                var selBorder = CreateImage("SelectionBorder", slotBg.rectTransform, null, Image.Type.Simple);
-                selBorder.color = new Color(1f, 0.84f, 0.20f, 0.36f);
-                StretchFull(selBorder.rectTransform, 2f, 2f);
-                selBorder.raycastTarget = false;
-                selBorder.enabled = false;
-
-                var avImg = CreateImage("Avatar", slotBg.rectTransform, null, Image.Type.Simple);
-                avImg.preserveAspect = true;
-                PlaceTopLeft(avImg.rectTransform, 16f, 12f, 94f, 90f);
-                avImg.raycastTarget = false;
-
-                var lvTxt = CreateText("Level", slotBg.rectTransform, "", 16, Color.white, TextAlignmentOptions.MidlineLeft, cnFont);
-                PlaceTopLeft(lvTxt.rectTransform, 8f, 98f, 76f, 24f);
-                lvTxt.raycastTarget = false;
-
-                var eliteBadge = CreateText("EliteStar", slotBg.rectTransform, "", 20, new Color(1f, 0.88f, 0.20f, 1f), TextAlignmentOptions.MidlineRight, cnFont);
-                PlaceTopLeft(eliteBadge.rectTransform, 88f, 6f, 32f, 26f);
-                eliteBadge.raycastTarget = false;
-
-                slots25[i] = new PetWarehousePanelController.WarehouseSlotRefs
+                var images = new Image[coreSec[key].Value<int>("count")];
+                for (int i = 0; i < images.Length; i++)
                 {
-                    Button = btn,
-                    SlotBg = slotBg,
-                    AvatarImage = avImg,
-                    LevelText = lvTxt,
-                    EliteBadge = eliteBadge,
-                    SelectionBorder = selBorder
+                    var img = CreateRectImage($"{key}_{i}", pageInfo, zero, coreSec[key]);
+                    img.raycastTarget = false;
+                    img.enabled = false;
+                    images[i] = img;
+                }
+                return images;
+            }
+            var lvImgs = Digits("level_digits", lvSprites[0]);
+            var powImgs = Digits("power_digits", powSprites[0]);
+
+            var giftCrests = new Sprite[5];
+            for (int g = 0; g < 5; g++) giftCrests[g] = LoadWhV1Sprite($"gift_crest_{g + 1}.png");
+            var giftCrestImg = CreateRectImage("GiftCrest", pageInfo, giftCrests[1], coreSec["gift_crest"]);
+            giftCrestImg.preserveAspect = true;
+            giftCrestImg.raycastTarget = false;
+
+            var giftTxt = CreateText("GiftTierText", pageInfo, "百里挑一", 24, bodyBrown, TextAlignmentOptions.Center, cnFont);
+            giftTxt.fontStyle = FontStyles.Bold;
+            PlaceRect(giftTxt.rectTransform, coreSec["info_gift_text"]);
+            giftTxt.raycastTarget = false;
+
+            var starPowTxt = CreateText("StarPowerText", pageInfo, "0", 24, bodyBrown, TextAlignmentOptions.MidlineLeft, cnFont);
+            starPowTxt.fontStyle = FontStyles.Bold;
+            PlaceRect(starPowTxt.rectTransform, coreSec["info_star_text"]);
+            starPowTxt.raycastTarget = false;
+
+            var profStaticTxt = CreateText("ProficientPlaceholder", pageInfo, "无", 24, bodyBrown, TextAlignmentOptions.Center, cnFont);
+            PlaceRect(profStaticTxt.rectTransform, coreSec["info_potential_text"]);
+            profStaticTxt.raycastTarget = false;
+
+            var skillContainer = CreateLayerGroup("skillIconContainer", pageInfo);
+            TMP_Text SkillCard(string name, int index)
+            {
+                var spec = coreSec["skill_cards"][index];
+                var card = CreateRectImage(name, skillContainer, LoadWhV1Sprite(spec.Value<string>("file")), spec);
+                card.raycastTarget = true;
+                card.preserveAspect = true;
+                if (index == 0)
+                {
+                    art.NormalCard = card;
+                    art.NormalMagic = card.sprite;
+                    art.NormalPhys = LoadWhV1Sprite(spec.Value<string>("physical"));
+                }
+                else art.SuperCard = card;
+                var color = new Color32(255, (byte)(index == 0 ? 204 : 255), 0, 255);
+                var label = CreateText("Skill", card.rectTransform, "", 24, color, TextAlignmentOptions.Center, cnFont);
+                label.fontStyle = FontStyles.Bold;
+                label.outlineColor = new Color32(10, 20, 40, 255);
+                label.outlineWidth = .16f;
+                Rect plate = Bounds(spec["nameplate"]);
+                float scale = spec.Value<float>("scale");
+                PlaceTopLeft(label.rectTransform, plate.x * scale, plate.y * scale, plate.width * scale, plate.height * scale);
+                Fit(label, 15);
+                label.enableWordWrapping = true;
+                label.maxVisibleLines = 2;
+                return label;
+            }
+            var skillsTxt = SkillCard("NormalSkillCard", 0);
+            art.SuperSkill = SkillCard("SuperSkillCard", 1);
+            art.EmptyMessage = CreateText("EmptyMessage", infoFolder, "", 26, bodyBrown, TextAlignmentOptions.Center, cnFont);
+            PlaceTopLeft(art.EmptyMessage.rectTransform, 890, 360, 600, 60);
+            Fit(art.EmptyMessage, 20);
+
+            // Tab 1 Page: 能力 (8 Classic Stats)
+            var pageAbility = CreateLayerGroup("Page_Ability", infoFolder);
+            var pageAbBg = CreateRectImage("Bg", pageAbility, LoadWhV1Sprite(coreSec["page_ability_bg"].Value<string>("file")), coreSec["page_ability_bg"]);
+            pageAbBg.raycastTarget = false;
+
+            var abFieldMap = (JObject)coreSec["ability_fields"];
+            var abSpecs = new (string key, Stat stat)[]
+            {
+                ("patt", Stat.PAtk), ("pdef", Stat.PDef), ("matt", Stat.MAtk), ("mdef", Stat.MDef),
+                ("satt", Stat.SAtk), ("sdef", Stat.SDef), ("hp", Stat.Hp), ("speed", Stat.Speed)
+            };
+            var abRows = new PetWarehousePanelController.AbilityRowRefs[abSpecs.Length];
+            for (int i = 0; i < abSpecs.Length; i++)
+            {
+                var (key, st) = abSpecs[i];
+                var fObj = (JObject)abFieldMap[key];
+                var vTxt = CreateText($"Val_{key}", pageAbility, "0", 23, bodyBrown, TextAlignmentOptions.MidlineLeft, cnFont);
+                vTxt.fontStyle = FontStyles.Bold;
+                PlaceRect(vTxt.rectTransform, fObj["val"]);
+                vTxt.raycastTarget = false;
+
+                var sTxt = CreateText($"Star_{key}", pageAbility, "+0", 22, new Color(0.10f, 0.36f, 0.72f, 1f), TextAlignmentOptions.MidlineLeft, cnFont);
+                sTxt.fontStyle = FontStyles.Bold;
+                PlaceRect(sTxt.rectTransform, fObj["star"]);
+                sTxt.raycastTarget = false;
+
+                var stars = new Image[5];
+                Rect row = Bounds(fObj["gift"]);
+                for (int j = 0; j < stars.Length; j++)
+                {
+                    stars[j] = CreateImage($"Talent_{key}_{j}", pageAbility, art.Empty, Image.Type.Simple);
+                    PlaceTopLeft(stars[j].rectTransform, row.x + 30 * j, row.y, 29, 27);
+                    stars[j].raycastTarget = false;
+                }
+
+                abRows[i] = new PetWarehousePanelController.AbilityRowRefs
+                {
+                    StatType = st,
+                    ValueText = vTxt,
+                    StarBonusText = sTxt,
+                    TalentStars = stars
+                };
+            }
+            pageAbility.gameObject.SetActive(false);
+
+            // Tab 2 Page: 星神
+            var pageStarGod = CreateLayerGroup("Page_StarGod", infoFolder);
+            var pageSgBg = CreateRectImage("Bg", pageStarGod, LoadWhV1Sprite(coreSec["page_stargod_bg"].Value<string>("file")), coreSec["page_stargod_bg"]);
+            pageSgBg.raycastTarget = false;
+            var sgGoBtn = CreateRectImage("Btn_GotoStarGod", pageStarGod, LoadWhV1Sprite(coreSec["btn_goto_stargod"].Value<string>("file")), coreSec["btn_goto_stargod"]).gameObject.AddComponent<Button>();
+            var sgNumTxt = CreateText("StarGodCount", pageStarGod, "0/5", 25, Color.white, TextAlignmentOptions.Center, cnFont);
+            sgNumTxt.fontStyle = FontStyles.Bold;
+            PlaceRect(sgNumTxt.rectTransform, coreSec["stargod_num_rect"]);
+            sgNumTxt.raycastTarget = false;
+            art.StarStatus = CreateText("StarStatus", pageStarGod, "", 21, Color.white, TextAlignmentOptions.Center, cnFont);
+            PlaceTopLeft(art.StarStatus.rectTransform, 1350, 390, 148, 60);
+            art.StarStatus.raycastTarget = false;
+            pageStarGod.gameObject.SetActive(false);
+
+            // Tab 3 Page: 潜能 (03_Modern_Optional!)
+            var pageProf = CreateLayerGroup("Page_Proficient", gOptional);
+            var pageProfBg = CreateRectImage("Bg", pageProf, LoadWhV1Sprite(optSec["page_proficient_bg"].Value<string>("file")), optSec["page_proficient_bg"]);
+            pageProfBg.raycastTarget = false;
+            var profNote = CreateText("Note", pageProf, "潜能暂未开放", 23, bodyBrown, TextAlignmentOptions.Center, cnFont);
+            PlaceRect(profNote.rectTransform, coreSec["potential_note"]);
+            profNote.raycastTarget = false;
+            pageProf.gameObject.SetActive(false);
+
+            // Tab 4 Page: 资料
+            var pageDetail = CreateLayerGroup("Page_Detail", infoFolder);
+            var pageDetBg = CreateRectImage("Bg", pageDetail, LoadWhV1Sprite(coreSec["page_detail_bg"].Value<string>("file")), coreSec["page_detail_bg"]);
+            pageDetBg.raycastTarget = false;
+            var detFields = (JObject)coreSec["detail_fields"];
+            var dDid = CreateText("Did", pageDetail, "", 23, bodyBrown, TextAlignmentOptions.MidlineLeft, cnFont);
+            PlaceRect(dDid.rectTransform, detFields["did"]);
+            var dH = CreateText("Height", pageDetail, "", 23, bodyBrown, TextAlignmentOptions.MidlineLeft, cnFont);
+            PlaceRect(dH.rectTransform, detFields["h"]);
+            var dW = CreateText("Weight", pageDetail, "", 23, bodyBrown, TextAlignmentOptions.MidlineLeft, cnFont);
+            PlaceRect(dW.rectTransform, detFields["w"]);
+            var dDist = CreateText("Distribute", pageDetail, "", 20, bodyBrown, TextAlignmentOptions.TopLeft, cnFont);
+            PlaceRect(dDist.rectTransform, detFields["distribute"]);
+            var dHobby = CreateText("Hobby", pageDetail, "", 23, bodyBrown, TextAlignmentOptions.MidlineLeft, cnFont);
+            PlaceRect(dHobby.rectTransform, detFields["hobby"]);
+            foreach (var text in new[] { dDid, dH, dW, dHobby }) Fit(text, 15);
+            Fit(dDist, 14);
+            dDist.enableWordWrapping = true;
+            dDist.overflowMode = TextOverflowModes.Ellipsis;
+            var viewport = CreateImage("StoryViewport", pageDetail, null, Image.Type.Simple);
+            viewport.color = Color.clear;
+            PlaceRect(viewport.rectTransform, detFields["desc"]);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            art.Story = viewport.gameObject.AddComponent<ScrollRect>();
+            art.Story.horizontal = false;
+            art.Story.movementType = ScrollRect.MovementType.Clamped;
+            art.Story.scrollSensitivity = 28;
+            art.Story.viewport = viewport.rectTransform;
+            var dDesc = CreateText("Desc", viewport.rectTransform, "", 20, new Color32(153, 51, 0, 255), TextAlignmentOptions.TopLeft, cnFont);
+            art.StoryIndent = detFields.Value<float>("indent");
+            dDesc.richText = true;
+            dDesc.lineSpacing = 4f;
+            dDesc.raycastTarget = false;
+            var storyBounds = Bounds(detFields["desc"]);
+            PlaceTopLeft(dDesc.rectTransform, 0, 0, storyBounds.width, storyBounds.height);
+            art.Story.content = dDesc.rectTransform;
+            pageDetail.gameObject.SetActive(false);
+
+            // 5 Official Info Tabs (4 in 02_Core_Classic, Tab 3 潜能 in 03_Modern_Optional)
+            var infoTabBindings = new PetWarehousePanelController.InfoTabBinding[5];
+            var tabConfigs = new (int idx, string name, RectTransform parent, JObject sec, string kOn, string kOff, GameObject page)[]
+            {
+                (0, "Tab_Info",       infoFolder, coreSec, "tab_info_on",       "tab_info_off",       pageInfo.gameObject),
+                (1, "Tab_Ability",    infoFolder, coreSec, "tab_ability_on",    "tab_ability_off",    pageAbility.gameObject),
+                (2, "Tab_StarGod",    infoFolder, coreSec, "tab_stargod_on",    "tab_stargod_off",    pageStarGod.gameObject),
+                (3, "Tab_Proficient", gOptional,  optSec,  "tab_proficient_on", "tab_proficient_off", pageProf.gameObject),
+                (4, "Tab_Detail",     infoFolder, coreSec, "tab_detail_on",     "tab_detail_off",     pageDetail.gameObject),
+            };
+            for (int i = 0; i < tabConfigs.Length; i++)
+            {
+                var tc = tabConfigs[i];
+                var onSp = LoadWhV1Sprite(tc.sec[tc.kOn].Value<string>("file"));
+                var offSp = LoadWhV1Sprite(tc.sec[tc.kOff].Value<string>("file"));
+                var tImg = CreateRectImage(tc.name, tc.parent, i == 0 ? onSp : offSp, i == 0 ? tc.sec[tc.kOn] : tc.sec[tc.kOff]);
+                var tBtn = tImg.gameObject.AddComponent<Button>();
+                tBtn.targetGraphic = tImg;
+                art.Tabs[i] = State(tImg, tc.sec[tc.kOn], tc.sec[tc.kOff]);
+                infoTabBindings[i] = new PetWarehousePanelController.InfoTabBinding
+                {
+                    TabIndex = tc.idx,
+                    Button = tBtn,
+                    TabImage = tImg,
+                    OnSprite = onSp,
+                    OffSprite = offSp,
+                    PageRoot = tc.page
                 };
             }
 
-            // 7. Bottom Paging & Search Input seated EXACTLY inside wh_bg.png's built-in bottom bar!
-            var whArr = LoadPanelSprite("wh_btn_arrow.png");
-            var prevImg = CreateRectImage("BtnPrevPage", rootRt, whArr, cfg["btn_prev"]);
-            FlipHorizontalInPlace(prevImg.rectTransform);
-            var prevBtn = prevImg.gameObject.AddComponent<Button>();
+            // --- Bottom Capsule List (ListModule) ---
+            var listFolder = CreateLayerGroup("Bottom_ListModule", gCore);
 
-            var pageTxt = CreateText("PageText", rootRt, "1/1", 20, new Color(0.14f, 0.24f, 0.38f, 1f), TextAlignmentOptions.Center, cnFont);
-            PlaceRect(pageTxt.rectTransform, cfg["page_text"]);
+            var tPetOn = LoadWhV1Sprite(coreSec["tab_pet_on"].Value<string>("file"));
+            var tPetOff = LoadWhV1Sprite(coreSec["tab_pet_off"].Value<string>("file"));
+            var tEliteOn = LoadWhV1Sprite(coreSec["tab_elite_on"].Value<string>("file"));
+            var tEliteOff = LoadWhV1Sprite(coreSec["tab_elite_off"].Value<string>("file"));
+            var tRelOn = LoadWhV1Sprite(coreSec["tab_release_on"].Value<string>("file"));
+            var tRelOff = LoadWhV1Sprite(coreSec["tab_release_off"].Value<string>("file"));
 
-            var nextBtn = CreateRectImage("BtnNextPage", rootRt, whArr, cfg["btn_next"]).gameObject.AddComponent<Button>();
+            var tPetImg = CreateRectImage("Tab_PetWarehouse", listFolder, tPetOn, coreSec["tab_pet_on"]);
+            var tPetBtn = tPetImg.gameObject.AddComponent<Button>();
+            var tEliteImg = CreateRectImage("Tab_EliteWarehouse", listFolder, tEliteOff, coreSec["tab_elite_off"]);
+            var tEliteBtn = tEliteImg.gameObject.AddComponent<Button>();
+            var tRelImg = CreateRectImage("Tab_ReleaseWarehouse", listFolder, tRelOff, coreSec["tab_release_off"]);
+            var tRelBtn = tRelImg.gameObject.AddComponent<Button>();
 
-            var searchBg = CreateImage("WarehouseSearchInput", rootRt, null, Image.Type.Simple);
-            searchBg.color = new Color(1f, 1f, 1f, 0.001f); // transparent overlay inside official wh_bg search bar!
-            PlaceRect(searchBg.rectTransform, cfg["search_box"]);
-            var searchInput = AttachInputField(searchBg.gameObject, "输入精灵名搜索", 18, new Color(0.12f, 0.22f, 0.36f, 1f), new Color(0.38f, 0.48f, 0.62f, 0.85f), 10f, 12f, cnFont);
+            art.Tabs[5] = State(tPetImg, coreSec["tab_pet_on"], coreSec["tab_pet_off"]);
+            art.Tabs[6] = State(tEliteImg, coreSec["tab_elite_on"], coreSec["tab_elite_off"]);
+            art.Tabs[7] = State(tRelImg, coreSec["tab_release_on"], coreSec["tab_release_off"]);
 
-            // 8. Official Bottom Operation Buttons (放入背包 / 快速放入 / 取回精灵)
-            var toBagBtn = CreateRectImage("BtnToBag", rootRt, LoadPanelSprite("wh_btn_to_bag.png"), cfg["btn_to_bag"]).gameObject.AddComponent<Button>();
-            var quickBagBtn = CreateRectImage("BtnQuickToBag", rootRt, LoadPanelSprite("wh_btn_quick_bag.png"), cfg["btn_quick_bag"]).gameObject.AddComponent<Button>();
-            var restoreImg = CreateRectImage("BtnRestorePet", rootRt, LoadPanelSprite("wh_btn_restore.png"), cfg["btn_restore"]);
-            var restoreBtn = restoreImg.gameObject.AddComponent<Button>();
-            restoreImg.gameObject.SetActive(false);
+            var fAttBtn = CreateRectImage("Btn_FilterAtt", listFolder, LoadWhV1Sprite(coreSec["btn_filter_att"].Value<string>("file")), coreSec["btn_filter_att"]).gameObject.AddComponent<Button>();
+            var fJobBtn = CreateRectImage("Btn_FilterJob", listFolder, LoadWhV1Sprite(coreSec["btn_filter_job"].Value<string>("file")), coreSec["btn_filter_job"]).gameObject.AddComponent<Button>();
+            var fTypeBtn = CreateRectImage("Btn_FilterType", gOptional, LoadWhV1Sprite(optSec["btn_filter_type"].Value<string>("file")), optSec["btn_filter_type"]).gameObject.AddComponent<Button>();
+            var sLvBtn = CreateRectImage("Btn_SortLevel", listFolder, LoadWhV1Sprite(coreSec["btn_sort_lv"].Value<string>("file")), coreSec["btn_sort_lv"]).gameObject.AddComponent<Button>();
+
+            // Official Search Box (seated right inside list_bg's built-in white search input!)
+            var searchBg = CreateImage("SearchInput", listFolder, null, Image.Type.Simple);
+            searchBg.color = new Color(1f, 1f, 1f, 0.001f);
+            PlaceRect(searchBg.rectTransform, coreSec["search_rect"]);
+            var searchInput = AttachInputField(searchBg.gameObject, "输入精灵名搜索", 20, bodyBrown, new Color32(97, 83, 67, 255), 8f, 8f, cnFont);
+            ((TMP_Text)searchInput.placeholder).alignment = TextAlignmentOptions.Center;
+            searchInput.richText = false;
+
+            // 12 Official Capsule PetBalls (6x2)
+            var ballNormSp = LoadWhV1Sprite("ball_normal.png");
+            var ballSelRingSp = LoadWhV1Sprite("ball_selected_ring.png");
+            var ballsArr = (JArray)coreSec["ball_slots"];
+            var slots12 = new PetWarehousePanelController.WarehouseSlotRefs[ballsArr.Count];
+            var slotsFolder = CreateLayerGroup("CapsuleSlots_6x2", listFolder);
+
+            for (int i = 0; i < ballsArr.Count; i++)
+            {
+                var tok = (JObject)ballsArr[i];
+                float bw = tok.Value<float>("w");
+                float bh = tok.Value<float>("h");
+
+                var slotImg = CreateRectImage($"CapsuleSlot_{i}", slotsFolder, ballNormSp, tok);
+                var btn = slotImg.gameObject.AddComponent<Button>();
+                btn.targetGraphic = slotImg;
+
+                float avSize = Mathf.Min(bw, bh) - 38f;
+                var avImg = CreateImage("Avatar", slotImg.rectTransform, null, Image.Type.Simple);
+                avImg.preserveAspect = true;
+                PlaceTopLeft(avImg.rectTransform, 19f, 19f, avSize, avSize);
+                avImg.raycastTarget = false;
+
+                var lvTxt = CreateText("Level", slotImg.rectTransform, "", 22, Color.white, TextAlignmentOptions.MidlineLeft, cnFont);
+                lvTxt.fontStyle = FontStyles.Bold;
+                lvTxt.outlineWidth = 0.45f;
+                lvTxt.outlineColor = new Color32(10, 20, 40, 255);
+                PlaceTopLeft(lvTxt.rectTransform, 23f, bh - 54f, 98f, 29f);
+                lvTxt.raycastTarget = false;
+
+                var eliteStar = CreateImage("EliteStar", slotImg.rectTransform, art.Gold, Image.Type.Simple);
+                PlaceTopLeft(eliteStar.rectTransform, bw - 52f, 19f, 32f, 30f);
+                eliteStar.raycastTarget = false;
+                eliteStar.enabled = false;
+
+                // Depth-12 official golden selection glow ring ON TOP of avatar!
+                var selRing = CreateImage("SelectionRing", slotImg.rectTransform, ballSelRingSp, Image.Type.Simple);
+                PlaceTopLeft(selRing.rectTransform,
+                    tok.Value<float>("selOffsetX"), tok.Value<float>("selOffsetY"),
+                    tok.Value<float>("selW"), tok.Value<float>("selH"));
+                selRing.raycastTarget = false;
+                selRing.enabled = false;
+
+                slots12[i] = new PetWarehousePanelController.WarehouseSlotRefs
+                {
+                    Button = btn,
+                    SlotBg = slotImg,
+                    AvatarImage = avImg,
+                    LevelText = lvTxt,
+                    EliteBadge = eliteStar,
+                    SelectionRing = selRing
+                };
+            }
+
+            // Pagination (< 1/1 >)
+            var prevBtn = CreateRectImage("Btn_PagePrev", listFolder, LoadWhV1Sprite(coreSec["btn_page_l"].Value<string>("file")), coreSec["btn_page_l"]).gameObject.AddComponent<Button>();
+            var pageTxt = CreateText("PageText", listFolder, "1/1", 22, Color.white, TextAlignmentOptions.Center, cnFont);
+            pageTxt.fontStyle = FontStyles.Bold;
+            pageTxt.outlineWidth = 0.25f;
+            pageTxt.outlineColor = new Color32(15, 25, 45, 255);
+            PlaceRect(pageTxt.rectTransform, coreSec["pager_rect"]);
+            pageTxt.raycastTarget = false;
+            var nextBtn = CreateRectImage("Btn_PageNext", listFolder, LoadWhV1Sprite(coreSec["btn_page_r"].Value<string>("file")), coreSec["btn_page_r"]).gameObject.AddComponent<Button>();
+
+            // Keep modal input above both modules even if the optional group is deleted.
+            gCore.SetAsLastSibling();
+            var overlay = CreateLayerGroup("FilterOverlay", gCore);
+            var outside = CreateImage("Dismiss", overlay, null, Image.Type.Simple);
+            outside.color = Color.clear;
+            StretchFull(outside.rectTransform);
+            art.Outside = outside.gameObject.AddComponent<Button>();
+            art.Outside.transition = Selectable.Transition.None;
+            outside.gameObject.SetActive(false);
+
+            PetWarehousePanelController.Picker Picker(string key, Button trigger, Sprite[] icons, bool elements)
+            {
+                var panel = CreateRectImage(key, overlay, infoCardBg.sprite, coreSec[key]);
+                var indicator = CreateImage("ActiveFilter", trigger.GetComponent<RectTransform>(), null, Image.Type.Simple);
+                PlaceTopLeft(indicator.rectTransform, 60, -10, 32, 32);
+                indicator.preserveAspect = true;
+                indicator.raycastTarget = false;
+                indicator.enabled = false;
+                var options = new Button[icons.Length + 1];
+                int cols = coreSec[key].Value<int>("cols");
+                float width = (panel.rectTransform.sizeDelta.x - 36) / cols;
+                for (int i = 0; i < options.Length; i++)
+                {
+                    var hit = CreateImage(i == 0 ? "All" : icons[i - 1].name, panel.rectTransform, null, Image.Type.Simple);
+                    hit.color = Color.clear;
+                    PlaceTopLeft(hit.rectTransform, 18 + (i % cols) * width,
+                        (elements ? 12 : 25) + (i / cols) * (elements ? 58 : 66), width, 58);
+                    var button = hit.gameObject.AddComponent<Button>();
+                    options[i] = button;
+                    if (i == 0)
+                    {
+                        var all = CreateText("All", hit.rectTransform, "全部", 20, bodyBrown, TextAlignmentOptions.Center, cnFont);
+                        StretchFull(all.rectTransform);
+                        Fit(all, 16);
+                        button.targetGraphic = all;
+                    }
+                    else
+                    {
+                        var icon = CreateImage("Icon", hit.rectTransform, icons[i - 1], Image.Type.Simple);
+                        PlaceTopLeft(icon.rectTransform, (width - 44) / 2, 12, 44, 44);
+                        icon.preserveAspect = true;
+                        icon.raycastTarget = false;
+                        button.targetGraphic = icon;
+                    }
+                }
+                panel.gameObject.SetActive(false);
+                return new PetWarehousePanelController.Picker { Panel = panel.gameObject, Options = options, Indicator = indicator };
+            }
+            art.Elements = Picker("filter_element", fAttBtn, elementByEnum, true);
+            art.Roles = Picker("filter_role", fJobBtn, roleByEnum, false);
+            var toastBg = CreateLayerGroup("ToastBanner", gCore);
+            PlaceTopLeft(toastBg, 360, 22, 1200, 54);
+            var toastTxt = CreateText("ToastText", toastBg, "", 24, Color.white, TextAlignmentOptions.Center, cnFont);
+            toastTxt.outlineColor = new Color32(10, 20, 40, 255);
+            toastTxt.outlineWidth = 0.42f;
+            StretchFull(toastTxt.rectTransform);
+            Fit(toastTxt, 16);
+            toastBg.gameObject.SetActive(false);
+
+            var tip = coreSec["skill_tip"];
+            art.Tooltip = CreateLayerGroup("SkillTooltip", gCore);
+            PlaceTopLeft(art.Tooltip, 0, 0, 520, 136);
+            var bgTip = CreateImage("Bg", art.Tooltip, LoadWhV1Sprite(tip.Value<string>("file")), Image.Type.Sliced);
+            StretchFull(bgTip.rectTransform);
+            bgTip.raycastTarget = false;
+            var tags = new[] { tip["tags"]["phys"], tip["tags"]["magic"], tip["tags"]["super"] };
+            art.Tags = System.Array.ConvertAll(tags, t => LoadWhV1Sprite(t.Value<string>("file")));
+            art.TagRects = System.Array.ConvertAll(tags, Bounds);
+            art.TipTag = CreateRectImage("Tag", art.Tooltip, art.Tags[0], tags[0]);
+            art.TipTag.raycastTarget = false;
+            art.TipTitle = CreateText("Title", art.Tooltip, "", 24, Color.white, TextAlignmentOptions.TopLeft, cnFont);
+            art.TipTitle.fontStyle = FontStyles.Bold;
+            art.TipTitle.raycastTarget = false;
+            art.TipTitle.outlineColor = new Color32(7, 21, 37, 255);
+            art.TipTitle.outlineWidth = 0.20f;
+            PlaceTopLeft(art.TipTitle.rectTransform, 24, 16, 390, 36);
+            Fit(art.TipTitle, 16);
+            art.TipDesc = CreateText("Desc", art.Tooltip, "", 21, new Color32(255, 204, 0, 255), TextAlignmentOptions.TopLeft, cnFont);
+            art.TipDesc.raycastTarget = false;
+            art.TipDesc.outlineColor = new Color32(7, 21, 37, 255);
+            art.TipDesc.outlineWidth = 0.16f;
+            art.TipDesc.enableWordWrapping = true;
+            PlaceTopLeft(art.TipDesc.rectTransform, 24, 54, 472, 62);
+            art.Tooltip.gameObject.SetActive(false);
 
             var ctrl = rootGo.AddComponent<PetWarehousePanelController>();
-            ctrl.Configure(
-                rootGo, closeBtn, goBagBtn, headerTxt, toastTxt, cache,
-                t0Btn, t1Btn, t2Btn, t0Img, t1Img, t2Img,
-                pPortrait, pNameTxt, pInfoTxt, pEliteBtn, null, pRelBtn,
-                slots25, prevBtn, nextBtn, pageTxt, searchInput,
-                null, null, null, null,
-                toBagBtn, quickBagBtn, restoreBtn);
-            ctrl.ConfigureOfficialStateSprites(
-                t0On, t0Off, t1On, t1Off, t2On, t2Off,
-                eliteOnSp, eliteOffSp, pEliteImg, pPowerTxt,
-                jobBtns, attrBtns);
+            ctrl.ConfigureV1(
+                rootGo, closeBtn, toastTxt, cache,
+                pNameTxt, pPortrait, pElemImg, pRoleImg,
+                toBagBtn, eliteBtn, eliteImg, eliteOnSp, eliteOffSp,
+                relBtn, relImg, relSp, restSp, trainBtn,
+                infoTabBindings,
+                lvImgs, lvSprites, powImgs, powSprites,
+                giftCrestImg, giftCrests, giftTxt, starPowTxt,
+                expFillImg.rectTransform, expTxt, skillsTxt,
+                abRows, sgNumTxt, sgGoBtn,
+                dDid, dH, dW, dDist, dHobby, dDesc,
+                elementByEnum, roleByEnum,
+                tPetBtn, tEliteBtn, tRelBtn, tPetImg, tEliteImg, tRelImg,
+                tPetOn, tPetOff, tEliteOn, tEliteOff, tRelOn, tRelOff,
+                fAttBtn, fJobBtn, fTypeBtn, sLvBtn,
+                searchInput, slots12, prevBtn, nextBtn, pageTxt, art);
 
             rootGo.SetActive(false);
             return ctrl;
         }
+
+        static Sprite LoadWhV1Sprite(string fileName) => LoadSprite($"{WarehouseV1ArtRoot}/{fileName}");
+        static Sprite LoadRoleSprite(string fileName) => LoadSprite($"{RolesArtRoot}/{fileName}");
 
         static TacticsPanelController BuildTacticsPanel(RectTransform stageRt, JObject cfg, PetAssetCache cache, TMP_FontAsset cnFont)
         {

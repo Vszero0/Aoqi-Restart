@@ -21,6 +21,38 @@ namespace Aoqi.Runtime.UI
         static RuleSet cachedRules;
         public static RuleSet ClassicRules => cachedRules ??= RuleSetFactory.CreateFiveKingsV1();
 
+        public sealed class PetDictionaryBio
+        {
+            public int UnitId, OfficialPetId;
+            public string Name, Height, Weight, Favour, BirthPlace, Desc;
+        }
+
+        static PetDictionaryBio[] bios;
+
+        public static PetDictionaryBio GetPetBio(int unitId, int officialPetId = 0)
+        {
+            if (bios == null)
+            {
+                const string file = "pet-dictionary-bio.json";
+                // The standalone Mono test runner has no Unity native path bindings.
+                string path = Path.Combine("Assets", "_Project", "Configs", file);
+                if (!File.Exists(path)) path = UnityBioPath(file);
+                bios = File.Exists(path)
+                    ? Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(path))["entries"].ToObject<PetDictionaryBio[]>()
+                    : Array.Empty<PetDictionaryBio>();
+            }
+            var match = Array.Find(bios, p => p.UnitId == unitId);
+            return match ?? (officialPetId > 0 ? Array.Find(bios, p => p.OfficialPetId == officialPetId) : null);
+        }
+
+        // Isolate Unity native calls from the headless dictionary lookup.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static string UnityBioPath(string file)
+        {
+            string path = Path.Combine(Application.dataPath, "_Project", "Configs", file);
+            return File.Exists(path) ? path : Path.Combine(Application.streamingAssetsPath, file);
+        }
+
         void OnDestroy()
         {
             for (int i = runtimeOwned.Count - 1; i >= 0; i--)

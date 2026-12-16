@@ -113,6 +113,11 @@ namespace Aoqi.Runtime.UI
             tacticsPanel = tactics;
         }
 
+        public void ConfigureWarehousePanel(PetWarehousePanelController warehouse)
+        {
+            petWarehousePanel = warehouse;
+        }
+
         void Start()
         {
             if (modalRoot != null) modalRoot.SetActive(false);

@@ -1,0 +1,800 @@
+{
+  "schema": 1,
+  "version": "v1_classic_capsule",
+  "stage": {
+    "w": 1920,
+    "h": 1120
+  },
+  "static": {
+    "panel_bg": {
+      "x": 288,
+      "y": 4,
+      "w": 1356,
+      "h": 1110,
+      "file": "panel_bg.png"
+    },
+    "view_bg": {
+      "x": 350,
+      "y": 123,
+      "w": 504,
+      "h": 487,
+      "file": "view_bg.png"
+    },
+    "info_card_bg": {
+      "x": 835,
+      "y": 201,
+      "w": 726,
+      "h": 407,
+      "file": "info_card_bg.png"
+    },
+    "list_bg": {
+      "x": 792,
+      "y": 615,
+      "w": 759,
+      "h": 492,
+      "file": "list_bg.png"
+    }
+  },
+  "core": {
+    "btn_close": {
+      "x": 1519,
+      "y": 175,
+      "w": 69,
+      "h": 69,
+      "file": "btn_close.png"
+    },
+    "btn_to_bag": {
+      "x": 419,
+      "y": 496,
+      "w": 112,
+      "h": 75,
+      "file": "btn_to_bag.png"
+    },
+    "btn_elite_off": {
+      "x": 552,
+      "y": 490,
+      "w": 112,
+      "h": 80,
+      "file": "btn_elite_off.png"
+    },
+    "btn_elite_on": {
+      "x": 554,
+      "y": 490,
+      "w": 111,
+      "h": 80,
+      "file": "btn_elite_on.png"
+    },
+    "btn_release": {
+      "x": 729,
+      "y": 419,
+      "w": 62,
+      "h": 83,
+      "file": "btn_release.png"
+    },
+    "btn_restore": {
+      "x": 731,
+      "y": 419,
+      "w": 57,
+      "h": 82,
+      "file": "btn_restore.png"
+    },
+    "pet_name_rect": {
+      "x": 492,
+      "y": 135,
+      "w": 254,
+      "h": 40
+    },
+    "pet_portrait": {
+      "x": 438,
+      "y": 195,
+      "w": 346,
+      "h": 300
+    },
+    "pet_elem_badge": {
+      "x": 374,
+      "y": 272,
+      "w": 65,
+      "h": 64
+    },
+    "pet_role_badge": {
+      "x": 377,
+      "y": 343,
+      "w": 61,
+      "h": 67
+    },
+    "tab_info_off": {
+      "x": 895,
+      "y": 154,
+      "w": 103,
+      "h": 50,
+      "file": "tab_info_off.png"
+    },
+    "tab_info_on": {
+      "x": 901,
+      "y": 154,
+      "w": 106,
+      "h": 76,
+      "file": "tab_info_on.png"
+    },
+    "tab_ability_off": {
+      "x": 996,
+      "y": 154,
+      "w": 103,
+      "h": 50,
+      "file": "tab_ability_off.png"
+    },
+    "tab_ability_on": {
+      "x": 996,
+      "y": 154,
+      "w": 106,
+      "h": 76,
+      "file": "tab_ability_on.png"
+    },
+    "tab_stargod_off": {
+      "x": 1097,
+      "y": 154,
+      "w": 103,
+      "h": 50,
+      "file": "tab_stargod_off.png"
+    },
+    "tab_stargod_on": {
+      "x": 1097,
+      "y": 154,
+      "w": 106,
+      "h": 76,
+      "file": "tab_stargod_on.png"
+    },
+    "tab_detail_off": {
+      "x": 1298,
+      "y": 154,
+      "w": 103,
+      "h": 50,
+      "file": "tab_detail_off.png"
+    },
+    "tab_detail_on": {
+      "x": 1295,
+      "y": 154,
+      "w": 107,
+      "h": 76,
+      "file": "tab_detail_on.png"
+    },
+    "page_info_bg": {
+      "x": 859,
+      "y": 233,
+      "w": 661,
+      "h": 226,
+      "file": "page_info_bg.png"
+    },
+    "expbar_bg": {
+      "x": 1233,
+      "y": 339,
+      "w": 231,
+      "h": 39,
+      "file": "expbar_bg.png"
+    },
+    "expbar_fill": {
+      "x": 1233,
+      "y": 339,
+      "w": 231,
+      "h": 39,
+      "file": "expbar_fill.png"
+    },
+    "gift_crest": {
+      "x": 1320,
+      "y": 232,
+      "w": 46,
+      "h": 51,
+      "file": "gift_crest_2.png"
+    },
+    "info_gift_text": {
+      "x": 1180,
+      "y": 239,
+      "w": 130,
+      "h": 36
+    },
+    "info_star_text": {
+      "x": 1202,
+      "y": 288,
+      "w": 124,
+      "h": 36
+    },
+    "info_potential_text": {
+      "x": 1468,
+      "y": 239,
+      "w": 48,
+      "h": 36
+    },
+    "info_exp_text": {
+      "x": 1233,
+      "y": 339,
+      "w": 231,
+      "h": 39
+    },
+    "skill_cards": [
+      {
+        "x": 916.3,
+        "y": 465.1,
+        "w": 272.7,
+        "h": 104.4,
+        "file": "skill_card_normal_magic.png",
+        "nameplate": {
+          "x": 115.6,
+          "y": 24.5,
+          "w": 152.6,
+          "h": 76.8
+        },
+        "scale": 0.9,
+        "physical": "skill_card_normal_phys.png"
+      },
+      {
+        "x": 1207.0,
+        "y": 465.55,
+        "w": 272.7,
+        "h": 103.5,
+        "file": "skill_card_super.png",
+        "nameplate": {
+          "x": 115.1,
+          "y": 22.2,
+          "w": 152.6,
+          "h": 76.8
+        },
+        "scale": 0.9
+      }
+    ],
+    "skill_tip": {
+      "file": "skill_tip_bg.png",
+      "tags": {
+        "phys": {
+          "x": 447,
+          "y": -9,
+          "w": 80,
+          "h": 77,
+          "file": "skill_tip_tag_phys.png"
+        },
+        "magic": {
+          "x": 447,
+          "y": -10,
+          "w": 80,
+          "h": 80,
+          "file": "skill_tip_tag_magic.png"
+        },
+        "super": {
+          "x": 447,
+          "y": -10,
+          "w": 80,
+          "h": 78,
+          "file": "skill_tip_tag_super.png"
+        }
+      }
+    },
+    "power_digits": {
+      "x": 1204,
+      "y": 401,
+      "w": 192,
+      "h": 45,
+      "count": 10
+    },
+    "level_digits": {
+      "x": 1000,
+      "y": 266,
+      "w": 96,
+      "h": 47,
+      "count": 3
+    },
+    "filter_element": {
+      "x": 868,
+      "y": 462,
+      "w": 326,
+      "h": 160,
+      "cols": 6
+    },
+    "filter_role": {
+      "x": 891,
+      "y": 430,
+      "w": 302,
+      "h": 192,
+      "cols": 4
+    },
+    "potential_note": {
+      "x": 890,
+      "y": 467,
+      "w": 272,
+      "h": 68
+    },
+    "page_ability_bg": {
+      "x": 856,
+      "y": 229,
+      "w": 675,
+      "h": 355,
+      "file": "page_ability_bg.png"
+    },
+    "ability_fields": {
+      "patt": {
+        "val": {
+          "x": 1015,
+          "y": 264,
+          "w": 84,
+          "h": 34
+        },
+        "star": {
+          "x": 1200,
+          "y": 264,
+          "w": 76,
+          "h": 34
+        },
+        "gift": {
+          "x": 1285,
+          "y": 268,
+          "w": 149,
+          "h": 27
+        }
+      },
+      "pdef": {
+        "val": {
+          "x": 1015,
+          "y": 304,
+          "w": 84,
+          "h": 34
+        },
+        "star": {
+          "x": 1200,
+          "y": 304,
+          "w": 76,
+          "h": 34
+        },
+        "gift": {
+          "x": 1285,
+          "y": 308,
+          "w": 149,
+          "h": 27
+        }
+      },
+      "matt": {
+        "val": {
+          "x": 1015,
+          "y": 344,
+          "w": 84,
+          "h": 34
+        },
+        "star": {
+          "x": 1200,
+          "y": 344,
+          "w": 76,
+          "h": 34
+        },
+        "gift": {
+          "x": 1285,
+          "y": 348,
+          "w": 149,
+          "h": 27
+        }
+      },
+      "mdef": {
+        "val": {
+          "x": 1015,
+          "y": 384,
+          "w": 84,
+          "h": 34
+        },
+        "star": {
+          "x": 1200,
+          "y": 384,
+          "w": 76,
+          "h": 34
+        },
+        "gift": {
+          "x": 1285,
+          "y": 388,
+          "w": 149,
+          "h": 27
+        }
+      },
+      "satt": {
+        "val": {
+          "x": 1015,
+          "y": 424,
+          "w": 84,
+          "h": 34
+        },
+        "star": {
+          "x": 1200,
+          "y": 424,
+          "w": 76,
+          "h": 34
+        },
+        "gift": {
+          "x": 1285,
+          "y": 428,
+          "w": 149,
+          "h": 27
+        }
+      },
+      "sdef": {
+        "val": {
+          "x": 1015,
+          "y": 464,
+          "w": 84,
+          "h": 34
+        },
+        "star": {
+          "x": 1200,
+          "y": 464,
+          "w": 76,
+          "h": 34
+        },
+        "gift": {
+          "x": 1285,
+          "y": 468,
+          "w": 149,
+          "h": 27
+        }
+      },
+      "hp": {
+        "val": {
+          "x": 1015,
+          "y": 504,
+          "w": 84,
+          "h": 34
+        },
+        "star": {
+          "x": 1200,
+          "y": 504,
+          "w": 76,
+          "h": 34
+        },
+        "gift": {
+          "x": 1285,
+          "y": 508,
+          "w": 149,
+          "h": 27
+        }
+      },
+      "speed": {
+        "val": {
+          "x": 1015,
+          "y": 544,
+          "w": 84,
+          "h": 34
+        },
+        "star": {
+          "x": 1200,
+          "y": 544,
+          "w": 76,
+          "h": 34
+        },
+        "gift": {
+          "x": 1285,
+          "y": 548,
+          "w": 149,
+          "h": 27
+        }
+      }
+    },
+    "page_stargod_bg": {
+      "x": 915,
+      "y": 237,
+      "w": 636,
+      "h": 357,
+      "file": "page_stargod_bg.png"
+    },
+    "btn_goto_stargod": {
+      "x": 1229,
+      "y": 231,
+      "w": 302,
+      "h": 76,
+      "file": "btn_goto_stargod.png"
+    },
+    "stargod_num_rect": {
+      "x": 1378,
+      "y": 327,
+      "w": 93,
+      "h": 36
+    },
+    "page_detail_bg": {
+      "x": 946,
+      "y": 261,
+      "w": 512,
+      "h": 301,
+      "file": "page_detail_bg.png"
+    },
+    "detail_fields": {
+      "did": {
+        "x": 1033,
+        "y": 258,
+        "w": 120,
+        "h": 34
+      },
+      "h": {
+        "x": 1033,
+        "y": 300,
+        "w": 120,
+        "h": 34
+      },
+      "w": {
+        "x": 1245,
+        "y": 258,
+        "w": 120,
+        "h": 34
+      },
+      "distribute": {
+        "x": 1246,
+        "y": 302,
+        "w": 264,
+        "h": 54
+      },
+      "hobby": {
+        "x": 1033,
+        "y": 361,
+        "w": 410,
+        "h": 34
+      },
+      "desc": {
+        "x": 958.975,
+        "y": 426.287,
+        "w": 488.048,
+        "h": 135.498
+      },
+      "indent": 134.191
+    },
+    "tab_pet_off": {
+      "x": 462,
+      "y": 634,
+      "w": 149,
+      "h": 64,
+      "file": "tab_pet_off.png"
+    },
+    "tab_pet_on": {
+      "x": 463,
+      "y": 631,
+      "w": 152,
+      "h": 71,
+      "file": "tab_pet_on.png"
+    },
+    "tab_elite_off": {
+      "x": 611,
+      "y": 634,
+      "w": 149,
+      "h": 64,
+      "file": "tab_elite_off.png"
+    },
+    "tab_elite_on": {
+      "x": 610,
+      "y": 631,
+      "w": 152,
+      "h": 71,
+      "file": "tab_elite_on.png"
+    },
+    "tab_release_off": {
+      "x": 761,
+      "y": 634,
+      "w": 149,
+      "h": 64,
+      "file": "tab_release_off.png"
+    },
+    "tab_release_on": {
+      "x": 759,
+      "y": 631,
+      "w": 153,
+      "h": 70,
+      "file": "tab_release_on.png"
+    },
+    "btn_filter_att": {
+      "x": 920,
+      "y": 629,
+      "w": 88,
+      "h": 56,
+      "file": "btn_filter_att.png"
+    },
+    "btn_filter_job": {
+      "x": 1018,
+      "y": 629,
+      "w": 88,
+      "h": 56,
+      "file": "btn_filter_job.png"
+    },
+    "btn_sort_lv": {
+      "x": 1214,
+      "y": 629,
+      "w": 87,
+      "h": 56,
+      "file": "btn_sort_lv.png"
+    },
+    "btn_page_l": {
+      "x": 869,
+      "y": 1051,
+      "w": 26,
+      "h": 46,
+      "file": "btn_page_l.png"
+    },
+    "btn_page_r": {
+      "x": 1044,
+      "y": 1051,
+      "w": 26,
+      "h": 46,
+      "file": "btn_page_r.png"
+    },
+    "pager_rect": {
+      "x": 920,
+      "y": 1056,
+      "w": 100,
+      "h": 36
+    },
+    "search_rect": {
+      "x": 1310,
+      "y": 638,
+      "w": 198,
+      "h": 38
+    },
+    "ball_slots": [
+      {
+        "index": 0,
+        "x": 488,
+        "y": 708,
+        "w": 141,
+        "h": 141,
+        "selOffsetX": -7,
+        "selOffsetY": -6,
+        "selW": 153,
+        "selH": 148
+      },
+      {
+        "index": 1,
+        "x": 652,
+        "y": 708,
+        "w": 141,
+        "h": 141,
+        "selOffsetX": -7,
+        "selOffsetY": -6,
+        "selW": 153,
+        "selH": 148
+      },
+      {
+        "index": 2,
+        "x": 815,
+        "y": 708,
+        "w": 141,
+        "h": 141,
+        "selOffsetX": -7,
+        "selOffsetY": -6,
+        "selW": 153,
+        "selH": 148
+      },
+      {
+        "index": 3,
+        "x": 976,
+        "y": 708,
+        "w": 141,
+        "h": 141,
+        "selOffsetX": -7,
+        "selOffsetY": -6,
+        "selW": 153,
+        "selH": 148
+      },
+      {
+        "index": 4,
+        "x": 1136,
+        "y": 708,
+        "w": 141,
+        "h": 141,
+        "selOffsetX": -7,
+        "selOffsetY": -6,
+        "selW": 153,
+        "selH": 148
+      },
+      {
+        "index": 5,
+        "x": 1300,
+        "y": 708,
+        "w": 141,
+        "h": 141,
+        "selOffsetX": -7,
+        "selOffsetY": -6,
+        "selW": 153,
+        "selH": 148
+      },
+      {
+        "index": 6,
+        "x": 488,
+        "y": 862,
+        "w": 141,
+        "h": 141,
+        "selOffsetX": -7,
+        "selOffsetY": -6,
+        "selW": 153,
+        "selH": 148
+      },
+      {
+        "index": 7,
+        "x": 652,
+        "y": 862,
+        "w": 141,
+        "h": 141,
+        "selOffsetX": -7,
+        "selOffsetY": -6,
+        "selW": 153,
+        "selH": 148
+      },
+      {
+        "index": 8,
+        "x": 815,
+        "y": 862,
+        "w": 141,
+        "h": 141,
+        "selOffsetX": -7,
+        "selOffsetY": -6,
+        "selW": 153,
+        "selH": 148
+      },
+      {
+        "index": 9,
+        "x": 976,
+        "y": 862,
+        "w": 141,
+        "h": 141,
+        "selOffsetX": -7,
+        "selOffsetY": -6,
+        "selW": 153,
+        "selH": 148
+      },
+      {
+        "index": 10,
+        "x": 1136,
+        "y": 862,
+        "w": 141,
+        "h": 141,
+        "selOffsetX": -7,
+        "selOffsetY": -6,
+        "selW": 153,
+        "selH": 148
+      },
+      {
+        "index": 11,
+        "x": 1300,
+        "y": 862,
+        "w": 141,
+        "h": 141,
+        "selOffsetX": -7,
+        "selOffsetY": -6,
+        "selW": 153,
+        "selH": 148
+      }
+    ]
+  },
+  "modern_optional": {
+    "btn_train": {
+      "x": 439,
+      "y": 419,
+      "w": 63,
+      "h": 72,
+      "file": "btn_train.png"
+    },
+    "tab_proficient_off": {
+      "x": 1198,
+      "y": 154,
+      "w": 103,
+      "h": 50,
+      "file": "tab_proficient_off.png"
+    },
+    "tab_proficient_on": {
+      "x": 1198,
+      "y": 154,
+      "w": 106,
+      "h": 76,
+      "file": "tab_proficient_on.png"
+    },
+    "page_proficient_bg": {
+      "x": 855,
+      "y": 216,
+      "w": 664,
+      "h": 373,
+      "file": "page_proficient_bg.png"
+    },
+    "btn_filter_type": {
+      "x": 1116,
+      "y": 629,
+      "w": 87,
+      "h": 56,
+      "file": "btn_filter_type.png"
+    }
+  }
+}
