@@ -80,7 +80,11 @@ namespace Aoqi.Runtime.Quest
             if (stageRoot != null && activeSave != null) EnsureBound();
         }
 
-        void OnDestroy() => store?.Dispose();
+        void OnDestroy()
+        {
+            moviePlayer?.Dispose();
+            store?.Dispose();
+        }
 
         void EnsureBound()
         {
@@ -155,7 +159,7 @@ namespace Aoqi.Runtime.Quest
             string key = QuestService.IsHeadStoryCompleted(activeSave, Catalog)
                 ? "taskpanel_mv_headdone"
                 : "taskpanel_mv_head";
-            if (store.MovieFrames(key).Length == 0) key = "taskpanel_mv_head";
+            if (!store.HasMovie(key)) key = "taskpanel_mv_head";
 
             moviePlayer.Play(key, "skipHead", () =>
             {

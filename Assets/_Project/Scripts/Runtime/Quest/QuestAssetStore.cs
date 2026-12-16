@@ -65,6 +65,17 @@ namespace Aoqi.Runtime.Quest
         public QuestAssetEntry Entry(string key) => entries.TryGetValue(key, out var e) ? e : null;
         public QuestAssetEntry[] MovieFrames(string movieName) => movies.TryGetValue(movieName, out var f) ? f : Array.Empty<QuestAssetEntry>();
 
+        public string MovieVideoPath(string movieName)
+        {
+            var src = Layout.MovieSources.Find(m => m.Source == movieName);
+            if (src == null || string.IsNullOrEmpty(src.VideoPath)) return null;
+            string fullPath = Path.Combine(questExternalDir, src.VideoPath.Replace('/', Path.DirectorySeparatorChar));
+            return File.Exists(fullPath) ? fullPath : null;
+        }
+
+        public bool HasMovie(string movieName) =>
+            MovieVideoPath(movieName) != null || MovieFrames(movieName).Length > 0;
+
         public float MovieFps(string movieName)
         {
             var src = Layout.MovieSources.Find(m => m.Source == movieName);

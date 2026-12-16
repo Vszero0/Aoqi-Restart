@@ -129,6 +129,7 @@ namespace Aoqi.Data
         [JsonProperty("source")] public string Source { get; set; } = "";
         [JsonProperty("frameCount")] public int FrameCount { get; set; }
         [JsonProperty("fps")] public float Fps { get; set; } = 24f;
+        [JsonProperty("videoPath")] public string VideoPath { get; set; } = "";
     }
 
     public sealed class QuestSlotPos

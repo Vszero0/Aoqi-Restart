@@ -197,7 +197,7 @@ namespace Aoqi.Runtime.Quest
             if (!string.IsNullOrEmpty(line.Comic) && moviePlayer != null)
             {
                 string movieKey = line.Comic == "1080com1" ? "task1080_cm1" : line.Comic;
-                if (store.MovieFrames(movieKey).Length > 0)
+                if (store.HasMovie(movieKey))
                 {
                     moviePlayer.Play(movieKey, "comicClose", ShowCurrentLine);
                     return;
