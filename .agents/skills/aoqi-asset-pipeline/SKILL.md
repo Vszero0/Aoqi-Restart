@@ -1,0 +1,117 @@
+---
+name: aoqi-asset-pipeline
+description: >-
+  External asset inventory, official CDN discovery (Flash-first vs H5), SWF/AQZ fetching,
+  FFDec unpacking, and ExternalData/packs/base/ packing workflow for Aoqi-Restart.
+  Use whenever checking what assets exist locally vs on official Flash/H5 servers, locating
+  missing pet animations/VFX/scenes/NPCs/BGM/UI SWFs, downloading raw official resources,
+  or packing new assets into ExternalData/packs/base/.
+---
+
+# Aoqi External Asset Management & Official Fetch Pipeline
+
+Use this skill whenever you need to answer **"Do we already have this asset locally? Does the official server have it? Should we pull Flash or H5? How do we fetch, unpack, and pack it into the game?"**
+
+---
+
+## 1. Three-Tier Asset Architecture (NEVER Mix Tiers)
+
+```text
+LocalAssets/raw/          ──▶  LocalAssets/work/         ──▶  ExternalData/packs/base/
+[Raw Cold Store: raw_only]     [Unpack/Render: staged]        [Runtime Active Pack: active]
+```
+
+- **`LocalAssets/raw/`** (`raw_only`): Untouched downloaded `.swf`, `.mix`, `.aqz`, official `.json`, raw sprites/audio. **Unity runtime NEVER reads this directory.**
+- **`LocalAssets/work/`** (`staged`): Intermediate FFDec XML/AS3/PNG exports, QA composites, and one-off build scripts. Freely regenerable.
+- **`ExternalData/packs/base/`** (`active`): Clean runtime-ready pack read by `ExternalAssetProvider` and `PetAssetCache` (honors `external_root.txt` for git worktrees; supersedes the older `Assets/StreamingAssets/External/base/` path).
+- **Local Inventory Doc**: `LocalAssets/OFFICIAL_RESOURCE_MAP.md` (gitignored high-level map + list of what official CDNs do **not** provide, such as 2012–2013 story scripts and server RNG formulas).
+- **Unit ID Mapping**: `LocalAssets/id-map.json` maps project `unitId` (e.g., `1001` 诺亚) ↔ official `officialPetId` (e.g., `496`).
+
+---
+
+## 2. Step 1 — Always Run Live 4-Layer Audit First (Zero Guessing)
+
+Before downloading anything or writing probe scripts, run [audit_local_assets.py](./scripts/audit_local_assets.py) (stdlib-only, <0.5s, worktree-aware):
+
+```powershell
+# 1. Full overview + active pack counts + project roster coverage check
+python "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-asset-pipeline/scripts/audit_local_assets.py"
+
+# 2. Audit a specific pet by Chinese name, project unitId, or officialPetId
+python "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-asset-pipeline/scripts/audit_local_assets.py" --pet 诺亚
+python "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-asset-pipeline/scripts/audit_local_assets.py" --pet 496
+
+# 3. Search across all 4 layers (Active Pack -> Local Raw -> Flash 24k Manifest -> H5 6k Manifest)
+python "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-asset-pipeline/scripts/audit_local_assets.py" --query "stargod" --source all --limit 30
+python "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-asset-pipeline/scripts/audit_local_assets.py" --query "npcview" --source flash
+```
+
+### 4-Layer Decision Tree
+1. **Present in `[1] Active Pack`** → Ready to use directly in Unity; no fetch needed.
+2. **Present in `[2] Local Raw`** → Skip download; proceed directly to Step 4 (Unpack & Pack).
+3. **Present in `[3] Flash Manifest` or `[4] H5 Manifest`** → Proceed to Step 3 (Fetch), strictly following the Flash-first rule below.
+4. **Absent from BOTH manifests** (e.g., 2012–2013 original quest dialogue scripts, server drop/capture rates, deleted 2012 UI skins) → Stop searching CDN; source from historical guides/videos or author clean project JSON configs.
+
+---
+
+## 3. Step 2 — Flash vs H5 Source Selection Gate
+
+- **Flash (`LocalAssets/raw/aoqi-flash/`) is AUTHORITATIVE** for:
+  - All UI panels, controls, tooltips, icons (`ui_core/`, `ui_panels/`)
+  - World scenes, collision masks, world map areas (`scenes/`, `map_areas/`)
+  - Pet battle vector animations (`action/action<petId>.swf`), normal/super VFX & super nameplates (`effect_normal/`, `effect_super/`), buffs (`buffers/`, `common/`), and BGM (`music/`)
+  - Classic client logic (`client/flash_main_config.xml`, `ui_core/config_config.swf`, decompiled AS3)
+- **H5 (`LocalAssets/raw/aoqi-h5/`) is ONLY for**:
+  - Structured UTF-8 JSON tables (`petdictionarydata.json`, `config/*.json`, `ConfigureFormationDefines.json`) — always cross-check era rules against Flash!
+  - Optional static pet portraits/avatars (`pets/{id}/{fang,static,large}_{id}.png`) and Spine (`tools/aoqi-aola-spine`).
+  - **NEVER** pull H5 `.fui` / `*_atlas0.png` / `.mix` to build Flash-style UI panels.
+
+---
+
+## 4. Step 3 — Official CDN Fetch Recipes (Windows-Safe)
+
+Always disable Windows system proxy in Python (`session.trust_env = False; session.proxies = {}`) and pass the matching `Referer` header.
+
+### A. Flash SWF Download (`https://aoqi.100bt.com/play/`)
+- **Manifest-versioned resource** (`<f n="<name>" v="<ver>"/>` in `flash_version_manifest.xml`):
+  - URL: `https://aoqi.100bt.com/play/<name>~<ver>.swf`
+  - Header: `Referer: https://aoqi.100bt.com/play/play.html`
+  - Cache into `LocalAssets/raw/aoqi-flash/{ui_panels,ui_core,scenes,map_areas,music,common,buffers}/`.
+- **Pet battle SWFs** (also see proven reference `LocalAssets/work/download_flash_swfs.py`):
+  - Action: `battleaction/action{petId}.swf` → `LocalAssets/raw/aoqi-flash/action/`
+  - Normal VFX: `battleeffect/effect{100000 + petId}.swf` → `LocalAssets/raw/aoqi-flash/effect_normal/`
+  - Super VFX + Nameplate: `battleeffect/effect{200000 + petId}.swf` → `LocalAssets/raw/aoqi-flash/effect_super/`
+
+### B. H5 Static Configs & Pet PNGs (`https://aoqi.100bt.com/h5/`)
+- URL: `https://aoqi.100bt.com/h5/<key>` (Header: `Referer: https://aoqi.100bt.com/h5/`).
+- **`.aqz` Decompression**: `.aqz` files are standard ZIP archives (`raw[:2] == b"PK"`); extract the first entry via Python `zipfile.ZipFile(io.BytesIO(raw))` into UTF-8 JSON under `LocalAssets/raw/aoqi-h5/config/`.
+- **Reusable Local Client**: `LocalAssets/tools/aoqi-aola-spine/aochi_api.py` (`AochiAPI`) already implements pet dict lookup, resource probing, and downloads.
+
+---
+
+## 5. Step 4 — Unpack & Pack into `ExternalData/packs/base/`
+
+### Standard Tools Installed Locally
+- **JPEXS FFDec CLI**: `LocalAssets/tools/ffdec/ffdec.jar`
+  - Export XML tree: `java -jar LocalAssets/tools/ffdec/ffdec.jar -swf2xml <in.swf> <out.xml>`
+  - Decompile AS3 scripts: `java -jar LocalAssets/tools/ffdec/ffdec.jar -export script <out_dir> <in.swf>`
+  - Export 2× vector sprites: `java -jar LocalAssets/tools/ffdec/ffdec.jar -zoom 2 -export sprite <out_dir> <in.swf>`
+
+### Target Active Pack Layout (`ExternalData/packs/base/`)
+- **Pet Unit (`units/{unitId}/`)** — Follow proven template `LocalAssets/work/pack_starter_evos.py` (writes only the target unit folder without touching other units). Every active unit MUST contain all 7 files:
+  - `actions_atlas.png` + `actions_atlas.json`
+  - `vfx_atlas.png` + `vfx_atlas.json`
+  - `portrait.png`, `avatar.png`, `super_name.png`
+  - Orientation rule: face **right** (Side B flips horizontally at runtime); bottom-center foot pivot `(0.5, 0)`.
+- **World Maps (`maps/`)**: `<mapId>.png` + `<mapId>_obs.png` (registered in `Assets/_Project/Configs/world-maps.json`).
+- **Audio (`audio/{bgm,sfx}/`)**: MP3/WAV referenced by `world-maps.json` / `BattleAudio`.
+- **UI Panels**: For 1:1 Flash UI panels living in `Assets/_Project/ArtUI/Panels/`, switch to the `aoqi-flash-ui-panel` skill.
+
+---
+
+## 6. Step 5 — Post-Pack Verification & Git Safety Gate
+
+1. Re-run `audit_local_assets.py` (or `--pet <id>`) and confirm:
+   - Target unit shows all 7 files (`missing: NONE`) and `Project Roster Coverage` shows `0` missing visuals.
+2. Run `git status --short` and verify **zero** files under `LocalAssets/`, `ExternalData/`, `Assets/StreamingAssets/External/`, or `*.swf` / `*.mix` / `*.zip` are tracked or staged.
+3. If a major new asset category (e.g., new map batch or pet ID range) is fetched, refresh `LocalAssets/OFFICIAL_RESOURCE_MAP.md` (gitignored) so offline notes stay aligned.

@@ -1,4 +1,7 @@
-# 工程边界与交付顺序 v1
+# 工程边界与交付顺序 v1（战斗核心与表现包）
+
+> [!NOTE]
+> 本文档聚焦 `Aoqi.Core` 纯战斗引擎、RNG 与回放指纹规范。大世界场景流转、全量配置文件与 Editor 菜单见 [system-map.md](./system-map.md)；存档 Schema v2、成长进化、发奖与战斗桥接契约见 [save-and-progression.md](./save-and-progression.md)。
 
 目标为 Unity 2022.3.62f2、2D URP、首发 Windows 离线沙盒。`battle-rules.md` 决定裁决，`mvp-roster.md` 决定数据语义，`mvp-roster.json` 决定模板值，`asset-pipeline.md` 决定表现包。本页决定调用次序与依赖。冲突时停止导入，不能由表现层猜测。
 

@@ -1,0 +1,79 @@
+# Aoqi-Restart Agent Guidelines (Antigravity & Codex CLI)
+
+《奥奇传说》初代五王时代（2012–2013）单机同人重制项目（**Unity 2022.3.62f2 / 2D URP / C# 9.0**）。
+本文件由 Antigravity 与 Codex CLI 共同自动加载，仅保留**跨模块铁律、协作边界与知识索引**；专项流程与数据契约见下方索引。
+
+---
+
+## 1. 工程与程序集边界（严格遵守）
+
+| 程序集 | 允许依赖 | 职责与禁区 |
+|---|---|---|
+| `Aoqi.Core` | 无（`noEngineReferences: true`） | 纯 C# 确定性战斗引擎；**严禁**引用 `UnityEngine`、JSON 库、文件系统、系统时间或静态可变状态 |
+| `Aoqi.Data` | `Aoqi.Core` | DTO、严格 JSON 解析、存档/成长/奖励/战斗桥接；不构造场景对象，公开签名不泄漏 JSON 类型 |
+| `Aoqi.Runtime` | `Aoqi.Core`, `Aoqi.Data`, `UnityEngine.UI`, `Unity.TextMeshPro` | 场景流转、大世界、HUD/面板、战斗回放与外部素材加载；**绝不**重算战斗数值 |
+| `Aoqi.Editor` | `Core`, `Data`, `Runtime`, `UI`, `TMP`（仅 Editor） | 场景/面板构建器、校验工具；玩家运行时不得依赖 Editor |
+| `Aoqi.Tests.EditMode` | `Core`, `Data`, `TestRunner`, `NUnit`（仅 Editor） | 纯逻辑、数据、存档与规则单测；独立 MonoRunner 可秒跑 |
+
+---
+
+## 2. 全局铁律（NEVER Violate）
+
+1. **版权与 Git 洁癖**：
+   - **绝不**提交 `LocalAssets/*`、`ExternalData/*`、`Assets/StreamingAssets/External/*`、`external_root.txt`、`*.swf`、`*.zip` 等版权或原始资源。
+   - 交付前必查 `git status --short` 与 `git diff --stat`，严禁带入与当前任务无关的改动。
+2. **Unity Editor 进程与编译验证安全**：
+   - **绝不**在 `Temp/UnityLockfile` 存在时强杀 Unity 进程或运行 `Unity.exe -batchmode`。
+   - 任何 C# 改动后，必须通过无侵入 Roslyn + MonoRunner 脚本验证 **5 程序集 0 报错 + 全部 EditMode NUnit 单测通过**：
+     ```powershell
+     powershell -NoProfile -ExecutionPolicy Bypass -File "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-codex-and-verify/scripts/verify_unity_build.ps1"
+     ```
+   - `verify_unity_build.ps1` 以 C# 9.0（`-langversion:9.0`）编译并在无 Unity 原生绑定的独立 Mono 下执行单测；需要被单测调用的纯逻辑/读表方法必须隔离 `UnityEngine` 调用（必要时使用 `[MethodImpl(MethodImplOptions.NoInlining)]`）。
+3. **Unity UI 与生命周期避坑**：
+   - **绝不**在面板自身的 `Start()` 中调用 `panelRoot.SetActive(false)`（会导致首次点击打开失效）；按钮事件使用幂等 `EnsureBound()` 并在 `Awake()` 和 `Open()` 中调用。
+   - **绝不**在默认 inactive 对象的 `Start()` 里订阅跨面板或 `GameFlowManager` 事件；统一挂在常驻激活对象（如 `MainHudController`）上。
+   - 官方面板 Hierarchy 必须维持 `01_Frame_Static` / `02_Core_Classic` / `03_Modern_Optional` 三层结构，且运行时代码对 `03_Modern_Optional` 引用必须完全判空（允许用户在 Hierarchy 直接删除）。
+   - 编辑已有场景优先提供**单面板非破坏性** `Aoqi/World Flow/Update <Panel>` 菜单，避免误用会覆写整张场景的 Danger 菜单。
+4. **C# 常见语法红线**：
+   - C# 字符串插值格式说明符用 `{id:D2}` / `{seq:D4}`，**绝不**写 Python 风格的 `{id:02d}`。
+   - 任何影响战斗确定性的代码禁止依赖 `Dictionary` 遍历顺序或未受 `BattleRng` 控制的随机源。
+5. **官方双数据源取舍红线（Flash 绝对优先，防止误用 H5 返工）**：
+   - **`LocalAssets/raw/aoqi-flash/` 为视觉、UI、表现与经典交互的第一权威源**：所有 UI 面板/按钮/提示框/图标（`ui_core/`、`ui_panels/`）、场景与大地图（`scenes/`、`map_areas/`）、精灵战斗动作（`action/`）、普攻/超杀/Buff 特效（`effect_normal/`、`effect_super/`、`buffers/`、`common/`）、BGM（`music/`）及客户端交互逻辑（AS3 / `flash_version_manifest.xml` / `ui_core/config_config.swf`），**一律以 Flash 端为准，严禁偷懒用 H5 端的 `.fui` / `*_atlas0.png` / `.mix` 替代 UI、布局或动画**。
+   - **`LocalAssets/raw/aoqi-h5/` 仅作为结构化静态表与静态头像补充源**：仅用于批量查询纯 JSON 静态数据（如 `petdictionarydata.json`、`petdata.json`、`petevoconfig.json`、`skill_config.json`、`heroskillconfig.json`、`buffer_config.json`、`ConfigureFormationDefines.json`、`itemdata.json`、`npcconfig.json`、`stargodconfig.json`）以及 `pets/{id}/` 静态图参考；**若 H5 现代改版配置与初代五王 Flash 端冲突，一律以 Flash 端与项目经典定位为准**。
+6. **视觉检查卫生**：
+   - 批量检视导出图/QA 图时使用拼贴图或交由隔离的子代理查看，避免向主对话直接读入大量图片。
+
+---
+
+## 3. 多对话 / Git Worktree / Codex CLI 协作规范
+
+- **分模块文件所有权**：并行开多个对话或派发 `codex exec` 时，必须在提示词中声明**允许修改的文件白名单**，不顺手“重构”白名单外的共享文件。
+- **Worktree 共享外部素材**：独立 git worktree（如 `Aoqi-Restart-quest-core`）通过在根目录放置被忽略的 `external_root.txt`（指向主仓 `ExternalData`）共享素材，由 `GameFlowManager.ResolveExternalBasePackDir()` 自动解析，切勿硬编码绝对路径。
+- **不轻信自报**：`codex exec` 完成后，协调者必须独立核验 `verify_unity_build.ps1`、`git diff --stat` 与（涉及视觉时）QA 截图。详见 `aoqi-codex-and-verify` Skill。
+
+---
+
+## 4. 项目文档与 Skill 索引（按需阅读，勿满仓盲搜）
+
+### 设计与契约文档 (`docs/design/`)
+- `docs/design/system-map.md` — 当前全项目模块地图、场景流转、`Assets/_Project/Configs/*.json` 总表与 Editor 菜单清单
+- `docs/design/save-and-progression.md` — 存档 Schema v2（`PlayerSaveProfile`）、背包/仓库/阵型不变量、经验进化、战斗桥接与通用奖励契约
+- `docs/design/architecture.md` — `Aoqi.Core` 纯战斗引擎类关系、xorshift32 RNG 约定、事件头与回放指纹规范
+- `docs/design/battle-rules.md` — 3×3 九宫格、气势、攻防公式、暴击/格挡/闪避、状态与效果结算规则
+- `docs/design/asset-pipeline.md` — 外部素材包（`ExternalData/packs/base`）目录结构、图集/帧事件/音频规范
+- `docs/design/mvp-roster.md` & `mvp-roster.json` — 初代五王时代基础精灵名册与模板值
+
+### 流程型 Skill (`.agents/skills/`)
+- `aoqi-codex-and-verify` — 通用无侵入 Roslyn+MonoRunner 编译单测脚本、Worktree 校验、以及 `codex exec` 派单与验收 SOP（**所有模块适用**）
+- `aoqi-flash-ui-panel` — 官方 Flash SWF → 1:1 Stage-Space 0px 导出 → 视觉 QA → 三层减法 uGUI 面板重建 SOP（**UI 面板专项**）
+- `aoqi-pet-battle-content` — 新增/修改精灵、进化链、阵型、英雄技/被动/DOT 时的多处同步清单与确定性校验 SOP（**战斗与数值内容专项**）
+- `aoqi-asset-pipeline` — 四层实时查库（`audit_local_assets.py`）、Flash/H5 官方 CDN 拉取、FFDec 解包与 `ExternalData/packs/base/` 打包 SOP（**外部资源管理专项**）
+
+---
+
+## 5. 文档与 Skill 更新纪律
+
+1. **踩坑即沉淀**：同类错犯第 2 次、或排查超过 10 分钟的隐蔽坑，立刻追加 1–3 行到本文件或对应 `SKILL.md`。
+2. **`/compact` 或换新对话前**：先把本轮新确立的接口契约、踩坑结论写回对应 `docs/` 或 `SKILL.md`，再压缩或开启干净的新短对话。
+3. **分支合并收口**：功能分支（如 `feat/quest-core`）合回 `master` 时，同步更新 `system-map.md` / 契约文档中变动的配置文件与模块入口。
+4. **保持精简**：本文件超过 150 行时将细节下沉至 `docs/design/` 或具体 `SKILL.md`。
