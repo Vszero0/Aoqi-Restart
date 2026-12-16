@@ -1,0 +1,996 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!29 &1
+OcclusionCullingSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_OcclusionBakeSettings:
+    smallestOccluder: 5
+    smallestHole: 0.25
+    backfaceThreshold: 100
+  m_SceneGUID: 00000000000000000000000000000000
+  m_OcclusionCullingData: {fileID: 0}
+--- !u!104 &2
+RenderSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 9
+  m_Fog: 0
+  m_FogColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  m_FogMode: 3
+  m_FogDensity: 0.01
+  m_LinearFogStart: 0
+  m_LinearFogEnd: 300
+  m_AmbientSkyColor: {r: 0.212, g: 0.227, b: 0.259, a: 1}
+  m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
+  m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
+  m_AmbientIntensity: 1
+  m_AmbientMode: 3
+  m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
+  m_SkyboxMaterial: {fileID: 0}
+  m_HaloStrength: 0.5
+  m_FlareStrength: 1
+  m_FlareFadeSpeed: 3
+  m_HaloTexture: {fileID: 0}
+  m_SpotCookie: {fileID: 10001, guid: 0000000000000000e000000000000000, type: 0}
+  m_DefaultReflectionMode: 0
+  m_DefaultReflectionResolution: 128
+  m_ReflectionBounces: 1
+  m_ReflectionIntensity: 1
+  m_CustomReflection: {fileID: 0}
+  m_Sun: {fileID: 0}
+  m_UseRadianceAmbientProbe: 0
+--- !u!157 &3
+LightmapSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 12
+  m_GIWorkflowMode: 1
+  m_GISettings:
+    serializedVersion: 2
+    m_BounceScale: 1
+    m_IndirectOutputScale: 1
+    m_AlbedoBoost: 1
+    m_EnvironmentLightingMode: 0
+    m_EnableBakedLightmaps: 0
+    m_EnableRealtimeLightmaps: 0
+  m_LightmapEditorSettings:
+    serializedVersion: 12
+    m_Resolution: 2
+    m_BakeResolution: 40
+    m_AtlasSize: 1024
+    m_AO: 0
+    m_AOMaxDistance: 1
+    m_CompAOExponent: 1
+    m_CompAOExponentDirect: 0
+    m_ExtractAmbientOcclusion: 0
+    m_Padding: 2
+    m_LightmapParameters: {fileID: 0}
+    m_LightmapsBakeMode: 1
+    m_TextureCompression: 1
+    m_FinalGather: 0
+    m_FinalGatherFiltering: 1
+    m_FinalGatherRayCount: 256
+    m_ReflectionCompression: 2
+    m_MixedBakeMode: 2
+    m_BakeBackend: 1
+    m_PVRSampling: 1
+    m_PVRDirectSampleCount: 32
+    m_PVRSampleCount: 512
+    m_PVRBounces: 2
+    m_PVREnvironmentSampleCount: 256
+    m_PVREnvironmentReferencePointCount: 2048
+    m_PVRFilteringMode: 1
+    m_PVRDenoiserTypeDirect: 1
+    m_PVRDenoiserTypeIndirect: 1
+    m_PVRDenoiserTypeAO: 1
+    m_PVRFilterTypeDirect: 0
+    m_PVRFilterTypeIndirect: 0
+    m_PVRFilterTypeAO: 0
+    m_PVREnvironmentMIS: 1
+    m_PVRCulling: 1
+    m_PVRFilteringGaussRadiusDirect: 1
+    m_PVRFilteringGaussRadiusIndirect: 5
+    m_PVRFilteringGaussRadiusAO: 2
+    m_PVRFilteringAtrousPositionSigmaDirect: 0.5
+    m_PVRFilteringAtrousPositionSigmaIndirect: 2
+    m_PVRFilteringAtrousPositionSigmaAO: 1
+    m_ExportTrainingData: 0
+    m_TrainingDataDestination: TrainingData
+    m_LightProbeSampleCountMultiplier: 4
+  m_LightingDataAsset: {fileID: 0}
+  m_LightingSettings: {fileID: 0}
+--- !u!196 &4
+NavMeshSettings:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_BuildSettings:
+    serializedVersion: 3
+    agentTypeID: 0
+    agentRadius: 0.5
+    agentHeight: 2
+    agentSlope: 45
+    agentClimb: 0.4
+    ledgeDropHeight: 0
+    maxJumpAcrossDistance: 0
+    minRegionArea: 2
+    manualCellSize: 0
+    cellSize: 0.16666667
+    manualTileSize: 0
+    tileSize: 256
+    buildHeightMesh: 0
+    maxJobWorkers: 0
+    preserveTilesOutsideBounds: 0
+    debug:
+      m_Flags: 0
+  m_NavMeshData: {fileID: 0}
+--- !u!1 &33337631
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 33337634}
+  - component: {fileID: 33337633}
+  - component: {fileID: 33337632}
+  m_Layer: 0
+  m_Name: QuestPreviewRoot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &33337632
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 33337631}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a2b3c4d5e6f4789a0b1c2d3e4f50617, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  officialQuestsJson: {fileID: 4900000, guid: d9d77450ed6f4d5d8612ed435ac43ce7, type: 3}
+  layoutJson: {fileID: 4900000, guid: c9dccb5867e043c8bdac1f09209c571d, type: 3}
+  boundSprites:
+  - Key: danmaku_hidden
+    Sprite: {fileID: 21300000, guid: b7b99ef99edd4974965b8a78cb75bf4a, type: 3}
+  - Key: book
+    Sprite: {fileID: 21300000, guid: f2f06afe75e843798c7f64ccb27e8a6e, type: 3}
+  - Key: comicClose
+    Sprite: {fileID: 21300000, guid: d001399ec1e149ce91489e36d639faa0, type: 3}
+  - Key: fairygetpanel_NewFairyGetPanel
+    Sprite: {fileID: 21300000, guid: 7e7c36af3a3b4f39af6cbcf0e2894130, type: 3}
+  - Key: familyitemgetpanel_FamilyPanel
+    Sprite: {fileID: 21300000, guid: a41bab13b8554b4d9a69a6fcaf58f2c2, type: 3}
+  - Key: farmgetpanel_FarmGetPanel_Res
+    Sprite: {fileID: 21300000, guid: f22e8246689a461bb0cb6eaf003b986e, type: 3}
+  - Key: flowergetpanel_FlowerGetPanel_Res
+    Sprite: {fileID: 21300000, guid: 4a61e1fde7d446079292c48686f96ab5, type: 3}
+  - Key: furnituregetpanel_FurnitrueGetPanel_Res
+    Sprite: {fileID: 21300000, guid: 25e503ff1b924e2b84c5e271677d4ece, type: 3}
+  - Key: guardstonegetpanel_GuardStoneGetPanel_Res
+    Sprite: {fileID: 21300000, guid: b640480bbae24aafa06eaaebe06f3dc8, type: 3}
+  - Key: icon1080
+    Sprite: {fileID: 21300000, guid: 7a174060b852495ebd2435246c1f7415, type: 3}
+  - Key: icon1081
+    Sprite: {fileID: 21300000, guid: 67366a200cdc4a77b5191ec2357d3d78, type: 3}
+  - Key: icon14
+    Sprite: {fileID: 21300000, guid: 1d2e5d8d2a4848998d61bcf53d17aaeb, type: 3}
+  - Key: icon250
+    Sprite: {fileID: 21300000, guid: 73d59f0895a5403a86fbf04fe5587751, type: 3}
+  - Key: icon253
+    Sprite: {fileID: 21300000, guid: b1b9f698c5bd4be3a2481e56a482d26d, type: 3}
+  - Key: icon292
+    Sprite: {fileID: 21300000, guid: 1c46c1855f4945f2a494b0b953e913d3, type: 3}
+  - Key: icon310
+    Sprite: {fileID: 21300000, guid: 373471df35c94a9caa8ea639fbc3ce19, type: 3}
+  - Key: icon311
+    Sprite: {fileID: 21300000, guid: 8314d148e9784fd3b6dde86e2fbd9e10, type: 3}
+  - Key: icon312
+    Sprite: {fileID: 21300000, guid: 94a7a90dbd0944fe8b1c93642c5ebc66, type: 3}
+  - Key: icon322
+    Sprite: {fileID: 21300000, guid: 5dd247b58f244625bc7d450520d5d97a, type: 3}
+  - Key: icon4
+    Sprite: {fileID: 21300000, guid: 8b57ada57bc84cc387a497596001b76a, type: 3}
+  - Key: icon49
+    Sprite: {fileID: 21300000, guid: 980b9e4cf41d445494d984697efeb1fd, type: 3}
+  - Key: icon5
+    Sprite: {fileID: 21300000, guid: 19789433685b4da482f32e2765dee427, type: 3}
+  - Key: icon51
+    Sprite: {fileID: 21300000, guid: 29b89e1ea63d455088ba55c4a28b5534, type: 3}
+  - Key: icon532
+    Sprite: {fileID: 21300000, guid: 2a674cf7d0f74211abb46283b6ab07b4, type: 3}
+  - Key: icon534
+    Sprite: {fileID: 21300000, guid: 0c813bf944fe449ebe74b661030cc524, type: 3}
+  - Key: icon54
+    Sprite: {fileID: 21300000, guid: f9a7da601d344865b963b74068267316, type: 3}
+  - Key: icon922
+    Sprite: {fileID: 21300000, guid: 210f7c9ffc2249f783600490d7a30589, type: 3}
+  - Key: icon923
+    Sprite: {fileID: 21300000, guid: 9e7ff99134c24289ac2943838c2addd4, type: 3}
+  - Key: icon924
+    Sprite: {fileID: 21300000, guid: 87a963b19e074800acf8753a1bed966d, type: 3}
+  - Key: icon925
+    Sprite: {fileID: 21300000, guid: 7bc4bf6923ed4cc49a75ce7b102b136b, type: 3}
+  - Key: icon926
+    Sprite: {fileID: 21300000, guid: 880039e4eb4c4814b3eb2a6fa74a87f5, type: 3}
+  - Key: itemgetpanel_Panel
+    Sprite: {fileID: 21300000, guid: 82bf43b1cfdb44229f3d9f04c4fa7cad, type: 3}
+  - Key: itemgetpanel_PetEggPanel
+    Sprite: {fileID: 21300000, guid: 37ba9d6adaca4c818e8abf2c1c2f225a, type: 3}
+  - Key: itemgetpanel_PetPanel
+    Sprite: {fileID: 21300000, guid: 53eef227bcbf46f7a7711a45942e6bdc, type: 3}
+  - Key: medal0
+    Sprite: {fileID: 21300000, guid: 3824be233f0d4ce6a12794f2d10cc0f1, type: 3}
+  - Key: medal1
+    Sprite: {fileID: 21300000, guid: 574acc4da06d4cae81a5869fcda69785, type: 3}
+  - Key: medal2
+    Sprite: {fileID: 21300000, guid: ace15634f26c4bfdb8b8466847ed0f60, type: 3}
+  - Key: medal3
+    Sprite: {fileID: 21300000, guid: 257bfaddac5945e1b35d3bd58beee16b, type: 3}
+  - Key: medal4
+    Sprite: {fileID: 21300000, guid: c358c24ce5934780a62b2b0bc46c8e91, type: 3}
+  - Key: bonus1
+    Sprite: {fileID: 21300000, guid: 6a40624857f74536b4fac32ed01b7731, type: 3}
+  - Key: bonus2
+    Sprite: {fileID: 21300000, guid: dad5bad3736c4840ba54cd1b7db120a1, type: 3}
+  - Key: bonus3
+    Sprite: {fileID: 21300000, guid: 25ecabebe0e642cab40f65cd527e69b5, type: 3}
+  - Key: bonus4
+    Sprite: {fileID: 21300000, guid: 91201c36b3db4c2fbde5f5752baee55f, type: 3}
+  - Key: bonus5
+    Sprite: {fileID: 21300000, guid: df8277b6258d4586b8a2be5645a240d5, type: 3}
+  - Key: bonus6
+    Sprite: {fileID: 21300000, guid: ed65aa4e880147659e2411f6ee6aec1a, type: 3}
+  - Key: bonus7
+    Sprite: {fileID: 21300000, guid: 163962b1ee054d7db1185bbd2a04e5a7, type: 3}
+  - Key: bonus8
+    Sprite: {fileID: 21300000, guid: 10237426692d43fbac29104644a4997e, type: 3}
+  - Key: bonus9
+    Sprite: {fileID: 21300000, guid: 9283485089dd462eb3821e9b356adf9a, type: 3}
+  - Key: bonus10
+    Sprite: {fileID: 21300000, guid: 69bb27293be24b3f9a719f73080230a3, type: 3}
+  - Key: bonus11
+    Sprite: {fileID: 21300000, guid: 90ef4495522440ef91059280d77a995c, type: 3}
+  - Key: bonus12
+    Sprite: {fileID: 21300000, guid: dadee8539cdf48458677a856b32c2304, type: 3}
+  - Key: bonus13
+    Sprite: {fileID: 21300000, guid: 5f9adf1536a14df6bf8d3049e7f50a6b, type: 3}
+  - Key: bonus14
+    Sprite: {fileID: 21300000, guid: 6651e4c2468046699e6f0337cbf086f8, type: 3}
+  - Key: bonus15
+    Sprite: {fileID: 21300000, guid: 593bdfeb78144385be496a8506c24560, type: 3}
+  - Key: bonus16
+    Sprite: {fileID: 21300000, guid: f46d033720214eb89985225acc8b74cb, type: 3}
+  - Key: bonus17
+    Sprite: {fileID: 21300000, guid: 1f76607d9a7c491eb1b6f2ab874bbe44, type: 3}
+  - Key: bonus18
+    Sprite: {fileID: 21300000, guid: e51e65ed6a1146a0a69af757a5d5f0df, type: 3}
+  - Key: bonus19
+    Sprite: {fileID: 21300000, guid: ff9ac27ed0034772a3622b9a13271499, type: 3}
+  - Key: bonus20
+    Sprite: {fileID: 21300000, guid: 158c239f07674569a465d5e484e57630, type: 3}
+  - Key: bonus21
+    Sprite: {fileID: 21300000, guid: 1408f02fa03e49778fb6e1109081a0aa, type: 3}
+  - Key: bonus22
+    Sprite: {fileID: 21300000, guid: 03cd4316bc5242fdb4cc63ded39792ef, type: 3}
+  - Key: bonus23
+    Sprite: {fileID: 21300000, guid: 284a217687b04fbaa6662142aaa6068a, type: 3}
+  - Key: rate_1_0
+    Sprite: {fileID: 21300000, guid: 2e5ef35d11cf4228bcdccb561ff7a8b7, type: 3}
+  - Key: rate_1_1
+    Sprite: {fileID: 21300000, guid: d1dbf5691fcf4c2d95bd18cef5968e9f, type: 3}
+  - Key: rate_1_2
+    Sprite: {fileID: 21300000, guid: 72a0d696508f4ba887938aa73ecc1442, type: 3}
+  - Key: rate_1_3
+    Sprite: {fileID: 21300000, guid: 62d79e33472c4a718d12078d9744054a, type: 3}
+  - Key: rate_1_4
+    Sprite: {fileID: 21300000, guid: 59dc1689e2994203a5589215eb4f1327, type: 3}
+  - Key: rate_1_5
+    Sprite: {fileID: 21300000, guid: 20fccea3db7f4bca95fd3f18a386b8e5, type: 3}
+  - Key: rate_1_6
+    Sprite: {fileID: 21300000, guid: fb2e03df69754b1e82cad12849761b25, type: 3}
+  - Key: rate_1_7
+    Sprite: {fileID: 21300000, guid: c85f8e194e3343e48fe9bafdea63177a, type: 3}
+  - Key: rate_1_8
+    Sprite: {fileID: 21300000, guid: 62000a0bcc6540fca52b8eb1f21e1b61, type: 3}
+  - Key: rate_1_9
+    Sprite: {fileID: 21300000, guid: c1e6d2b690b24ee99423170336c723ab, type: 3}
+  - Key: rate_2_0
+    Sprite: {fileID: 21300000, guid: e619d7fba45941bfafd9d193b65adf56, type: 3}
+  - Key: rate_2_1
+    Sprite: {fileID: 21300000, guid: 8d64d6afef4b4e44a823e892d9601ec5, type: 3}
+  - Key: rate_2_2
+    Sprite: {fileID: 21300000, guid: 007e6a0468a64295b499462467516465, type: 3}
+  - Key: rate_2_3
+    Sprite: {fileID: 21300000, guid: 3f0640b45c684806893c9d81d29c617f, type: 3}
+  - Key: rate_2_4
+    Sprite: {fileID: 21300000, guid: a1af70aa3f334c9eb8c4a8f7c36cecfe, type: 3}
+  - Key: rate_2_5
+    Sprite: {fileID: 21300000, guid: 81fdad7aa5e34c05a512c55fbbc21dba, type: 3}
+  - Key: rate_2_6
+    Sprite: {fileID: 21300000, guid: 569ea3c362344d3e84d999e94b77f301, type: 3}
+  - Key: rate_2_7
+    Sprite: {fileID: 21300000, guid: d65984badb764de9bc8802f73b3e8149, type: 3}
+  - Key: rate_2_8
+    Sprite: {fileID: 21300000, guid: 1ff7ce6905904297aa7e388f87bc42d1, type: 3}
+  - Key: rate_2_9
+    Sprite: {fileID: 21300000, guid: 46e91b9ae9a840019f810b848088851b, type: 3}
+  - Key: rate_3_0
+    Sprite: {fileID: 21300000, guid: b6915a09087b4a1b9fffd4a938241676, type: 3}
+  - Key: rate_3_1
+    Sprite: {fileID: 21300000, guid: 31b0c9a266af42e685ce4e495e0be11b, type: 3}
+  - Key: tens_0
+    Sprite: {fileID: 21300000, guid: 16859f9e25a442e8b84f226e8c2ef1f0, type: 3}
+  - Key: tens_1
+    Sprite: {fileID: 21300000, guid: f8e9d1f01d82430893f9af1621efb541, type: 3}
+  - Key: tens_2
+    Sprite: {fileID: 21300000, guid: 83e30ac08f754c2585ec503ea927d427, type: 3}
+  - Key: tens_3
+    Sprite: {fileID: 21300000, guid: eccd4821e94f43af8b76d1ba88b061af, type: 3}
+  - Key: tens_4
+    Sprite: {fileID: 21300000, guid: 049f122318f64f2998a642ad9f1f871c, type: 3}
+  - Key: tens_5
+    Sprite: {fileID: 21300000, guid: 8cbcf740abc4421da11fa20f6904aee1, type: 3}
+  - Key: tens_6
+    Sprite: {fileID: 21300000, guid: c7d626c51cf94e19ab48a211a111b2da, type: 3}
+  - Key: tens_7
+    Sprite: {fileID: 21300000, guid: 76c390aee1e04bf6b6d01f99d836c82c, type: 3}
+  - Key: tens_8
+    Sprite: {fileID: 21300000, guid: 6be349a8b96c48a498566beb8d0278c3, type: 3}
+  - Key: tens_9
+    Sprite: {fileID: 21300000, guid: 9b24080d6dfa4b9ea377241b0020fe1f, type: 3}
+  - Key: map_frame
+    Sprite: {fileID: 21300000, guid: b09758e40abc4879b7b4d2eb6a85f29b, type: 3}
+  - Key: replay
+    Sprite: {fileID: 21300000, guid: fa62a7980bbe4b3583c85b83d126c0ce, type: 3}
+  - Key: close
+    Sprite: {fileID: 21300000, guid: dff8335aad1643c3a371e939b30bbf1c, type: 3}
+  - Key: history_full
+    Sprite: {fileID: 21300000, guid: 647e586250e846e983c810f3584fe813, type: 3}
+  - Key: history_empty
+    Sprite: {fileID: 21300000, guid: adbae4c72a6c451d9620b35be9a11053, type: 3}
+  - Key: region_frame
+    Sprite: {fileID: 21300000, guid: 92a77321a70c45c0ab3ef00234e492a2, type: 3}
+  - Key: region_close
+    Sprite: {fileID: 21300000, guid: a8e65a86fba44520ba2e0b54220f7336, type: 3}
+  - Key: region_full
+    Sprite: {fileID: 21300000, guid: 3d5001a290a34b5a8a5b2071fadd2059, type: 3}
+  - Key: region_empty
+    Sprite: {fileID: 21300000, guid: a347c278e17347ddbe86578b568aa770, type: 3}
+  - Key: region_rate
+    Sprite: {fileID: 21300000, guid: 688f7a641e9a49e7b48d817ef9230eb1, type: 3}
+  - Key: menu
+    Sprite: {fileID: 21300000, guid: b3f5e9a021894ee4b1eea49ed01671b3, type: 3}
+  - Key: bg_1
+    Sprite: {fileID: 21300000, guid: fdb9b526305f48a1975d9543e8b51a56, type: 3}
+  - Key: labels_1
+    Sprite: {fileID: 21300000, guid: 29d42f16247948fb82458ede9da1ef0b, type: 3}
+  - Key: page_1
+    Sprite: {fileID: 21300000, guid: bbe94ab307734d21b7b281740222b6b4, type: 3}
+  - Key: completed_1
+    Sprite: {fileID: 21300000, guid: 50c469f410314600bcca4833ab344c18, type: 3}
+  - Key: bg_2
+    Sprite: {fileID: 21300000, guid: 5c421c26d73c46c79b15c03ff3748918, type: 3}
+  - Key: labels_2
+    Sprite: {fileID: 21300000, guid: 6fad784212c6458a96478c23560ee90e, type: 3}
+  - Key: page_2
+    Sprite: {fileID: 21300000, guid: 6abb8d7fd4274554aa1fe418ec1f5ca1, type: 3}
+  - Key: completed_2
+    Sprite: {fileID: 21300000, guid: 2af74894bf3e4389b4ebbda290362c7d, type: 3}
+  - Key: global_spGot_0
+    Sprite: {fileID: 21300000, guid: 317b480403434f2eb55212ddd99b6f47, type: 3}
+  - Key: region_spGot_0
+    Sprite: {fileID: 21300000, guid: 740e0f0c93b741ccbebe99596b78bc50, type: 3}
+  - Key: global_btnGain_0
+    Sprite: {fileID: 21300000, guid: 870b81fb6a0f48a5b81e6e1fdfa4726e, type: 3}
+  - Key: region_btnGain_0
+    Sprite: {fileID: 21300000, guid: 9c7555aeddf14d13b0c8190cba7e9515, type: 3}
+  - Key: global_spGot_1
+    Sprite: {fileID: 21300000, guid: b2fa4d0becd348aba8fe650bf2de1919, type: 3}
+  - Key: region_spGot_1
+    Sprite: {fileID: 21300000, guid: a2abfac7f92342ccb1caae71daa15831, type: 3}
+  - Key: global_btnGain_1
+    Sprite: {fileID: 21300000, guid: 85216c2df9ed458b912cb0e17a43c1d8, type: 3}
+  - Key: region_btnGain_1
+    Sprite: {fileID: 21300000, guid: d09a0a92b89a4168a65f0217a6720def, type: 3}
+  - Key: global_spGot_2
+    Sprite: {fileID: 21300000, guid: 2e120a69ca2247b4aceb6c66e20b85ed, type: 3}
+  - Key: global_btnGain_2
+    Sprite: {fileID: 21300000, guid: 2fe928125d19464e9d7104bd3257f3c3, type: 3}
+  - Key: global_spGot_3
+    Sprite: {fileID: 21300000, guid: 59a1b4cef6c54616887346c71745367c, type: 3}
+  - Key: global_btnGain_3
+    Sprite: {fileID: 21300000, guid: 6d485f83e60244859d95d69b248fa6d6, type: 3}
+  - Key: global_spGot_4
+    Sprite: {fileID: 21300000, guid: 9e816f02d47740b7b76c2f500dc38078, type: 3}
+  - Key: global_btnGain_4
+    Sprite: {fileID: 21300000, guid: b7dfb0f5fb6643aba2702baa78597d7f, type: 3}
+  - Key: region_1
+    Sprite: {fileID: 21300000, guid: 2117c81748b74646be55ea7b2cd0ee59, type: 3}
+  - Key: region_2
+    Sprite: {fileID: 21300000, guid: 9a574b22322840d79eff6ed1559281b3, type: 3}
+  - Key: region_3
+    Sprite: {fileID: 21300000, guid: e6e316bb8b3b4115b0a170177f3d6d7b, type: 3}
+  - Key: region_4
+    Sprite: {fileID: 21300000, guid: 048abc15d65c4d12955939dd33a8bf5d, type: 3}
+  - Key: region_5
+    Sprite: {fileID: 21300000, guid: ee8fa74032804949bd0bee882feaf322, type: 3}
+  - Key: region_6
+    Sprite: {fileID: 21300000, guid: cdd6c0cb4a5c4935ad858ad9739cd971, type: 3}
+  - Key: region_7
+    Sprite: {fileID: 21300000, guid: 0555ce75bfd04fdfaaa2ded5112ed96b, type: 3}
+  - Key: region_8
+    Sprite: {fileID: 21300000, guid: 11b648d9330046579df4e69ef0b8cf1a, type: 3}
+  - Key: region_9
+    Sprite: {fileID: 21300000, guid: 327b2d1d1dcd4530926c4f45fdd39009, type: 3}
+  - Key: region_10
+    Sprite: {fileID: 21300000, guid: 83e6e80291644d5c8d4c785489411e63, type: 3}
+  - Key: region_11
+    Sprite: {fileID: 21300000, guid: d92c5e59c9ab4cb4b5cd8f9e6012508b, type: 3}
+  - Key: region_12
+    Sprite: {fileID: 21300000, guid: bae1a87e2f0e46fbbad03e7e9d13b904, type: 3}
+  - Key: region_13
+    Sprite: {fileID: 21300000, guid: 2b6287c4088f407ab50b32ac62b1d162, type: 3}
+  - Key: region_14
+    Sprite: {fileID: 21300000, guid: 0a0843308f7d467f9f607d6cd75b62d4, type: 3}
+  - Key: region_15
+    Sprite: {fileID: 21300000, guid: a0f7fc13c9ab4bb18efbeb87dc0dccdf, type: 3}
+  - Key: region_16
+    Sprite: {fileID: 21300000, guid: 9ad77b6c365b46eb86b5605756c1e1ef, type: 3}
+  - Key: region_17
+    Sprite: {fileID: 21300000, guid: e8ce9a7d06fb49ecae8dd3632014d823, type: 3}
+  - Key: region_18
+    Sprite: {fileID: 21300000, guid: e753b0c8d95c4d9eaf282a961db3613e, type: 3}
+  - Key: region_19
+    Sprite: {fileID: 21300000, guid: 14af96e714824bdaa58e99f87ad20e20, type: 3}
+  - Key: region_20
+    Sprite: {fileID: 21300000, guid: 3b03c89857d040ee8da1a93e31103744, type: 3}
+  - Key: region_21
+    Sprite: {fileID: 21300000, guid: 8c6b789070494a2b8c4218ddc1ff0755, type: 3}
+  - Key: region_22
+    Sprite: {fileID: 21300000, guid: 845c357d1ab04ad498b9d730d377c064, type: 3}
+  - Key: region_23
+    Sprite: {fileID: 21300000, guid: 05446843aa2c45988b83fb67167d59da, type: 3}
+  - Key: region_24
+    Sprite: {fileID: 21300000, guid: 961291fc469241ca92968ac15b160691, type: 3}
+  - Key: digit_0
+    Sprite: {fileID: 21300000, guid: 4aed92e46c4648eaaf4a9f2c88011434, type: 3}
+  - Key: digit_1
+    Sprite: {fileID: 21300000, guid: 6cdbe8f9ac904e249ab9741f55106686, type: 3}
+  - Key: digit_2
+    Sprite: {fileID: 21300000, guid: a98fab41e9824125ac44f71945aff487, type: 3}
+  - Key: digit_3
+    Sprite: {fileID: 21300000, guid: 572b50c83faa4156ae4a08f533fda82b, type: 3}
+  - Key: digit_4
+    Sprite: {fileID: 21300000, guid: cc6ea880d9814c0aa794f4640d1bb7ab, type: 3}
+  - Key: digit_5
+    Sprite: {fileID: 21300000, guid: 16cf9196402f4220a53ac5e4a3b740ad, type: 3}
+  - Key: digit_6
+    Sprite: {fileID: 21300000, guid: 6d1461071e13444f88ea0c45e6b5f627, type: 3}
+  - Key: digit_7
+    Sprite: {fileID: 21300000, guid: ff9f237abdb64dddafc04eb94a118eb3, type: 3}
+  - Key: digit_8
+    Sprite: {fileID: 21300000, guid: 43f7c6394b284d539701187551dc1427, type: 3}
+  - Key: digit_9
+    Sprite: {fileID: 21300000, guid: 2611ba8dfcdf438e9b83c1c17f6b857d, type: 3}
+  - Key: row_1
+    Sprite: {fileID: 21300000, guid: dd443d257e77492f95c81b935c484bb0, type: 3}
+  - Key: chapter_1
+    Sprite: {fileID: 21300000, guid: 6a40724742674043b28f517ced263aea, type: 3}
+  - Key: scene_1
+    Sprite: {fileID: 21300000, guid: a0672f2630fe45938ef3845905936e28, type: 3}
+  - Key: row_2
+    Sprite: {fileID: 21300000, guid: 8915f6f4818a421481e52468a3c10202, type: 3}
+  - Key: chapter_2
+    Sprite: {fileID: 21300000, guid: 4342da8d17d449219a2bd94d79b6bd93, type: 3}
+  - Key: scene_2
+    Sprite: {fileID: 21300000, guid: 615af8759bf54f23a2540694ee43a569, type: 3}
+  - Key: state_1
+    Sprite: {fileID: 21300000, guid: 9e5c9cc96f364dfd94e1d97d1b8729ec, type: 3}
+  - Key: state_3
+    Sprite: {fileID: 21300000, guid: 5fa55d6d43704c45ad0dd1fdd4359be2, type: 3}
+  - Key: map_decoration
+    Sprite: {fileID: 21300000, guid: 15d224d37e84471889a618f58b8b506b, type: 3}
+  - Key: map_milestones
+    Sprite: {fileID: 21300000, guid: 2aff13a96b9f4b6db26bcff220340fdc, type: 3}
+  - Key: menu_thumb
+    Sprite: {fileID: 21300000, guid: c2b712a99e694e3b9cbe0aefaeb95c33, type: 3}
+  - Key: quality1
+    Sprite: {fileID: 21300000, guid: 697e67fe3668416094efebbf23b4712e, type: 3}
+  - Key: quality2
+    Sprite: {fileID: 21300000, guid: 5e5b3edd08e944e380730e77c6d6d419, type: 3}
+  - Key: quality3
+    Sprite: {fileID: 21300000, guid: 4e93f051e5834d3f82d7708e7dc2acdb, type: 3}
+  - Key: quality4
+    Sprite: {fileID: 21300000, guid: 6683b4affe69432699fe74dcaf67fcdb, type: 3}
+  - Key: quality5
+    Sprite: {fileID: 21300000, guid: 46e4985739b94d2ba46287286ec8bac1, type: 3}
+  - Key: quality6
+    Sprite: {fileID: 21300000, guid: 60a93dd9514b45e5a0cc5d5f7513a812, type: 3}
+  - Key: quality7
+    Sprite: {fileID: 21300000, guid: 8129bd2011964270aeff3931210359ca, type: 3}
+  - Key: quality8
+    Sprite: {fileID: 21300000, guid: 3bd2be1ba31f4f7dae4204a7c3ca0bfc, type: 3}
+  - Key: skipHead
+    Sprite: {fileID: 21300000, guid: 58f8f439e9bc4e0e8a15667e21900b40, type: 3}
+  - Key: stargotpanel_StarGodPanel
+    Sprite: {fileID: 21300000, guid: 1659c59f91994741b7093f5cb538205e, type: 3}
+  - Key: summarygetpanel1
+    Sprite: {fileID: 21300000, guid: d1d0c4af6d8045019f764c8d7195965c, type: 3}
+  - Key: summarygetpanel2
+    Sprite: {fileID: 21300000, guid: f053a78482c04603af5de8aabd3a7e63, type: 3}
+  - Key: summarygetpanel3
+    Sprite: {fileID: 21300000, guid: a7e5dfa3f0b74032891fc456e473cabb, type: 3}
+  - Key: summarygetpanel4
+    Sprite: {fileID: 21300000, guid: 354dfaaddf964b1bb950a10b6811834e, type: 3}
+  - Key: summarygetpanel5
+    Sprite: {fileID: 21300000, guid: 9abe2a17d8464b49b0b73b63df9ce34a, type: 3}
+  - Key: summarygetpanel6
+    Sprite: {fileID: 21300000, guid: 84974d84fd55469a8577a460ca30b6d4, type: 3}
+  - Key: summarygetpanelOk
+    Sprite: {fileID: 21300000, guid: ea428f9e565441a4aa052a49d5af8a94, type: 3}
+  - Key: summarygetpanelSlot
+    Sprite: {fileID: 21300000, guid: 0d8eb1ae7afb4fc4b876f51bfa6f9913, type: 3}
+  - Key: dialogue
+    Sprite: {fileID: 21300000, guid: 3ad1456b99de4b76820468319746fc92, type: 3}
+  - Key: next
+    Sprite: {fileID: 21300000, guid: faa1639fc4bc4c2883e98910befca721, type: 3}
+  - Key: ok
+    Sprite: {fileID: 21300000, guid: 42bcfa238f5645b8be0afbab4ff43b37, type: 3}
+  - Key: skip
+    Sprite: {fileID: 21300000, guid: 81e19d4d389446fb8231b4a63516c6b7, type: 3}
+  - Key: danmaku
+    Sprite: {fileID: 21300000, guid: 0d810ae2814d49afb5159eb870601fd5, type: 3}
+  - Key: choice
+    Sprite: {fileID: 21300000, guid: 54d9c61f252844418654cb2ddd5c41a1, type: 3}
+  - Key: taskfinish_1
+    Sprite: {fileID: 21300000, guid: 422eba7c5a7d4aff889a811bec107809, type: 3}
+  - Key: taskfinish_5
+    Sprite: {fileID: 21300000, guid: 8f6e1355f9324b668d61853595677cc7, type: 3}
+  - Key: taskfinish_8
+    Sprite: {fileID: 21300000, guid: b320b012dfd049ac98f3dcb9ca54628b, type: 3}
+  - Key: taskfinish_12
+    Sprite: {fileID: 21300000, guid: 2ae9943f02f745069e04cb7e7e358fe9, type: 3}
+  - Key: taskfinish_16
+    Sprite: {fileID: 21300000, guid: edb6066c04a747f3a7104c93cb0bf8a0, type: 3}
+  - Key: taskfinish_20
+    Sprite: {fileID: 21300000, guid: 1878aead20f84fa19302d9b4b482e8c5, type: 3}
+  - Key: taskfinish_24
+    Sprite: {fileID: 21300000, guid: 83f7600c759b4feba0ccf41eb146bf06, type: 3}
+  - Key: taskfinish_27
+    Sprite: {fileID: 21300000, guid: 09d75f7603c74a1f97f5a5c31711b2df, type: 3}
+  - Key: taskfinish_29
+    Sprite: {fileID: 21300000, guid: 76048ffb3cb24ce9bca98c1b6fc6f3cc, type: 3}
+  - Key: taskfinish_30
+    Sprite: {fileID: 21300000, guid: a94b8db1e52e43eeafc068cbe45f5b19, type: 3}
+  - Key: tooltip
+    Sprite: {fileID: 21300000, guid: 57b905a09647496faf9856fa338683dd, type: 3}
+  - Key: tooltip_small
+    Sprite: {fileID: 21300000, guid: 3be5bc837ca94ff2853c29a233509656, type: 3}
+  - Key: title_2
+    Sprite: {fileID: 21300000, guid: 4e46358f78f74ad79e52b79390bd258d, type: 3}
+  - Key: title_3
+    Sprite: {fileID: 21300000, guid: e0ad70e5a1394284a1bd2d4d203b0a7b, type: 3}
+  - Key: title_4
+    Sprite: {fileID: 21300000, guid: a0cfec486d3b4d1698e55245c2182761, type: 3}
+  - Key: title_5
+    Sprite: {fileID: 21300000, guid: 8cbdfb02b65d46a781ae7c1c1e8ccdb1, type: 3}
+  - Key: title_6
+    Sprite: {fileID: 21300000, guid: ba6559a1da2746aa9da629e1ffb8bc1c, type: 3}
+  - Key: title_7
+    Sprite: {fileID: 21300000, guid: 23bf1a38821b4569984a15ac8c941132, type: 3}
+  - Key: title_8
+    Sprite: {fileID: 21300000, guid: 11716f0c0c104e72ac1b43dbc808d6a8, type: 3}
+  - Key: title_9
+    Sprite: {fileID: 21300000, guid: 5a47bbda6a924d9ba09d48897c441523, type: 3}
+  - Key: title_10
+    Sprite: {fileID: 21300000, guid: 7286318135d64c1c983f79453be76f4f, type: 3}
+  - Key: title_11
+    Sprite: {fileID: 21300000, guid: d1ad4df0f35645249a3bc9f48b93e6d7, type: 3}
+  - Key: title_12
+    Sprite: {fileID: 21300000, guid: 824f8e965fd548eba0d37de1eb287e17, type: 3}
+  - Key: title_13
+    Sprite: {fileID: 21300000, guid: 9bfca0c7ee6146f883fc23ae20b4b715, type: 3}
+  - Key: title_14
+    Sprite: {fileID: 21300000, guid: cb8e6502cbe349fa9400d149b1ba8309, type: 3}
+  - Key: title_15
+    Sprite: {fileID: 21300000, guid: 86a2358047b046c9bb409eb77107a929, type: 3}
+  - Key: title_16
+    Sprite: {fileID: 21300000, guid: cea5a4ec57da42e2a08a37d5c1430f26, type: 3}
+  - Key: title_17
+    Sprite: {fileID: 21300000, guid: ab696ca8cf4048988ae2e26c3a9a47ea, type: 3}
+  - Key: title_18
+    Sprite: {fileID: 21300000, guid: 44b2cb6519af4636a77342df856ccd17, type: 3}
+  - Key: title_19
+    Sprite: {fileID: 21300000, guid: 1d3c17515d074595b225edb6687f82ea, type: 3}
+  - Key: title_20
+    Sprite: {fileID: 21300000, guid: 216dcc6e9b66458eb552f947464edf95, type: 3}
+  - Key: title_21
+    Sprite: {fileID: 21300000, guid: 6552c72afd3b427fbe42efd3f3aa7704, type: 3}
+  - Key: title_22
+    Sprite: {fileID: 21300000, guid: 7525e8421d664934b885e81e34504a88, type: 3}
+  - Key: title_23
+    Sprite: {fileID: 21300000, guid: ed49e21709df4d9a929cca8d8475e7af, type: 3}
+  - Key: title_24
+    Sprite: {fileID: 21300000, guid: 8f77338f92944810ab4da7c0346186d9, type: 3}
+  - Key: title_25
+    Sprite: {fileID: 21300000, guid: 5654e24add044700af1e78088288c810, type: 3}
+  - Key: title_26
+    Sprite: {fileID: 21300000, guid: 55f9721aec77472bb367dec46b17e610, type: 3}
+  - Key: title_27
+    Sprite: {fileID: 21300000, guid: 4aaeb39f3ae84374b4d93d2ac828e0e4, type: 3}
+  - Key: title_28
+    Sprite: {fileID: 21300000, guid: aa7c7743ff1c4bc287b008c5a92ff920, type: 3}
+  - Key: title_29
+    Sprite: {fileID: 21300000, guid: efe654445c4645c1a7dee9c07061e7f0, type: 3}
+  - Key: title_30
+    Sprite: {fileID: 21300000, guid: f240068bf82749f5a17987529c9b1772, type: 3}
+  - Key: title_31
+    Sprite: {fileID: 21300000, guid: ee00637c7b6a48a5ba981b41951b3c3e, type: 3}
+  - Key: title_32
+    Sprite: {fileID: 21300000, guid: 7808def32e084086a1e044e79edfa9ee, type: 3}
+  - Key: title_33
+    Sprite: {fileID: 21300000, guid: 8782ab7391b24cf69ce3122741b911fd, type: 3}
+  - Key: title_34
+    Sprite: {fileID: 21300000, guid: fd9a1927e87c408dacd3e94744126e80, type: 3}
+  - Key: title_35
+    Sprite: {fileID: 21300000, guid: c885d0a937b643d78ae0b540f114f51d, type: 3}
+  - Key: title_36
+    Sprite: {fileID: 21300000, guid: b27d27cdba04440f9019c35fd253dc29, type: 3}
+  - Key: title_37
+    Sprite: {fileID: 21300000, guid: 39bd5b724f6a4acf976f62c8c770925a, type: 3}
+  - Key: title_38
+    Sprite: {fileID: 21300000, guid: 3e95ece2ae534372bd6547ebed97262d, type: 3}
+  - Key: title_39
+    Sprite: {fileID: 21300000, guid: 39b11bc1a55e4b71a7815d880e9dea59, type: 3}
+  - Key: title_40
+    Sprite: {fileID: 21300000, guid: 215593f78cd0402abd1ec80f9d5563d1, type: 3}
+  - Key: title_41
+    Sprite: {fileID: 21300000, guid: a7fcf4f99dbd49279ec8c06ce419ef90, type: 3}
+  - Key: title_42
+    Sprite: {fileID: 21300000, guid: d48c2b7beb4e4bbc93709594d6588b0b, type: 3}
+  - Key: title_43
+    Sprite: {fileID: 21300000, guid: c9d7040f346d44ef8a4ad3dede014f03, type: 3}
+  - Key: title_44
+    Sprite: {fileID: 21300000, guid: 8b5af62068ec4037a3e1092e93b8467b, type: 3}
+  - Key: title_45
+    Sprite: {fileID: 21300000, guid: f68cab7eb0e84d9db8af377679bf6952, type: 3}
+  - Key: title_46
+    Sprite: {fileID: 21300000, guid: da4106c9fc3842138f80d2f0bd2eb6c8, type: 3}
+  - Key: title_47
+    Sprite: {fileID: 21300000, guid: df47b8ec54174bafbbe520f5fc6dda46, type: 3}
+  - Key: title_48
+    Sprite: {fileID: 21300000, guid: 3dd7172a450e48c7a4e6bce9d168758f, type: 3}
+  - Key: title_49
+    Sprite: {fileID: 21300000, guid: fd4ba226ca424c159051cbbb82a304cd, type: 3}
+  - Key: title_50
+    Sprite: {fileID: 21300000, guid: 272d2fc0857d4dc2a59cb2d58de46253, type: 3}
+  - Key: title_51
+    Sprite: {fileID: 21300000, guid: 219e0f5016e1474caba0dcf191ab38da, type: 3}
+  - Key: title_52
+    Sprite: {fileID: 21300000, guid: ba28ff26b0be4eb0ba3c29fbd18c3875, type: 3}
+  - Key: title_53
+    Sprite: {fileID: 21300000, guid: fbb4264eaecd4139bcfb2eee8f73b407, type: 3}
+  - Key: title_54
+    Sprite: {fileID: 21300000, guid: bc02a9d006c84cd68c91179107408f95, type: 3}
+  - Key: title_55
+    Sprite: {fileID: 21300000, guid: 4483a9de5f014c0a8f777564ad0f761f, type: 3}
+  - Key: title_56
+    Sprite: {fileID: 21300000, guid: 192a22a702cd4f19a22a4a702579b599, type: 3}
+  - Key: starRed
+    Sprite: {fileID: 21300000, guid: c70f5ae8aced4db5a9e539f65f675cb4, type: 3}
+  - Key: starBlue
+    Sprite: {fileID: 21300000, guid: c0ca7a1aaded4ff8abfeb1771d639cd7, type: 3}
+  - Key: exp
+    Sprite: {fileID: 21300000, guid: ff0d5e4c7988412ea870a2f8770623b9, type: 3}
+  - Key: coin
+    Sprite: {fileID: 21300000, guid: 0b6d6a2b83904a0187eb77bce077724d, type: 3}
+  - Key: xp310
+    Sprite: {fileID: 21300000, guid: bc06203f129f44fc973c11dd5fb743a7, type: 3}
+  - Key: trigger
+    Sprite: {fileID: 21300000, guid: 37251a6373804a26862aab48d9854698, type: 3}
+  - Key: unifiedsummarygetpanel1
+    Sprite: {fileID: 21300000, guid: 38c160a4610541bdac02cded77271518, type: 3}
+  - Key: unifiedsummarygetpanel2
+    Sprite: {fileID: 21300000, guid: 6e4cf21a55fe45259f4c6d8ddbe86254, type: 3}
+  - Key: unifiedsummarygetpanel3
+    Sprite: {fileID: 21300000, guid: e1e1cb4068d4456ab1b0a318e8d88b6c, type: 3}
+  - Key: unifiedsummarygetpanel4
+    Sprite: {fileID: 21300000, guid: 1ccaa837226f41ef9195f1d7f14f99e8, type: 3}
+  - Key: unifiedsummarygetpanel5
+    Sprite: {fileID: 21300000, guid: ba6cb970b5b543cda630057d0099fbf8, type: 3}
+  - Key: unifiedsummarygetpanel6
+    Sprite: {fileID: 21300000, guid: 24cafc302aad460f9d0c57148907c36a, type: 3}
+  - Key: unifiedsummarygetpanelOk
+    Sprite: {fileID: 21300000, guid: 2402cb63bdf54f15a36ab39d9b3a4f90, type: 3}
+  - Key: gift1_0
+    Sprite: {fileID: 21300000, guid: 7d56df1db704487e973904de01ac75b7, type: 3}
+  - Key: gift1_1
+    Sprite: {fileID: 21300000, guid: 08ac95b9bef04c6e8916119435f6fb39, type: 3}
+  - Key: gift2_0
+    Sprite: {fileID: 21300000, guid: cdfe8dd6219149c3bbe585b1e8dbcc42, type: 3}
+  - Key: gift2_1
+    Sprite: {fileID: 21300000, guid: 9e85420e60104e2f8a80356282b6aba6, type: 3}
+  - Key: gift3_0
+    Sprite: {fileID: 21300000, guid: 72707f8e417a48fe8048f613f8ad926c, type: 3}
+  - Key: gift3_1
+    Sprite: {fileID: 21300000, guid: 1cb316ef26734c769c57b677b902c7fa, type: 3}
+  - Key: gift4_0
+    Sprite: {fileID: 21300000, guid: 7ccfe7a30a764b7fa2a6b428d4e11286, type: 3}
+  - Key: gift4_1
+    Sprite: {fileID: 21300000, guid: 51b33fcfd7a64b44ade96297366b8a8f, type: 3}
+  - Key: gift5_0
+    Sprite: {fileID: 21300000, guid: 5f0abc1a1d9c44d7919e186a2f4efef8, type: 3}
+  - Key: gift5_1
+    Sprite: {fileID: 21300000, guid: 36d857db38ba46769b6d5d781757b0df, type: 3}
+  - Key: gift6_0
+    Sprite: {fileID: 21300000, guid: 89f6d6ed85da4a9e907cfbb3929ad84e, type: 3}
+  - Key: gift6_1
+    Sprite: {fileID: 21300000, guid: 344fcf4b047147229cda40016eb6b837, type: 3}
+  - Key: gift7_0
+    Sprite: {fileID: 21300000, guid: 4ca4e7f1070249a395faa8023f42accb, type: 3}
+  - Key: gift7_1
+    Sprite: {fileID: 21300000, guid: 95e70275595b4832998a43f06437c599, type: 3}
+  - Key: gift8_0
+    Sprite: {fileID: 21300000, guid: 2d242bda36c644f7925d587635e3ffaa, type: 3}
+  - Key: gift8_1
+    Sprite: {fileID: 21300000, guid: 66d85d51957e4eab9b5d93c1dd8999d0, type: 3}
+  - Key: gift9_0
+    Sprite: {fileID: 21300000, guid: b820fb5ecba84792924a1398d4f41c3e, type: 3}
+  - Key: gift9_1
+    Sprite: {fileID: 21300000, guid: ceb2b00b46bf4c0b90146335f0e973ec, type: 3}
+  - Key: gift10_0
+    Sprite: {fileID: 21300000, guid: 8387b4b3266d4c89a60ee8880c387d60, type: 3}
+  - Key: gift10_1
+    Sprite: {fileID: 21300000, guid: e8b3675db2754b3395e0d1d8a60a6bfb, type: 3}
+  - Key: gift11_0
+    Sprite: {fileID: 21300000, guid: 6d483fd3910347f0b3e30922f9c8220c, type: 3}
+  - Key: gift11_1
+    Sprite: {fileID: 21300000, guid: 0a1716cbc3d64bfd86270ef35a5cc168, type: 3}
+  - Key: gift12_0
+    Sprite: {fileID: 21300000, guid: 221045f8885f4705bb79b5d759f723f9, type: 3}
+  - Key: gift12_1
+    Sprite: {fileID: 21300000, guid: 1f5002082f754c8d898fa7fbc96a4ba1, type: 3}
+  - Key: gift13_0
+    Sprite: {fileID: 21300000, guid: 360577e4ca624cfd8cc0327e4eb9b29c, type: 3}
+  - Key: gift13_1
+    Sprite: {fileID: 21300000, guid: 5d8f43f207224772b4babbde8db4db18, type: 3}
+  - Key: gift14_0
+    Sprite: {fileID: 21300000, guid: 6d0a1f5ef1524ca3a7197f7d14431383, type: 3}
+  - Key: gift14_1
+    Sprite: {fileID: 21300000, guid: d54651cdb8e0450abe2d326b4077f46d, type: 3}
+  - Key: gift15_0
+    Sprite: {fileID: 21300000, guid: e9479cea76334f6c9d59ca9c570a7a70, type: 3}
+  - Key: gift15_1
+    Sprite: {fileID: 21300000, guid: bcfe47b3c4fd495f975447d69c457b6a, type: 3}
+  - Key: gift16_0
+    Sprite: {fileID: 21300000, guid: 3795aa118f764eddbf0f883453eacd9c, type: 3}
+  - Key: gift16_1
+    Sprite: {fileID: 21300000, guid: 83307a0a791547768de5bb6551db94f4, type: 3}
+  - Key: gift17_0
+    Sprite: {fileID: 21300000, guid: d89ef9aa9c974fc98fe132f01705916a, type: 3}
+  - Key: gift17_1
+    Sprite: {fileID: 21300000, guid: 3d9b2e165a1e4dcc90849ce6ef7cfacd, type: 3}
+  - Key: gift18_0
+    Sprite: {fileID: 21300000, guid: 1131803b5959453ab42a70ec707ff2a5, type: 3}
+  - Key: gift18_1
+    Sprite: {fileID: 21300000, guid: b68c19ac46d744c88ec7e6d7118660f8, type: 3}
+  - Key: gift19_0
+    Sprite: {fileID: 21300000, guid: 8056135ed6a3423fa584562ef32aeaa7, type: 3}
+  - Key: gift19_1
+    Sprite: {fileID: 21300000, guid: b9847936bbc644f3b62d65e6ab596134, type: 3}
+  - Key: gift20_0
+    Sprite: {fileID: 21300000, guid: 9711793d4ee242579ed083c7efd5ae75, type: 3}
+  - Key: gift20_1
+    Sprite: {fileID: 21300000, guid: a0e9970837b1419e9aa8028ca2b356e8, type: 3}
+  - Key: gift21_0
+    Sprite: {fileID: 21300000, guid: f38df601e60543f1931c479f4c948328, type: 3}
+  - Key: gift21_1
+    Sprite: {fileID: 21300000, guid: 4407c01b2b52490182556f789015f9e4, type: 3}
+  - Key: gift22_0
+    Sprite: {fileID: 21300000, guid: 557b2cb4e8f04fd8b61840d568c6caa7, type: 3}
+  - Key: gift22_1
+    Sprite: {fileID: 21300000, guid: ff7e3065e3ee4fab8f417bcbf39bf5c2, type: 3}
+  - Key: gift23_0
+    Sprite: {fileID: 21300000, guid: 38ad867fac5f4d9ea023834e29494a4d, type: 3}
+  - Key: gift23_1
+    Sprite: {fileID: 21300000, guid: a14143caa2bb4604957de12a40b93e3e, type: 3}
+--- !u!114 &33337633
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 33337631}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b3c4d5e6f70489ab1c2d3e4f5061728, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  panelController: {fileID: 33337632}
+--- !u!4 &33337634
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 33337631}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1263255559
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1263255562}
+  - component: {fileID: 1263255561}
+  - component: {fileID: 1263255560}
+  m_Layer: 0
+  m_Name: EventSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1263255560
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1263255559}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f231c4fb786f3946a6b90b886c48677, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_SendPointerHoverToParent: 1
+  m_HorizontalAxis: Horizontal
+  m_VerticalAxis: Vertical
+  m_SubmitButton: Submit
+  m_CancelButton: Cancel
+  m_InputActionsPerSecond: 10
+  m_RepeatDelay: 0.5
+  m_ForceModuleActive: 0
+--- !u!114 &1263255561
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1263255559}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76c392e42b5098c458856cdf6ecaaaa1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_FirstSelected: {fileID: 0}
+  m_sendNavigationEvents: 1
+  m_DragThreshold: 10
+--- !u!4 &1263255562
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1263255559}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1967855574
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1967855577}
+  - component: {fileID: 1967855576}
+  - component: {fileID: 1967855575}
+  m_Layer: 0
+  m_Name: Main Camera
+  m_TagString: MainCamera
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!81 &1967855575
+AudioListener:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1967855574}
+  m_Enabled: 1
+--- !u!20 &1967855576
+Camera:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1967855574}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_ClearFlags: 1
+  m_BackGroundColor: {r: 0.05, g: 0.09, b: 0.17, a: 1}
+  m_projectionMatrixMode: 1
+  m_GateFitMode: 2
+  m_FOVAxisMode: 0
+  m_Iso: 200
+  m_ShutterSpeed: 0.005
+  m_Aperture: 16
+  m_FocusDistance: 10
+  m_FocalLength: 50
+  m_BladeCount: 5
+  m_Curvature: {x: 2, y: 11}
+  m_BarrelClipping: 0.25
+  m_Anamorphism: 0
+  m_SensorSize: {x: 36, y: 24}
+  m_LensShift: {x: 0, y: 0}
+  m_NormalizedViewPortRect:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 1
+    height: 1
+  near clip plane: 0.3
+  far clip plane: 1000
+  field of view: 60
+  orthographic: 1
+  orthographic size: 2.7
+  m_Depth: 0
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RenderingPath: -1
+  m_TargetTexture: {fileID: 0}
+  m_TargetDisplay: 0
+  m_TargetEye: 3
+  m_HDR: 1
+  m_AllowMSAA: 1
+  m_AllowDynamicResolution: 0
+  m_ForceIntoRT: 0
+  m_OcclusionCulling: 1
+  m_StereoConvergence: 10
+  m_StereoSeparation: 0.022
+--- !u!4 &1967855577
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1967855574}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: -10}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1660057539 &9223372036854775807
+SceneRoots:
+  m_ObjectHideFlags: 0
+  m_Roots:
+  - {fileID: 1967855577}
+  - {fileID: 1263255562}
+  - {fileID: 33337634}

@@ -1,0 +1,8312 @@
+{
+  "width": 1920,
+  "height": 1120,
+  "twipsPerPixel": 10,
+  "assets": [
+    {
+      "key": "danmaku_hidden",
+      "path": "ArtUI/Panels/QuestTalk/danmaku_hidden.png",
+      "external": false,
+      "source": "npcservice_res",
+      "x": 439,
+      "y": 614,
+      "w": 1413,
+      "h": 174
+    },
+    {
+      "key": "bg1",
+      "path": "bg1/bg1.png",
+      "external": true,
+      "source": "bg1",
+      "x": 856,
+      "y": 166,
+      "w": 823,
+      "h": 870
+    },
+    {
+      "key": "bg310",
+      "source": "bg310",
+      "path": "bg310/bg310.png",
+      "external": true,
+      "x": 855,
+      "y": 165,
+      "w": 826,
+      "h": 874
+    },
+    {
+      "key": "bg715",
+      "path": "bg715/bg715.png",
+      "external": true,
+      "source": "bg715",
+      "x": 1521,
+      "y": 269,
+      "w": 410,
+      "h": 879
+    },
+    {
+      "key": "book",
+      "path": "ArtUI/Panels/QuestTalk/book.png",
+      "external": false,
+      "source": "npc1381",
+      "x": -94,
+      "y": 284,
+      "w": 626,
+      "h": 799
+    },
+    {
+      "key": "comicClose",
+      "path": "ArtUI/Panels/QuestTalk/comicClose.png",
+      "external": false,
+      "source": "task1080_cm1",
+      "x": 1797,
+      "y": 0,
+      "w": 98,
+      "h": 73
+    },
+    {
+      "key": "fairygetpanel_NewFairyGetPanel",
+      "path": "ArtUI/Panels/QuestReward/fairygetpanel_NewFairyGetPanel.png",
+      "external": false,
+      "source": "fairygetpanel",
+      "x": 30,
+      "y": 27,
+      "w": 924,
+      "h": 644
+    },
+    {
+      "key": "familyitemgetpanel_FamilyPanel",
+      "path": "ArtUI/Panels/QuestReward/familyitemgetpanel_FamilyPanel.png",
+      "external": false,
+      "source": "familyitemgetpanel",
+      "x": 0,
+      "y": -1,
+      "w": 665,
+      "h": 537
+    },
+    {
+      "key": "farmgetpanel_FarmGetPanel_Res",
+      "path": "ArtUI/Panels/QuestReward/farmgetpanel_FarmGetPanel_Res.png",
+      "external": false,
+      "source": "farmgetpanel",
+      "x": 0,
+      "y": -30,
+      "w": 665,
+      "h": 438
+    },
+    {
+      "key": "flowergetpanel_FlowerGetPanel_Res",
+      "path": "ArtUI/Panels/QuestReward/flowergetpanel_FlowerGetPanel_Res.png",
+      "external": false,
+      "source": "flowergetpanel",
+      "x": 0,
+      "y": -30,
+      "w": 665,
+      "h": 438
+    },
+    {
+      "key": "furnituregetpanel_FurnitrueGetPanel_Res",
+      "path": "ArtUI/Panels/QuestReward/furnituregetpanel_FurnitrueGetPanel_Res.png",
+      "external": false,
+      "source": "furnituregetpanel",
+      "x": 0,
+      "y": -30,
+      "w": 665,
+      "h": 438
+    },
+    {
+      "key": "guardstonegetpanel_GuardStoneGetPanel_Res",
+      "path": "ArtUI/Panels/QuestReward/guardstonegetpanel_GuardStoneGetPanel_Res.png",
+      "external": false,
+      "source": "guardstonegetpanel",
+      "x": 0,
+      "y": -30,
+      "w": 665,
+      "h": 438
+    },
+    {
+      "key": "icon1080",
+      "path": "ArtUI/Panels/TaskPanelV2/icon1080.png",
+      "external": false,
+      "source": "icon1080",
+      "x": -9,
+      "y": 42,
+      "w": 97,
+      "h": 81
+    },
+    {
+      "key": "icon1081",
+      "path": "ArtUI/Panels/TaskPanelV2/icon1081.png",
+      "external": false,
+      "source": "icon1081",
+      "x": 0,
+      "y": 47,
+      "w": 88,
+      "h": 78
+    },
+    {
+      "key": "icon14",
+      "path": "ArtUI/Panels/TaskPanelV2/icon14.png",
+      "external": false,
+      "source": "icon14",
+      "x": -2,
+      "y": -3,
+      "w": 67,
+      "h": 64
+    },
+    {
+      "key": "icon250",
+      "path": "ArtUI/Panels/TaskPanelV2/icon250.png",
+      "external": false,
+      "source": "icon250",
+      "x": -1,
+      "y": -7,
+      "w": 67,
+      "h": 78
+    },
+    {
+      "key": "icon253",
+      "path": "ArtUI/Panels/TaskPanelV2/icon253.png",
+      "external": false,
+      "source": "icon253",
+      "x": 0,
+      "y": -8,
+      "w": 67,
+      "h": 72
+    },
+    {
+      "key": "icon292",
+      "path": "ArtUI/Panels/TaskPanelV2/icon292.png",
+      "external": false,
+      "source": "icon292",
+      "x": 0,
+      "y": 0,
+      "w": 108,
+      "h": 95
+    },
+    {
+      "key": "icon310",
+      "path": "ArtUI/Panels/TaskPanelV2/icon310.png",
+      "external": false,
+      "source": "icon310",
+      "x": -5,
+      "y": 2,
+      "w": 76,
+      "h": 83
+    },
+    {
+      "key": "icon311",
+      "path": "ArtUI/Panels/TaskPanelV2/icon311.png",
+      "external": false,
+      "source": "icon311",
+      "x": 0,
+      "y": 7,
+      "w": 62,
+      "h": 69
+    },
+    {
+      "key": "icon312",
+      "path": "ArtUI/Panels/TaskPanelV2/icon312.png",
+      "external": false,
+      "source": "icon312",
+      "x": -5,
+      "y": 9,
+      "w": 59,
+      "h": 67
+    },
+    {
+      "key": "icon322",
+      "path": "ArtUI/Panels/TaskPanelV2/icon322.png",
+      "external": false,
+      "source": "icon322",
+      "x": 0,
+      "y": 0,
+      "w": 81,
+      "h": 84
+    },
+    {
+      "key": "icon4",
+      "path": "ArtUI/Panels/TaskPanelV2/icon4.png",
+      "external": false,
+      "source": "icon4",
+      "x": -2,
+      "y": -2,
+      "w": 57,
+      "h": 65
+    },
+    {
+      "key": "icon410",
+      "path": "icon410/icon410.png",
+      "external": true,
+      "source": "icon410",
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 78
+    },
+    {
+      "key": "icon453",
+      "path": "icon453/icon453.png",
+      "external": true,
+      "source": "icon453",
+      "x": -31,
+      "y": -31,
+      "w": 92,
+      "h": 83
+    },
+    {
+      "key": "icon49",
+      "path": "ArtUI/Panels/TaskPanelV2/icon49.png",
+      "external": false,
+      "source": "icon49",
+      "x": 0,
+      "y": -9,
+      "w": 73,
+      "h": 77
+    },
+    {
+      "key": "icon5",
+      "path": "ArtUI/Panels/TaskPanelV2/icon5.png",
+      "external": false,
+      "source": "icon5",
+      "x": -2,
+      "y": -2,
+      "w": 57,
+      "h": 65
+    },
+    {
+      "key": "icon51",
+      "path": "ArtUI/Panels/TaskPanelV2/icon51.png",
+      "external": false,
+      "source": "icon51",
+      "x": 0,
+      "y": -9,
+      "w": 73,
+      "h": 77
+    },
+    {
+      "key": "icon532",
+      "path": "ArtUI/Panels/TaskPanelV2/icon532.png",
+      "external": false,
+      "source": "icon532",
+      "x": 3,
+      "y": -4,
+      "w": 122,
+      "h": 123
+    },
+    {
+      "key": "icon534",
+      "path": "ArtUI/Panels/TaskPanelV2/icon534.png",
+      "external": false,
+      "source": "icon534",
+      "x": -6,
+      "y": -14,
+      "w": 78,
+      "h": 80
+    },
+    {
+      "key": "icon54",
+      "path": "ArtUI/Panels/TaskPanelV2/icon54.png",
+      "external": false,
+      "source": "icon54",
+      "x": -10,
+      "y": -12,
+      "w": 84,
+      "h": 73
+    },
+    {
+      "key": "icon545",
+      "path": "icon545/icon545.png",
+      "external": true,
+      "source": "icon545",
+      "x": 4,
+      "y": -3,
+      "w": 61,
+      "h": 65
+    },
+    {
+      "key": "icon664",
+      "path": "icon664/icon664.png",
+      "external": true,
+      "source": "icon664",
+      "x": -96,
+      "y": -102,
+      "w": 140,
+      "h": 154
+    },
+    {
+      "key": "icon715",
+      "path": "icon715/icon715.png",
+      "external": true,
+      "source": "icon715",
+      "x": 267,
+      "y": -227,
+      "w": 121,
+      "h": 117
+    },
+    {
+      "key": "icon757",
+      "path": "icon757/icon757.png",
+      "external": true,
+      "source": "icon757",
+      "x": 674,
+      "y": 21,
+      "w": 100,
+      "h": 107
+    },
+    {
+      "key": "icon762",
+      "path": "icon762/icon762.png",
+      "external": true,
+      "source": "icon762",
+      "x": 646,
+      "y": -22,
+      "w": 143,
+      "h": 147
+    },
+    {
+      "key": "icon792",
+      "path": "icon792/icon792.png",
+      "external": true,
+      "source": "icon792",
+      "x": 0,
+      "y": 0,
+      "w": 102,
+      "h": 137
+    },
+    {
+      "key": "icon801",
+      "path": "icon801/icon801.png",
+      "external": true,
+      "source": "icon801",
+      "x": 846,
+      "y": -269,
+      "w": 146,
+      "h": 151
+    },
+    {
+      "key": "icon824",
+      "path": "icon824/icon824.png",
+      "external": true,
+      "source": "icon824",
+      "x": 847,
+      "y": -264,
+      "w": 148,
+      "h": 140
+    },
+    {
+      "key": "icon830",
+      "path": "icon830/icon830.png",
+      "external": true,
+      "source": "icon830",
+      "x": -14,
+      "y": -131,
+      "w": 56,
+      "h": 77
+    },
+    {
+      "key": "icon922",
+      "path": "ArtUI/Panels/TaskPanelV2/icon922.png",
+      "external": false,
+      "source": "icon922",
+      "x": 73,
+      "y": 76,
+      "w": 69,
+      "h": 63
+    },
+    {
+      "key": "icon923",
+      "path": "ArtUI/Panels/TaskPanelV2/icon923.png",
+      "external": false,
+      "source": "icon923",
+      "x": 69,
+      "y": 77,
+      "w": 75,
+      "h": 62
+    },
+    {
+      "key": "icon924",
+      "path": "ArtUI/Panels/TaskPanelV2/icon924.png",
+      "external": false,
+      "source": "icon924",
+      "x": 68,
+      "y": 76,
+      "w": 74,
+      "h": 60
+    },
+    {
+      "key": "icon925",
+      "path": "ArtUI/Panels/TaskPanelV2/icon925.png",
+      "external": false,
+      "source": "icon925",
+      "x": 71,
+      "y": 67,
+      "w": 88,
+      "h": 73
+    },
+    {
+      "key": "icon926",
+      "path": "ArtUI/Panels/TaskPanelV2/icon926.png",
+      "external": false,
+      "source": "icon926",
+      "x": 68,
+      "y": 76,
+      "w": 74,
+      "h": 60
+    },
+    {
+      "key": "itemgetpanel_Panel",
+      "path": "ArtUI/Panels/QuestReward/itemgetpanel_Panel.png",
+      "external": false,
+      "source": "itemgetpanel",
+      "x": 0,
+      "y": -30,
+      "w": 665,
+      "h": 438
+    },
+    {
+      "key": "itemgetpanel_PetEggPanel",
+      "path": "ArtUI/Panels/QuestReward/itemgetpanel_PetEggPanel.png",
+      "external": false,
+      "source": "itemgetpanel",
+      "x": 0,
+      "y": -30,
+      "w": 665,
+      "h": 438
+    },
+    {
+      "key": "itemgetpanel_PetPanel",
+      "path": "ArtUI/Panels/QuestReward/itemgetpanel_PetPanel.png",
+      "external": false,
+      "source": "itemgetpanel",
+      "x": 0,
+      "y": -56,
+      "w": 665,
+      "h": 494
+    },
+    {
+      "key": "maintaskguider_beforemov_1",
+      "path": "maintaskguider_beforemov/maintaskguider_beforemov_1.png",
+      "external": true,
+      "source": "maintaskguider_beforemov",
+      "x": -182,
+      "y": -98,
+      "w": 2252,
+      "h": 1298,
+      "frame": 1
+    },
+    {
+      "key": "maintaskguider_beforemov_10",
+      "path": "maintaskguider_beforemov/maintaskguider_beforemov_10.png",
+      "external": true,
+      "source": "maintaskguider_beforemov",
+      "x": -182,
+      "y": -98,
+      "w": 2252,
+      "h": 1298,
+      "frame": 10
+    },
+    {
+      "key": "maintaskguider_beforemov_20",
+      "path": "maintaskguider_beforemov/maintaskguider_beforemov_20.png",
+      "external": true,
+      "source": "maintaskguider_beforemov",
+      "x": -182,
+      "y": -98,
+      "w": 2252,
+      "h": 1298,
+      "frame": 20
+    },
+    {
+      "key": "maintaskguider_beforemov_30",
+      "path": "maintaskguider_beforemov/maintaskguider_beforemov_30.png",
+      "external": true,
+      "source": "maintaskguider_beforemov",
+      "x": -22,
+      "y": -6,
+      "w": 1976,
+      "h": 1166,
+      "frame": 30
+    },
+    {
+      "key": "maintaskguider_beforemov_40",
+      "path": "maintaskguider_beforemov/maintaskguider_beforemov_40.png",
+      "external": true,
+      "source": "maintaskguider_beforemov",
+      "x": -22,
+      "y": -6,
+      "w": 1976,
+      "h": 1166,
+      "frame": 40
+    },
+    {
+      "key": "maintaskguider_beforemov_50",
+      "path": "maintaskguider_beforemov/maintaskguider_beforemov_50.png",
+      "external": true,
+      "source": "maintaskguider_beforemov",
+      "x": 126,
+      "y": 68,
+      "w": 1934,
+      "h": 1154,
+      "frame": 50
+    },
+    {
+      "key": "maintaskguider_beforemov_60",
+      "path": "maintaskguider_beforemov/maintaskguider_beforemov_60.png",
+      "external": true,
+      "source": "maintaskguider_beforemov",
+      "x": 98,
+      "y": 40,
+      "w": 1934,
+      "h": 1154,
+      "frame": 60
+    },
+    {
+      "key": "maintaskguider_beforemov_70",
+      "path": "maintaskguider_beforemov/maintaskguider_beforemov_70.png",
+      "external": true,
+      "source": "maintaskguider_beforemov",
+      "x": 74,
+      "y": 16,
+      "w": 1934,
+      "h": 1154,
+      "frame": 70
+    },
+    {
+      "key": "maintaskguider_beforemov_80",
+      "path": "maintaskguider_beforemov/maintaskguider_beforemov_80.png",
+      "external": true,
+      "source": "maintaskguider_beforemov",
+      "x": 74,
+      "y": 16,
+      "w": 1934,
+      "h": 1154,
+      "frame": 80
+    },
+    {
+      "key": "maintaskguider_beforemov_90",
+      "path": "maintaskguider_beforemov/maintaskguider_beforemov_90.png",
+      "external": true,
+      "source": "maintaskguider_beforemov",
+      "x": 74,
+      "y": 16,
+      "w": 1934,
+      "h": 1154,
+      "frame": 90
+    },
+    {
+      "key": "maintaskguider_beforemov_100",
+      "path": "maintaskguider_beforemov/maintaskguider_beforemov_100.png",
+      "external": true,
+      "source": "maintaskguider_beforemov",
+      "x": 74,
+      "y": 16,
+      "w": 1934,
+      "h": 1154,
+      "frame": 100
+    },
+    {
+      "key": "maintaskguider_beforemov_105",
+      "path": "maintaskguider_beforemov/maintaskguider_beforemov_105.png",
+      "external": true,
+      "source": "maintaskguider_beforemov",
+      "x": 74,
+      "y": 16,
+      "w": 1934,
+      "h": 1154,
+      "frame": 105
+    },
+    {
+      "key": "maintaskguider_mov_1",
+      "path": "maintaskguider_mov/maintaskguider_mov_1.png",
+      "external": true,
+      "source": "maintaskguider_mov",
+      "x": -251,
+      "y": -78,
+      "w": 2322,
+      "h": 1487,
+      "frame": 1
+    },
+    {
+      "key": "maintaskguider_mov_21",
+      "path": "maintaskguider_mov/maintaskguider_mov_21.png",
+      "external": true,
+      "source": "maintaskguider_mov",
+      "x": -277,
+      "y": -90,
+      "w": 2374,
+      "h": 1521,
+      "frame": 21
+    },
+    {
+      "key": "maintaskguider_mov_41",
+      "path": "maintaskguider_mov/maintaskguider_mov_41.png",
+      "external": true,
+      "source": "maintaskguider_mov",
+      "x": -302,
+      "y": -101,
+      "w": 2425,
+      "h": 1554,
+      "frame": 41
+    },
+    {
+      "key": "maintaskguider_mov_61",
+      "path": "maintaskguider_mov/maintaskguider_mov_61.png",
+      "external": true,
+      "source": "maintaskguider_mov",
+      "x": 106,
+      "y": 235,
+      "w": 2048,
+      "h": 2596,
+      "frame": 61
+    },
+    {
+      "key": "maintaskguider_mov_81",
+      "path": "maintaskguider_mov/maintaskguider_mov_81.png",
+      "external": true,
+      "source": "maintaskguider_mov",
+      "x": 106,
+      "y": 502,
+      "w": 2048,
+      "h": 2596,
+      "frame": 81
+    },
+    {
+      "key": "maintaskguider_mov_101",
+      "path": "maintaskguider_mov/maintaskguider_mov_101.png",
+      "external": true,
+      "source": "maintaskguider_mov",
+      "x": 106,
+      "y": 235,
+      "w": 2048,
+      "h": 2596,
+      "frame": 101
+    },
+    {
+      "key": "maintaskguider_mov_121",
+      "path": "maintaskguider_mov/maintaskguider_mov_121.png",
+      "external": true,
+      "source": "maintaskguider_mov",
+      "x": -1061,
+      "y": -136,
+      "w": 2987,
+      "h": 2596,
+      "frame": 121
+    },
+    {
+      "key": "maintaskguider_mov_141",
+      "path": "maintaskguider_mov/maintaskguider_mov_141.png",
+      "external": true,
+      "source": "maintaskguider_mov",
+      "x": -1061,
+      "y": -150,
+      "w": 2987,
+      "h": 2596,
+      "frame": 141
+    },
+    {
+      "key": "maintaskguider_mov_161",
+      "path": "maintaskguider_mov/maintaskguider_mov_161.png",
+      "external": true,
+      "source": "maintaskguider_mov",
+      "x": -1061,
+      "y": -164,
+      "w": 2987,
+      "h": 2596,
+      "frame": 161
+    },
+    {
+      "key": "maintaskguider_mov_181",
+      "path": "maintaskguider_mov/maintaskguider_mov_181.png",
+      "external": true,
+      "source": "maintaskguider_mov",
+      "x": -1061,
+      "y": -171,
+      "w": 2987,
+      "h": 2596,
+      "frame": 181
+    },
+    {
+      "key": "maintaskguider_mov_201",
+      "path": "maintaskguider_mov/maintaskguider_mov_201.png",
+      "external": true,
+      "source": "maintaskguider_mov",
+      "x": -1061,
+      "y": -171,
+      "w": 2987,
+      "h": 2596,
+      "frame": 201
+    },
+    {
+      "key": "maintaskguider_mov_221",
+      "path": "maintaskguider_mov/maintaskguider_mov_221.png",
+      "external": true,
+      "source": "maintaskguider_mov",
+      "x": -1061,
+      "y": -171,
+      "w": 2987,
+      "h": 2596,
+      "frame": 221
+    },
+    {
+      "key": "maintaskguider_mov_241",
+      "path": "maintaskguider_mov/maintaskguider_mov_241.png",
+      "external": true,
+      "source": "maintaskguider_mov",
+      "x": -1061,
+      "y": -171,
+      "w": 2987,
+      "h": 2596,
+      "frame": 241
+    },
+    {
+      "key": "maintaskguider_mov_261",
+      "path": "maintaskguider_mov/maintaskguider_mov_261.png",
+      "external": true,
+      "source": "maintaskguider_mov",
+      "x": -1061,
+      "y": -171,
+      "w": 2987,
+      "h": 2596,
+      "frame": 261
+    },
+    {
+      "key": "maintaskguider_mov_281",
+      "path": "maintaskguider_mov/maintaskguider_mov_281.png",
+      "external": true,
+      "source": "maintaskguider_mov",
+      "x": -1061,
+      "y": -171,
+      "w": 2987,
+      "h": 2596,
+      "frame": 281
+    },
+    {
+      "key": "maintaskguider_mov_301",
+      "path": "maintaskguider_mov/maintaskguider_mov_301.png",
+      "external": true,
+      "source": "maintaskguider_mov",
+      "x": -1061,
+      "y": -171,
+      "w": 2987,
+      "h": 2596,
+      "frame": 301
+    },
+    {
+      "key": "maintaskguider_mov_321",
+      "path": "maintaskguider_mov/maintaskguider_mov_321.png",
+      "external": true,
+      "source": "maintaskguider_mov",
+      "x": -1061,
+      "y": -171,
+      "w": 2987,
+      "h": 2596,
+      "frame": 321
+    },
+    {
+      "key": "maintaskguider_mov_341",
+      "path": "maintaskguider_mov/maintaskguider_mov_341.png",
+      "external": true,
+      "source": "maintaskguider_mov",
+      "x": -1061,
+      "y": -171,
+      "w": 2987,
+      "h": 2596,
+      "frame": 341
+    },
+    {
+      "key": "maintaskguider_mov_361",
+      "path": "maintaskguider_mov/maintaskguider_mov_361.png",
+      "external": true,
+      "source": "maintaskguider_mov",
+      "x": -1061,
+      "y": -171,
+      "w": 2987,
+      "h": 2596,
+      "frame": 361
+    },
+    {
+      "key": "maintaskguider_mov_365",
+      "path": "maintaskguider_mov/maintaskguider_mov_365.png",
+      "external": true,
+      "source": "maintaskguider_mov",
+      "x": -1061,
+      "y": -171,
+      "w": 2987,
+      "h": 2596,
+      "frame": 365
+    },
+    {
+      "key": "medal0",
+      "path": "ArtUI/Panels/QuestReward/medal0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 467,
+      "y": 982,
+      "w": 100,
+      "h": 96
+    },
+    {
+      "key": "medal1",
+      "path": "ArtUI/Panels/QuestReward/medal1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 778,
+      "y": 1037,
+      "w": 38,
+      "h": 38
+    },
+    {
+      "key": "medal2",
+      "path": "ArtUI/Panels/QuestReward/medal2.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 1058,
+      "y": 985,
+      "w": 79,
+      "h": 79
+    },
+    {
+      "key": "medal3",
+      "path": "ArtUI/Panels/QuestReward/medal3.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 1394,
+      "y": 1016,
+      "w": 68,
+      "h": 64
+    },
+    {
+      "key": "medal4",
+      "path": "ArtUI/Panels/QuestReward/medal4.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 1682,
+      "y": 1029,
+      "w": 55,
+      "h": 57
+    },
+    {
+      "key": "bonus1",
+      "path": "ArtUI/Panels/QuestReward/bonus1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 625,
+      "y": 894,
+      "w": 46,
+      "h": 110
+    },
+    {
+      "key": "bonus2",
+      "path": "ArtUI/Panels/QuestReward/bonus2.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 882,
+      "w": 61,
+      "h": 133
+    },
+    {
+      "key": "bonus3",
+      "path": "ArtUI/Panels/QuestReward/bonus3.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 882,
+      "w": 61,
+      "h": 133
+    },
+    {
+      "key": "bonus4",
+      "path": "ArtUI/Panels/QuestReward/bonus4.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 625,
+      "y": 883,
+      "w": 46,
+      "h": 121
+    },
+    {
+      "key": "bonus5",
+      "path": "ArtUI/Panels/QuestReward/bonus5.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 132
+    },
+    {
+      "key": "bonus6",
+      "path": "ArtUI/Panels/QuestReward/bonus6.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 625,
+      "y": 894,
+      "w": 46,
+      "h": 110
+    },
+    {
+      "key": "bonus7",
+      "path": "ArtUI/Panels/QuestReward/bonus7.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 882,
+      "w": 61,
+      "h": 131
+    },
+    {
+      "key": "bonus8",
+      "path": "ArtUI/Panels/QuestReward/bonus8.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 121
+    },
+    {
+      "key": "bonus9",
+      "path": "ArtUI/Panels/QuestReward/bonus9.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 132
+    },
+    {
+      "key": "bonus10",
+      "path": "ArtUI/Panels/QuestReward/bonus10.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 625,
+      "y": 894,
+      "w": 46,
+      "h": 110
+    },
+    {
+      "key": "bonus11",
+      "path": "ArtUI/Panels/QuestReward/bonus11.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 882,
+      "w": 61,
+      "h": 133
+    },
+    {
+      "key": "bonus12",
+      "path": "ArtUI/Panels/QuestReward/bonus12.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 882,
+      "w": 61,
+      "h": 131
+    },
+    {
+      "key": "bonus13",
+      "path": "ArtUI/Panels/QuestReward/bonus13.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 882,
+      "w": 61,
+      "h": 133
+    },
+    {
+      "key": "bonus14",
+      "path": "ArtUI/Panels/QuestReward/bonus14.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 129
+    },
+    {
+      "key": "bonus15",
+      "path": "ArtUI/Panels/QuestReward/bonus15.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 129
+    },
+    {
+      "key": "bonus16",
+      "path": "ArtUI/Panels/QuestReward/bonus16.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 129
+    },
+    {
+      "key": "bonus17",
+      "path": "ArtUI/Panels/QuestReward/bonus17.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 129
+    },
+    {
+      "key": "bonus18",
+      "path": "ArtUI/Panels/QuestReward/bonus18.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 129
+    },
+    {
+      "key": "bonus19",
+      "path": "ArtUI/Panels/QuestReward/bonus19.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 129
+    },
+    {
+      "key": "bonus20",
+      "path": "ArtUI/Panels/QuestReward/bonus20.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 129
+    },
+    {
+      "key": "bonus21",
+      "path": "ArtUI/Panels/QuestReward/bonus21.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 129
+    },
+    {
+      "key": "bonus22",
+      "path": "ArtUI/Panels/QuestReward/bonus22.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 129
+    },
+    {
+      "key": "bonus23",
+      "path": "ArtUI/Panels/QuestReward/bonus23.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 129
+    },
+    {
+      "key": "rate_1_0",
+      "path": "ArtUI/Panels/TaskPanelV2/rate_1_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 554,
+      "y": 244,
+      "w": 50,
+      "h": 30
+    },
+    {
+      "key": "rate_1_1",
+      "path": "ArtUI/Panels/TaskPanelV2/rate_1_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 554,
+      "y": 244,
+      "w": 50,
+      "h": 30
+    },
+    {
+      "key": "rate_1_2",
+      "path": "ArtUI/Panels/TaskPanelV2/rate_1_2.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 554,
+      "y": 244,
+      "w": 50,
+      "h": 30
+    },
+    {
+      "key": "rate_1_3",
+      "path": "ArtUI/Panels/TaskPanelV2/rate_1_3.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 554,
+      "y": 244,
+      "w": 50,
+      "h": 30
+    },
+    {
+      "key": "rate_1_4",
+      "path": "ArtUI/Panels/TaskPanelV2/rate_1_4.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 554,
+      "y": 244,
+      "w": 50,
+      "h": 30
+    },
+    {
+      "key": "rate_1_5",
+      "path": "ArtUI/Panels/TaskPanelV2/rate_1_5.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 554,
+      "y": 244,
+      "w": 50,
+      "h": 30
+    },
+    {
+      "key": "rate_1_6",
+      "path": "ArtUI/Panels/TaskPanelV2/rate_1_6.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 554,
+      "y": 244,
+      "w": 50,
+      "h": 30
+    },
+    {
+      "key": "rate_1_7",
+      "path": "ArtUI/Panels/TaskPanelV2/rate_1_7.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 554,
+      "y": 244,
+      "w": 50,
+      "h": 30
+    },
+    {
+      "key": "rate_1_8",
+      "path": "ArtUI/Panels/TaskPanelV2/rate_1_8.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 554,
+      "y": 244,
+      "w": 50,
+      "h": 30
+    },
+    {
+      "key": "rate_1_9",
+      "path": "ArtUI/Panels/TaskPanelV2/rate_1_9.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 554,
+      "y": 244,
+      "w": 50,
+      "h": 30
+    },
+    {
+      "key": "rate_2_0",
+      "path": "ArtUI/Panels/TaskPanelV2/rate_2_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 564,
+      "y": 244,
+      "w": 50,
+      "h": 30
+    },
+    {
+      "key": "rate_2_1",
+      "path": "ArtUI/Panels/TaskPanelV2/rate_2_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 564,
+      "y": 244,
+      "w": 50,
+      "h": 30
+    },
+    {
+      "key": "rate_2_2",
+      "path": "ArtUI/Panels/TaskPanelV2/rate_2_2.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 564,
+      "y": 244,
+      "w": 50,
+      "h": 30
+    },
+    {
+      "key": "rate_2_3",
+      "path": "ArtUI/Panels/TaskPanelV2/rate_2_3.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 564,
+      "y": 244,
+      "w": 50,
+      "h": 30
+    },
+    {
+      "key": "rate_2_4",
+      "path": "ArtUI/Panels/TaskPanelV2/rate_2_4.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 564,
+      "y": 244,
+      "w": 50,
+      "h": 30
+    },
+    {
+      "key": "rate_2_5",
+      "path": "ArtUI/Panels/TaskPanelV2/rate_2_5.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 564,
+      "y": 244,
+      "w": 50,
+      "h": 30
+    },
+    {
+      "key": "rate_2_6",
+      "path": "ArtUI/Panels/TaskPanelV2/rate_2_6.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 564,
+      "y": 244,
+      "w": 50,
+      "h": 30
+    },
+    {
+      "key": "rate_2_7",
+      "path": "ArtUI/Panels/TaskPanelV2/rate_2_7.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 564,
+      "y": 244,
+      "w": 50,
+      "h": 30
+    },
+    {
+      "key": "rate_2_8",
+      "path": "ArtUI/Panels/TaskPanelV2/rate_2_8.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 564,
+      "y": 244,
+      "w": 50,
+      "h": 30
+    },
+    {
+      "key": "rate_2_9",
+      "path": "ArtUI/Panels/TaskPanelV2/rate_2_9.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 564,
+      "y": 244,
+      "w": 50,
+      "h": 30
+    },
+    {
+      "key": "rate_3_0",
+      "path": "ArtUI/Panels/TaskPanelV2/rate_3_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 552,
+      "y": 244,
+      "w": 73,
+      "h": 30
+    },
+    {
+      "key": "rate_3_1",
+      "path": "ArtUI/Panels/TaskPanelV2/rate_3_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 529,
+      "y": 244,
+      "w": 16,
+      "h": 30
+    },
+    {
+      "key": "tens_0",
+      "path": "ArtUI/Panels/TaskPanelV2/tens_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 541,
+      "y": 244,
+      "w": 24,
+      "h": 30
+    },
+    {
+      "key": "tens_1",
+      "path": "ArtUI/Panels/TaskPanelV2/tens_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 541,
+      "y": 244,
+      "w": 16,
+      "h": 30
+    },
+    {
+      "key": "tens_2",
+      "path": "ArtUI/Panels/TaskPanelV2/tens_2.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 541,
+      "y": 244,
+      "w": 23,
+      "h": 30
+    },
+    {
+      "key": "tens_3",
+      "path": "ArtUI/Panels/TaskPanelV2/tens_3.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 541,
+      "y": 244,
+      "w": 23,
+      "h": 30
+    },
+    {
+      "key": "tens_4",
+      "path": "ArtUI/Panels/TaskPanelV2/tens_4.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 541,
+      "y": 244,
+      "w": 25,
+      "h": 30
+    },
+    {
+      "key": "tens_5",
+      "path": "ArtUI/Panels/TaskPanelV2/tens_5.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 541,
+      "y": 244,
+      "w": 23,
+      "h": 30
+    },
+    {
+      "key": "tens_6",
+      "path": "ArtUI/Panels/TaskPanelV2/tens_6.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 541,
+      "y": 244,
+      "w": 23,
+      "h": 30
+    },
+    {
+      "key": "tens_7",
+      "path": "ArtUI/Panels/TaskPanelV2/tens_7.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 541,
+      "y": 244,
+      "w": 24,
+      "h": 30
+    },
+    {
+      "key": "tens_8",
+      "path": "ArtUI/Panels/TaskPanelV2/tens_8.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 541,
+      "y": 244,
+      "w": 23,
+      "h": 30
+    },
+    {
+      "key": "tens_9",
+      "path": "ArtUI/Panels/TaskPanelV2/tens_9.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 541,
+      "y": 244,
+      "w": 23,
+      "h": 30
+    },
+    {
+      "key": "map_frame",
+      "source": "taskpanel_res",
+      "path": "ArtUI/Panels/TaskPanelV2/map_frame.png",
+      "external": false,
+      "x": 74,
+      "y": 35,
+      "w": 1784,
+      "h": 1091
+    },
+    {
+      "key": "replay",
+      "path": "ArtUI/Panels/TaskPanelV2/replay.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 172,
+      "y": 98,
+      "w": 214,
+      "h": 68
+    },
+    {
+      "key": "close",
+      "path": "ArtUI/Panels/TaskPanelV2/close.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 1783,
+      "y": 61,
+      "w": 44,
+      "h": 44
+    },
+    {
+      "key": "history_full",
+      "path": "ArtUI/Panels/TaskPanelV2/history_full.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 351,
+      "y": 1005,
+      "w": 1324,
+      "h": 26
+    },
+    {
+      "key": "history_empty",
+      "path": "ArtUI/Panels/TaskPanelV2/history_empty.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 351,
+      "y": 1005,
+      "w": 1324,
+      "h": 26
+    },
+    {
+      "key": "region_frame",
+      "path": "ArtUI/Panels/TaskPanelV2/region_frame.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 101,
+      "y": 30,
+      "w": 1704,
+      "h": 1059
+    },
+    {
+      "key": "region_close",
+      "path": "ArtUI/Panels/TaskPanelV2/region_close.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 1684,
+      "y": 101,
+      "w": 48,
+      "h": 48
+    },
+    {
+      "key": "region_full",
+      "path": "ArtUI/Panels/TaskPanelV2/region_full.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 430,
+      "y": 809,
+      "w": 362,
+      "h": 38
+    },
+    {
+      "key": "region_empty",
+      "path": "ArtUI/Panels/TaskPanelV2/region_empty.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 430,
+      "y": 809,
+      "w": 362,
+      "h": 38
+    },
+    {
+      "key": "region_rate",
+      "path": "ArtUI/Panels/TaskPanelV2/region_rate.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 349,
+      "y": 835,
+      "w": 28,
+      "h": 31
+    },
+    {
+      "key": "menu",
+      "source": "taskpanel_res",
+      "path": "ArtUI/Panels/TaskPanelV2/menu.png",
+      "external": false,
+      "x": 783,
+      "y": 185,
+      "w": 34,
+      "h": 568
+    },
+    {
+      "key": "bg_1",
+      "path": "ArtUI/Panels/TaskPanelV2/bg_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 125,
+      "y": 68,
+      "w": 1700,
+      "h": 880
+    },
+    {
+      "key": "labels_1",
+      "source": "taskpanel_res",
+      "path": "ArtUI/Panels/TaskPanelV2/labels_1.png",
+      "external": false,
+      "x": 139,
+      "y": 205,
+      "w": 1644,
+      "h": 721
+    },
+    {
+      "key": "page_1",
+      "path": "ArtUI/Panels/TaskPanelV2/page_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 1790,
+      "y": 482,
+      "w": 97,
+      "h": 151
+    },
+    {
+      "key": "completed_1",
+      "path": "ArtUI/Panels/TaskPanelV2/completed_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 867,
+      "y": 505,
+      "w": 200,
+      "h": 125
+    },
+    {
+      "key": "bg_2",
+      "path": "ArtUI/Panels/TaskPanelV2/bg_2.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 125,
+      "y": 68,
+      "w": 1700,
+      "h": 880
+    },
+    {
+      "key": "labels_2",
+      "source": "taskpanel_res",
+      "path": "ArtUI/Panels/TaskPanelV2/labels_2.png",
+      "external": false,
+      "x": 777,
+      "y": 383,
+      "w": 848,
+      "h": 489
+    },
+    {
+      "key": "page_2",
+      "path": "ArtUI/Panels/TaskPanelV2/page_2.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 60,
+      "y": 481,
+      "w": 97,
+      "h": 152
+    },
+    {
+      "key": "completed_2",
+      "path": "ArtUI/Panels/TaskPanelV2/completed_2.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 848,
+      "y": 528,
+      "w": 219,
+      "h": 61
+    },
+    {
+      "key": "global_spGot_0",
+      "path": "ArtUI/Panels/TaskPanelV2/global_spGot_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 476,
+      "y": 930,
+      "w": 99,
+      "h": 65
+    },
+    {
+      "key": "region_spGot_0",
+      "path": "ArtUI/Panels/TaskPanelV2/region_spGot_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 715,
+      "y": 881,
+      "w": 99,
+      "h": 65
+    },
+    {
+      "key": "global_btnGain_0",
+      "path": "ArtUI/Panels/TaskPanelV2/global_btnGain_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 462,
+      "y": 940,
+      "w": 114,
+      "h": 45
+    },
+    {
+      "key": "region_btnGain_0",
+      "path": "ArtUI/Panels/TaskPanelV2/region_btnGain_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 706,
+      "y": 892,
+      "w": 114,
+      "h": 44
+    },
+    {
+      "key": "global_spGot_1",
+      "path": "ArtUI/Panels/TaskPanelV2/global_spGot_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 771,
+      "y": 930,
+      "w": 99,
+      "h": 65
+    },
+    {
+      "key": "region_spGot_1",
+      "path": "ArtUI/Panels/TaskPanelV2/region_spGot_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 715,
+      "y": 957,
+      "w": 99,
+      "h": 65
+    },
+    {
+      "key": "global_btnGain_1",
+      "path": "ArtUI/Panels/TaskPanelV2/global_btnGain_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 756,
+      "y": 940,
+      "w": 115,
+      "h": 45
+    },
+    {
+      "key": "region_btnGain_1",
+      "path": "ArtUI/Panels/TaskPanelV2/region_btnGain_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 706,
+      "y": 968,
+      "w": 114,
+      "h": 44
+    },
+    {
+      "key": "global_spGot_2",
+      "path": "ArtUI/Panels/TaskPanelV2/global_spGot_2.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 1054,
+      "y": 930,
+      "w": 99,
+      "h": 65
+    },
+    {
+      "key": "global_btnGain_2",
+      "path": "ArtUI/Panels/TaskPanelV2/global_btnGain_2.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 1039,
+      "y": 940,
+      "w": 115,
+      "h": 45
+    },
+    {
+      "key": "global_spGot_3",
+      "path": "ArtUI/Panels/TaskPanelV2/global_spGot_3.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 1381,
+      "y": 928,
+      "w": 98,
+      "h": 65
+    },
+    {
+      "key": "global_btnGain_3",
+      "path": "ArtUI/Panels/TaskPanelV2/global_btnGain_3.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 1367,
+      "y": 940,
+      "w": 115,
+      "h": 45
+    },
+    {
+      "key": "global_spGot_4",
+      "path": "ArtUI/Panels/TaskPanelV2/global_spGot_4.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 1667,
+      "y": 930,
+      "w": 99,
+      "h": 65
+    },
+    {
+      "key": "global_btnGain_4",
+      "path": "ArtUI/Panels/TaskPanelV2/global_btnGain_4.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 1647,
+      "y": 940,
+      "w": 115,
+      "h": 45
+    },
+    {
+      "key": "region_1",
+      "path": "ArtUI/Panels/TaskPanelV2/region_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 238,
+      "y": 36,
+      "w": 941,
+      "h": 982
+    },
+    {
+      "key": "region_2",
+      "path": "ArtUI/Panels/TaskPanelV2/region_2.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 230,
+      "y": 32,
+      "w": 925,
+      "h": 1001
+    },
+    {
+      "key": "region_3",
+      "path": "ArtUI/Panels/TaskPanelV2/region_3.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 248,
+      "y": 32,
+      "w": 876,
+      "h": 993
+    },
+    {
+      "key": "region_4",
+      "path": "ArtUI/Panels/TaskPanelV2/region_4.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 246,
+      "y": 33,
+      "w": 909,
+      "h": 993
+    },
+    {
+      "key": "region_5",
+      "path": "ArtUI/Panels/TaskPanelV2/region_5.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 247,
+      "y": 30,
+      "w": 908,
+      "h": 1000
+    },
+    {
+      "key": "region_6",
+      "path": "ArtUI/Panels/TaskPanelV2/region_6.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 245,
+      "y": 46,
+      "w": 910,
+      "h": 978
+    },
+    {
+      "key": "region_7",
+      "path": "ArtUI/Panels/TaskPanelV2/region_7.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 237,
+      "y": 34,
+      "w": 918,
+      "h": 1001
+    },
+    {
+      "key": "region_8",
+      "path": "ArtUI/Panels/TaskPanelV2/region_8.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 250,
+      "y": 28,
+      "w": 905,
+      "h": 1014
+    },
+    {
+      "key": "region_9",
+      "path": "ArtUI/Panels/TaskPanelV2/region_9.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 253,
+      "y": 23,
+      "w": 944,
+      "h": 992
+    },
+    {
+      "key": "region_10",
+      "path": "ArtUI/Panels/TaskPanelV2/region_10.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 230,
+      "y": 32,
+      "w": 936,
+      "h": 985
+    },
+    {
+      "key": "region_11",
+      "path": "ArtUI/Panels/TaskPanelV2/region_11.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 228,
+      "y": 27,
+      "w": 938,
+      "h": 1004
+    },
+    {
+      "key": "region_12",
+      "path": "ArtUI/Panels/TaskPanelV2/region_12.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 243,
+      "y": 36,
+      "w": 923,
+      "h": 980
+    },
+    {
+      "key": "region_13",
+      "path": "ArtUI/Panels/TaskPanelV2/region_13.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 248,
+      "y": 34,
+      "w": 919,
+      "h": 981
+    },
+    {
+      "key": "region_14",
+      "path": "ArtUI/Panels/TaskPanelV2/region_14.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 221,
+      "y": 49,
+      "w": 946,
+      "h": 963
+    },
+    {
+      "key": "region_15",
+      "path": "ArtUI/Panels/TaskPanelV2/region_15.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 232,
+      "y": 40,
+      "w": 978,
+      "h": 984
+    },
+    {
+      "key": "region_16",
+      "path": "ArtUI/Panels/TaskPanelV2/region_16.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 233,
+      "y": 6,
+      "w": 967,
+      "h": 1048
+    },
+    {
+      "key": "region_17",
+      "path": "ArtUI/Panels/TaskPanelV2/region_17.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 239,
+      "y": 15,
+      "w": 968,
+      "h": 1015
+    },
+    {
+      "key": "region_18",
+      "path": "ArtUI/Panels/TaskPanelV2/region_18.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 245,
+      "y": 21,
+      "w": 960,
+      "h": 1013
+    },
+    {
+      "key": "region_19",
+      "path": "ArtUI/Panels/TaskPanelV2/region_19.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 251,
+      "y": 18,
+      "w": 961,
+      "h": 1001
+    },
+    {
+      "key": "region_20",
+      "path": "ArtUI/Panels/TaskPanelV2/region_20.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 232,
+      "y": 26,
+      "w": 1007,
+      "h": 986
+    },
+    {
+      "key": "region_21",
+      "path": "ArtUI/Panels/TaskPanelV2/region_21.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 221,
+      "y": 32,
+      "w": 1017,
+      "h": 980
+    },
+    {
+      "key": "region_22",
+      "path": "ArtUI/Panels/TaskPanelV2/region_22.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 235,
+      "y": 31,
+      "w": 946,
+      "h": 990
+    },
+    {
+      "key": "region_23",
+      "path": "ArtUI/Panels/TaskPanelV2/region_23.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 235,
+      "y": 46,
+      "w": 952,
+      "h": 968
+    },
+    {
+      "key": "region_24",
+      "path": "ArtUI/Panels/TaskPanelV2/region_24.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 246,
+      "y": -11,
+      "w": 929,
+      "h": 1029
+    },
+    {
+      "key": "digit_0",
+      "path": "ArtUI/Panels/TaskPanelV2/digit_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 208,
+      "y": 1027,
+      "w": 25,
+      "h": 31
+    },
+    {
+      "key": "digit_1",
+      "path": "ArtUI/Panels/TaskPanelV2/digit_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 208,
+      "y": 1028,
+      "w": 17,
+      "h": 30
+    },
+    {
+      "key": "digit_2",
+      "path": "ArtUI/Panels/TaskPanelV2/digit_2.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 208,
+      "y": 1027,
+      "w": 23,
+      "h": 31
+    },
+    {
+      "key": "digit_3",
+      "path": "ArtUI/Panels/TaskPanelV2/digit_3.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 208,
+      "y": 1027,
+      "w": 23,
+      "h": 31
+    },
+    {
+      "key": "digit_4",
+      "path": "ArtUI/Panels/TaskPanelV2/digit_4.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 208,
+      "y": 1027,
+      "w": 25,
+      "h": 31
+    },
+    {
+      "key": "digit_5",
+      "path": "ArtUI/Panels/TaskPanelV2/digit_5.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 208,
+      "y": 1028,
+      "w": 23,
+      "h": 31
+    },
+    {
+      "key": "digit_6",
+      "path": "ArtUI/Panels/TaskPanelV2/digit_6.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 208,
+      "y": 1027,
+      "w": 24,
+      "h": 31
+    },
+    {
+      "key": "digit_7",
+      "path": "ArtUI/Panels/TaskPanelV2/digit_7.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 208,
+      "y": 1028,
+      "w": 24,
+      "h": 30
+    },
+    {
+      "key": "digit_8",
+      "path": "ArtUI/Panels/TaskPanelV2/digit_8.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 208,
+      "y": 1027,
+      "w": 24,
+      "h": 31
+    },
+    {
+      "key": "digit_9",
+      "path": "ArtUI/Panels/TaskPanelV2/digit_9.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 208,
+      "y": 1027,
+      "w": 24,
+      "h": 31
+    },
+    {
+      "key": "row_1",
+      "path": "ArtUI/Panels/TaskPanelV2/row_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 48,
+      "y": 8,
+      "w": 463,
+      "h": 51
+    },
+    {
+      "key": "chapter_1",
+      "path": "ArtUI/Panels/TaskPanelV2/chapter_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 30,
+      "y": 10,
+      "w": 495,
+      "h": 51
+    },
+    {
+      "key": "scene_1",
+      "path": "ArtUI/Panels/TaskPanelV2/scene_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 12,
+      "y": -3,
+      "w": 526,
+      "h": 53
+    },
+    {
+      "key": "row_2",
+      "path": "ArtUI/Panels/TaskPanelV2/row_2.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 48,
+      "y": 8,
+      "w": 463,
+      "h": 51
+    },
+    {
+      "key": "chapter_2",
+      "path": "ArtUI/Panels/TaskPanelV2/chapter_2.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 30,
+      "y": 10,
+      "w": 495,
+      "h": 51
+    },
+    {
+      "key": "scene_2",
+      "source": "taskpanel_res",
+      "path": "ArtUI/Panels/TaskPanelV2/scene_2.png",
+      "external": false,
+      "x": 12,
+      "y": -3,
+      "w": 526,
+      "h": 53
+    },
+    {
+      "key": "state_1",
+      "path": "ArtUI/Panels/TaskPanelV2/state_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 440,
+      "y": 22,
+      "w": 41,
+      "h": 30
+    },
+    {
+      "key": "state_3",
+      "path": "ArtUI/Panels/TaskPanelV2/state_3.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 437,
+      "y": 17,
+      "w": 68,
+      "h": 37
+    },
+    {
+      "key": "map_decoration",
+      "source": "taskpanel_res",
+      "path": "ArtUI/Panels/TaskPanelV2/map_decoration.png",
+      "external": false,
+      "x": 96,
+      "y": -32,
+      "w": 1756,
+      "h": 1139
+    },
+    {
+      "key": "map_milestones",
+      "source": "taskpanel_res",
+      "path": "ArtUI/Panels/TaskPanelV2/map_milestones.png",
+      "external": false,
+      "x": 5,
+      "y": 24,
+      "w": 1932,
+      "h": 1062
+    },
+    {
+      "key": "menu_thumb",
+      "source": "taskpanel_res",
+      "path": "ArtUI/Panels/TaskPanelV2/menu_thumb.png",
+      "external": false,
+      "x": 788,
+      "y": 193,
+      "w": 26,
+      "h": 529
+    },
+    {
+      "key": "quality1",
+      "path": "ArtUI/Panels/QuestReward/quality1.png",
+      "external": false,
+      "source": "unifiedicon_res",
+      "x": 46,
+      "y": 47,
+      "w": 171,
+      "h": 169
+    },
+    {
+      "key": "quality2",
+      "path": "ArtUI/Panels/QuestReward/quality2.png",
+      "external": false,
+      "source": "unifiedicon_res",
+      "x": 46,
+      "y": 47,
+      "w": 171,
+      "h": 169
+    },
+    {
+      "key": "quality3",
+      "path": "ArtUI/Panels/QuestReward/quality3.png",
+      "external": false,
+      "source": "unifiedicon_res",
+      "x": 46,
+      "y": 47,
+      "w": 171,
+      "h": 169
+    },
+    {
+      "key": "quality4",
+      "path": "ArtUI/Panels/QuestReward/quality4.png",
+      "external": false,
+      "source": "unifiedicon_res",
+      "x": 46,
+      "y": 47,
+      "w": 171,
+      "h": 169
+    },
+    {
+      "key": "quality5",
+      "path": "ArtUI/Panels/QuestReward/quality5.png",
+      "external": false,
+      "source": "unifiedicon_res",
+      "x": 46,
+      "y": 47,
+      "w": 171,
+      "h": 169
+    },
+    {
+      "key": "quality6",
+      "path": "ArtUI/Panels/QuestReward/quality6.png",
+      "external": false,
+      "source": "unifiedicon_res",
+      "x": 0,
+      "y": 0,
+      "w": 161,
+      "h": 161
+    },
+    {
+      "key": "quality7",
+      "path": "ArtUI/Panels/QuestReward/quality7.png",
+      "external": false,
+      "source": "unifiedicon_res",
+      "x": 46,
+      "y": 47,
+      "w": 171,
+      "h": 169
+    },
+    {
+      "key": "quality8",
+      "path": "ArtUI/Panels/QuestReward/quality8.png",
+      "external": false,
+      "source": "unifiedicon_res",
+      "x": 46,
+      "y": 47,
+      "w": 171,
+      "h": 169
+    },
+    {
+      "key": "skipHead",
+      "path": "ArtUI/Panels/TaskPanelV2/skipHead.png",
+      "external": false,
+      "source": "taskpanel_mv_head",
+      "x": 1764,
+      "y": 16,
+      "w": 146,
+      "h": 76
+    },
+    {
+      "key": "stargotpanel_StarGodPanel",
+      "path": "ArtUI/Panels/QuestReward/stargotpanel_StarGodPanel.png",
+      "external": false,
+      "source": "stargotpanel",
+      "x": 0,
+      "y": -30,
+      "w": 665,
+      "h": 438
+    },
+    {
+      "key": "summarygetpanel1",
+      "path": "ArtUI/Panels/QuestReward/summarygetpanel1.png",
+      "external": false,
+      "source": "summarygetpanel",
+      "x": 624,
+      "y": 266,
+      "w": 664,
+      "h": 485
+    },
+    {
+      "key": "summarygetpanel2",
+      "path": "ArtUI/Panels/QuestReward/summarygetpanel2.png",
+      "external": false,
+      "source": "summarygetpanel",
+      "x": 624,
+      "y": 266,
+      "w": 664,
+      "h": 485
+    },
+    {
+      "key": "summarygetpanel3",
+      "path": "ArtUI/Panels/QuestReward/summarygetpanel3.png",
+      "external": false,
+      "source": "summarygetpanel",
+      "x": 574,
+      "y": 266,
+      "w": 764,
+      "h": 485
+    },
+    {
+      "key": "summarygetpanel4",
+      "path": "ArtUI/Panels/QuestReward/summarygetpanel4.png",
+      "external": false,
+      "source": "summarygetpanel",
+      "x": 454,
+      "y": 266,
+      "w": 1004,
+      "h": 485
+    },
+    {
+      "key": "summarygetpanel5",
+      "path": "ArtUI/Panels/QuestReward/summarygetpanel5.png",
+      "external": false,
+      "source": "summarygetpanel",
+      "x": 334,
+      "y": 266,
+      "w": 1244,
+      "h": 485
+    },
+    {
+      "key": "summarygetpanel6",
+      "path": "ArtUI/Panels/QuestReward/summarygetpanel6.png",
+      "external": false,
+      "source": "summarygetpanel",
+      "x": 334,
+      "y": 140,
+      "w": 1244,
+      "h": 725
+    },
+    {
+      "key": "summarygetpanelOk",
+      "path": "ArtUI/Panels/QuestReward/summarygetpanelOk.png",
+      "external": false,
+      "source": "summarygetpanel",
+      "x": 857,
+      "y": 638,
+      "w": 220,
+      "h": 81
+    },
+    {
+      "key": "summarygetpanelSlot",
+      "path": "ArtUI/Panels/QuestReward/summarygetpanelSlot.png",
+      "external": false,
+      "source": "summarygetpanel",
+      "x": 880,
+      "y": 425,
+      "w": 162,
+      "h": 163
+    },
+    {
+      "key": "dialogue",
+      "path": "ArtUI/Panels/QuestTalk/dialogue.png",
+      "external": false,
+      "source": "npcservice_res",
+      "x": 63,
+      "y": 769,
+      "w": 1778,
+      "h": 356
+    },
+    {
+      "key": "next",
+      "path": "ArtUI/Panels/QuestTalk/next.png",
+      "external": false,
+      "source": "npcservice_res",
+      "x": 1699,
+      "y": 1061,
+      "w": 45,
+      "h": 24
+    },
+    {
+      "key": "ok",
+      "path": "ArtUI/Panels/QuestTalk/ok.png",
+      "external": false,
+      "source": "npcservice_res",
+      "x": 1687,
+      "y": 1053,
+      "w": 67,
+      "h": 36
+    },
+    {
+      "key": "skip",
+      "path": "ArtUI/Panels/QuestTalk/skip.png",
+      "external": false,
+      "source": "npcservice_res",
+      "x": 1662,
+      "y": 29,
+      "w": 224,
+      "h": 73
+    },
+    {
+      "key": "danmaku",
+      "path": "ArtUI/Panels/QuestTalk/danmaku.png",
+      "external": false,
+      "source": "npcservice_res",
+      "x": 439,
+      "y": 614,
+      "w": 1413,
+      "h": 174
+    },
+    {
+      "key": "choice",
+      "path": "ArtUI/Panels/QuestTalk/choice.png",
+      "external": false,
+      "source": "npcservice_res",
+      "x": -3,
+      "y": -3,
+      "w": 50,
+      "h": 49
+    },
+    {
+      "key": "task1080_cm1_1",
+      "source": "task1080_cm1",
+      "frame": 1,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_1.png",
+      "x": -2077,
+      "y": -468,
+      "w": 4272,
+      "h": 2450
+    },
+    {
+      "key": "task1080_cm1_4",
+      "source": "task1080_cm1",
+      "frame": 4,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_4.png",
+      "x": -1628,
+      "y": -367,
+      "w": 3767,
+      "h": 2161
+    },
+    {
+      "key": "task1080_cm1_7",
+      "source": "task1080_cm1",
+      "frame": 7,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_7.png",
+      "x": 0,
+      "y": 0,
+      "w": 3216,
+      "h": 1845
+    },
+    {
+      "key": "task1080_cm1_10",
+      "source": "task1080_cm1",
+      "frame": 10,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_10.png",
+      "x": 0,
+      "y": 0,
+      "w": 2451,
+      "h": 1406
+    },
+    {
+      "key": "task1080_cm1_13",
+      "source": "task1080_cm1",
+      "frame": 13,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_13.png",
+      "x": 0,
+      "y": 0,
+      "w": 1942,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_16",
+      "source": "task1080_cm1",
+      "frame": 16,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_16.png",
+      "x": -2,
+      "y": 0,
+      "w": 1942,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_19",
+      "source": "task1080_cm1",
+      "frame": 19,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_19.png",
+      "x": -2,
+      "y": 0,
+      "w": 1942,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_22",
+      "source": "task1080_cm1",
+      "frame": 22,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_22.png",
+      "x": -6,
+      "y": 0,
+      "w": 3263,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_25",
+      "source": "task1080_cm1",
+      "frame": 25,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_25.png",
+      "x": -6,
+      "y": 0,
+      "w": 2570,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_28",
+      "source": "task1080_cm1",
+      "frame": 28,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_28.png",
+      "x": -6,
+      "y": 0,
+      "w": 2344,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_31",
+      "source": "task1080_cm1",
+      "frame": 31,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_31.png",
+      "x": -6,
+      "y": 0,
+      "w": 2347,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_34",
+      "source": "task1080_cm1",
+      "frame": 34,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_34.png",
+      "x": -6,
+      "y": 0,
+      "w": 2347,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_37",
+      "source": "task1080_cm1",
+      "frame": 37,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_37.png",
+      "x": -6,
+      "y": 0,
+      "w": 2347,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_40",
+      "source": "task1080_cm1",
+      "frame": 40,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_40.png",
+      "x": -6,
+      "y": 0,
+      "w": 2347,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_43",
+      "source": "task1080_cm1",
+      "frame": 43,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_43.png",
+      "x": -6,
+      "y": 0,
+      "w": 2347,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_46",
+      "source": "task1080_cm1",
+      "frame": 46,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_46.png",
+      "x": -6,
+      "y": 0,
+      "w": 2347,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_49",
+      "source": "task1080_cm1",
+      "frame": 49,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_49.png",
+      "x": -6,
+      "y": 0,
+      "w": 2347,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_52",
+      "source": "task1080_cm1",
+      "frame": 52,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_52.png",
+      "x": -6,
+      "y": 0,
+      "w": 2347,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_55",
+      "source": "task1080_cm1",
+      "frame": 55,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_55.png",
+      "x": -6,
+      "y": 0,
+      "w": 2347,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_58",
+      "source": "task1080_cm1",
+      "frame": 58,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_58.png",
+      "x": -6,
+      "y": 0,
+      "w": 2347,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_61",
+      "source": "task1080_cm1",
+      "frame": 61,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_61.png",
+      "x": -6,
+      "y": 0,
+      "w": 2347,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_64",
+      "source": "task1080_cm1",
+      "frame": 64,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_64.png",
+      "x": -6,
+      "y": 0,
+      "w": 2347,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_67",
+      "source": "task1080_cm1",
+      "frame": 67,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_67.png",
+      "x": -6,
+      "y": 0,
+      "w": 2347,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_70",
+      "source": "task1080_cm1",
+      "frame": 70,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_70.png",
+      "x": -6,
+      "y": 0,
+      "w": 2347,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_73",
+      "source": "task1080_cm1",
+      "frame": 73,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_73.png",
+      "x": -6,
+      "y": 0,
+      "w": 2347,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_76",
+      "source": "task1080_cm1",
+      "frame": 76,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_76.png",
+      "x": -6,
+      "y": 0,
+      "w": 2347,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_79",
+      "source": "task1080_cm1",
+      "frame": 79,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_79.png",
+      "x": -6,
+      "y": 0,
+      "w": 2347,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_82",
+      "source": "task1080_cm1",
+      "frame": 82,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_82.png",
+      "x": -6,
+      "y": 0,
+      "w": 2347,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_85",
+      "source": "task1080_cm1",
+      "frame": 85,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_85.png",
+      "x": -6,
+      "y": 0,
+      "w": 2347,
+      "h": 1120
+    },
+    {
+      "key": "task1080_cm1_86",
+      "source": "task1080_cm1",
+      "frame": 86,
+      "external": true,
+      "path": "task1080_cm1/task1080_cm1_86.png",
+      "x": -6,
+      "y": 0,
+      "w": 2347,
+      "h": 1120
+    },
+    {
+      "key": "taskfinish_1",
+      "source": "taskfinish",
+      "frame": 1,
+      "external": false,
+      "path": "ArtUI/Panels/QuestReward/taskfinish_1.png",
+      "x": 807,
+      "y": 460,
+      "w": 339,
+      "h": 85
+    },
+    {
+      "key": "taskfinish_5",
+      "source": "taskfinish",
+      "frame": 5,
+      "external": false,
+      "path": "ArtUI/Panels/QuestReward/taskfinish_5.png",
+      "x": 773,
+      "y": 446,
+      "w": 407,
+      "h": 113
+    },
+    {
+      "key": "taskfinish_8",
+      "source": "taskfinish",
+      "frame": 8,
+      "external": false,
+      "path": "ArtUI/Panels/QuestReward/taskfinish_8.png",
+      "x": 747,
+      "y": 434,
+      "w": 424,
+      "h": 136
+    },
+    {
+      "key": "taskfinish_12",
+      "source": "taskfinish",
+      "frame": 12,
+      "external": false,
+      "path": "ArtUI/Panels/QuestReward/taskfinish_12.png",
+      "x": 737,
+      "y": 424,
+      "w": 441,
+      "h": 154
+    },
+    {
+      "key": "taskfinish_16",
+      "source": "taskfinish",
+      "frame": 16,
+      "external": false,
+      "path": "ArtUI/Panels/QuestReward/taskfinish_16.png",
+      "x": 727,
+      "y": 414,
+      "w": 458,
+      "h": 170
+    },
+    {
+      "key": "taskfinish_20",
+      "source": "taskfinish",
+      "frame": 20,
+      "external": false,
+      "path": "ArtUI/Panels/QuestReward/taskfinish_20.png",
+      "x": 731,
+      "y": 418,
+      "w": 451,
+      "h": 164
+    },
+    {
+      "key": "taskfinish_24",
+      "source": "taskfinish",
+      "frame": 24,
+      "external": false,
+      "path": "ArtUI/Panels/QuestReward/taskfinish_24.png",
+      "x": 740,
+      "y": 427,
+      "w": 436,
+      "h": 148
+    },
+    {
+      "key": "taskfinish_27",
+      "source": "taskfinish",
+      "frame": 27,
+      "external": false,
+      "path": "ArtUI/Panels/QuestReward/taskfinish_27.png",
+      "x": 784,
+      "y": 463,
+      "w": 385,
+      "h": 79
+    },
+    {
+      "key": "taskfinish_29",
+      "source": "taskfinish",
+      "frame": 29,
+      "external": false,
+      "path": "ArtUI/Panels/QuestReward/taskfinish_29.png",
+      "x": 785,
+      "y": 438,
+      "w": 383,
+      "h": 146
+    },
+    {
+      "key": "taskfinish_30",
+      "source": "taskfinish",
+      "frame": 30,
+      "external": false,
+      "path": "ArtUI/Panels/QuestReward/taskfinish_30.png",
+      "x": 755,
+      "y": 484,
+      "w": 528,
+      "h": 34
+    },
+    {
+      "key": "taskpanel_mv_head_1",
+      "source": "taskpanel_mv_head",
+      "frame": 1,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_1.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_11",
+      "source": "taskpanel_mv_head",
+      "frame": 11,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_11.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_21",
+      "source": "taskpanel_mv_head",
+      "frame": 21,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_21.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_31",
+      "source": "taskpanel_mv_head",
+      "frame": 31,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_31.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_41",
+      "source": "taskpanel_mv_head",
+      "frame": 41,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_41.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_51",
+      "source": "taskpanel_mv_head",
+      "frame": 51,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_51.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_60",
+      "source": "taskpanel_mv_head",
+      "frame": 60,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_60.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_61",
+      "source": "taskpanel_mv_head",
+      "frame": 61,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_61.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_71",
+      "source": "taskpanel_mv_head",
+      "frame": 71,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_71.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_81",
+      "source": "taskpanel_mv_head",
+      "frame": 81,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_81.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1231
+    },
+    {
+      "key": "taskpanel_mv_head_91",
+      "source": "taskpanel_mv_head",
+      "frame": 91,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_91.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1208
+    },
+    {
+      "key": "taskpanel_mv_head_101",
+      "source": "taskpanel_mv_head",
+      "frame": 101,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_101.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1184
+    },
+    {
+      "key": "taskpanel_mv_head_106",
+      "source": "taskpanel_mv_head",
+      "frame": 106,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_106.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1173
+    },
+    {
+      "key": "taskpanel_mv_head_111",
+      "source": "taskpanel_mv_head",
+      "frame": 111,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_111.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1161
+    },
+    {
+      "key": "taskpanel_mv_head_118",
+      "source": "taskpanel_mv_head",
+      "frame": 118,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_118.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1156
+    },
+    {
+      "key": "taskpanel_mv_head_121",
+      "source": "taskpanel_mv_head",
+      "frame": 121,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_121.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1156
+    },
+    {
+      "key": "taskpanel_mv_head_130",
+      "source": "taskpanel_mv_head",
+      "frame": 130,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_130.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1156
+    },
+    {
+      "key": "taskpanel_mv_head_131",
+      "source": "taskpanel_mv_head",
+      "frame": 131,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_131.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1156
+    },
+    {
+      "key": "taskpanel_mv_head_140",
+      "source": "taskpanel_mv_head",
+      "frame": 140,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_140.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1156
+    },
+    {
+      "key": "taskpanel_mv_head_141",
+      "source": "taskpanel_mv_head",
+      "frame": 141,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_141.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1156
+    },
+    {
+      "key": "taskpanel_mv_head_150",
+      "source": "taskpanel_mv_head",
+      "frame": 150,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_150.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1156
+    },
+    {
+      "key": "taskpanel_mv_head_151",
+      "source": "taskpanel_mv_head",
+      "frame": 151,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_151.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1156
+    },
+    {
+      "key": "taskpanel_mv_head_161",
+      "source": "taskpanel_mv_head",
+      "frame": 161,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_161.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1156
+    },
+    {
+      "key": "taskpanel_mv_head_171",
+      "source": "taskpanel_mv_head",
+      "frame": 171,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_171.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1156
+    },
+    {
+      "key": "taskpanel_mv_head_181",
+      "source": "taskpanel_mv_head",
+      "frame": 181,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_181.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1156
+    },
+    {
+      "key": "taskpanel_mv_head_191",
+      "source": "taskpanel_mv_head",
+      "frame": 191,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_191.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1156
+    },
+    {
+      "key": "taskpanel_mv_head_194",
+      "source": "taskpanel_mv_head",
+      "frame": 194,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_194.png",
+      "x": 730,
+      "y": 73,
+      "w": 1936,
+      "h": 1162
+    },
+    {
+      "key": "taskpanel_mv_head_199",
+      "source": "taskpanel_mv_head",
+      "frame": 199,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_199.png",
+      "x": 730,
+      "y": 327,
+      "w": 1936,
+      "h": 1162
+    },
+    {
+      "key": "taskpanel_mv_head_201",
+      "source": "taskpanel_mv_head",
+      "frame": 201,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_201.png",
+      "x": 729,
+      "y": 64,
+      "w": 1937,
+      "h": 1298
+    },
+    {
+      "key": "taskpanel_mv_head_211",
+      "source": "taskpanel_mv_head",
+      "frame": 211,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_211.png",
+      "x": 730,
+      "y": 65,
+      "w": 1936,
+      "h": 1170
+    },
+    {
+      "key": "taskpanel_mv_head_221",
+      "source": "taskpanel_mv_head",
+      "frame": 221,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_221.png",
+      "x": 727,
+      "y": 65,
+      "w": 1939,
+      "h": 1170
+    },
+    {
+      "key": "taskpanel_mv_head_223",
+      "source": "taskpanel_mv_head",
+      "frame": 223,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_223.png",
+      "x": 727,
+      "y": 515,
+      "w": 1939,
+      "h": 1170
+    },
+    {
+      "key": "taskpanel_mv_head_231",
+      "source": "taskpanel_mv_head",
+      "frame": 231,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_231.png",
+      "x": 730,
+      "y": 81,
+      "w": 1936,
+      "h": 1170
+    },
+    {
+      "key": "taskpanel_mv_head_237",
+      "source": "taskpanel_mv_head",
+      "frame": 237,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_237.png",
+      "x": 730,
+      "y": 81,
+      "w": 1936,
+      "h": 1170
+    },
+    {
+      "key": "taskpanel_mv_head_241",
+      "source": "taskpanel_mv_head",
+      "frame": 241,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_241.png",
+      "x": 730,
+      "y": 81,
+      "w": 1999,
+      "h": 1218
+    },
+    {
+      "key": "taskpanel_mv_head_249",
+      "source": "taskpanel_mv_head",
+      "frame": 249,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_249.png",
+      "x": 730,
+      "y": 81,
+      "w": 1999,
+      "h": 1153
+    },
+    {
+      "key": "taskpanel_mv_head_251",
+      "source": "taskpanel_mv_head",
+      "frame": 251,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_251.png",
+      "x": 730,
+      "y": 81,
+      "w": 1999,
+      "h": 1153
+    },
+    {
+      "key": "taskpanel_mv_head_260",
+      "source": "taskpanel_mv_head",
+      "frame": 260,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_260.png",
+      "x": 730,
+      "y": 81,
+      "w": 1999,
+      "h": 1153
+    },
+    {
+      "key": "taskpanel_mv_head_261",
+      "source": "taskpanel_mv_head",
+      "frame": 261,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_261.png",
+      "x": 730,
+      "y": 81,
+      "w": 1999,
+      "h": 1153
+    },
+    {
+      "key": "taskpanel_mv_head_271",
+      "source": "taskpanel_mv_head",
+      "frame": 271,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_271.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_276",
+      "source": "taskpanel_mv_head",
+      "frame": 276,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_276.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_281",
+      "source": "taskpanel_mv_head",
+      "frame": 281,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_281.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_291",
+      "source": "taskpanel_mv_head",
+      "frame": 291,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_291.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_301",
+      "source": "taskpanel_mv_head",
+      "frame": 301,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_301.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_311",
+      "source": "taskpanel_mv_head",
+      "frame": 311,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_311.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_318",
+      "source": "taskpanel_mv_head",
+      "frame": 318,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_318.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_321",
+      "source": "taskpanel_mv_head",
+      "frame": 321,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_321.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_331",
+      "source": "taskpanel_mv_head",
+      "frame": 331,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_331.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_341",
+      "source": "taskpanel_mv_head",
+      "frame": 341,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_341.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_351",
+      "source": "taskpanel_mv_head",
+      "frame": 351,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_351.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_361",
+      "source": "taskpanel_mv_head",
+      "frame": 361,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_361.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_371",
+      "source": "taskpanel_mv_head",
+      "frame": 371,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_371.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_381",
+      "source": "taskpanel_mv_head",
+      "frame": 381,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_381.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_391",
+      "source": "taskpanel_mv_head",
+      "frame": 391,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_391.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_401",
+      "source": "taskpanel_mv_head",
+      "frame": 401,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_401.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_411",
+      "source": "taskpanel_mv_head",
+      "frame": 411,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_411.png",
+      "x": -10,
+      "y": -4,
+      "w": 1936,
+      "h": 1134
+    },
+    {
+      "key": "taskpanel_mv_head_418",
+      "source": "taskpanel_mv_head",
+      "frame": 418,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_418.png",
+      "x": -78,
+      "y": -59,
+      "w": 2050,
+      "h": 1196
+    },
+    {
+      "key": "taskpanel_mv_head_421",
+      "source": "taskpanel_mv_head",
+      "frame": 421,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_421.png",
+      "x": -78,
+      "y": -59,
+      "w": 2050,
+      "h": 1196
+    },
+    {
+      "key": "taskpanel_mv_head_429",
+      "source": "taskpanel_mv_head",
+      "frame": 429,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_429.png",
+      "x": -78,
+      "y": -59,
+      "w": 2050,
+      "h": 1196
+    },
+    {
+      "key": "taskpanel_mv_head_431",
+      "source": "taskpanel_mv_head",
+      "frame": 431,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_431.png",
+      "x": -78,
+      "y": -59,
+      "w": 2050,
+      "h": 1196
+    },
+    {
+      "key": "taskpanel_mv_head_438",
+      "source": "taskpanel_mv_head",
+      "frame": 438,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_438.png",
+      "x": -1095,
+      "y": -59,
+      "w": 4165,
+      "h": 1196
+    },
+    {
+      "key": "taskpanel_mv_head_441",
+      "source": "taskpanel_mv_head",
+      "frame": 441,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_441.png",
+      "x": -876,
+      "y": -204,
+      "w": 3738,
+      "h": 1341
+    },
+    {
+      "key": "taskpanel_mv_head_444",
+      "source": "taskpanel_mv_head",
+      "frame": 444,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_444.png",
+      "x": -648,
+      "y": -745,
+      "w": 3290,
+      "h": 1926
+    },
+    {
+      "key": "taskpanel_mv_head_448",
+      "source": "taskpanel_mv_head",
+      "frame": 448,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_448.png",
+      "x": -236,
+      "y": -1041,
+      "w": 2524,
+      "h": 2503
+    },
+    {
+      "key": "taskpanel_mv_head_451",
+      "source": "taskpanel_mv_head",
+      "frame": 451,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_451.png",
+      "x": -329,
+      "y": -1135,
+      "w": 2689,
+      "h": 2688
+    },
+    {
+      "key": "taskpanel_mv_head_453",
+      "source": "taskpanel_mv_head",
+      "frame": 453,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_453.png",
+      "x": -391,
+      "y": -1198,
+      "w": 2812,
+      "h": 2811
+    },
+    {
+      "key": "taskpanel_mv_head_456",
+      "source": "taskpanel_mv_head",
+      "frame": 456,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_456.png",
+      "x": 68,
+      "y": 190,
+      "w": 2050,
+      "h": 1342
+    },
+    {
+      "key": "taskpanel_mv_head_461",
+      "source": "taskpanel_mv_head",
+      "frame": 461,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_461.png",
+      "x": -78,
+      "y": -116,
+      "w": 2050,
+      "h": 1362
+    },
+    {
+      "key": "taskpanel_mv_head_471",
+      "source": "taskpanel_mv_head",
+      "frame": 471,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_471.png",
+      "x": 210,
+      "y": 280,
+      "w": 2050,
+      "h": 1364
+    },
+    {
+      "key": "taskpanel_mv_head_472",
+      "source": "taskpanel_mv_head",
+      "frame": 472,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_472.png",
+      "x": 282,
+      "y": 280,
+      "w": 2050,
+      "h": 1364
+    },
+    {
+      "key": "taskpanel_mv_head_481",
+      "source": "taskpanel_mv_head",
+      "frame": 481,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_481.png",
+      "x": 434,
+      "y": 280,
+      "w": 2050,
+      "h": 1468
+    },
+    {
+      "key": "taskpanel_mv_head_491",
+      "source": "taskpanel_mv_head",
+      "frame": 491,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_491.png",
+      "x": -165,
+      "y": -118,
+      "w": 2150,
+      "h": 1540
+    },
+    {
+      "key": "taskpanel_mv_head_497",
+      "source": "taskpanel_mv_head",
+      "frame": 497,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_497.png",
+      "x": 210,
+      "y": 280,
+      "w": 2050,
+      "h": 1364
+    },
+    {
+      "key": "taskpanel_mv_head_501",
+      "source": "taskpanel_mv_head",
+      "frame": 501,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_501.png",
+      "x": 210,
+      "y": 280,
+      "w": 2050,
+      "h": 1364
+    },
+    {
+      "key": "taskpanel_mv_head_511",
+      "source": "taskpanel_mv_head",
+      "frame": 511,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_511.png",
+      "x": 210,
+      "y": 280,
+      "w": 2050,
+      "h": 1364
+    },
+    {
+      "key": "taskpanel_mv_head_521",
+      "source": "taskpanel_mv_head",
+      "frame": 521,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_521.png",
+      "x": 210,
+      "y": 280,
+      "w": 2050,
+      "h": 1364
+    },
+    {
+      "key": "taskpanel_mv_head_531",
+      "source": "taskpanel_mv_head",
+      "frame": 531,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_531.png",
+      "x": 210,
+      "y": 280,
+      "w": 2050,
+      "h": 1364
+    },
+    {
+      "key": "taskpanel_mv_head_541",
+      "source": "taskpanel_mv_head",
+      "frame": 541,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_541.png",
+      "x": 210,
+      "y": 280,
+      "w": 2050,
+      "h": 1364
+    },
+    {
+      "key": "taskpanel_mv_head_550",
+      "source": "taskpanel_mv_head",
+      "frame": 550,
+      "external": true,
+      "path": "taskpanel_mv_head/taskpanel_mv_head_550.png",
+      "x": 210,
+      "y": 280,
+      "w": 2050,
+      "h": 1364
+    },
+    {
+      "key": "taskpanel_mv_headdone_1",
+      "source": "taskpanel_mv_headdone",
+      "frame": 1,
+      "external": true,
+      "path": "taskpanel_mv_headdone/taskpanel_mv_headdone_1.png",
+      "x": 802,
+      "y": 323,
+      "w": 408,
+      "h": 251
+    },
+    {
+      "key": "taskpanel_mv_headdone_7",
+      "source": "taskpanel_mv_headdone",
+      "frame": 7,
+      "external": true,
+      "path": "taskpanel_mv_headdone/taskpanel_mv_headdone_7.png",
+      "x": 333,
+      "y": 181,
+      "w": 1231,
+      "h": 462
+    },
+    {
+      "key": "taskpanel_mv_headdone_13",
+      "source": "taskpanel_mv_headdone",
+      "frame": 13,
+      "external": true,
+      "path": "taskpanel_mv_headdone/taskpanel_mv_headdone_13.png",
+      "x": 460,
+      "y": 425,
+      "w": 1018,
+      "h": 80
+    },
+    {
+      "key": "taskpanel_mv_headdone_19",
+      "source": "taskpanel_mv_headdone",
+      "frame": 19,
+      "external": true,
+      "path": "taskpanel_mv_headdone/taskpanel_mv_headdone_19.png",
+      "x": 460,
+      "y": 425,
+      "w": 1018,
+      "h": 80
+    },
+    {
+      "key": "taskpanel_mv_headdone_25",
+      "source": "taskpanel_mv_headdone",
+      "frame": 25,
+      "external": true,
+      "path": "taskpanel_mv_headdone/taskpanel_mv_headdone_25.png",
+      "x": 460,
+      "y": 425,
+      "w": 1018,
+      "h": 80
+    },
+    {
+      "key": "taskpanel_mv_headdone_31",
+      "source": "taskpanel_mv_headdone",
+      "frame": 31,
+      "external": true,
+      "path": "taskpanel_mv_headdone/taskpanel_mv_headdone_31.png",
+      "x": 460,
+      "y": 425,
+      "w": 1018,
+      "h": 221
+    },
+    {
+      "key": "taskpanel_mv_headdone_37",
+      "source": "taskpanel_mv_headdone",
+      "frame": 37,
+      "external": true,
+      "path": "taskpanel_mv_headdone/taskpanel_mv_headdone_37.png",
+      "x": 460,
+      "y": 425,
+      "w": 1018,
+      "h": 244
+    },
+    {
+      "key": "taskpanel_mv_headdone_43",
+      "source": "taskpanel_mv_headdone",
+      "frame": 43,
+      "external": true,
+      "path": "taskpanel_mv_headdone/taskpanel_mv_headdone_43.png",
+      "x": 460,
+      "y": 425,
+      "w": 1018,
+      "h": 245
+    },
+    {
+      "key": "taskpanel_mv_headdone_49",
+      "source": "taskpanel_mv_headdone",
+      "frame": 49,
+      "external": true,
+      "path": "taskpanel_mv_headdone/taskpanel_mv_headdone_49.png",
+      "x": 460,
+      "y": 425,
+      "w": 1018,
+      "h": 245
+    },
+    {
+      "key": "taskpanel_mv_headdone_55",
+      "source": "taskpanel_mv_headdone",
+      "frame": 55,
+      "external": true,
+      "path": "taskpanel_mv_headdone/taskpanel_mv_headdone_55.png",
+      "x": 460,
+      "y": 425,
+      "w": 1018,
+      "h": 245
+    },
+    {
+      "key": "taskpanel_mv_headdone_61",
+      "source": "taskpanel_mv_headdone",
+      "frame": 61,
+      "external": true,
+      "path": "taskpanel_mv_headdone/taskpanel_mv_headdone_61.png",
+      "x": 460,
+      "y": 425,
+      "w": 1018,
+      "h": 245
+    },
+    {
+      "key": "taskpanel_mv_headdone_67",
+      "source": "taskpanel_mv_headdone",
+      "frame": 67,
+      "external": true,
+      "path": "taskpanel_mv_headdone/taskpanel_mv_headdone_67.png",
+      "x": 460,
+      "y": 425,
+      "w": 1018,
+      "h": 245
+    },
+    {
+      "key": "taskpanel_mv_headdone_73",
+      "source": "taskpanel_mv_headdone",
+      "frame": 73,
+      "external": true,
+      "path": "taskpanel_mv_headdone/taskpanel_mv_headdone_73.png",
+      "x": 460,
+      "y": 425,
+      "w": 1018,
+      "h": 245
+    },
+    {
+      "key": "taskpanel_mv_headdone_79",
+      "source": "taskpanel_mv_headdone",
+      "frame": 79,
+      "external": true,
+      "path": "taskpanel_mv_headdone/taskpanel_mv_headdone_79.png",
+      "x": 460,
+      "y": 425,
+      "w": 1017,
+      "h": 244
+    },
+    {
+      "key": "tooltip",
+      "path": "ArtUI/Panels/QuestReward/tooltip.png",
+      "external": false,
+      "source": "common_res_tips",
+      "x": 0,
+      "y": 0,
+      "w": 260,
+      "h": 88
+    },
+    {
+      "key": "tooltip_small",
+      "path": "ArtUI/Panels/QuestReward/tooltip_small.png",
+      "external": false,
+      "source": "common_res_tips",
+      "x": -54,
+      "y": -22,
+      "w": 109,
+      "h": 46
+    },
+    {
+      "key": "title_2",
+      "path": "ArtUI/Panels/TaskPanelV2/title_2.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 202,
+      "y": 2,
+      "w": 149,
+      "h": 43
+    },
+    {
+      "key": "title_3",
+      "path": "ArtUI/Panels/TaskPanelV2/title_3.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 213,
+      "y": 4,
+      "w": 134,
+      "h": 39
+    },
+    {
+      "key": "title_4",
+      "path": "ArtUI/Panels/TaskPanelV2/title_4.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 213,
+      "y": 4,
+      "w": 134,
+      "h": 39
+    },
+    {
+      "key": "title_5",
+      "path": "ArtUI/Panels/TaskPanelV2/title_5.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 216,
+      "y": 4,
+      "w": 132,
+      "h": 39
+    },
+    {
+      "key": "title_6",
+      "path": "ArtUI/Panels/TaskPanelV2/title_6.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 230,
+      "y": 4,
+      "w": 102,
+      "h": 39
+    },
+    {
+      "key": "title_7",
+      "path": "ArtUI/Panels/TaskPanelV2/title_7.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 214,
+      "y": 4,
+      "w": 134,
+      "h": 39
+    },
+    {
+      "key": "title_8",
+      "path": "ArtUI/Panels/TaskPanelV2/title_8.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 215,
+      "y": 4,
+      "w": 132,
+      "h": 39
+    },
+    {
+      "key": "title_9",
+      "path": "ArtUI/Panels/TaskPanelV2/title_9.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 230,
+      "y": 4,
+      "w": 103,
+      "h": 39
+    },
+    {
+      "key": "title_10",
+      "path": "ArtUI/Panels/TaskPanelV2/title_10.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 230,
+      "y": 4,
+      "w": 103,
+      "h": 39
+    },
+    {
+      "key": "title_11",
+      "path": "ArtUI/Panels/TaskPanelV2/title_11.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 230,
+      "y": 4,
+      "w": 102,
+      "h": 38
+    },
+    {
+      "key": "title_12",
+      "path": "ArtUI/Panels/TaskPanelV2/title_12.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 230,
+      "y": 4,
+      "w": 101,
+      "h": 39
+    },
+    {
+      "key": "title_13",
+      "path": "ArtUI/Panels/TaskPanelV2/title_13.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 232,
+      "y": 4,
+      "w": 102,
+      "h": 39
+    },
+    {
+      "key": "title_14",
+      "path": "ArtUI/Panels/TaskPanelV2/title_14.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 216,
+      "y": 4,
+      "w": 134,
+      "h": 39
+    },
+    {
+      "key": "title_15",
+      "path": "ArtUI/Panels/TaskPanelV2/title_15.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 216,
+      "y": 4,
+      "w": 135,
+      "h": 39
+    },
+    {
+      "key": "title_16",
+      "path": "ArtUI/Panels/TaskPanelV2/title_16.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 216,
+      "y": 4,
+      "w": 134,
+      "h": 39
+    },
+    {
+      "key": "title_17",
+      "path": "ArtUI/Panels/TaskPanelV2/title_17.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 216,
+      "y": 4,
+      "w": 134,
+      "h": 38
+    },
+    {
+      "key": "title_18",
+      "path": "ArtUI/Panels/TaskPanelV2/title_18.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 232,
+      "y": 4,
+      "w": 101,
+      "h": 39
+    },
+    {
+      "key": "title_19",
+      "path": "ArtUI/Panels/TaskPanelV2/title_19.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 232,
+      "y": 4,
+      "w": 101,
+      "h": 38
+    },
+    {
+      "key": "title_20",
+      "path": "ArtUI/Panels/TaskPanelV2/title_20.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 216,
+      "y": 4,
+      "w": 135,
+      "h": 39
+    },
+    {
+      "key": "title_21",
+      "path": "ArtUI/Panels/TaskPanelV2/title_21.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 218,
+      "y": 4,
+      "w": 132,
+      "h": 39
+    },
+    {
+      "key": "title_22",
+      "path": "ArtUI/Panels/TaskPanelV2/title_22.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 216,
+      "y": 4,
+      "w": 135,
+      "h": 39
+    },
+    {
+      "key": "title_23",
+      "path": "ArtUI/Panels/TaskPanelV2/title_23.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 219,
+      "y": 4,
+      "w": 132,
+      "h": 39
+    },
+    {
+      "key": "title_24",
+      "path": "ArtUI/Panels/TaskPanelV2/title_24.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 218,
+      "y": 4,
+      "w": 134,
+      "h": 39
+    },
+    {
+      "key": "title_25",
+      "path": "ArtUI/Panels/TaskPanelV2/title_25.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 233,
+      "y": 4,
+      "w": 102,
+      "h": 39
+    },
+    {
+      "key": "title_26",
+      "path": "ArtUI/Panels/TaskPanelV2/title_26.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 218,
+      "y": 4,
+      "w": 134,
+      "h": 39
+    },
+    {
+      "key": "title_27",
+      "path": "ArtUI/Panels/TaskPanelV2/title_27.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 219,
+      "y": 4,
+      "w": 133,
+      "h": 39
+    },
+    {
+      "key": "title_28",
+      "path": "ArtUI/Panels/TaskPanelV2/title_28.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 234,
+      "y": 4,
+      "w": 102,
+      "h": 39
+    },
+    {
+      "key": "title_29",
+      "path": "ArtUI/Panels/TaskPanelV2/title_29.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 219,
+      "y": 4,
+      "w": 133,
+      "h": 39
+    },
+    {
+      "key": "title_30",
+      "path": "ArtUI/Panels/TaskPanelV2/title_30.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 218,
+      "y": 4,
+      "w": 133,
+      "h": 39
+    },
+    {
+      "key": "title_31",
+      "path": "ArtUI/Panels/TaskPanelV2/title_31.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 218,
+      "y": 4,
+      "w": 134,
+      "h": 39
+    },
+    {
+      "key": "title_32",
+      "path": "ArtUI/Panels/TaskPanelV2/title_32.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 219,
+      "y": 4,
+      "w": 133,
+      "h": 39
+    },
+    {
+      "key": "title_33",
+      "path": "ArtUI/Panels/TaskPanelV2/title_33.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 218,
+      "y": 4,
+      "w": 134,
+      "h": 39
+    },
+    {
+      "key": "title_34",
+      "path": "ArtUI/Panels/TaskPanelV2/title_34.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 218,
+      "y": 4,
+      "w": 134,
+      "h": 39
+    },
+    {
+      "key": "title_35",
+      "path": "ArtUI/Panels/TaskPanelV2/title_35.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 214,
+      "y": 4,
+      "w": 133,
+      "h": 39
+    },
+    {
+      "key": "title_36",
+      "path": "ArtUI/Panels/TaskPanelV2/title_36.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 230,
+      "y": 4,
+      "w": 102,
+      "h": 39
+    },
+    {
+      "key": "title_37",
+      "path": "ArtUI/Panels/TaskPanelV2/title_37.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 214,
+      "y": 4,
+      "w": 134,
+      "h": 39
+    },
+    {
+      "key": "title_38",
+      "path": "ArtUI/Panels/TaskPanelV2/title_38.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 214,
+      "y": 4,
+      "w": 134,
+      "h": 39
+    },
+    {
+      "key": "title_39",
+      "path": "ArtUI/Panels/TaskPanelV2/title_39.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 231,
+      "y": 4,
+      "w": 101,
+      "h": 39
+    },
+    {
+      "key": "title_40",
+      "path": "ArtUI/Panels/TaskPanelV2/title_40.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 230,
+      "y": 4,
+      "w": 101,
+      "h": 39
+    },
+    {
+      "key": "title_41",
+      "path": "ArtUI/Panels/TaskPanelV2/title_41.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 198,
+      "y": 4,
+      "w": 165,
+      "h": 38
+    },
+    {
+      "key": "title_42",
+      "path": "ArtUI/Panels/TaskPanelV2/title_42.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 215,
+      "y": 4,
+      "w": 134,
+      "h": 38
+    },
+    {
+      "key": "title_43",
+      "path": "ArtUI/Panels/TaskPanelV2/title_43.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 214,
+      "y": 4,
+      "w": 134,
+      "h": 39
+    },
+    {
+      "key": "title_44",
+      "path": "ArtUI/Panels/TaskPanelV2/title_44.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 214,
+      "y": 4,
+      "w": 134,
+      "h": 39
+    },
+    {
+      "key": "title_45",
+      "path": "ArtUI/Panels/TaskPanelV2/title_45.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 214,
+      "y": 4,
+      "w": 134,
+      "h": 39
+    },
+    {
+      "key": "title_46",
+      "path": "ArtUI/Panels/TaskPanelV2/title_46.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 214,
+      "y": 4,
+      "w": 134,
+      "h": 38
+    },
+    {
+      "key": "title_47",
+      "path": "ArtUI/Panels/TaskPanelV2/title_47.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 214,
+      "y": 4,
+      "w": 133,
+      "h": 39
+    },
+    {
+      "key": "title_48",
+      "path": "ArtUI/Panels/TaskPanelV2/title_48.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 213,
+      "y": 4,
+      "w": 135,
+      "h": 39
+    },
+    {
+      "key": "title_49",
+      "path": "ArtUI/Panels/TaskPanelV2/title_49.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 214,
+      "y": 4,
+      "w": 134,
+      "h": 39
+    },
+    {
+      "key": "title_50",
+      "path": "ArtUI/Panels/TaskPanelV2/title_50.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 214,
+      "y": 4,
+      "w": 133,
+      "h": 39
+    },
+    {
+      "key": "title_51",
+      "path": "ArtUI/Panels/TaskPanelV2/title_51.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 198,
+      "y": 4,
+      "w": 165,
+      "h": 39
+    },
+    {
+      "key": "title_52",
+      "path": "ArtUI/Panels/TaskPanelV2/title_52.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 216,
+      "y": 4,
+      "w": 133,
+      "h": 39
+    },
+    {
+      "key": "title_53",
+      "path": "ArtUI/Panels/TaskPanelV2/title_53.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 233,
+      "y": 4,
+      "w": 102,
+      "h": 39
+    },
+    {
+      "key": "title_54",
+      "path": "ArtUI/Panels/TaskPanelV2/title_54.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 214,
+      "y": 4,
+      "w": 133,
+      "h": 39
+    },
+    {
+      "key": "title_55",
+      "path": "ArtUI/Panels/TaskPanelV2/title_55.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 211,
+      "y": 3,
+      "w": 136,
+      "h": 42
+    },
+    {
+      "key": "title_56",
+      "path": "ArtUI/Panels/TaskPanelV2/title_56.png",
+      "external": false,
+      "source": "taskpanel_res_titles",
+      "x": 211,
+      "y": 4,
+      "w": 136,
+      "h": 41
+    },
+    {
+      "key": "tp1080",
+      "path": "tp1080/tp1080.png",
+      "external": true,
+      "source": "tp1080",
+      "x": 856,
+      "y": 129,
+      "w": 812,
+      "h": 902
+    },
+    {
+      "key": "starRed",
+      "path": "ArtUI/Panels/QuestReward/starRed.png",
+      "external": false,
+      "source": "tp1080",
+      "x": 1057,
+      "y": 940,
+      "w": 70,
+      "h": 76
+    },
+    {
+      "key": "starBlue",
+      "path": "ArtUI/Panels/QuestReward/starBlue.png",
+      "external": false,
+      "source": "tp1080",
+      "x": 1252,
+      "y": 933,
+      "w": 83,
+      "h": 92
+    },
+    {
+      "key": "exp",
+      "path": "ArtUI/Panels/QuestReward/exp.png",
+      "external": false,
+      "source": "tp1080",
+      "x": 1144,
+      "y": 934,
+      "w": 105,
+      "h": 90
+    },
+    {
+      "key": "tp1080Board",
+      "path": "tp1080state/tp1080Board.png",
+      "external": true,
+      "source": "tp1080",
+      "x": 856,
+      "y": 129,
+      "w": 812,
+      "h": 902
+    },
+    {
+      "key": "tp1080Go",
+      "path": "tp1080state/tp1080Go.png",
+      "external": true,
+      "source": "tp1080",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp1081",
+      "path": "tp1081/tp1081.png",
+      "external": true,
+      "source": "tp1081",
+      "x": 856,
+      "y": 153,
+      "w": 812,
+      "h": 878
+    },
+    {
+      "key": "tp1081Board",
+      "path": "tp1081state/tp1081Board.png",
+      "external": true,
+      "source": "tp1081",
+      "x": 856,
+      "y": 153,
+      "w": 812,
+      "h": 878
+    },
+    {
+      "key": "tp1081Go",
+      "path": "tp1081state/tp1081Go.png",
+      "external": true,
+      "source": "tp1081",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp1108",
+      "path": "tp1108/tp1108.png",
+      "external": true,
+      "source": "tp1108",
+      "x": 855,
+      "y": 128,
+      "w": 812,
+      "h": 903
+    },
+    {
+      "key": "tp1109",
+      "path": "tp1109/tp1109.png",
+      "external": true,
+      "source": "tp1109",
+      "x": 856,
+      "y": 132,
+      "w": 812,
+      "h": 899
+    },
+    {
+      "key": "tp1152",
+      "path": "tp1152/tp1152.png",
+      "external": true,
+      "source": "tp1152",
+      "x": 856,
+      "y": 80,
+      "w": 811,
+      "h": 951
+    },
+    {
+      "key": "tp1178",
+      "path": "tp1178/tp1178.png",
+      "external": true,
+      "source": "tp1178",
+      "x": 856,
+      "y": 144,
+      "w": 811,
+      "h": 887
+    },
+    {
+      "key": "tp1188",
+      "path": "tp1188/tp1188.png",
+      "external": true,
+      "source": "tp1188",
+      "x": 856,
+      "y": 90,
+      "w": 811,
+      "h": 941
+    },
+    {
+      "key": "tp14",
+      "path": "tp14/tp14.png",
+      "external": true,
+      "source": "tp14",
+      "x": 858,
+      "y": 164,
+      "w": 817,
+      "h": 870
+    },
+    {
+      "key": "tp148",
+      "path": "tp148/tp148.png",
+      "external": true,
+      "source": "tp148",
+      "x": 857,
+      "y": 162,
+      "w": 856,
+      "h": 879
+    },
+    {
+      "key": "tp14Board",
+      "path": "tp14state/tp14Board.png",
+      "external": true,
+      "source": "tp14",
+      "x": 858,
+      "y": 164,
+      "w": 817,
+      "h": 870
+    },
+    {
+      "key": "tp14Go",
+      "path": "tp14state/tp14Go.png",
+      "external": true,
+      "source": "tp14",
+      "x": 924,
+      "y": 803,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp250",
+      "path": "tp250/tp250.png",
+      "external": true,
+      "source": "tp250",
+      "x": 854,
+      "y": 166,
+      "w": 825,
+      "h": 875
+    },
+    {
+      "key": "tp250Board",
+      "path": "tp250state/tp250Board.png",
+      "external": true,
+      "source": "tp250",
+      "x": 854,
+      "y": 166,
+      "w": 825,
+      "h": 875
+    },
+    {
+      "key": "tp250Go",
+      "path": "tp250state/tp250Go.png",
+      "external": true,
+      "source": "tp250",
+      "x": 1407,
+      "y": 928,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp253",
+      "path": "tp253/tp253.png",
+      "external": true,
+      "source": "tp253",
+      "x": 853,
+      "y": 167,
+      "w": 830,
+      "h": 869
+    },
+    {
+      "key": "tp253Board",
+      "path": "tp253state/tp253Board.png",
+      "external": true,
+      "source": "tp253",
+      "x": 853,
+      "y": 167,
+      "w": 830,
+      "h": 869
+    },
+    {
+      "key": "tp253Go",
+      "path": "tp253state/tp253Go.png",
+      "external": true,
+      "source": "tp253",
+      "x": 1409,
+      "y": 939,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp292",
+      "path": "tp292/tp292.png",
+      "external": true,
+      "source": "tp292",
+      "x": 857,
+      "y": 163,
+      "w": 821,
+      "h": 876
+    },
+    {
+      "key": "tp292Board",
+      "path": "tp292state/tp292Board.png",
+      "external": true,
+      "source": "tp292",
+      "x": 857,
+      "y": 163,
+      "w": 821,
+      "h": 876
+    },
+    {
+      "key": "tp292Go",
+      "path": "tp292state/tp292Go.png",
+      "external": true,
+      "source": "tp292",
+      "x": 1407,
+      "y": 934,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp310",
+      "path": "tp310/tp310.png",
+      "external": true,
+      "source": "tp310",
+      "x": 857,
+      "y": 157,
+      "w": 821,
+      "h": 879
+    },
+    {
+      "key": "coin",
+      "path": "ArtUI/Panels/QuestReward/coin.png",
+      "external": false,
+      "source": "tp310",
+      "x": 1217,
+      "y": 954,
+      "w": 56,
+      "h": 55
+    },
+    {
+      "key": "xp310",
+      "path": "ArtUI/Panels/QuestReward/xp310.png",
+      "external": false,
+      "source": "tp310",
+      "x": 1069,
+      "y": 948,
+      "w": 92,
+      "h": 62
+    },
+    {
+      "key": "tp310Board",
+      "path": "tp310state/tp310Board.png",
+      "external": true,
+      "source": "tp310",
+      "x": 857,
+      "y": 157,
+      "w": 821,
+      "h": 879
+    },
+    {
+      "key": "tp310Go",
+      "path": "tp310state/tp310Go.png",
+      "external": true,
+      "source": "tp310",
+      "x": 1407,
+      "y": 934,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp311",
+      "path": "tp311/tp311.png",
+      "external": true,
+      "source": "tp311",
+      "x": 857,
+      "y": 163,
+      "w": 824,
+      "h": 875
+    },
+    {
+      "key": "tp311Board",
+      "path": "tp311state/tp311Board.png",
+      "external": true,
+      "source": "tp311",
+      "x": 857,
+      "y": 163,
+      "w": 824,
+      "h": 875
+    },
+    {
+      "key": "tp311Go",
+      "path": "tp311state/tp311Go.png",
+      "external": true,
+      "source": "tp311",
+      "x": 1407,
+      "y": 934,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp312",
+      "path": "tp312/tp312.png",
+      "external": true,
+      "source": "tp312",
+      "x": 860,
+      "y": 200,
+      "w": 840,
+      "h": 823
+    },
+    {
+      "key": "tp312Board",
+      "path": "tp312state/tp312Board.png",
+      "external": true,
+      "source": "tp312",
+      "x": 860,
+      "y": 200,
+      "w": 840,
+      "h": 823
+    },
+    {
+      "key": "tp312Go",
+      "path": "tp312state/tp312Go.png",
+      "external": true,
+      "source": "tp312",
+      "x": 1407,
+      "y": 934,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp322",
+      "path": "tp322/tp322.png",
+      "external": true,
+      "source": "tp322",
+      "x": 855,
+      "y": 166,
+      "w": 828,
+      "h": 870
+    },
+    {
+      "key": "tp322Board",
+      "path": "tp322state/tp322Board.png",
+      "external": true,
+      "source": "tp322",
+      "x": 855,
+      "y": 166,
+      "w": 828,
+      "h": 870
+    },
+    {
+      "key": "tp322Go",
+      "path": "tp322state/tp322Go.png",
+      "external": true,
+      "source": "tp322",
+      "x": 1407,
+      "y": 934,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp338",
+      "path": "tp338/tp338.png",
+      "external": true,
+      "source": "tp338",
+      "x": 856,
+      "y": 162,
+      "w": 823,
+      "h": 870
+    },
+    {
+      "key": "tp4",
+      "path": "tp4/tp4.png",
+      "external": true,
+      "source": "tp4",
+      "x": 852,
+      "y": 159,
+      "w": 821,
+      "h": 873
+    },
+    {
+      "key": "tp49",
+      "path": "tp49/tp49.png",
+      "external": true,
+      "source": "tp49",
+      "x": 869,
+      "y": 229,
+      "w": 806,
+      "h": 805
+    },
+    {
+      "key": "tp49Board",
+      "path": "tp49state/tp49Board.png",
+      "external": true,
+      "source": "tp49",
+      "x": 869,
+      "y": 229,
+      "w": 806,
+      "h": 805
+    },
+    {
+      "key": "tp49Go",
+      "path": "tp49state/tp49Go.png",
+      "external": true,
+      "source": "tp49",
+      "x": 1002,
+      "y": 462,
+      "w": 248,
+      "h": 85
+    },
+    {
+      "key": "tp4Board",
+      "path": "tp4state/tp4Board.png",
+      "external": true,
+      "source": "tp4",
+      "x": 852,
+      "y": 159,
+      "w": 821,
+      "h": 873
+    },
+    {
+      "key": "tp4Go",
+      "path": "tp4state/tp4Go.png",
+      "external": true,
+      "source": "tp4",
+      "x": 1147,
+      "y": 450,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp5",
+      "path": "tp5/tp5.png",
+      "external": true,
+      "source": "tp5",
+      "x": 853,
+      "y": 183,
+      "w": 818,
+      "h": 849
+    },
+    {
+      "key": "tp51",
+      "path": "tp51/tp51.png",
+      "external": true,
+      "source": "tp51",
+      "x": 869,
+      "y": 236,
+      "w": 806,
+      "h": 798
+    },
+    {
+      "key": "tp51Board",
+      "path": "tp51state/tp51Board.png",
+      "external": true,
+      "source": "tp51",
+      "x": 869,
+      "y": 236,
+      "w": 806,
+      "h": 798
+    },
+    {
+      "key": "tp51Go",
+      "path": "tp51state/tp51Go.png",
+      "external": true,
+      "source": "tp51",
+      "x": 994,
+      "y": 492,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp54",
+      "path": "tp54/tp54.png",
+      "external": true,
+      "source": "tp54",
+      "x": 869,
+      "y": 233,
+      "w": 810,
+      "h": 805
+    },
+    {
+      "key": "tp54Board",
+      "path": "tp54state/tp54Board.png",
+      "external": true,
+      "source": "tp54",
+      "x": 869,
+      "y": 233,
+      "w": 810,
+      "h": 805
+    },
+    {
+      "key": "tp54Go",
+      "path": "tp54state/tp54Go.png",
+      "external": true,
+      "source": "tp54",
+      "x": 1005,
+      "y": 550,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp589",
+      "path": "tp589/tp589.png",
+      "external": true,
+      "source": "tp589",
+      "x": 857,
+      "y": 163,
+      "w": 821,
+      "h": 875
+    },
+    {
+      "key": "tp5Board",
+      "path": "tp5state/tp5Board.png",
+      "external": true,
+      "source": "tp5",
+      "x": 853,
+      "y": 183,
+      "w": 818,
+      "h": 849
+    },
+    {
+      "key": "tp5Go",
+      "path": "tp5state/tp5Go.png",
+      "external": true,
+      "source": "tp5",
+      "x": 1147,
+      "y": 450,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp611",
+      "path": "tp611/tp611.png",
+      "external": true,
+      "source": "tp611",
+      "x": 854,
+      "y": 164,
+      "w": 825,
+      "h": 874
+    },
+    {
+      "key": "tp727",
+      "path": "tp727/tp727.png",
+      "external": true,
+      "source": "tp727",
+      "x": 854,
+      "y": 163,
+      "w": 825,
+      "h": 875
+    },
+    {
+      "key": "tp762",
+      "path": "tp762/tp762.png",
+      "external": true,
+      "source": "tp762",
+      "x": 855,
+      "y": 163,
+      "w": 824,
+      "h": 875
+    },
+    {
+      "key": "tp769",
+      "path": "tp769/tp769.png",
+      "external": true,
+      "source": "tp769",
+      "x": 855,
+      "y": 163,
+      "w": 823,
+      "h": 875
+    },
+    {
+      "key": "tp770",
+      "path": "tp770/tp770.png",
+      "external": true,
+      "source": "tp770",
+      "x": 855,
+      "y": 163,
+      "w": 823,
+      "h": 876
+    },
+    {
+      "key": "tp773",
+      "path": "tp773/tp773.png",
+      "external": true,
+      "source": "tp773",
+      "x": 856,
+      "y": 153,
+      "w": 823,
+      "h": 886
+    },
+    {
+      "key": "tp785",
+      "path": "tp785/tp785.png",
+      "external": true,
+      "source": "tp785",
+      "x": 856,
+      "y": 166,
+      "w": 823,
+      "h": 875
+    },
+    {
+      "key": "tp788",
+      "path": "tp788/tp788.png",
+      "external": true,
+      "source": "tp788",
+      "x": 857,
+      "y": 163,
+      "w": 824,
+      "h": 875
+    },
+    {
+      "key": "tp789",
+      "path": "tp789/tp789.png",
+      "external": true,
+      "source": "tp789",
+      "x": 857,
+      "y": 164,
+      "w": 824,
+      "h": 875
+    },
+    {
+      "key": "tp802",
+      "path": "tp802/tp802.png",
+      "external": true,
+      "source": "tp802",
+      "x": 856,
+      "y": 166,
+      "w": 823,
+      "h": 875
+    },
+    {
+      "key": "tp803",
+      "path": "tp803/tp803.png",
+      "external": true,
+      "source": "tp803",
+      "x": 856,
+      "y": 164,
+      "w": 823,
+      "h": 876
+    },
+    {
+      "key": "tp804",
+      "path": "tp804/tp804.png",
+      "external": true,
+      "source": "tp804",
+      "x": 857,
+      "y": 164,
+      "w": 823,
+      "h": 874
+    },
+    {
+      "key": "tp805",
+      "path": "tp805/tp805.png",
+      "external": true,
+      "source": "tp805",
+      "x": 857,
+      "y": 163,
+      "w": 824,
+      "h": 875
+    },
+    {
+      "key": "tp807",
+      "path": "tp807/tp807.png",
+      "external": true,
+      "source": "tp807",
+      "x": 857,
+      "y": 164,
+      "w": 824,
+      "h": 875
+    },
+    {
+      "key": "tp824",
+      "path": "tp824/tp824.png",
+      "external": true,
+      "source": "tp824",
+      "x": 857,
+      "y": 163,
+      "w": 824,
+      "h": 875
+    },
+    {
+      "key": "tp830",
+      "path": "tp830/tp830.png",
+      "external": true,
+      "source": "tp830",
+      "x": 857,
+      "y": 155,
+      "w": 824,
+      "h": 883
+    },
+    {
+      "key": "tp838",
+      "path": "tp838/tp838.png",
+      "external": true,
+      "source": "tp838",
+      "x": 857,
+      "y": 163,
+      "w": 824,
+      "h": 876
+    },
+    {
+      "key": "tp839",
+      "path": "tp839/tp839.png",
+      "external": true,
+      "source": "tp839",
+      "x": 857,
+      "y": 163,
+      "w": 824,
+      "h": 876
+    },
+    {
+      "key": "tp844",
+      "path": "tp844/tp844.png",
+      "external": true,
+      "source": "tp844",
+      "x": 857,
+      "y": 164,
+      "w": 824,
+      "h": 875
+    },
+    {
+      "key": "tp850",
+      "path": "tp850/tp850.png",
+      "external": true,
+      "source": "tp850",
+      "x": 857,
+      "y": 160,
+      "w": 823,
+      "h": 878
+    },
+    {
+      "key": "tp851",
+      "path": "tp851/tp851.png",
+      "external": true,
+      "source": "tp851",
+      "x": 857,
+      "y": 164,
+      "w": 824,
+      "h": 875
+    },
+    {
+      "key": "tp858",
+      "path": "tp858/tp858.png",
+      "external": true,
+      "source": "tp858",
+      "x": 858,
+      "y": 168,
+      "w": 823,
+      "h": 863
+    },
+    {
+      "key": "tp882",
+      "path": "tp882/tp882.png",
+      "external": true,
+      "source": "tp882",
+      "x": 1210,
+      "y": 646,
+      "w": 1677,
+      "h": 869
+    },
+    {
+      "key": "tp883",
+      "path": "tp883/tp883.png",
+      "external": true,
+      "source": "tp883",
+      "x": 858,
+      "y": 168,
+      "w": 810,
+      "h": 863
+    },
+    {
+      "key": "tp884",
+      "path": "tp884/tp884.png",
+      "external": true,
+      "source": "tp884",
+      "x": 1042,
+      "y": 361,
+      "w": 810,
+      "h": 864
+    },
+    {
+      "key": "tp888",
+      "path": "tp888/tp888.png",
+      "external": true,
+      "source": "tp888",
+      "x": 858,
+      "y": 168,
+      "w": 810,
+      "h": 863
+    },
+    {
+      "key": "tp891",
+      "path": "tp891/tp891.png",
+      "external": true,
+      "source": "tp891",
+      "x": 1724,
+      "y": 770,
+      "w": 810,
+      "h": 863
+    },
+    {
+      "key": "tp960",
+      "path": "tp960/tp960.png",
+      "external": true,
+      "source": "tp960",
+      "x": 856,
+      "y": 168,
+      "w": 811,
+      "h": 863
+    },
+    {
+      "key": "tp961",
+      "path": "tp961/tp961.png",
+      "external": true,
+      "source": "tp961",
+      "x": 856,
+      "y": 166,
+      "w": 812,
+      "h": 863
+    },
+    {
+      "key": "tp962",
+      "path": "tp962/tp962.png",
+      "external": true,
+      "source": "tp962",
+      "x": 856,
+      "y": 168,
+      "w": 811,
+      "h": 863
+    },
+    {
+      "key": "tp963",
+      "path": "tp963/tp963.png",
+      "external": true,
+      "source": "tp963",
+      "x": 856,
+      "y": 168,
+      "w": 811,
+      "h": 863
+    },
+    {
+      "key": "tp965",
+      "path": "tp965/tp965.png",
+      "external": true,
+      "source": "tp965",
+      "x": 856,
+      "y": 168,
+      "w": 811,
+      "h": 863
+    },
+    {
+      "key": "tp966",
+      "path": "tp966/tp966.png",
+      "external": true,
+      "source": "tp966",
+      "x": 856,
+      "y": 168,
+      "w": 811,
+      "h": 863
+    },
+    {
+      "key": "tp967",
+      "path": "tp967/tp967.png",
+      "external": true,
+      "source": "tp967",
+      "x": 856,
+      "y": 168,
+      "w": 811,
+      "h": 863
+    },
+    {
+      "key": "tp987",
+      "path": "tp987/tp987.png",
+      "external": true,
+      "source": "tp987",
+      "x": 856,
+      "y": 168,
+      "w": 811,
+      "h": 863
+    },
+    {
+      "key": "trigger",
+      "path": "ArtUI/Panels/TaskPanelV2/trigger.png",
+      "external": false,
+      "source": "taskpanel_icon",
+      "x": 186,
+      "y": 120,
+      "w": 130,
+      "h": 114
+    },
+    {
+      "key": "unifiedsummarygetpanel1",
+      "path": "ArtUI/Panels/QuestReward/unifiedsummarygetpanel1.png",
+      "external": false,
+      "source": "unifiedsummarygetpanel",
+      "x": 624,
+      "y": 266,
+      "w": 664,
+      "h": 485
+    },
+    {
+      "key": "unifiedsummarygetpanel2",
+      "path": "ArtUI/Panels/QuestReward/unifiedsummarygetpanel2.png",
+      "external": false,
+      "source": "unifiedsummarygetpanel",
+      "x": 624,
+      "y": 266,
+      "w": 664,
+      "h": 485
+    },
+    {
+      "key": "unifiedsummarygetpanel3",
+      "path": "ArtUI/Panels/QuestReward/unifiedsummarygetpanel3.png",
+      "external": false,
+      "source": "unifiedsummarygetpanel",
+      "x": 574,
+      "y": 266,
+      "w": 764,
+      "h": 485
+    },
+    {
+      "key": "unifiedsummarygetpanel4",
+      "path": "ArtUI/Panels/QuestReward/unifiedsummarygetpanel4.png",
+      "external": false,
+      "source": "unifiedsummarygetpanel",
+      "x": 454,
+      "y": 266,
+      "w": 1004,
+      "h": 485
+    },
+    {
+      "key": "unifiedsummarygetpanel5",
+      "path": "ArtUI/Panels/QuestReward/unifiedsummarygetpanel5.png",
+      "external": false,
+      "source": "unifiedsummarygetpanel",
+      "x": 334,
+      "y": 266,
+      "w": 1244,
+      "h": 485
+    },
+    {
+      "key": "unifiedsummarygetpanel6",
+      "path": "ArtUI/Panels/QuestReward/unifiedsummarygetpanel6.png",
+      "external": false,
+      "source": "unifiedsummarygetpanel",
+      "x": 334,
+      "y": 140,
+      "w": 1244,
+      "h": 725
+    },
+    {
+      "key": "unifiedsummarygetpanelOk",
+      "path": "ArtUI/Panels/QuestReward/unifiedsummarygetpanelOk.png",
+      "external": false,
+      "source": "unifiedsummarygetpanel",
+      "x": 857,
+      "y": 638,
+      "w": 220,
+      "h": 81
+    },
+    {
+      "key": "gift1_0",
+      "path": "ArtUI/Panels/QuestReward/gift1_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 625,
+      "y": 894,
+      "w": 46,
+      "h": 40
+    },
+    {
+      "key": "gift1_1",
+      "path": "ArtUI/Panels/QuestReward/gift1_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 629,
+      "y": 964,
+      "w": 42,
+      "h": 40
+    },
+    {
+      "key": "gift2_0",
+      "path": "ArtUI/Panels/QuestReward/gift2_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 882,
+      "w": 61,
+      "h": 59
+    },
+    {
+      "key": "gift2_1",
+      "path": "ArtUI/Panels/QuestReward/gift2_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 955,
+      "w": 61,
+      "h": 60
+    },
+    {
+      "key": "gift3_0",
+      "path": "ArtUI/Panels/QuestReward/gift3_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 882,
+      "w": 61,
+      "h": 59
+    },
+    {
+      "key": "gift3_1",
+      "path": "ArtUI/Panels/QuestReward/gift3_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 955,
+      "w": 61,
+      "h": 60
+    },
+    {
+      "key": "gift4_0",
+      "path": "ArtUI/Panels/QuestReward/gift4_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 625,
+      "y": 883,
+      "w": 42,
+      "h": 57
+    },
+    {
+      "key": "gift4_1",
+      "path": "ArtUI/Panels/QuestReward/gift4_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 629,
+      "y": 964,
+      "w": 42,
+      "h": 40
+    },
+    {
+      "key": "gift5_0",
+      "path": "ArtUI/Panels/QuestReward/gift5_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 60
+    },
+    {
+      "key": "gift5_1",
+      "path": "ArtUI/Panels/QuestReward/gift5_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 955,
+      "w": 61,
+      "h": 60
+    },
+    {
+      "key": "gift6_0",
+      "path": "ArtUI/Panels/QuestReward/gift6_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 625,
+      "y": 894,
+      "w": 46,
+      "h": 40
+    },
+    {
+      "key": "gift6_1",
+      "path": "ArtUI/Panels/QuestReward/gift6_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 625,
+      "y": 964,
+      "w": 46,
+      "h": 40
+    },
+    {
+      "key": "gift7_0",
+      "path": "ArtUI/Panels/QuestReward/gift7_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 882,
+      "w": 61,
+      "h": 59
+    },
+    {
+      "key": "gift7_1",
+      "path": "ArtUI/Panels/QuestReward/gift7_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 954,
+      "w": 61,
+      "h": 59
+    },
+    {
+      "key": "gift8_0",
+      "path": "ArtUI/Panels/QuestReward/gift8_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 60
+    },
+    {
+      "key": "gift8_1",
+      "path": "ArtUI/Panels/QuestReward/gift8_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 625,
+      "y": 964,
+      "w": 46,
+      "h": 40
+    },
+    {
+      "key": "gift9_0",
+      "path": "ArtUI/Panels/QuestReward/gift9_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 60
+    },
+    {
+      "key": "gift9_1",
+      "path": "ArtUI/Panels/QuestReward/gift9_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 955,
+      "w": 61,
+      "h": 60
+    },
+    {
+      "key": "gift10_0",
+      "path": "ArtUI/Panels/QuestReward/gift10_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 625,
+      "y": 894,
+      "w": 46,
+      "h": 40
+    },
+    {
+      "key": "gift10_1",
+      "path": "ArtUI/Panels/QuestReward/gift10_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 629,
+      "y": 964,
+      "w": 42,
+      "h": 40
+    },
+    {
+      "key": "gift11_0",
+      "path": "ArtUI/Panels/QuestReward/gift11_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 882,
+      "w": 61,
+      "h": 59
+    },
+    {
+      "key": "gift11_1",
+      "path": "ArtUI/Panels/QuestReward/gift11_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 955,
+      "w": 61,
+      "h": 60
+    },
+    {
+      "key": "gift12_0",
+      "path": "ArtUI/Panels/QuestReward/gift12_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 882,
+      "w": 61,
+      "h": 59
+    },
+    {
+      "key": "gift12_1",
+      "path": "ArtUI/Panels/QuestReward/gift12_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 954,
+      "w": 61,
+      "h": 59
+    },
+    {
+      "key": "gift13_0",
+      "path": "ArtUI/Panels/QuestReward/gift13_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 882,
+      "w": 61,
+      "h": 59
+    },
+    {
+      "key": "gift13_1",
+      "path": "ArtUI/Panels/QuestReward/gift13_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 955,
+      "w": 61,
+      "h": 60
+    },
+    {
+      "key": "gift14_0",
+      "path": "ArtUI/Panels/QuestReward/gift14_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 60
+    },
+    {
+      "key": "gift14_1",
+      "path": "ArtUI/Panels/QuestReward/gift14_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 625,
+      "y": 972,
+      "w": 46,
+      "h": 40
+    },
+    {
+      "key": "gift15_0",
+      "path": "ArtUI/Panels/QuestReward/gift15_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 60
+    },
+    {
+      "key": "gift15_1",
+      "path": "ArtUI/Panels/QuestReward/gift15_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 625,
+      "y": 972,
+      "w": 46,
+      "h": 40
+    },
+    {
+      "key": "gift16_0",
+      "path": "ArtUI/Panels/QuestReward/gift16_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 60
+    },
+    {
+      "key": "gift16_1",
+      "path": "ArtUI/Panels/QuestReward/gift16_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 625,
+      "y": 972,
+      "w": 46,
+      "h": 40
+    },
+    {
+      "key": "gift17_0",
+      "path": "ArtUI/Panels/QuestReward/gift17_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 60
+    },
+    {
+      "key": "gift17_1",
+      "path": "ArtUI/Panels/QuestReward/gift17_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 625,
+      "y": 972,
+      "w": 46,
+      "h": 40
+    },
+    {
+      "key": "gift18_0",
+      "path": "ArtUI/Panels/QuestReward/gift18_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 60
+    },
+    {
+      "key": "gift18_1",
+      "path": "ArtUI/Panels/QuestReward/gift18_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 625,
+      "y": 972,
+      "w": 46,
+      "h": 40
+    },
+    {
+      "key": "gift19_0",
+      "path": "ArtUI/Panels/QuestReward/gift19_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 60
+    },
+    {
+      "key": "gift19_1",
+      "path": "ArtUI/Panels/QuestReward/gift19_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 625,
+      "y": 972,
+      "w": 46,
+      "h": 40
+    },
+    {
+      "key": "gift20_0",
+      "path": "ArtUI/Panels/QuestReward/gift20_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 60
+    },
+    {
+      "key": "gift20_1",
+      "path": "ArtUI/Panels/QuestReward/gift20_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 625,
+      "y": 972,
+      "w": 46,
+      "h": 40
+    },
+    {
+      "key": "gift21_0",
+      "path": "ArtUI/Panels/QuestReward/gift21_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 60
+    },
+    {
+      "key": "gift21_1",
+      "path": "ArtUI/Panels/QuestReward/gift21_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 625,
+      "y": 972,
+      "w": 46,
+      "h": 40
+    },
+    {
+      "key": "gift22_0",
+      "path": "ArtUI/Panels/QuestReward/gift22_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 60
+    },
+    {
+      "key": "gift22_1",
+      "path": "ArtUI/Panels/QuestReward/gift22_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 625,
+      "y": 972,
+      "w": 46,
+      "h": 40
+    },
+    {
+      "key": "gift23_0",
+      "path": "ArtUI/Panels/QuestReward/gift23_0.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 618,
+      "y": 883,
+      "w": 61,
+      "h": 60
+    },
+    {
+      "key": "gift23_1",
+      "path": "ArtUI/Panels/QuestReward/gift23_1.png",
+      "external": false,
+      "source": "taskpanel_res",
+      "x": 625,
+      "y": 972,
+      "w": 46,
+      "h": 40
+    },
+    {
+      "key": "tp1108Board",
+      "path": "tp1108state/tp1108Board.png",
+      "external": true,
+      "source": "tp1108",
+      "x": 855,
+      "y": 128,
+      "w": 812,
+      "h": 903
+    },
+    {
+      "key": "tp1108Go",
+      "path": "tp1108state/tp1108Go.png",
+      "external": true,
+      "source": "tp1108",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp1109Board",
+      "path": "tp1109state/tp1109Board.png",
+      "external": true,
+      "source": "tp1109",
+      "x": 856,
+      "y": 132,
+      "w": 812,
+      "h": 899
+    },
+    {
+      "key": "tp1109Go",
+      "path": "tp1109state/tp1109Go.png",
+      "external": true,
+      "source": "tp1109",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp1152Board",
+      "path": "tp1152state/tp1152Board.png",
+      "external": true,
+      "source": "tp1152",
+      "x": 856,
+      "y": 80,
+      "w": 811,
+      "h": 951
+    },
+    {
+      "key": "tp1152Go",
+      "path": "tp1152state/tp1152Go.png",
+      "external": true,
+      "source": "tp1152",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp1178Board",
+      "path": "tp1178state/tp1178Board.png",
+      "external": true,
+      "source": "tp1178",
+      "x": 856,
+      "y": 144,
+      "w": 811,
+      "h": 887
+    },
+    {
+      "key": "tp1178Go",
+      "path": "tp1178state/tp1178Go.png",
+      "external": true,
+      "source": "tp1178",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp1188Board",
+      "path": "tp1188state/tp1188Board.png",
+      "external": true,
+      "source": "tp1188",
+      "x": 856,
+      "y": 90,
+      "w": 811,
+      "h": 941
+    },
+    {
+      "key": "tp1188Go",
+      "path": "tp1188state/tp1188Go.png",
+      "external": true,
+      "source": "tp1188",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp338Board",
+      "path": "tp338state/tp338Board.png",
+      "external": true,
+      "source": "tp338",
+      "x": 856,
+      "y": 162,
+      "w": 823,
+      "h": 870
+    },
+    {
+      "key": "tp338Go",
+      "path": "tp338state/tp338Go.png",
+      "external": true,
+      "source": "tp338",
+      "x": 1411,
+      "y": 889,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp589Board",
+      "path": "tp589state/tp589Board.png",
+      "external": true,
+      "source": "tp589",
+      "x": 857,
+      "y": 163,
+      "w": 821,
+      "h": 875
+    },
+    {
+      "key": "tp589Go",
+      "path": "tp589state/tp589Go.png",
+      "external": true,
+      "source": "tp589",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp611Board",
+      "path": "tp611state/tp611Board.png",
+      "external": true,
+      "source": "tp611",
+      "x": 854,
+      "y": 164,
+      "w": 825,
+      "h": 874
+    },
+    {
+      "key": "tp611Go",
+      "path": "tp611state/tp611Go.png",
+      "external": true,
+      "source": "tp611",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp727Board",
+      "path": "tp727state/tp727Board.png",
+      "external": true,
+      "source": "tp727",
+      "x": 854,
+      "y": 163,
+      "w": 825,
+      "h": 875
+    },
+    {
+      "key": "tp727Go",
+      "path": "tp727state/tp727Go.png",
+      "external": true,
+      "source": "tp727",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp762Board",
+      "path": "tp762state/tp762Board.png",
+      "external": true,
+      "source": "tp762",
+      "x": 855,
+      "y": 163,
+      "w": 824,
+      "h": 875
+    },
+    {
+      "key": "tp762Go",
+      "path": "tp762state/tp762Go.png",
+      "external": true,
+      "source": "tp762",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp769Board",
+      "path": "tp769state/tp769Board.png",
+      "external": true,
+      "source": "tp769",
+      "x": 855,
+      "y": 163,
+      "w": 823,
+      "h": 875
+    },
+    {
+      "key": "tp769Go",
+      "path": "tp769state/tp769Go.png",
+      "external": true,
+      "source": "tp769",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp770Board",
+      "path": "tp770state/tp770Board.png",
+      "external": true,
+      "source": "tp770",
+      "x": 855,
+      "y": 163,
+      "w": 823,
+      "h": 876
+    },
+    {
+      "key": "tp770Go",
+      "path": "tp770state/tp770Go.png",
+      "external": true,
+      "source": "tp770",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp773Board",
+      "path": "tp773state/tp773Board.png",
+      "external": true,
+      "source": "tp773",
+      "x": 856,
+      "y": 153,
+      "w": 823,
+      "h": 886
+    },
+    {
+      "key": "tp773Go",
+      "path": "tp773state/tp773Go.png",
+      "external": true,
+      "source": "tp773",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp785Board",
+      "path": "tp785state/tp785Board.png",
+      "external": true,
+      "source": "tp785",
+      "x": 856,
+      "y": 166,
+      "w": 823,
+      "h": 875
+    },
+    {
+      "key": "tp785Go",
+      "path": "tp785state/tp785Go.png",
+      "external": true,
+      "source": "tp785",
+      "x": 1410,
+      "y": 939,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp788Board",
+      "path": "tp788state/tp788Board.png",
+      "external": true,
+      "source": "tp788",
+      "x": 857,
+      "y": 163,
+      "w": 824,
+      "h": 875
+    },
+    {
+      "key": "tp788Go",
+      "path": "tp788state/tp788Go.png",
+      "external": true,
+      "source": "tp788",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp789Board",
+      "path": "tp789state/tp789Board.png",
+      "external": true,
+      "source": "tp789",
+      "x": 857,
+      "y": 164,
+      "w": 824,
+      "h": 875
+    },
+    {
+      "key": "tp789Go",
+      "path": "tp789state/tp789Go.png",
+      "external": true,
+      "source": "tp789",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp802Board",
+      "path": "tp802state/tp802Board.png",
+      "external": true,
+      "source": "tp802",
+      "x": 856,
+      "y": 166,
+      "w": 823,
+      "h": 875
+    },
+    {
+      "key": "tp802Go",
+      "path": "tp802state/tp802Go.png",
+      "external": true,
+      "source": "tp802",
+      "x": 1408,
+      "y": 939,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp803Board",
+      "path": "tp803state/tp803Board.png",
+      "external": true,
+      "source": "tp803",
+      "x": 856,
+      "y": 164,
+      "w": 823,
+      "h": 876
+    },
+    {
+      "key": "tp803Go",
+      "path": "tp803state/tp803Go.png",
+      "external": true,
+      "source": "tp803",
+      "x": 1408,
+      "y": 939,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp804Board",
+      "path": "tp804state/tp804Board.png",
+      "external": true,
+      "source": "tp804",
+      "x": 857,
+      "y": 164,
+      "w": 823,
+      "h": 874
+    },
+    {
+      "key": "tp804Go",
+      "path": "tp804state/tp804Go.png",
+      "external": true,
+      "source": "tp804",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp805Board",
+      "path": "tp805state/tp805Board.png",
+      "external": true,
+      "source": "tp805",
+      "x": 857,
+      "y": 163,
+      "w": 824,
+      "h": 875
+    },
+    {
+      "key": "tp805Go",
+      "path": "tp805state/tp805Go.png",
+      "external": true,
+      "source": "tp805",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp807Board",
+      "path": "tp807state/tp807Board.png",
+      "external": true,
+      "source": "tp807",
+      "x": 857,
+      "y": 164,
+      "w": 824,
+      "h": 875
+    },
+    {
+      "key": "tp807Go",
+      "path": "tp807state/tp807Go.png",
+      "external": true,
+      "source": "tp807",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp824Board",
+      "path": "tp824state/tp824Board.png",
+      "external": true,
+      "source": "tp824",
+      "x": 857,
+      "y": 163,
+      "w": 824,
+      "h": 875
+    },
+    {
+      "key": "tp824Go",
+      "path": "tp824state/tp824Go.png",
+      "external": true,
+      "source": "tp824",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp830Board",
+      "path": "tp830state/tp830Board.png",
+      "external": true,
+      "source": "tp830",
+      "x": 857,
+      "y": 155,
+      "w": 824,
+      "h": 883
+    },
+    {
+      "key": "tp830Go",
+      "path": "tp830state/tp830Go.png",
+      "external": true,
+      "source": "tp830",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp838Board",
+      "path": "tp838state/tp838Board.png",
+      "external": true,
+      "source": "tp838",
+      "x": 857,
+      "y": 163,
+      "w": 824,
+      "h": 876
+    },
+    {
+      "key": "tp838Go",
+      "path": "tp838state/tp838Go.png",
+      "external": true,
+      "source": "tp838",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp839Board",
+      "path": "tp839state/tp839Board.png",
+      "external": true,
+      "source": "tp839",
+      "x": 857,
+      "y": 163,
+      "w": 824,
+      "h": 876
+    },
+    {
+      "key": "tp839Go",
+      "path": "tp839state/tp839Go.png",
+      "external": true,
+      "source": "tp839",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp844Board",
+      "path": "tp844state/tp844Board.png",
+      "external": true,
+      "source": "tp844",
+      "x": 857,
+      "y": 164,
+      "w": 824,
+      "h": 875
+    },
+    {
+      "key": "tp844Go",
+      "path": "tp844state/tp844Go.png",
+      "external": true,
+      "source": "tp844",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp850Board",
+      "path": "tp850state/tp850Board.png",
+      "external": true,
+      "source": "tp850",
+      "x": 857,
+      "y": 160,
+      "w": 823,
+      "h": 878
+    },
+    {
+      "key": "tp850Go",
+      "path": "tp850state/tp850Go.png",
+      "external": true,
+      "source": "tp850",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp851Board",
+      "path": "tp851state/tp851Board.png",
+      "external": true,
+      "source": "tp851",
+      "x": 857,
+      "y": 164,
+      "w": 824,
+      "h": 875
+    },
+    {
+      "key": "tp851Go",
+      "path": "tp851state/tp851Go.png",
+      "external": true,
+      "source": "tp851",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp858Board",
+      "path": "tp858state/tp858Board.png",
+      "external": true,
+      "source": "tp858",
+      "x": 858,
+      "y": 168,
+      "w": 823,
+      "h": 863
+    },
+    {
+      "key": "tp858Go",
+      "path": "tp858state/tp858Go.png",
+      "external": true,
+      "source": "tp858",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp882Board",
+      "path": "tp882state/tp882Board.png",
+      "external": true,
+      "source": "tp882",
+      "x": 1210,
+      "y": 646,
+      "w": 1677,
+      "h": 869
+    },
+    {
+      "key": "tp882Go",
+      "path": "tp882state/tp882Go.png",
+      "external": true,
+      "source": "tp882",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp883Board",
+      "path": "tp883state/tp883Board.png",
+      "external": true,
+      "source": "tp883",
+      "x": 858,
+      "y": 168,
+      "w": 810,
+      "h": 863
+    },
+    {
+      "key": "tp883Go",
+      "path": "tp883state/tp883Go.png",
+      "external": true,
+      "source": "tp883",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp884Board",
+      "path": "tp884state/tp884Board.png",
+      "external": true,
+      "source": "tp884",
+      "x": 1042,
+      "y": 361,
+      "w": 810,
+      "h": 864
+    },
+    {
+      "key": "tp884Go",
+      "path": "tp884state/tp884Go.png",
+      "external": true,
+      "source": "tp884",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp888Board",
+      "path": "tp888state/tp888Board.png",
+      "external": true,
+      "source": "tp888",
+      "x": 858,
+      "y": 168,
+      "w": 810,
+      "h": 863
+    },
+    {
+      "key": "tp888Go",
+      "path": "tp888state/tp888Go.png",
+      "external": true,
+      "source": "tp888",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp891Board",
+      "path": "tp891state/tp891Board.png",
+      "external": true,
+      "source": "tp891",
+      "x": 1724,
+      "y": 770,
+      "w": 810,
+      "h": 863
+    },
+    {
+      "key": "tp891Go",
+      "path": "tp891state/tp891Go.png",
+      "external": true,
+      "source": "tp891",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp960Board",
+      "path": "tp960state/tp960Board.png",
+      "external": true,
+      "source": "tp960",
+      "x": 856,
+      "y": 168,
+      "w": 811,
+      "h": 863
+    },
+    {
+      "key": "tp960Go",
+      "path": "tp960state/tp960Go.png",
+      "external": true,
+      "source": "tp960",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp961Board",
+      "path": "tp961state/tp961Board.png",
+      "external": true,
+      "source": "tp961",
+      "x": 856,
+      "y": 166,
+      "w": 812,
+      "h": 863
+    },
+    {
+      "key": "tp961Go",
+      "path": "tp961state/tp961Go.png",
+      "external": true,
+      "source": "tp961",
+      "x": 1410,
+      "y": 935,
+      "w": 249,
+      "h": 84
+    },
+    {
+      "key": "tp962Board",
+      "path": "tp962state/tp962Board.png",
+      "external": true,
+      "source": "tp962",
+      "x": 856,
+      "y": 168,
+      "w": 811,
+      "h": 863
+    },
+    {
+      "key": "tp962Go",
+      "path": "tp962state/tp962Go.png",
+      "external": true,
+      "source": "tp962",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp963Board",
+      "path": "tp963state/tp963Board.png",
+      "external": true,
+      "source": "tp963",
+      "x": 856,
+      "y": 168,
+      "w": 811,
+      "h": 863
+    },
+    {
+      "key": "tp963Go",
+      "path": "tp963state/tp963Go.png",
+      "external": true,
+      "source": "tp963",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp965Board",
+      "path": "tp965state/tp965Board.png",
+      "external": true,
+      "source": "tp965",
+      "x": 856,
+      "y": 168,
+      "w": 811,
+      "h": 863
+    },
+    {
+      "key": "tp965Go",
+      "path": "tp965state/tp965Go.png",
+      "external": true,
+      "source": "tp965",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp966Board",
+      "path": "tp966state/tp966Board.png",
+      "external": true,
+      "source": "tp966",
+      "x": 856,
+      "y": 168,
+      "w": 811,
+      "h": 863
+    },
+    {
+      "key": "tp966Go",
+      "path": "tp966state/tp966Go.png",
+      "external": true,
+      "source": "tp966",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp967Board",
+      "path": "tp967state/tp967Board.png",
+      "external": true,
+      "source": "tp967",
+      "x": 856,
+      "y": 168,
+      "w": 811,
+      "h": 863
+    },
+    {
+      "key": "tp967Go",
+      "path": "tp967state/tp967Go.png",
+      "external": true,
+      "source": "tp967",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    },
+    {
+      "key": "tp987Board",
+      "path": "tp987state/tp987Board.png",
+      "external": true,
+      "source": "tp987",
+      "x": 856,
+      "y": 168,
+      "w": 811,
+      "h": 863
+    },
+    {
+      "key": "tp987Go",
+      "path": "tp987state/tp987Go.png",
+      "external": true,
+      "source": "tp987",
+      "x": 1410,
+      "y": 937,
+      "w": 249,
+      "h": 85
+    }
+  ],
+  "rateOrigins": [
+    {
+      "id": 14,
+      "page": 1,
+      "x": 633.5957056,
+      "y": 785.7846740900001
+    },
+    {
+      "id": 4,
+      "page": 1,
+      "x": 181.97876658000004,
+      "y": 498.41662182000005
+    },
+    {
+      "id": 2,
+      "page": 1,
+      "x": 476.27677188000007,
+      "y": 513.80651751
+    },
+    {
+      "id": 1,
+      "page": 1,
+      "x": 657.8055415100001,
+      "y": 560.0662039700001
+    },
+    {
+      "id": 8,
+      "page": 1,
+      "x": 351.8976149,
+      "y": 615.0558312600001
+    },
+    {
+      "id": 9,
+      "page": 1,
+      "x": 133.91909232000006,
+      "y": 708.2051999100001
+    },
+    {
+      "id": 11,
+      "page": 1,
+      "x": 703.7052304100001,
+      "y": 310.94789245000004
+    },
+    {
+      "id": 5,
+      "page": 1,
+      "x": 324.80779851,
+      "y": 357.02758013000005
+    },
+    {
+      "id": 6,
+      "page": 1,
+      "x": 821.78443009,
+      "y": 473.12679323000003
+    },
+    {
+      "id": 7,
+      "page": 1,
+      "x": 1008.8031625100001,
+      "y": 553.7662466700001
+    },
+    {
+      "id": 12,
+      "page": 1,
+      "x": 197.63866044000002,
+      "y": 845.81426722
+    },
+    {
+      "id": 3,
+      "page": 1,
+      "x": 499.13661694,
+      "y": 203.66861957000006
+    },
+    {
+      "id": 10,
+      "page": 1,
+      "x": 1107.26249517,
+      "y": 256.58826089
+    },
+    {
+      "id": 13,
+      "page": 1,
+      "x": 1148.75221396,
+      "y": 838.61431602
+    },
+    {
+      "id": 15,
+      "page": 1,
+      "x": 1313.27109888,
+      "y": 372.59747460000006
+    },
+    {
+      "id": 16,
+      "page": 1,
+      "x": 1632.7689333800001,
+      "y": 682.5553737600001
+    },
+    {
+      "id": 17,
+      "page": 1,
+      "x": 1264.04143255,
+      "y": 757.34486685
+    },
+    {
+      "id": 18,
+      "page": 1,
+      "x": 1620.97901329,
+      "y": 473.84678835
+    },
+    {
+      "id": 19,
+      "page": 1,
+      "x": 1517.92971174,
+      "y": 319.13783694
+    },
+    {
+      "id": 20,
+      "page": 1,
+      "x": 917.993778,
+      "y": 262.43822124
+    },
+    {
+      "id": 21,
+      "page": 1,
+      "x": 192.59869460000002,
+      "y": 258.11825052000006
+    },
+    {
+      "id": 22,
+      "page": 1,
+      "x": 1456.9101253200001,
+      "y": 653.84556835
+    },
+    {
+      "id": 23,
+      "page": 2,
+      "x": 1474.73000454,
+      "y": 382.31740872000006
+    },
+    {
+      "id": 24,
+      "page": 2,
+      "x": 771.92476803,
+      "y": 791.994632
+    }
+  ],
+  "anchorMatrices": {
+    "705": {
+      "mcBg": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "12",
+        "translateX": "1093",
+        "translateY": "620"
+      },
+      "btnHead": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "true",
+        "nRotateBits": "0",
+        "nScaleBits": "17",
+        "nTranslateBits": "13",
+        "scaleX": "0.9220581",
+        "scaleY": "0.9218445",
+        "translateX": "2709",
+        "translateY": "1560"
+      },
+      "mcProgress": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "15",
+        "translateX": "3510",
+        "translateY": "10052"
+      },
+      "spTips_0": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "15",
+        "translateX": "4737",
+        "translateY": "9846"
+      },
+      "spTotal": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "15",
+        "translateX": "2523",
+        "translateY": "10308"
+      },
+      "spCurrent": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "15",
+        "translateX": "1627",
+        "translateY": "10308"
+      },
+      "btnClose": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "true",
+        "nRotateBits": "0",
+        "nScaleBits": "17",
+        "nTranslateBits": "16",
+        "scaleX": "0.72143555",
+        "scaleY": "0.72143555",
+        "translateX": "18049",
+        "translateY": "1112"
+      },
+      "spPage": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "15",
+        "translateX": "9730",
+        "translateY": "5569"
+      },
+      "mcAreas": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "true",
+        "nRotateBits": "0",
+        "nScaleBits": "17",
+        "nTranslateBits": "13",
+        "scaleX": "0.8999939",
+        "scaleY": "0.8999939",
+        "translateX": "2618",
+        "translateY": "2391"
+      },
+      "mcCompletedRates": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "true",
+        "nRotateBits": "0",
+        "nScaleBits": "17",
+        "nTranslateBits": "0",
+        "scaleX": "0.8999939",
+        "scaleY": "0.8999939",
+        "translateX": "0",
+        "translateY": "0"
+      },
+      "btnGain_0": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "15",
+        "translateX": "4649",
+        "translateY": "9434"
+      },
+      "btnGain_1": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "15",
+        "translateX": "7598",
+        "translateY": "9434"
+      },
+      "btnGain_2": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "15",
+        "translateX": "10428",
+        "translateY": "9434"
+      },
+      "btnGain_3": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "15",
+        "translateX": "13708",
+        "translateY": "9434"
+      },
+      "btnGain_4": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "16",
+        "translateX": "16508",
+        "translateY": "9434"
+      },
+      "spGot_0": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "15",
+        "translateX": "4788",
+        "translateY": "9423"
+      },
+      "spGot_1": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "15",
+        "translateX": "7731",
+        "translateY": "9423"
+      },
+      "spGot_2": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "15",
+        "translateX": "10561",
+        "translateY": "9423"
+      },
+      "spGot_3": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "15",
+        "translateX": "13830",
+        "translateY": "9397"
+      },
+      "spGot_4": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "16",
+        "translateX": "16690",
+        "translateY": "9423"
+      }
+    },
+    "935": {
+      "btnClose": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "true",
+        "nRotateBits": "0",
+        "nScaleBits": "17",
+        "nTranslateBits": "16",
+        "scaleX": "0.80226135",
+        "scaleY": "0.80226135",
+        "translateX": "17076",
+        "translateY": "1562"
+      },
+      "mcProgress": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "14",
+        "translateX": "4199",
+        "translateY": "8171"
+      },
+      "btnGain_0": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "15",
+        "translateX": "7091",
+        "translateY": "8946"
+      },
+      "txtNeedCompleteNum_0": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "15",
+        "translateX": "3633",
+        "translateY": "9027"
+      },
+      "txtNeedCompleteNum_1": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "15",
+        "translateX": "3633",
+        "translateY": "9727"
+      },
+      "btnGain_1": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "15",
+        "translateX": "7091",
+        "translateY": "9706"
+      },
+      "spTaskDetail": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "15",
+        "translateX": "8560",
+        "translateY": "1660"
+      },
+      "spCompletedRate": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "15",
+        "translateX": "2793",
+        "translateY": "8380"
+      },
+      "spMenu": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "13",
+        "translateX": "2373",
+        "translateY": "1653"
+      },
+      "btnL": {
+        "type": "MATRIX",
+        "hasRotate": "true",
+        "hasScale": "true",
+        "nRotateBits": "10",
+        "nScaleBits": "18",
+        "nTranslateBits": "15",
+        "rotateSkew0": "-0.0043792725",
+        "rotateSkew1": "0.0",
+        "scaleX": "-0.9999695",
+        "scaleY": "1.0",
+        "translateX": "8961",
+        "translateY": "8463"
+      },
+      "btnR": {
+        "type": "MATRIX",
+        "hasRotate": "true",
+        "hasScale": "true",
+        "nRotateBits": "10",
+        "nScaleBits": "18",
+        "nTranslateBits": "15",
+        "rotateSkew0": "-0.0043792725",
+        "rotateSkew1": "0.0",
+        "scaleX": "0.9999695",
+        "scaleY": "1.0",
+        "translateX": "16298",
+        "translateY": "8463"
+      },
+      "txtProgress": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "14",
+        "translateX": "4559",
+        "translateY": "8145"
+      },
+      "spGot_0": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "15",
+        "translateX": "7176",
+        "translateY": "8930"
+      },
+      "spGot_1": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "15",
+        "translateX": "7176",
+        "translateY": "9688"
+      },
+      "mcArea": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "13",
+        "translateX": "2441",
+        "translateY": "361"
+      }
+    },
+    "812": {
+      "spMenuMask": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "true",
+        "nRotateBits": "0",
+        "nScaleBits": "18",
+        "nTranslateBits": "0",
+        "scaleX": "1.057373",
+        "scaleY": "1.0",
+        "translateX": "0",
+        "translateY": "0"
+      },
+      "spMenuBackground": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "9",
+        "translateX": "-93",
+        "translateY": "-153"
+      },
+      "spMenuContainer": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "0",
+        "translateX": "0",
+        "translateY": "0"
+      },
+      "spMenuScrollBar": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "14",
+        "translateX": "5607",
+        "translateY": "270"
+      }
+    },
+    "798": {
+      "spItemLevel1": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "9",
+        "translateX": "0",
+        "translateY": "200"
+      }
+    },
+    "758": {
+      "spMask": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "9",
+        "translateX": "-103",
+        "translateY": "231"
+      },
+      "spContainerBoard": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "11",
+        "translateX": "0",
+        "translateY": "582"
+      },
+      "spContainer": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "11",
+        "translateX": "0",
+        "translateY": "649"
+      },
+      "mcExpand": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "10",
+        "translateX": "409",
+        "translateY": "230"
+      },
+      "txtTitle": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "10",
+        "translateX": "317",
+        "translateY": "72"
+      },
+      "mcTitle": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "13",
+        "translateX": "2061",
+        "translateY": "64"
+      },
+      "mcHotTip": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "14",
+        "translateX": "4329",
+        "translateY": "43"
+      },
+      "click": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "9",
+        "translateX": "153",
+        "translateY": "0"
+      },
+      "bounds": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "true",
+        "nRotateBits": "0",
+        "nScaleBits": "18",
+        "nTranslateBits": "14",
+        "scaleX": "1.0",
+        "scaleY": "1.4898071",
+        "translateX": "4567",
+        "translateY": "-28"
+      }
+    },
+    "739": {
+      "spMask": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "10",
+        "translateX": "117",
+        "translateY": "353"
+      },
+      "spContainer": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "11",
+        "translateX": "0",
+        "translateY": "624"
+      },
+      "txtTitle": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "11",
+        "translateX": "811",
+        "translateY": "192"
+      },
+      "mcExpand": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "10",
+        "translateX": "452",
+        "translateY": "248"
+      },
+      "click": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "10",
+        "translateX": "308",
+        "translateY": "89"
+      },
+      "bounds": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "true",
+        "nRotateBits": "0",
+        "nScaleBits": "18",
+        "nTranslateBits": "14",
+        "scaleX": "1.0",
+        "scaleY": "1.1176453",
+        "translateX": "4585",
+        "translateY": "99"
+      }
+    },
+    "728": {
+      "mcBackground": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "10",
+        "translateX": "308",
+        "translateY": "89"
+      },
+      "txtTitle": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "11",
+        "translateX": "790",
+        "translateY": "189"
+      },
+      "mcState": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "true",
+        "nRotateBits": "0",
+        "nScaleBits": "17",
+        "nTranslateBits": "14",
+        "scaleX": "0.8099823",
+        "scaleY": "0.8099823",
+        "translateX": "4186",
+        "translateY": "227"
+      },
+      "spIcon": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "11",
+        "translateX": "1005",
+        "translateY": "309"
+      },
+      "bounds": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "14",
+        "translateX": "4595",
+        "translateY": "79"
+      },
+      "click": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "10",
+        "translateX": "308",
+        "translateY": "89"
+      }
+    },
+    "795": {
+      "md2": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "true",
+        "nRotateBits": "0",
+        "nScaleBits": "18",
+        "nTranslateBits": "7",
+        "scaleX": "1.2236938",
+        "scaleY": "1.2236938",
+        "translateX": "-45",
+        "translateY": "-45"
+      },
+      "md0": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "true",
+        "nRotateBits": "0",
+        "nScaleBits": "18",
+        "nTranslateBits": "10",
+        "scaleX": "1.2236938",
+        "scaleY": "1.2236938",
+        "translateX": "440",
+        "translateY": "-45"
+      },
+      "md1": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "true",
+        "nRotateBits": "0",
+        "nScaleBits": "18",
+        "nTranslateBits": "9",
+        "scaleX": "1.2236938",
+        "scaleY": "1.2236938",
+        "translateX": "197",
+        "translateY": "-45"
+      }
+    },
+    "148": {
+      "md2": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "true",
+        "nRotateBits": "0",
+        "nScaleBits": "18",
+        "nTranslateBits": "7",
+        "scaleX": "1.2236938",
+        "scaleY": "1.2236938",
+        "translateX": "-45",
+        "translateY": "-45"
+      },
+      "md0": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "true",
+        "nRotateBits": "0",
+        "nScaleBits": "18",
+        "nTranslateBits": "10",
+        "scaleX": "1.2236938",
+        "scaleY": "1.2236938",
+        "translateX": "440",
+        "translateY": "-45"
+      },
+      "md1": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "true",
+        "nRotateBits": "0",
+        "nScaleBits": "18",
+        "nTranslateBits": "9",
+        "scaleX": "1.2236938",
+        "scaleY": "1.2236938",
+        "translateX": "197",
+        "translateY": "-45"
+      }
+    },
+    "729": {
+      "spItemLevel3_0": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "0",
+        "translateX": "0",
+        "translateY": "0"
+      },
+      "spItemLevel3_1": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "11",
+        "translateX": "0",
+        "translateY": "599"
+      }
+    },
+    "811": {
+      "spTotal": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "0",
+        "translateX": "0",
+        "translateY": "0"
+      },
+      "spBar": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "8",
+        "translateX": "-110",
+        "translateY": "0"
+      },
+      "mcBar": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "true",
+        "nRotateBits": "0",
+        "nScaleBits": "20",
+        "nTranslateBits": "10",
+        "scaleX": "0.7480469",
+        "scaleY": "4.9001465",
+        "translateX": "-123",
+        "translateY": "297"
+      },
+      "btnUp": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "true",
+        "nRotateBits": "0",
+        "nScaleBits": "17",
+        "nTranslateBits": "9",
+        "scaleX": "0.74806213",
+        "scaleY": "0.74806213",
+        "translateX": "-150",
+        "translateY": "-26"
+      },
+      "btnDown": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "true",
+        "nRotateBits": "0",
+        "nScaleBits": "17",
+        "nTranslateBits": "14",
+        "scaleX": "0.74806213",
+        "scaleY": "-0.74806213",
+        "translateX": "-150",
+        "translateY": "5564"
+      }
+    },
+    "117": {
+      "spBg": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "true",
+        "nRotateBits": "0",
+        "nScaleBits": "19",
+        "nTranslateBits": "14",
+        "scaleX": "2.0760498",
+        "scaleY": "1.1493378",
+        "translateX": "620",
+        "translateY": "8099"
+      },
+      "txtName": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "14",
+        "translateX": "4971",
+        "translateY": "8120"
+      },
+      "txtContext": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "15",
+        "translateX": "5307",
+        "translateY": "8660"
+      },
+      "btnOk": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "16",
+        "translateX": "17160",
+        "translateY": "10700"
+      },
+      "btnnext": {
+        "type": "MATRIX",
+        "hasRotate": "true",
+        "hasScale": "true",
+        "nRotateBits": "18",
+        "nScaleBits": "1",
+        "nTranslateBits": "16",
+        "rotateSkew0": "1.0",
+        "rotateSkew1": "-1.0",
+        "scaleX": "0.0",
+        "scaleY": "0.0",
+        "translateX": "17213",
+        "translateY": "10730"
+      },
+      "btnSkip": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "true",
+        "nRotateBits": "0",
+        "nScaleBits": "17",
+        "nTranslateBits": "15",
+        "scaleX": "0.9818115",
+        "scaleY": "0.9818115",
+        "translateX": "16135",
+        "translateY": "349"
+      }
+    },
+    "94": {
+      "btnSend": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "true",
+        "nRotateBits": "0",
+        "nScaleBits": "17",
+        "nTranslateBits": "15",
+        "scaleX": "0.7642212",
+        "scaleY": "0.7642975",
+        "translateX": "10515",
+        "translateY": "622"
+      },
+      "txtInput": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "14",
+        "translateX": "6376",
+        "translateY": "317"
+      },
+      "outContainer": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "12",
+        "translateX": "1489",
+        "translateY": "9"
+      },
+      "btnMore": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "false",
+        "nRotateBits": "0",
+        "nScaleBits": "0",
+        "nTranslateBits": "14",
+        "translateX": "5159",
+        "translateY": "679"
+      },
+      "mcSwitch": {
+        "type": "MATRIX",
+        "hasRotate": "false",
+        "hasScale": "true",
+        "nRotateBits": "0",
+        "nScaleBits": "17",
+        "nTranslateBits": "15",
+        "scaleX": "0.565094",
+        "scaleY": "0.565094",
+        "translateX": "12187",
+        "translateY": "473"
+      }
+    }
+  },
+  "textFields": {
+    "taskpanel_res": [
+      {
+        "id": "212",
+        "bounds": {
+          "type": "RECT",
+          "Xmax": "1084",
+          "Xmin": "-40",
+          "Ymax": "300",
+          "Ymin": "-40",
+          "nbits": "12"
+        },
+        "fontHeight": "260"
+      },
+      {
+        "id": "395",
+        "bounds": {
+          "type": "RECT",
+          "Xmax": "1084",
+          "Xmin": "-40",
+          "Ymax": "300",
+          "Ymin": "-40",
+          "nbits": "12"
+        },
+        "fontHeight": "260"
+      },
+      {
+        "id": "715",
+        "bounds": {
+          "type": "RECT",
+          "Xmax": "4018",
+          "Xmin": "618",
+          "Ymax": "360",
+          "Ymin": "-40",
+          "nbits": "13"
+        },
+        "fontHeight": "280"
+      },
+      {
+        "id": "734",
+        "bounds": {
+          "type": "RECT",
+          "Xmax": "4018",
+          "Xmin": "618",
+          "Ymax": "360",
+          "Ymin": "-40",
+          "nbits": "13"
+        },
+        "fontHeight": "280"
+      },
+      {
+        "id": "753",
+        "bounds": {
+          "type": "RECT",
+          "Xmax": "4018",
+          "Xmin": "618",
+          "Ymax": "360",
+          "Ymin": "-40",
+          "nbits": "13"
+        },
+        "fontHeight": "280"
+      },
+      {
+        "id": "786",
+        "bounds": {
+          "type": "RECT",
+          "Xmax": "1622",
+          "Xmin": "1258",
+          "Ymax": "405",
+          "Ymin": "-40",
+          "nbits": "12"
+        },
+        "fontHeight": "280"
+      },
+      {
+        "id": "787",
+        "bounds": {
+          "type": "RECT",
+          "Xmax": "1622",
+          "Xmin": "1258",
+          "Ymax": "405",
+          "Ymin": "-40",
+          "nbits": "12"
+        },
+        "fontHeight": "280"
+      },
+      {
+        "id": "817",
+        "bounds": {
+          "type": "RECT",
+          "Xmax": "1832",
+          "Xmin": "1048",
+          "Ymax": "320",
+          "Ymin": "-40",
+          "nbits": "12"
+        },
+        "fontHeight": "280"
+      }
+    ],
+    "npcservice_res": [
+      {
+        "id": "78",
+        "bounds": {
+          "type": "RECT",
+          "Xmax": "3420",
+          "Xmin": "-40",
+          "Ymax": "720",
+          "Ymin": "-40",
+          "nbits": "13"
+        },
+        "fontHeight": "320"
+      },
+      {
+        "id": "84",
+        "bounds": {
+          "type": "RECT",
+          "Xmax": "3750",
+          "Xmin": "-40",
+          "Ymax": "280",
+          "Ymin": "-40",
+          "nbits": "13"
+        },
+        "fontHeight": "240"
+      },
+      {
+        "id": "90",
+        "bounds": {
+          "type": "RECT",
+          "Xmax": "1902",
+          "Xmin": "978",
+          "Ymax": "640",
+          "Ymin": "-40",
+          "nbits": "12"
+        },
+        "fontHeight": "280"
+      },
+      {
+        "id": "100",
+        "bounds": {
+          "type": "RECT",
+          "Xmax": "11928",
+          "Xmin": "-40",
+          "Ymax": "380",
+          "Ymin": "-40",
+          "nbits": "15"
+        },
+        "fontHeight": "320"
+      },
+      {
+        "id": "101",
+        "bounds": {
+          "type": "RECT",
+          "Xmax": "12038",
+          "Xmin": "-40",
+          "Ymax": "972",
+          "Ymin": "-40",
+          "nbits": "15"
+        },
+        "fontHeight": "320"
+      }
+    ]
+  },
+  "sceneTitles": {
+    "本周热点": "title_2",
+    "圣兽森林": "title_3",
+    "神宫前庭": "title_4",
+    "巨人灵谷": "title_5",
+    "乔乔村": "title_6",
+    "流星草原": "title_7",
+    "龙城之门": "title_8",
+    "星神界": "title_9",
+    "星源界": "title_10",
+    "落泪崖": "title_11",
+    "创界山": "title_12",
+    "是非城": "title_13",
+    "是非之柱": "title_14",
+    "黑王领域": "title_15",
+    "冰雪方舟": "title_16",
+    "失落之地": "title_17",
+    "末日山": "title_18",
+    "无烬山": "title_19",
+    "万象红莲": "title_20",
+    "力量之柱": "title_21",
+    "心之圣域": "title_22",
+    "隐世界门": "title_23",
+    "晨曦隐境": "title_24",
+    "英雄岛": "title_25",
+    "神圣天堂": "title_26",
+    "幽空之城": "title_27",
+    "无极峰": "title_28",
+    "巨临城郊": "title_29",
+    "神域迷宫": "title_30",
+    "神兽之谷": "title_31",
+    "月影小径": "title_32",
+    "冰崖峭壁": "title_33",
+    "青藤前庭": "title_34",
+    "神迹圣地": "title_35",
+    "神龙谷": "title_36",
+    "剑门连城": "title_37",
+    "风云秘境": "title_38",
+    "幽夜崖": "title_39",
+    "凯旋门": "title_40",
+    "骑士狩猎场": "title_41",
+    "时空要塞": "title_42",
+    "加冕圣殿": "title_43",
+    "万灵妖界": "title_44",
+    "万灵海界": "title_45",
+    "万灵冥界": "title_46",
+    "万灵战场": "title_47",
+    "七宝神域": "title_48",
+    "奥奇学院": "title_49",
+    "奥奇广场": "title_50",
+    "奥奇试炼场": "title_51",
+    "超神战场": "title_52",
+    "梦之岛": "title_53",
+    "飞船峡谷": "title_54",
+    "魔舰基地": "title_55",
+    "末世牢笼": "title_56"
+  },
+  "digitFrames": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "choiceOrigin": [
+    532,
+    950
+  ],
+  "choiceSpacing": [
+    500,
+    60
+  ],
+  "menuMaskHeight": 603,
+  "posterOrigin": [
+    856,
+    166
+  ],
+  "dialoguePortraitId": 1381,
+  "movieSources": [
+    {
+      "source": "maintaskguider_beforemov",
+      "frameCount": 105,
+      "fps": "24.0"
+    },
+    {
+      "source": "maintaskguider_mov",
+      "frameCount": 365,
+      "fps": "24.0"
+    },
+    {
+      "source": "taskpanel_mv_head",
+      "frameCount": 550,
+      "fps": 24.0
+    },
+    {
+      "source": "taskpanel_mv_headdone",
+      "frameCount": 82,
+      "fps": 25.0
+    },
+    {
+      "source": "task1080_cm1",
+      "frameCount": 86,
+      "fps": 25.0
+    },
+    {
+      "source": "taskfinish",
+      "frameCount": 31,
+      "fps": 25.0
+    }
+  ],
+  "slots": [
+    [
+      {
+        "x": 957.5,
+        "y": 503.7
+      }
+    ],
+    [
+      {
+        "x": 832.3,
+        "y": 506.6
+      },
+      {
+        "x": 1106.3,
+        "y": 506.6
+      }
+    ],
+    [
+      {
+        "x": 721.0,
+        "y": 504.0
+      },
+      {
+        "x": 962.9,
+        "y": 504.0
+      },
+      {
+        "x": 1204.8,
+        "y": 504.0
+      }
+    ],
+    [
+      {
+        "x": 618.1,
+        "y": 504.0
+      },
+      {
+        "x": 848.7,
+        "y": 504.0
+      },
+      {
+        "x": 1079.3,
+        "y": 504.0
+      },
+      {
+        "x": 1309.9,
+        "y": 504.0
+      }
+    ],
+    [
+      {
+        "x": 501.1,
+        "y": 504.0
+      },
+      {
+        "x": 732.8,
+        "y": 504.0
+      },
+      {
+        "x": 964.5,
+        "y": 504.0
+      },
+      {
+        "x": 1196.2,
+        "y": 504.0
+      },
+      {
+        "x": 1427.9,
+        "y": 504.0
+      }
+    ],
+    [
+      {
+        "x": 501.1,
+        "y": 376.0
+      },
+      {
+        "x": 732.8,
+        "y": 376.0
+      },
+      {
+        "x": 964.5,
+        "y": 376.0
+      },
+      {
+        "x": 1196.2,
+        "y": 376.0
+      },
+      {
+        "x": 1427.9,
+        "y": 376.0
+      },
+      {
+        "x": 501.1,
+        "y": 571.9
+      },
+      {
+        "x": 732.8,
+        "y": 571.9
+      },
+      {
+        "x": 964.5,
+        "y": 571.9
+      },
+      {
+        "x": 1196.2,
+        "y": 571.9
+      },
+      {
+        "x": 1427.9,
+        "y": 571.9
+      }
+    ]
+  ],
+  "menu": {
+    "x": 237.3,
+    "y": 165.3,
+    "width": 587.7,
+    "height": 603,
+    "sceneY": 20,
+    "chapterY": 64.9,
+    "rowY": 62.4,
+    "rowStep": 59.9,
+    "chapterGap": 12,
+    "iconX": 100.5,
+    "iconY": 30.9,
+    "textX": 141,
+    "textY": 18.9
+  },
+  "talk": {
+    "nameX": 497.1,
+    "nameY": 812,
+    "textX": 530.7,
+    "textY": 866,
+    "width": 1207.8,
+    "inputX": 1074.5,
+    "inputY": 666,
+    "choiceX": 532,
+    "choiceY": 950,
+    "choiceStep": 60
+  },
+  "digits": {
+    "currentX": 194.7,
+    "totalX": 284.3,
+    "globalY": 1027,
+    "regionX": 311.3,
+    "regionY": 834,
+    "progressX": 560.7,
+    "progressY": 810.5,
+    "needX": 489.1,
+    "needY": 898.7,
+    "needStep": 70
+  }
+}
