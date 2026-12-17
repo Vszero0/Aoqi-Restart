@@ -166,6 +166,8 @@ namespace Aoqi.Runtime.UI
                 petBagPanel.OnClosed += RefreshMovementLock;
                 petBagPanel.OnOpenWarehouseRequested += OpenPetWarehouse;
                 petBagPanel.OnOpenTacticsRequested += OpenTactics;
+                petBagPanel.OnOpenTalentReformRequested += ShowTalentReform;
+                petBagPanel.OnOpenStarHuntRequested += ShowStarHunt;
             }
             if (petWarehousePanel != null)
             {
@@ -227,6 +229,7 @@ namespace Aoqi.Runtime.UI
             {
                 HideModal();
             }
+            else if (petBagPanel != null && petBagPanel.CloseCultivationModal()) return;
             else if (CloseActivePhase2Panels())
             {
                 RefreshMovementLock();
@@ -243,8 +246,19 @@ namespace Aoqi.Runtime.UI
             }
         }
 
+        void ShowTalentReform(string petInstanceId) =>
+            ShowModal("天赋改造", "请前往「精灵中心 · 精灵天赋改造阵」进行金币随机洗练（Stage 2B 接入专属场景与面板）");
+
+        void ShowStarHunt() =>
+            ShowModal("获得星神", "请前往「星神馆」进行经典五导师猎星（Stage 2B 接入专属面板）");
+
         void OnDestroy()
         {
+            if (petBagPanel != null)
+            {
+                petBagPanel.OnOpenTalentReformRequested -= ShowTalentReform;
+                petBagPanel.OnOpenStarHuntRequested -= ShowStarHunt;
+            }
             if (worldMapController != null)
             {
                 worldMapController.OnMapChanged -= HandleMapChanged;
@@ -325,26 +339,7 @@ namespace Aoqi.Runtime.UI
             flow.EnsureDefaultDevSave();
             SetSystemMenuOpen(false);
 
-            var entries = new List<RewardEntry>
-            {
-                RewardEntry.Currency(CurrencyIds.Gold, 5000, "金币"),
-                RewardEntry.Pet(1001, 50, "诺亚"),
-                RewardEntry.Pet(1002, 50, "修尔"),
-                RewardEntry.Pet(1004, 50, "神盾阿瑞斯"),
-                RewardEntry.Pet(1005, 50, "龙炎"),
-                RewardEntry.Item("exp_fruit_large", 5, "大经验果"),
-            };
-
-            // Also simulate battle HP loss on the first Bag pet so the user can test Hospital / Bag Heal right away
-            var bag = flow.ActiveSave.GetBagPets();
-            if (bag.Count > 0)
-            {
-                var first = bag[0];
-                int woundedHp = Math.Max(1, first.MaxHp / 3);
-                flow.ActiveSave.SyncPostBattleHp(new Dictionary<string, int> { [first.InstanceId] = woundedHp });
-            }
-
-            flow.GrantRewards(entries, claimFlagId: null);
+            flow.GrantDemoExperiencePackage();
             if (qiqiAssistant != null)
                 qiqiAssistant.Say("已发放测试体验包，并模拟了战后损血！快打开【精灵】【战术】或去【精灵医院】体验吧～", "happy", 6.5f);
         }
@@ -384,6 +379,7 @@ namespace Aoqi.Runtime.UI
             if (modalRoot == null) return;
             if (modalTitleText != null) modalTitleText.text = title;
             if (modalBodyText != null) modalBodyText.text = body;
+            modalRoot.transform.SetAsLastSibling();
             modalRoot.SetActive(true);
             RefreshMovementLock();
         }

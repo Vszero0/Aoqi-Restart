@@ -16,6 +16,22 @@ namespace Aoqi.Data
         public StarQuality Quality;
         public bool Percent;
         public int[] Values, Power;
+
+        public string Describe(int level)
+        {
+            if (Quality == StarQuality.Essence) return $"经验 +{SupplyExp}";
+            string label = Stat switch
+            {
+                "Hp" => "生命", "PAtk" => "物攻", "MAtk" => "魔攻", "SAtk" => "超攻",
+                "PDef" => "物防", "MDef" => "魔防", "SDef" => "超防", "Speed" => "速度",
+                "Hit" => "命中", "Dodge" => "闪避", "Crit" => "暴击", "AntiCrit" => "防暴",
+                "Break" => "破击", "Block" => "格挡", "StartingMomentum" => "初始气势",
+                _ => Stat
+            };
+            int value = Values[level - 1];
+            bool rate = Stat is "Hit" or "Dodge" or "Crit" or "AntiCrit" or "Break" or "Block";
+            return Percent || rate ? $"{label} +{value / 100m:0.##}%" : $"{label} +{value}";
+        }
     }
 
     public sealed class CultivationItem

@@ -17,7 +17,7 @@ namespace Aoqi.Editor
     /// and builds Pet Bag, Pet Warehouse, Tactics Formation, Reward Modal, and Pet Hospital Heal Banner
     /// using 100% genuine Flash SWF sprites (zero makeshift blue pills).
     /// </summary>
-    public static class Phase2WorldPanelBuilder
+    public static partial class Phase2WorldPanelBuilder
     {
         const string ArtUiRoot = "Assets/_Project/ArtUI";
         const string PanelsArtRoot = ArtUiRoot + "/Panels";
@@ -164,6 +164,8 @@ namespace Aoqi.Editor
         {
             ConfigureSpritesInFolder(PanelsArtRoot, SearchOption.AllDirectories);
             ConfigureSpritesInFolder(ElementsArtRoot, SearchOption.AllDirectories);
+            ConfigureSpritesInFolder(ArtUiRoot + "/Icons/Items", SearchOption.AllDirectories);
+            ConfigureSpritesInFolder(ArtUiRoot + "/Icons/StarGods", SearchOption.AllDirectories);
             ConfigureSpritesInFolder(RolesArtRoot, SearchOption.AllDirectories);
         }
 
@@ -271,6 +273,8 @@ namespace Aoqi.Editor
             AssetDatabase.Refresh();
             ConfigureSpritesInFolder(PanelsArtRoot + "/PetBagV1", SearchOption.AllDirectories);
             ConfigureSpritesInFolder(ElementsArtRoot, SearchOption.AllDirectories);
+            ConfigureSpritesInFolder(ArtUiRoot + "/Icons/Items", SearchOption.AllDirectories);
+            ConfigureSpritesInFolder(ArtUiRoot + "/Icons/StarGods", SearchOption.AllDirectories);
             ConfigureSpritesInFolder(RolesArtRoot, SearchOption.AllDirectories);
             var scene = EditorSceneManager.OpenScene(WorldScenePath, OpenSceneMode.Single);
             var hud = Object.FindObjectOfType<MainHudController>(true);
@@ -552,12 +556,6 @@ namespace Aoqi.Editor
             ui.DevLevelPowerText = Text(devLevel, "dev_lv_bar", 22, "0/0", outline: .26f);
             ui.DevLevelPowerText.enableAutoSizing = false;
             ui.DevLevelDigits = Digits("dev_lv_digits", "dev_lv", devLevel);
-            var devLevelAct = CreateImage("DevLevelAction", devLevel, null, Image.Type.Simple);
-            devLevelAct.color = Color.clear;
-            PlaceTopLeft(devLevelAct.rectTransform, 1180f, 560f, 500f, 100f);
-            var devLevelBtn = devLevelAct.gameObject.AddComponent<Button>();
-            devLevelBtn.name = "等级培养";
-
             var devGift = CreateLayerGroup("DevGiftSubModule", core);
             Art(devGift, "dev_gift");
             Art(devGift, "dev_gf_bar", "dev_bar_bg");
@@ -574,24 +572,12 @@ namespace Aoqi.Editor
             ui.DevGiftArtText.preserveAspect = true;
             ui.DevGiftArtText.raycastTarget = false;
             PlaceRect(ui.DevGiftArtText.rectTransform, areas["dev_gift_txt"]);
-            var devGiftAct = CreateImage("DevGiftAction", devGift, null, Image.Type.Simple);
-            devGiftAct.color = Color.clear;
-            PlaceTopLeft(devGiftAct.rectTransform, 1180f, 560f, 500f, 100f);
-            var devGiftBtn = devGiftAct.gameObject.AddComponent<Button>();
-            devGiftBtn.name = "天赋改造";
-
             var devStar = CreateLayerGroup("DevStarGodSubModule", core);
             Art(devStar, "dev_stargod");
             Art(devStar, "dev_sg_bar", "dev_bar_bg");
             ui.DevStarBarFill = Fill(devStar, "dev_sg_bar", "dev_bar_fill");
             ui.DevStarPowerText = Text(devStar, "dev_sg_bar", 22, "0/5", outline: .26f);
             ui.DevStarPowerText.enableAutoSizing = false;
-            var devStarAct = CreateImage("DevStarAction", devStar, null, Image.Type.Simple);
-            devStarAct.color = Color.clear;
-            PlaceTopLeft(devStarAct.rectTransform, 1520f, 540f, 240f, 110f);
-            var devStarBtn = devStarAct.gameObject.AddComponent<Button>();
-            devStarBtn.name = "星神猎星";
-
             var devProf = CreateLayerGroup("DevProficientSubModule", modern);
             Art(devProf, "dev_proficient");
             var devProfAct = CreateImage("DevProfAction", devProf, null, Image.Type.Simple);
@@ -604,13 +590,8 @@ namespace Aoqi.Editor
             Art(devItem, "dev_item");
             ui.DevItemPageText = CreateText("DevItemPage", devItem, "1 / 1", 24, Color.white, TextAlignmentOptions.Center, cnFont);
             PlaceTopLeft(ui.DevItemPageText.rectTransform, 1380f, 642f, 100f, 34f);
-            ui.DevItemPageText.raycastTarget = false;
-            var devItemAct = CreateImage("DevItemAction", devItem, null, Image.Type.Simple);
-            devItemAct.color = Color.clear;
-            PlaceTopLeft(devItemAct.rectTransform, 1120f, 230f, 620f, 390f);
-            var devItemBtn = devItemAct.gameObject.AddComponent<Button>();
-            devItemBtn.name = "培养道具";
-
+            ui.DevItemPageText.fontStyle = FontStyles.Normal;
+            ui.DevItemPageText.enableAutoSizing = ui.DevItemPageText.raycastTarget = false;
             ui.DevPanels = new[] { devLevel.gameObject, devGift.gameObject, devStar.gameObject, devProf.gameObject, devItem.gameObject };
             foreach (var dp in ui.DevPanels) dp.SetActive(false);
 
@@ -641,13 +622,16 @@ namespace Aoqi.Editor
                 Btn(extraInfo, "share", caption: "晒一晒"), godBtn, evolveBtn,
                 Btn(extraInfo, "default", caption: "默认显示详细信息"),
                 Btn(extraInfo, "limit", caption: "极限战斗力"), Btn(extraInfo, "potential", caption: "潜能"),
-                devLevelBtn, devGiftBtn, devStarBtn, devProfBtn, devItemBtn
+                devProfBtn
             };
             Art(extraInfo, "potentialBar");
             Text(extraInfo, "potentialValue", 23, "—", ink);
             ui.ExtremePower = Digits("limitDigits", "pow", extraInfo);
             ui.Toast = Text(core, "toast", 24, color: gold, outline: .22f);
-            // Place SkillTooltip directly on panel root as the last sibling (after 03_Modern_Optional)
+            ui.Cultivation = BuildCultivation(root, devLevel, devGift, devStar, devItem, cnFont, sprites, cfg);
+            ui.Cultivation.OptionalLayer = modern.gameObject;
+            ui.Cultivation.ClassicItemPosition = ((RectTransform)ui.DevTabs[3].Off.transform).anchoredPosition;
+            // Place SkillTooltip directly on panel root as the last sibling (after 03_Modern_Optional & modals)
             // so it always renders strictly above both Classic and Modern_Optional layers.
             var tip = Art(root, "tip", "skill_tip_bg");
             tip.name = "SkillTooltip";

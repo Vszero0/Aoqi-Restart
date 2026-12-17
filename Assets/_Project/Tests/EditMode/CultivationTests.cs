@@ -10,6 +10,19 @@ namespace Aoqi.Tests.EditMode
     [TestFixture]
     public class CultivationTests
     {
+        [TestCase(-1L, "0")]
+        [TestCase(0L, "0")]
+        [TestCase(500L, "500")]
+        [TestCase(9999L, "9999")]
+        [TestCase(10000L, "1万")]
+        [TestCase(10005L, "1万0005")]
+        [TestCase(500000L, "50万")]
+        [TestCase(501234L, "50万1234")]
+        [TestCase(15890000L, "1589万")]
+        [TestCase(long.MaxValue, "922337203685477万5807")]
+        public void FormatExpWan_GroupsByTenThousand(long value, string expected) =>
+            Assert.AreEqual(expected, PetCultivationService.FormatExpWan(value));
+
         sealed class ZeroRandom : Random
         {
             public override int Next(int maxValue) => 0;
@@ -38,6 +51,63 @@ namespace Aoqi.Tests.EditMode
             pet = save.OwnedPets[0];
             service = new PetCultivationService(save, catalog, levels, cfg, new ZeroRandom());
             service.RefreshHp(pet);
+        }
+
+        [Test]
+        public void DemoKitPersistsOnceAndSupportsEquippedDevour()
+        {
+            long gold = save.Gold;
+            service.GrantDemoKit();
+            service.GrantDemoKit();
+            var loaded = PlayerSaveProfile.FromJson(save.ToJson());
+            Assert.AreEqual(gold + 200_000, loaded.Gold);
+            Assert.AreEqual(500_000, loaded.SharedExpPool);
+            Assert.AreEqual(3, loaded.ItemInventory[223]);
+            Assert.AreEqual(2, loaded.ItemInventory[451]);
+            Assert.AreEqual(19, loaded.OwnedStarGods.Select(x => x.InstanceId).Distinct().Count());
+            CollectionAssert.AreEquivalent(new[] { 51, 29, 30, 31, 32, 45, 34, 33, 53, 56, 26,
+                43, 43, 43, 43, 43, 44, 44, 44 }, loaded.OwnedStarGods.Select(x => x.ConfigId));
+            foreach (var item in cfg.Items.Values.Where(x => x.CanConvertToExpPool))
+                Assert.AreEqual(5, loaded.ItemInventory[item.Id]);
+            foreach (int id in new[] { 453, 329, 737 }) Assert.AreEqual(1, loaded.ItemInventory[id]);
+            var star = save.OwnedStarGods.First(x => x.ConfigId == 51);
+            Assert.IsTrue(service.Equip(pet, star, 4));
+            Assert.IsTrue(service.Devour(star, save.OwnedStarGods.First(x => x.ConfigId == 44)));
+            Assert.AreEqual(6, star.Level);
+            Assert.AreEqual(star.InstanceId, pet.EquippedStarGodIds[4]);
+        }
+
+        [Test]
+        public void DemoKitOnlyFillsMissingCollections()
+        {
+            save.AddItem("223", 7);
+            service.GrantDemoKit();
+            Assert.AreEqual(7, save.ItemInventory[223]);
+            Assert.AreEqual(1, save.ItemInventory.Count);
+            Assert.AreEqual(19, save.OwnedStarGods.Count);
+        }
+
+        [TestCase(51, 1, "初始气势 +10")]
+        [TestCase(29, 1, "生命 +360")]
+        [TestCase(45, 6, "暴击 +25%")]
+        [TestCase(56, 1, "物攻 +3.6%")]
+        [TestCase(43, 1, "经验 +500")]
+        public void StarDescriptionUsesConfiguredLevelAndUnits(int id, int level, string expected) =>
+            Assert.AreEqual(expected, cfg.Stars[id].Describe(level));
+
+        [Test]
+        public void InventoryUsesOwnedClassicItemsAndKeepsDirectFruitsOutOfConversion()
+        {
+            foreach (int id in cfg.Items.Keys.Reverse()) save.AddItem(id.ToString(), 1);
+            save.AddItem("999999", 1);
+            Assert.AreEqual(13, service.OwnedItems().Count());
+            Assert.AreEqual(737, service.OwnedItems().Skip(12).Single().Id);
+            Assert.AreEqual(4, service.OwnedItems(CultivationItemKind.Potion).Count());
+            CollectionAssert.AreEqual(new[] { 228, 5, 7, 327, 90001, 974 },
+                service.OwnedItems(CultivationItemKind.Exp).Select(x => x.Id));
+            Assert.IsTrue(service.ConvertToExpPool(228));
+            Assert.AreEqual(12, service.OwnedItems().Count());
+            Assert.AreEqual(5, service.OwnedItems(CultivationItemKind.Exp).Count());
         }
 
         StarGodInstance Add(int id, int level = 6)

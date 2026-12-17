@@ -151,7 +151,26 @@
     "dev_gift_ic3": "ArtUI/Panels/PetBagV1/dev_gift_ic3.png",
     "dev_gift_ic4": "ArtUI/Panels/PetBagV1/dev_gift_ic4.png",
     "dev_bar_bg": "ArtUI/Panels/PetBagV1/dev_bar_bg.png",
-    "dev_bar_fill": "ArtUI/Panels/PetBagV1/dev_bar_fill.png"
+    "dev_bar_fill": "ArtUI/Panels/PetBagV1/dev_bar_fill.png",
+    "cult_action": "ArtUI/Panels/PetBagV1/cult_action.png",
+    "cult_star": "ArtUI/Panels/PetBagV1/cult_star.png",
+    "cult_exp_panel": "ArtUI/Panels/PetBagV1/cult_exp_panel.png",
+    "cult_gift_panel": "ArtUI/Panels/PetBagV1/cult_gift_panel.png",
+    "btn_switch_exp": "ArtUI/Panels/PetBagV1/btn_switch_exp.png",
+    "btn_gain_exp": "ArtUI/Panels/PetBagV1/btn_gain_exp.png",
+    "btn_up_one": "ArtUI/Panels/PetBagV1/btn_up_one.png",
+    "btn_up_ten": "ArtUI/Panels/PetBagV1/btn_up_ten.png",
+    "btn_up_max": "ArtUI/Panels/PetBagV1/btn_up_max.png",
+    "switch_exp_bg": "ArtUI/Panels/PetBagV1/switch_exp_bg.png",
+    "switch_exp_close": "ArtUI/Panels/PetBagV1/switch_exp_close.png",
+    "switch_exp_l": "ArtUI/Panels/PetBagV1/switch_exp_l.png",
+    "switch_exp_r": "ArtUI/Panels/PetBagV1/switch_exp_r.png",
+    "switch_exp_all": "ArtUI/Panels/PetBagV1/switch_exp_all.png",
+    "switch_exp_confirm": "ArtUI/Panels/PetBagV1/switch_exp_confirm.png",
+    "switch_exp_slot": "ArtUI/Panels/PetBagV1/switch_exp_slot.png",
+    "switch_exp_ls": "ArtUI/Panels/PetBagV1/switch_exp_ls.png",
+    "switch_exp_rs": "ArtUI/Panels/PetBagV1/switch_exp_rs.png",
+    "switch_exp_max": "ArtUI/Panels/PetBagV1/switch_exp_max.png"
   },
   "areas": {
     "stage": {
@@ -1803,6 +1822,332 @@
       "y": 167,
       "w": 209,
       "h": 23
+    },
+    "btn_switch_exp": {
+      "x": 1607,
+      "y": 216,
+      "w": 164,
+      "h": 45
+    },
+    "btn_gain_exp": {
+      "x": 1683,
+      "y": 473,
+      "w": 96,
+      "h": 96
+    },
+    "btn_up_one": {
+      "x": 1082,
+      "y": 601,
+      "w": 228,
+      "h": 58
+    },
+    "btn_up_ten": {
+      "x": 1318,
+      "y": 601,
+      "w": 229,
+      "h": 58
+    },
+    "btn_up_max": {
+      "x": 1554,
+      "y": 601,
+      "w": 228,
+      "h": 58
+    },
+    "switch_exp_bg": {
+      "x": 283,
+      "y": 145,
+      "w": 1314,
+      "h": 813
+    },
+    "switch_exp_close": {
+      "x": 1508,
+      "y": 144,
+      "w": 60,
+      "h": 60
+    },
+    "switch_exp_l": {
+      "x": 354,
+      "y": 535,
+      "w": 78,
+      "h": 130
+    },
+    "switch_exp_r": {
+      "x": 1446,
+      "y": 535,
+      "w": 79,
+      "h": 130
+    },
+    "switch_exp_all": {
+      "x": 657,
+      "y": 846,
+      "w": 225,
+      "h": 72
+    },
+    "switch_exp_confirm": {
+      "x": 977,
+      "y": 846,
+      "w": 225,
+      "h": 72
+    },
+    "switch_exp_slot": {
+      "x": 529,
+      "y": 387,
+      "w": 161,
+      "h": 178
+    },
+    "switch_exp_ls": {
+      "x": 528,
+      "y": 528,
+      "w": 24,
+      "h": 36
+    },
+    "switch_exp_rs": {
+      "x": 665,
+      "y": 528,
+      "w": 25,
+      "h": 36
+    },
+    "switch_exp_max": {
+      "x": 570,
+      "y": 564,
+      "w": 81,
+      "h": 34
+    },
+    "my_exp_text": {
+      "x": 1445,
+      "y": 218,
+      "w": 150,
+      "h": 38
+    },
+    "switch_my_exp_text": {
+      "x": 660,
+      "y": 264,
+      "w": 230,
+      "h": 42
+    },
+    "switch_gain_exp_text": {
+      "x": 1278,
+      "y": 264,
+      "w": 230,
+      "h": 42
     }
-  }
+  },
+  "switchExpSlots": [
+    {
+      "index": 0,
+      "slot": {
+        "x": 529,
+        "y": 387,
+        "w": 161,
+        "h": 178
+      },
+      "ls": {
+        "x": 528,
+        "y": 528,
+        "w": 24,
+        "h": 36
+      },
+      "rs": {
+        "x": 665,
+        "y": 528,
+        "w": 25,
+        "h": 36
+      },
+      "max": {
+        "x": 570,
+        "y": 564,
+        "w": 81,
+        "h": 34
+      }
+    },
+    {
+      "index": 1,
+      "slot": {
+        "x": 749,
+        "y": 387,
+        "w": 161,
+        "h": 178
+      },
+      "ls": {
+        "x": 748,
+        "y": 528,
+        "w": 24,
+        "h": 36
+      },
+      "rs": {
+        "x": 885,
+        "y": 528,
+        "w": 25,
+        "h": 36
+      },
+      "max": {
+        "x": 790,
+        "y": 564,
+        "w": 81,
+        "h": 34
+      }
+    },
+    {
+      "index": 2,
+      "slot": {
+        "x": 968,
+        "y": 387,
+        "w": 161,
+        "h": 178
+      },
+      "ls": {
+        "x": 967,
+        "y": 528,
+        "w": 24,
+        "h": 36
+      },
+      "rs": {
+        "x": 1104,
+        "y": 528,
+        "w": 25,
+        "h": 36
+      },
+      "max": {
+        "x": 1009,
+        "y": 564,
+        "w": 81,
+        "h": 34
+      }
+    },
+    {
+      "index": 3,
+      "slot": {
+        "x": 1188,
+        "y": 387,
+        "w": 161,
+        "h": 178
+      },
+      "ls": {
+        "x": 1187,
+        "y": 528,
+        "w": 24,
+        "h": 36
+      },
+      "rs": {
+        "x": 1324,
+        "y": 528,
+        "w": 25,
+        "h": 36
+      },
+      "max": {
+        "x": 1229,
+        "y": 564,
+        "w": 81,
+        "h": 34
+      }
+    },
+    {
+      "index": 4,
+      "slot": {
+        "x": 529,
+        "y": 613,
+        "w": 161,
+        "h": 178
+      },
+      "ls": {
+        "x": 528,
+        "y": 754,
+        "w": 24,
+        "h": 36
+      },
+      "rs": {
+        "x": 665,
+        "y": 754,
+        "w": 25,
+        "h": 36
+      },
+      "max": {
+        "x": 570,
+        "y": 790,
+        "w": 81,
+        "h": 34
+      }
+    },
+    {
+      "index": 5,
+      "slot": {
+        "x": 749,
+        "y": 613,
+        "w": 161,
+        "h": 178
+      },
+      "ls": {
+        "x": 748,
+        "y": 754,
+        "w": 24,
+        "h": 36
+      },
+      "rs": {
+        "x": 885,
+        "y": 754,
+        "w": 25,
+        "h": 36
+      },
+      "max": {
+        "x": 790,
+        "y": 790,
+        "w": 81,
+        "h": 34
+      }
+    },
+    {
+      "index": 6,
+      "slot": {
+        "x": 968,
+        "y": 613,
+        "w": 161,
+        "h": 178
+      },
+      "ls": {
+        "x": 967,
+        "y": 754,
+        "w": 24,
+        "h": 36
+      },
+      "rs": {
+        "x": 1104,
+        "y": 754,
+        "w": 25,
+        "h": 36
+      },
+      "max": {
+        "x": 1009,
+        "y": 790,
+        "w": 81,
+        "h": 34
+      }
+    },
+    {
+      "index": 7,
+      "slot": {
+        "x": 1188,
+        "y": 613,
+        "w": 161,
+        "h": 178
+      },
+      "ls": {
+        "x": 1187,
+        "y": 754,
+        "w": 24,
+        "h": 36
+      },
+      "rs": {
+        "x": 1324,
+        "y": 754,
+        "w": 25,
+        "h": 36
+      },
+      "max": {
+        "x": 1229,
+        "y": 790,
+        "w": 81,
+        "h": 34
+      }
+    }
+  ]
 }

@@ -24,9 +24,13 @@ This skill encodes the battle-tested workflow for reconstructing 《奥奇传说
      - [swf_stage_compiler.py](./scripts/swf_stage_compiler.py) now passes `-config useMsaaForExport=true,msaaGridForExport=4` by default. For ANY exported sprite that uses or contains a `DefineScalingGridTag`:
        - If exported unscaled (`1:1`) for Unity `Image.Type.Sliced` (like `Tips_res0` `Sprite 6`), call `strip_scaling_grids(root, {cid})`.
        - If placed with non-unit `(scaleX, scaleY)` inside a parent sprite (like `skillicon_res` `Sprite 6` inside `Sprite 44/88`), call `bake_scaling_grid_for_placement(root, parent_cid, child_cid)` to analytically bake exact Flash Scale-9 corner radii & stroke widths into a single seamless vector shape before export.
+   - **Coordinator Pre-Flight Icon & External Asset Staging (MANDATORY before `codex exec`)**:
+     - Because `codex exec` runs inside an offline sandbox with no network access, the Coordinator (on host) MUST download, export (with MSAA), and stage **100% of external official icon/panel assets** onto disk (`Assets/_Project/ArtUI/Icons/Items/`, `Assets/_Project/ArtUI/Icons/StarGods/`, `LocalAssets/raw/aoqi-flash/...`, etc.) AND visually inspect their contact sheet **BEFORE** invoking `codex exec`. Never ask offline Codex to fetch CDN assets or fall back to text/placeholder boxes when official icons exist on Baitian CDN!
    - Official shared icons live in:
      - Elements (11 classic): `Assets/_Project/ArtUI/Icons/Elements/elem_*.png` (`水=03, 火=04, 草=02, 光=11, 暗=08, 武=14, 机械=13, 风=05, 电=06, 土=07, 龙=09`)
      - Classic Roles (6): `Assets/_Project/ArtUI/Icons/Roles/role_*.png` (`肉盾=06, 利爪=01, 平衡=05, 治疗=04, 魔法=02, 射击=03`)
+     - Cultivation Items (13): `Assets/_Project/ArtUI/Icons/Items/item_<id>.png`
+     - Classic StarGods & StarEssences (53): `Assets/_Project/ArtUI/Icons/StarGods/sg_<id>.png`
 2. **Always Preserve Parent Container Transforms**:
    - Never export a child symbol directly at `(1.0, 1.0)` if its parent Sprite places it with non-unit `scaleX`/`scaleY` (e.g., `1.65x`, `0.60x`, `0.894x`, `-1.0x`).
    - Always isolate the child **inside its parent container** using `clone_sprite(..., keep_only_names={...})` in [swf_stage_compiler.py](./scripts/swf_stage_compiler.py), and verify whether empty-looking containers (like `smc` in V1 Warehouse) actually hold panel background shapes.

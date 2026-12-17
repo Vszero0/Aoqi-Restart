@@ -295,6 +295,35 @@ namespace Aoqi.Runtime.Flow
             return result;
         }
 
+        public void GrantDemoExperiencePackage()
+        {
+            EnsureDefaultDevSave();
+            new PetCultivationService(ActiveSave, FullUnitCatalog, ProgressionConfig, Cultivation).GrantDemoKit();
+            var entries = new List<RewardEntry>
+            {
+                RewardEntry.Pet(1001, 50, "诺亚"),
+                RewardEntry.Pet(1002, 50, "修尔"),
+                RewardEntry.Pet(1003, 50, "帝释天"),
+                RewardEntry.Pet(1004, 50, "神盾阿瑞斯"),
+                RewardEntry.Pet(1005, 50, "龙炎"),
+                RewardEntry.Item("exp_fruit_large", 5, "大经验果"),
+            };
+
+            int gold = (int)Math.Min(5000, long.MaxValue - ActiveSave.Gold);
+            if (gold > 0) entries.Insert(0, RewardEntry.Currency(CurrencyIds.Gold, gold, "金币"));
+
+            // Also simulate battle HP loss on the first Bag pet so the user can test Hospital / Bag Heal right away
+            var bag = ActiveSave.GetBagPets();
+            if (bag.Count > 0)
+            {
+                var first = bag[0];
+                int woundedHp = Math.Max(1, first.MaxHp / 3);
+                ActiveSave.SyncPostBattleHp(new Dictionary<string, int> { [first.InstanceId] = woundedHp });
+            }
+
+            GrantRewards(entries, claimFlagId: null);
+        }
+
         public int HealAllBagPetsAndSave()
         {
             EnsureDefaultDevSave();

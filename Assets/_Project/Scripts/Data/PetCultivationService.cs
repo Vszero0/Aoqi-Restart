@@ -9,6 +9,14 @@ namespace Aoqi.Data
     public sealed class PetCultivationService
     {
         public const int MaxStarGodSlots = 5;
+        public static string FormatExpWan(long value)
+        {
+            if (value <= 0) return "0";
+            if (value < 10000) return value.ToString();
+            long wan = value / 10000, rem = value % 10000;
+            return rem == 0 ? $"{wan}万" : $"{wan}万{rem:D4}";
+        }
+
         readonly PlayerSaveProfile save;
         readonly UnitCatalog catalog;
         readonly PetProgressionConfig progression;
@@ -23,6 +31,44 @@ namespace Aoqi.Data
             this.progression = progression;
             this.config = config;
             this.random = random ?? new Random();
+        }
+
+        public IEnumerable<CultivationItem> OwnedItems(CultivationItemKind? kind = null) =>
+            config.Items.Values.Where(item => save.ItemInventory.GetValueOrDefault(item.Id) > 0 &&
+                (!kind.HasValue || (kind == CultivationItemKind.Exp ? item.CanConvertToExpPool : item.Kind == kind)))
+                .OrderBy(item => item.Kind).ThenBy(item => item.Value).ThenBy(item => item.Id);
+
+        // Keep the original repeatable demo rewards separate from this one-time starter kit.
+        public void GrantDemoKit()
+        {
+            const string flag = "demo.cultivation.v1";
+            if (save.HasClaimedReward(flag)) return;
+            bool items = !OwnedItems().Any();
+            bool stars = save.OwnedStarGods.Count == 0;
+            if (!items && !stars) return;
+
+            save.SharedExpPool = Math.Min(long.MaxValue - 500_000, save.SharedExpPool) + 500_000;
+            save.Gold = Math.Min(long.MaxValue - 200_000, save.Gold) + 200_000;
+            if (items)
+            {
+                foreach (var item in config.Items.Values.OrderBy(x => x.Id))
+                {
+                    int count = item.Id switch
+                    {
+                        223 => 3, 453 or 329 or 737 => 1, 451 => 2,
+                        _ => item.CanConvertToExpPool ? 5 : 0
+                    };
+                    if (count > 0) save.AddItem(item.Id.ToString(), count);
+                }
+            }
+            if (stars)
+            {
+                int index = 0;
+                foreach (int id in new[] { 51, 29, 30, 31, 32, 45, 34, 33, 53, 56, 26,
+                    43, 43, 43, 43, 43, 44, 44, 44 })
+                    save.OwnedStarGods.Add(new StarGodInstance { ConfigId = id, InstanceId = $"demo-star-{index++:D2}" });
+            }
+            save.ClaimedRewardFlags.Add(flag);
         }
 
         bool Owned(OwnedPetInstance pet) => pet != null && save.FindPet(pet.InstanceId) == pet

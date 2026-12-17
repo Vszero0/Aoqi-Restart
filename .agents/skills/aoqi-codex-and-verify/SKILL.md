@@ -58,27 +58,34 @@ When running a parallel feature branch in a separate git worktree (e.g., `Aoqi-R
 
 ## 3. Codex CLI `exec` Delegation Protocol (Coordinator Runbook)
 
+### When to Delegate to Codex CLI (Quota-Saving Policy)
+- **ALWAYS prefer `codex exec`** for:
+  1. New features, multi-file refactors, or full UI panel builds (AGY handles design & acceptance; Codex handles heavy implementation & compile-fix loops).
+  2. **Batch polish / rework with ≥3 visual or functional change points** — attach the user's annotated screenshot via `-i "<annotated_png>"` and let Codex fix all points in one clean pass instead of running dozens of micro-edits in a heavy AGY context.
+- Keep AGY solo edits strictly for quick 1–2 point surgical fixes or pure design/architecture discussions.
+
 When delegating an implementation task from Antigravity to Codex CLI:
 
 ```powershell
 codex exec -m gpt-6.3-astra -c model_reasoning_effort=medium -s workspace-write -C "$(git rev-parse --show-toplevel)" "<prompt>"
 ```
 
-*(For visual/UI tasks, pass `-i "<reference_or_qa_png>"` as well and follow `aoqi-flash-ui-panel`.)*
+*(For visual/UI tasks or screenshot-driven rework, pass `-i "<reference_or_annotated_png>"` as well and follow `aoqi-flash-ui-panel`.)*
 
 ### Coordinator Checklist
 
 1. **Before Launching (`Prompt Contract`)**:
    - Explicitly point Codex to `AGENTS.md`, relevant `docs/design/*.md` contracts, and any domain `SKILL.md`.
    - Declare an explicit **File Write Whitelist** (exact files/folders Codex is allowed to create or edit) so parallel conversations never collide on shared files (`MainHudController.cs`, `GameFlowManager.cs`, `SaveProfileModels.cs`, etc.).
-   - State concrete **Acceptance Criteria** (exact behavior, new/updated EditMode NUnit tests, and passing `verify_unity_build.ps1`).
+   - Explicitly constrain Codex: **no over-defensive boilerplate and no redundant tests** — write lean, idiomatic code with focused high-value tests only.
+   - State concrete **Acceptance Criteria** (exact behavior, focused EditMode NUnit tests, and passing `verify_unity_build.ps1`).
 2. **During Execution**:
    - Let Codex run its edit → `verify_unity_build.ps1` → fix loop autonomously without micro-managing.
 3. **After Completion (Mandatory Independent Verification — NEVER Trust Self-Reports)**:
    - Re-run `verify_unity_build.ps1` yourself (or inspect verbatim output if zero edits followed).
    - Run `git status --short` and `git diff --stat` to verify scope hygiene and whitelist compliance.
-   - Spot-check modified C# contracts (no `Start()` deactivation traps, no `{id:02d}` format bugs, no `UnityEngine` leaks in `Aoqi.Core`).
-   - If the task produced visual QA composites, inspect them via an isolated `research` subagent (obeying image context hygiene).
+   - Spot-check modified C# contracts (no `Start()` deactivation traps, no `{id:02d}` format bugs, no `UnityEngine` leaks in `Aoqi.Core`, no over-defensive bloat).
+   - If the task produced visual QA composites, inspect them via an isolated `research` subagent (obeying image context hygiene) before handing off to the user.
 
 ---
 

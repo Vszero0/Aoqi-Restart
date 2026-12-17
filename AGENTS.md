@@ -53,9 +53,10 @@
 
 ## 3. 多对话 / Git Worktree / Codex CLI 协作规范
 
-- **分模块文件所有权**：并行开多个对话或派发 `codex exec` 时，必须在提示词中声明**允许修改的文件白名单**，不顺手“重构”白名单外的共享文件。
+- **分工原则（省 AGY 额度）**：坚持 **「AGY 负责设计拆解与独立验收 + Codex CLI 负责重度落地」**。凡涉及新功能/多文件改造、或**≥3 处视觉/功能返工**，优先打包派发给 `codex exec`（视觉返工附 `-i <红框截图>`）一次改完，避免高上下文的 AGY 亲自跑数十轮微调。
+- **分模块文件所有权与防过度工程**：并行开多个对话或派发 `codex exec` 时，必须在提示词中声明**允许修改的文件白名单**，不顺手“重构”白名单外的共享文件；同时明确约束 Codex **不要写过度防御代码和冗余测试**。
 - **Worktree 共享外部素材**：独立 git worktree（如 `Aoqi-Restart-quest-core`）通过在根目录放置被忽略的 `external_root.txt`（指向主仓 `ExternalData`）共享素材，由 `GameFlowManager.ResolveExternalBasePackDir()` 自动解析，切勿硬编码绝对路径。
-- **不轻信自报**：`codex exec` 完成后，协调者必须独立核验 `verify_unity_build.ps1`、`git diff --stat` 与（涉及视觉时）QA 截图。详见 `aoqi-codex-and-verify` Skill。
+- **不轻信自报**：`codex exec` 完成后，协调者必须独立核验 `verify_unity_build.ps1`、`git diff --stat` 与（涉及视觉时）QA 截图，确认无误后再交付给用户。详见 `aoqi-codex-and-verify` Skill。
 
 ---
 
@@ -74,12 +75,13 @@
 - `aoqi-flash-ui-panel` — 官方 Flash SWF → 1:1 Stage-Space 0px 导出 → 视觉 QA → 三层减法 uGUI 面板重建 SOP（**UI 面板专项**）
 - `aoqi-pet-battle-content` — 新增/修改精灵、进化链、阵型、英雄技/被动/DOT 时的多处同步清单与确定性校验 SOP（**战斗与数值内容专项**）
 - `aoqi-asset-pipeline` — 四层实时查库（`audit_local_assets.py`）、Flash/H5 官方 CDN 拉取、FFDec 解包与 `ExternalData/packs/base/` 打包 SOP（**外部资源管理专项**）
+- `aoqi-session-handoff` — 一键生成动态交接单（`LocalAssets/work/handoffs/`）并自动拉起干净新短对话（**防长对话膨胀与 `/compact` 失忆**）
 
 ---
 
 ## 5. 文档与 Skill 更新纪律
 
 1. **踩坑即沉淀**：同类错犯第 2 次、或排查超过 10 分钟的隐蔽坑，立刻追加 1–3 行到本文件或对应 `SKILL.md`。
-2. **`/compact` 或换新对话前**：先把本轮新确立的接口契约、踩坑结论写回对应 `docs/` 或 `SKILL.md`，再压缩或开启干净的新短对话。
+2. **大阶段收尾或上下文偏重（>150K）**：先把新确立的契约/踩坑写回 `docs/` 或 `SKILL.md`，并主动提示用户是否执行 `aoqi-session-handoff` **一键换新短对话**（优先于在巨型老对话里反复 `/compact`）。
 3. **分支合并收口**：功能分支（如 `feat/quest-core`）合回 `master` 时，同步更新 `system-map.md` / 契约文档中变动的配置文件与模块入口。
 4. **保持精简**：本文件超过 150 行时将细节下沉至 `docs/design/` 或具体 `SKILL.md`。

@@ -10,7 +10,7 @@ using UnityEngine.UI;
 
 namespace Aoqi.Runtime.UI
 {
-    public sealed class PetBagPanelController : MonoBehaviour
+    public sealed partial class PetBagPanelController : MonoBehaviour
     {
         [Serializable]
         public class Slot
@@ -75,6 +75,7 @@ namespace Aoqi.Runtime.UI
         [Serializable]
         public class View
         {
+            public CultivationView Cultivation;
             public Button Close, Prev, Next, Sort, Heal, Warehouse, Tactics, Store, Elite, Release;
             public Button[] Optional;
             public GameObject Showcase, ModernView, ModernInfo, Empty, OptionalInfoTab;
@@ -122,6 +123,7 @@ namespace Aoqi.Runtime.UI
         {
             if (bound || ui?.Close == null) return;
             bound = true;
+            BindCultivation();
             ui.Close.onClick.AddListener(Close);
             ui.Prev.onClick.AddListener(() => Page(page - 1));
             ui.Next.onClick.AddListener(() => Page(page + 1));
@@ -208,13 +210,14 @@ namespace Aoqi.Runtime.UI
             gameObject.SetActive(true);
             mode = 0;
             tab = 0;
-            devTab = 0;
+            devTab = itemPage = 0;
             Page(0);
         }
 
         public void Close() { Hide(); OnClosed?.Invoke(); }
         void Hide()
         {
+            CloseCultivationModal();
             if (bound) HideTip();
             pending = null;
             gameObject.SetActive(false);
@@ -282,6 +285,11 @@ namespace Aoqi.Runtime.UI
                 3 => pets.OrderBy(OfficialId).ToList(),
                 _ => pets
             };
+            if (followSelection && selected != null)
+            {
+                int index = pets.IndexOf(selected);
+                if (index >= 0) page = index / Size;
+            }
             int last = Math.Max(0, (save.BagCapacity - 1) / Size);
             page = Mathf.Clamp(page, 0, last);
             int first = page * Size;
@@ -392,6 +400,9 @@ namespace Aoqi.Runtime.UI
             var snapshot = PetAssetCache.Snapshot(pet);
             // Five existing Flash crests share the first sprite between the two lowest tiers.
             int grade = Math.Max(0, snapshot.TalentTierIndex - 1);
+            ui.Power.Render(snapshot.TotalPower);
+            if (ui.ModernInfo != null && ui.ExtremePower?.Cells?.Length > 0)
+                ui.ExtremePower.Render(snapshot.ExtremePower);
             if (mode == 1)
             {
                 // Official giant 2x orange-gold level digits centered in the white pill
@@ -429,24 +440,19 @@ namespace Aoqi.Runtime.UI
 
                 if (ui.DevStarBarFill != null) ui.DevStarBarFill.fillAmount = (float)snapshot.StarGodPower / snapshot.MaxStarGodPower;
                 if (ui.DevStarPowerText != null) ui.DevStarPowerText.text = $"{snapshot.StarGodPower}/{snapshot.MaxStarGodPower}";
-                if (ui.DevItemPageText != null) ui.DevItemPageText.text = "1 / 1";
+                RenderAbility(tpl != null, snapshot);
+                RenderCultivation();
                 return;
             }
             if (tab == 0)
             {
-                ui.Power.Render(snapshot.TotalPower);
-                if (ui.ExtremePower != null && ui.ExtremePower.Cells != null && ui.ExtremePower.Cells.Length > 0
-                    && ui.ModernInfo != null && ui.ModernInfo.activeSelf)
-                {
-                    ui.ExtremePower.Render(snapshot.ExtremePower);
-                }
                 ui.Level.Render(pet.Level);
                 bool capped = pet.Level >= (cfg?.MaxLevel ?? 100);
                 long threshold = capped || cfg == null ? 0 :
                     PetProgressionService.GetRequiredTotalExp(cfg, pet.UnitId, pet.Level + 1);
                 ui.Exp.fillAmount = capped ? 1 : threshold > 0 ? Mathf.Clamp01((float)pet.Exp / threshold) : 0;
                 ui.ClassicExp.gameObject.SetActive(ui.ModernInfo == null || !ui.ModernInfo.activeSelf);
-                ui.ClassicExp.text = capped ? "经验 · 已满级" : threshold > 0 ? $"经验 {pet.Exp}/{threshold}" : $"经验 {pet.Exp}";
+                ui.ClassicExp.text = capped ? "经验 · 已满级" : threshold > 0 ? $"经验 {PetCultivationService.FormatExpWan(pet.Exp)}/{PetCultivationService.FormatExpWan(threshold)}" : $"经验 {PetCultivationService.FormatExpWan(pet.Exp)}";
                 ui.Gift.text = snapshot.TalentTier;
                 ui.Crest.sprite = ui.Crests[grade];
                 ui.Talent.fillAmount = (float)snapshot.TalentPower / snapshot.MaxTalentPower;
@@ -461,15 +467,7 @@ namespace Aoqi.Runtime.UI
             }
             else if (tab == 1)
             {
-                for (int i = 0; i < Stats.Length; i++)
-                {
-                    var stat = Stats[i];
-                    ui.Values[i].text = tpl == null ? "—" : snapshot.FinalStats[(int)stat].ToString();
-                    var bonus = ui.Values[i].transform.parent.Find("bonus" + i)?.GetComponent<TMP_Text>();
-                    if (bonus != null) bonus.text = "+" + snapshot.StarGodBonusStats[(int)stat];
-                    for (int j = 0; j < 5; j++)
-                        ui.TalentStars[i*5+j].sprite = j < snapshot.TalentStars[(int)stat] ? ui.Gold : ui.Blank;
-                }
+                RenderAbility(tpl != null, snapshot);
             }
             else
             {
@@ -488,6 +486,19 @@ namespace Aoqi.Runtime.UI
             }
         }
 
+        void RenderAbility(bool hasTemplate, ComputedPetSnapshot snapshot)
+        {
+            for (int i = 0; i < Stats.Length; i++)
+            {
+                var stat = Stats[i];
+                ui.Values[i].text = !hasTemplate ? "—" : snapshot.FinalStats[(int)stat].ToString();
+                var bonus = ui.Values[i].transform.parent.Find("bonus" + i)?.GetComponent<TMP_Text>();
+                if (bonus != null) bonus.text = "+" + snapshot.StarGodBonusStats[(int)stat];
+                for (int j = 0; j < 5; j++)
+                    ui.TalentStars[i*5+j].sprite = j < snapshot.TalentStars[(int)stat] ? ui.Gold : ui.Blank;
+            }
+        }
+
         bool Magic => normal?.Effects?.Count > 0 && normal.Effects[0]?.Channel == Channel.Magic;
 
         void BindHover(Image card, bool special)
@@ -499,22 +510,56 @@ namespace Aoqi.Runtime.UI
                 Skill skill = special ? super : normal;
                 if (skill == null || selected == null || mode != 0 || tab != 0) return;
                 var effect = skill.Effects?.Count > 0 ? skill.Effects[0] : null;
-                ui.Title.text = skill.Name ?? "";
-                ui.Lore.text = !string.IsNullOrWhiteSpace(skill.LoreDescription) ? skill.LoreDescription :
+                string body = !string.IsNullOrWhiteSpace(skill.LoreDescription) ? skill.LoreDescription :
                     effect?.Type == Primitive.Damage ? $"造成 {effect.Value / 100f:0.##}% 伤害" : "暂无技能说明";
                 SetIcon(ui.Tag, Icon(ui.Tags, special ? 2 : Magic ? 1 : 0));
-                var pos = card.rectTransform.anchoredPosition;
-                float width = ui.Tip.sizeDelta.x;
-                var body = ui.Lore.rectTransform;
-                float h = Mathf.Clamp(ui.Lore.GetPreferredValues(ui.Lore.text, body.sizeDelta.x, Mathf.Infinity).y + 80, 166, 460);
-                body.sizeDelta = new Vector2(body.sizeDelta.x, h - 76);
-                ui.Tip.sizeDelta = new Vector2(width, h);
-                float x = pos.x + (special ? card.rectTransform.sizeDelta.x - width : 0);
-                ui.Tip.anchoredPosition = new Vector2(Mathf.Clamp(x, 0, 1920 - width - 12),
-                    -Mathf.Clamp(-pos.y - h - 12, 14, 1120 - h));
-                ui.Tip.SetAsLastSibling();
-                ui.Tip.gameObject.SetActive(true);
+                ShowTooltip(card.rectTransform, skill.Name ?? "", body, true);
             };
+        }
+
+        internal void ShowDetailTooltip(RectTransform anchor, string title, string body) =>
+            ShowTooltip(anchor, title, body, false);
+
+        void ShowTooltip(RectTransform anchor, string title, string body, bool skill)
+        {
+            float width = ui.Tip.sizeDelta.x;
+            ui.Tag.gameObject.SetActive(skill);
+            ui.Title.rectTransform.anchoredPosition = new Vector2(skill ? 24 : 22, -10);
+            ui.Title.rectTransform.sizeDelta = new Vector2(skill ? 395 : width - 44, 48);
+            ui.Title.color = Color.white;
+            ui.Title.text = title;
+            ui.Lore.color = new Color32(255, 204, 0, 255);
+            ui.Lore.enableAutoSizing = false;
+            ui.Lore.fontSize = skill ? 25 : 24;
+            ui.Lore.enableWordWrapping = true;
+            ui.Lore.text = body;
+            float height = Mathf.Clamp(ui.Lore.GetPreferredValues(body, width - 48, Mathf.Infinity).y + 84, 166, 1088);
+            ui.Lore.rectTransform.sizeDelta = new Vector2(width - 48, height - 76);
+            ui.Tip.sizeDelta = new Vector2(width, height);
+
+            var root = (RectTransform)ui.Tip.parent;
+            var bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(root, anchor);
+            float left = bounds.min.x - root.rect.xMin, right = bounds.max.x - root.rect.xMin;
+            float top = root.rect.yMax - bounds.max.y, bottom = root.rect.yMax - bounds.min.y;
+            float x = left, y = top - height - 14;
+            if (!skill && left >= width + 30)
+            {
+                x = left - width - 14;
+                y = top;
+            }
+            else if (y < 16)
+            {
+                if (bottom + 14 + height <= 1104) y = bottom + 14;
+                else
+                {
+                    x = left >= width + 30 ? left - width - 14 : right + 14;
+                    y = top;
+                }
+            }
+            ui.Tip.anchoredPosition = new Vector2(Mathf.Clamp(x, 16, 1904 - width),
+                -Mathf.Clamp(y, 16, 1104 - height));
+            ui.Tip.SetAsLastSibling();
+            ui.Tip.gameObject.SetActive(true);
         }
 
         void HideTip() => ui.Tip.gameObject.SetActive(false);
