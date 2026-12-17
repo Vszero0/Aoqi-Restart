@@ -1,0 +1,572 @@
+{
+  "portraitBounds": {
+    "1": {
+      "x": 4,
+      "y": 2,
+      "w": 90,
+      "h": 117
+    },
+    "2": {
+      "x": 1,
+      "y": 4,
+      "w": 85,
+      "h": 143
+    },
+    "3": {
+      "x": 1,
+      "y": 5,
+      "w": 130,
+      "h": 143
+    },
+    "4": {
+      "x": 1,
+      "y": 0,
+      "w": 107,
+      "h": 96
+    },
+    "5": {
+      "x": 1,
+      "y": 0,
+      "w": 102,
+      "h": 116
+    },
+    "6": {
+      "x": 0,
+      "y": 0,
+      "w": 134,
+      "h": 117
+    },
+    "7": {
+      "x": 0,
+      "y": 1,
+      "w": 83,
+      "h": 111
+    },
+    "8": {
+      "x": 1,
+      "y": 0,
+      "w": 84,
+      "h": 131
+    },
+    "9": {
+      "x": 1,
+      "y": 0,
+      "w": 95,
+      "h": 157
+    },
+    "1006": {
+      "x": 4,
+      "y": 4,
+      "w": 152,
+      "h": 136
+    },
+    "1011": {
+      "x": 4,
+      "y": 4,
+      "w": 143,
+      "h": 151
+    },
+    "1007": {
+      "x": 5,
+      "y": 5,
+      "w": 125,
+      "h": 149
+    },
+    "1013": {
+      "x": 5,
+      "y": 5,
+      "w": 121,
+      "h": 141
+    },
+    "1008": {
+      "x": 5,
+      "y": 5,
+      "w": 153,
+      "h": 129
+    },
+    "1012": {
+      "x": 5,
+      "y": 4,
+      "w": 126,
+      "h": 144
+    },
+    "1001": {
+      "x": 5,
+      "y": 4,
+      "w": 133,
+      "h": 171
+    },
+    "1002": {
+      "x": 4,
+      "y": 5,
+      "w": 119,
+      "h": 158
+    },
+    "1003": {
+      "x": 4,
+      "y": 5,
+      "w": 175,
+      "h": 165
+    },
+    "1004": {
+      "x": 5,
+      "y": 5,
+      "w": 154,
+      "h": 154
+    },
+    "1005": {
+      "x": 5,
+      "y": 5,
+      "w": 145,
+      "h": 161
+    },
+    "1009": {
+      "x": 4,
+      "y": 4,
+      "w": 148,
+      "h": 171
+    },
+    "1010": {
+      "x": 4,
+      "y": 5,
+      "w": 135,
+      "h": 141
+    },
+    "9001": {
+      "x": 4,
+      "y": 4,
+      "w": 239,
+      "h": 227
+    },
+    "9002": {
+      "x": 4,
+      "y": 4,
+      "w": 159,
+      "h": 151
+    }
+  },
+  "width": 1920,
+  "height": 1120,
+  "bookSlots": [
+    {
+      "x": 317.0,
+      "y": 338.0,
+      "w": 152,
+      "h": 152
+    },
+    {
+      "x": 522.7,
+      "y": 338.0,
+      "w": 152,
+      "h": 152
+    },
+    {
+      "x": 728.4,
+      "y": 338.0,
+      "w": 152,
+      "h": 152
+    },
+    {
+      "x": 317.0,
+      "y": 556.3,
+      "w": 152,
+      "h": 152
+    },
+    {
+      "x": 522.7,
+      "y": 556.3,
+      "w": 152,
+      "h": 152
+    },
+    {
+      "x": 728.4,
+      "y": 556.3,
+      "w": 152,
+      "h": 152
+    },
+    {
+      "x": 317.0,
+      "y": 776.6,
+      "w": 152,
+      "h": 152
+    },
+    {
+      "x": 522.7,
+      "y": 776.6,
+      "w": 152,
+      "h": 152
+    },
+    {
+      "x": 728.4,
+      "y": 776.6,
+      "w": 152,
+      "h": 152
+    }
+  ],
+  "dictAnchors": {
+    "txtStory": {
+      "x": 1043.4,
+      "y": 862.2,
+      "w": 524.1,
+      "h": 136.0
+    },
+    "txtGetWay": {
+      "x": 1178.3,
+      "y": 771.5,
+      "w": 273.2,
+      "h": 68.0
+    },
+    "txtPage": {
+      "x": 566.7,
+      "y": 988.9,
+      "w": 107.8,
+      "h": 36.0
+    },
+    "txtInput": {
+      "x": 607.9,
+      "y": 280.6,
+      "w": 210.5,
+      "h": 32.0
+    },
+    "txtAtt": {
+      "x": 1406.6,
+      "y": 275.9,
+      "w": 56.4,
+      "h": 32.0
+    },
+    "txtJob": {
+      "x": 1406.5,
+      "y": 230.3,
+      "w": 108.4,
+      "h": 32.0
+    },
+    "txtWeight": {
+      "x": 1404.5,
+      "y": 319.5,
+      "w": 93.4,
+      "h": 32.0
+    },
+    "txtHeight": {
+      "x": 1547.5,
+      "y": 319.5,
+      "w": 100.2,
+      "h": 32.0
+    },
+    "txtHobby": {
+      "x": 1409.5,
+      "y": 362.0,
+      "w": 210.5,
+      "h": 60.0
+    },
+    "txtZdl": {
+      "x": 1502.1,
+      "y": 437.9,
+      "w": 109.0,
+      "h": 32.0
+    },
+    "txtName": {
+      "x": 1042.9,
+      "y": 456.7,
+      "w": 250.8,
+      "h": 36.0
+    },
+    "stageCircle": {
+      "x": 1059.7299,
+      "w": 236.5978,
+      "centerX": 1178.0288,
+      "y": 199.3699,
+      "h": 236.5978,
+      "centerY": 317.6688
+    }
+  },
+  "assets": [
+    {
+      "key": "stage_circle",
+      "path": "ArtUI/Panels/PetCollectionV1/stage_circle.png",
+      "x": 1059,
+      "y": 199,
+      "w": 238,
+      "h": 237
+    },
+    {
+      "key": "btn_close",
+      "path": "ArtUI/Panels/PetCollectionV1/btn_close.png",
+      "x": 1649,
+      "y": 122,
+      "w": 60,
+      "h": 61
+    },
+    {
+      "key": "btn_prev",
+      "path": "ArtUI/Panels/PetCollectionV1/btn_prev.png",
+      "x": 526,
+      "y": 981,
+      "w": 33,
+      "h": 54
+    },
+    {
+      "key": "btn_next",
+      "path": "ArtUI/Panels/PetCollectionV1/btn_next.png",
+      "x": 686,
+      "y": 981,
+      "w": 33,
+      "h": 54
+    },
+    {
+      "key": "btn_go",
+      "path": "ArtUI/Panels/PetCollectionV1/btn_go.png",
+      "x": 1454,
+      "y": 777,
+      "w": 119,
+      "h": 56
+    },
+    {
+      "key": "btn_filter_attr",
+      "path": "ArtUI/Panels/PetCollectionV1/btn_filter_attr.png",
+      "x": 284,
+      "y": 202,
+      "w": 185,
+      "h": 66
+    },
+    {
+      "key": "btn_filter_role",
+      "path": "ArtUI/Panels/PetCollectionV1/btn_filter_role.png",
+      "x": 481,
+      "y": 203,
+      "w": 185,
+      "h": 64
+    },
+    {
+      "key": "btn_filter_type",
+      "path": "ArtUI/Panels/PetCollectionV1/btn_filter_type.png",
+      "x": 680,
+      "y": 203,
+      "w": 234,
+      "h": 65
+    },
+    {
+      "key": "btn_search",
+      "path": "ArtUI/Panels/PetCollectionV1/btn_search.png",
+      "x": 839,
+      "y": 275,
+      "w": 45,
+      "h": 45
+    },
+    {
+      "key": "btn_online",
+      "path": "ArtUI/Panels/PetCollectionV1/btn_online.png",
+      "x": 305,
+      "y": 275,
+      "w": 47,
+      "h": 45
+    },
+    {
+      "key": "btn_online_off",
+      "path": "ArtUI/Panels/PetCollectionV1/btn_online_off.png",
+      "x": 305,
+      "y": 275,
+      "w": 45,
+      "h": 45
+    },
+    {
+      "key": "pet_slot",
+      "path": "ArtUI/Panels/PetCollectionV1/pet_slot.png",
+      "x": 317,
+      "y": 338,
+      "w": 152,
+      "h": 152
+    },
+    {
+      "key": "book_bg",
+      "path": "ArtUI/Panels/PetCollectionV1/book_bg.png",
+      "x": 185,
+      "y": 54,
+      "w": 1558,
+      "h": 1051
+    },
+    {
+      "key": "catch_panel_bg",
+      "path": "ArtUI/Panels/PetCollectionV1/catch_panel_bg.png",
+      "x": 316,
+      "y": 301,
+      "w": 1287,
+      "h": 720
+    },
+    {
+      "key": "catch_card",
+      "path": "ArtUI/Panels/PetCollectionV1/catch_card.png",
+      "x": 362,
+      "y": 412,
+      "w": 225,
+      "h": 495
+    },
+    {
+      "key": "catch_btn_pickall",
+      "path": "ArtUI/Panels/PetCollectionV1/catch_btn_pickall.png",
+      "x": 823,
+      "y": 907,
+      "w": 267,
+      "h": 90
+    },
+    {
+      "key": "catch_btn_close",
+      "path": "ArtUI/Panels/PetCollectionV1/catch_btn_close.png",
+      "x": 1437,
+      "y": 304,
+      "w": 88,
+      "h": 69
+    },
+    {
+      "key": "catch_succ_tips",
+      "path": "ArtUI/Panels/PetCollectionV1/catch_succ_tips.png",
+      "x": 834,
+      "y": 494,
+      "w": 253,
+      "h": 76
+    },
+    {
+      "key": "catch_fail_tips",
+      "path": "ArtUI/Panels/PetCollectionV1/catch_fail_tips.png",
+      "x": 833,
+      "y": 495,
+      "w": 254,
+      "h": 75
+    },
+    {
+      "key": "challenge_panel_bg",
+      "path": "ArtUI/Panels/PetCollectionV1/challenge_panel_bg.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1120
+    },
+    {
+      "key": "challenge_btn_prev",
+      "path": "ArtUI/Panels/PetCollectionV1/challenge_btn_prev.png",
+      "x": 44,
+      "y": 524,
+      "w": 89,
+      "h": 125
+    },
+    {
+      "key": "challenge_btn_next",
+      "path": "ArtUI/Panels/PetCollectionV1/challenge_btn_next.png",
+      "x": 1787,
+      "y": 524,
+      "w": 88,
+      "h": 125
+    },
+    {
+      "key": "challenge_btn_filter",
+      "path": "ArtUI/Panels/PetCollectionV1/challenge_btn_filter.png",
+      "x": 1772,
+      "y": 162,
+      "w": 121,
+      "h": 41
+    },
+    {
+      "key": "challenge_btn_close",
+      "path": "ArtUI/Panels/PetCollectionV1/challenge_btn_close.png",
+      "x": 1846,
+      "y": 31,
+      "w": 43,
+      "h": 38
+    },
+    {
+      "key": "challenge_pet_card",
+      "path": "ArtUI/Panels/PetCollectionV1/challenge_pet_card.png",
+      "x": 212,
+      "y": 261,
+      "w": 341,
+      "h": 563
+    },
+    {
+      "key": "challenge_btn_go",
+      "path": "ArtUI/Panels/PetCollectionV1/challenge_btn_go.png",
+      "x": 194,
+      "y": 840,
+      "w": 207,
+      "h": 54
+    },
+    {
+      "key": "trial_btn_close",
+      "path": "ArtUI/Panels/PetCollectionV1/trial_btn_close.png",
+      "x": 1809,
+      "y": 126,
+      "w": 53,
+      "h": 51
+    },
+    {
+      "key": "trial_panel_bg",
+      "path": "ArtUI/Panels/PetCollectionV1/trial_panel_bg.png",
+      "x": -2,
+      "y": 12,
+      "w": 1939,
+      "h": 1200
+    },
+    {
+      "key": "trial_btn_conquer",
+      "path": "ArtUI/Panels/PetCollectionV1/trial_btn_conquer.png",
+      "x": 79,
+      "y": 375,
+      "w": 202,
+      "h": 80
+    },
+    {
+      "key": "trial_btn_done",
+      "path": "ArtUI/Panels/PetCollectionV1/trial_btn_done.png",
+      "x": 393,
+      "y": 302,
+      "w": 263,
+      "h": 173
+    },
+    {
+      "key": "wild_fight_icon",
+      "path": "ArtUI/Panels/PetCollectionV1/wild_fight_icon.png",
+      "x": 960,
+      "y": 561,
+      "w": 53,
+      "h": 51
+    },
+    {
+      "key": "official_tip_box",
+      "path": "ArtUI/Panels/PetCollectionV1/official_tip_box.png",
+      "x": 960,
+      "y": 560,
+      "w": 260,
+      "h": 87
+    },
+    {
+      "key": "ball_1",
+      "path": "ArtUI/Panels/PetCollectionV1/ball_1.png",
+      "x": 0,
+      "y": 0,
+      "w": 91,
+      "h": 91
+    },
+    {
+      "key": "ball_2",
+      "path": "ArtUI/Panels/PetCollectionV1/ball_2.png",
+      "x": 0,
+      "y": 0,
+      "w": 99,
+      "h": 92
+    },
+    {
+      "key": "ball_3",
+      "path": "ArtUI/Panels/PetCollectionV1/ball_3.png",
+      "x": 0,
+      "y": 0,
+      "w": 109,
+      "h": 91
+    },
+    {
+      "key": "ball_4",
+      "path": "ArtUI/Panels/PetCollectionV1/ball_4.png",
+      "x": 0,
+      "y": 0,
+      "w": 111,
+      "h": 101
+    }
+  ]
+}
