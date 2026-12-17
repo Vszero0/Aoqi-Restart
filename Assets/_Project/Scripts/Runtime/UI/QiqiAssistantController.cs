@@ -44,7 +44,7 @@ namespace Aoqi.Runtime.UI
         static readonly Dictionary<string, string> MapGreetings = new()
         {
             { "aoqi_square",       "欢迎来到奥奇广场！点底栏中央【地图】就能畅游七大主城哦～" },
-            { "commercial_street", "这里是商业街！以后天赋改造屋和道具商店都会开在这里呢！" },
+            { "commercial_street", "这里是商业街！以后道具商店和装扮工坊都会开在这里呢！" },
             { "stargod_hall",      "哇，星神馆！以后花金币猎星、唤醒强力星神就在这里啦！" },
             { "pet_hospital",      "精灵医院到啦～以后精灵受伤或进化都可以来这里找医护哦！" },
             { "ares_hall",         "好霸气的战神圣殿！等战斗系统接好就能在这里挑战五王啦！" },

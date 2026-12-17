@@ -24,7 +24,7 @@
       "bgAsset": "maps/commercial_street.png",
       "obsAsset": "maps/commercial_street_obs.png",
       "bgmAsset": "audio/bgm/bgm_business.mp3",
-      "description": "琳琅满目的商店街，汇集了天赋改造屋、道具店与装扮工坊。",
+      "description": "琳琅满目的商店街，汇集了道具店、服装店与装扮工坊。",
       "spawnX": 0.0,
       "spawnY": -2.2
     },
