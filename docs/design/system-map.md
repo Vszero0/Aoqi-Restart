@@ -51,6 +51,7 @@
 | `docs/design/mvp-roster.json` | `GameFlowManager` / `ExternalAssetProvider` / Tests | 15 只初代五王时代核心精灵与 BOSS 基础名册 |
 | `Assets/_Project/Configs/world-roster-overlay.json` | `GameFlowManager.LoadProjectCatalog()` | 大世界与御三家基础形态名册叠加层（小爆 `1`、小酷 `4`、小蓝 `7` 等） |
 | `Assets/_Project/Configs/evolution-roster-overlay.json` | `GameFlowManager.LoadProjectCatalog()` | 官方进化形态名册叠加层（爆爆、爆爆龙等） |
+| `Assets/_Project/Configs/stargod-classic.json`、`cultivation-items.json` | `CultivationConfigs` / `PetCultivationService` / `PetStatCalculator` | [精灵培养与战力快照](cultivation-architecture.md) |
 | `Assets/_Project/Configs/pet-progression.json` | `PetProgressionService` / `GameFlowManager` | 满级 100、等级属性缩放公式、战斗经验奖励公式、官方经验表、进化规则与 `fallbackVisualUnitId` |
 | `Assets/_Project/Configs/pet-dictionary-bio.json` | `PetAssetCache.GetPetBio()` | 官方精灵图鉴字段（身高/体重/喜好/出生地/成长故事） |
 | `Assets/_Project/Configs/world-maps.json` | `WorldMapController` / `WorldMapOverlayController` | 7 个已开放主城核心场景（`aoqi_square`, `commercial_street`, `stargod_hall`, `pet_hospital`, `ares_hall`, `summon_sanctuary`, `starlight_avenue`）+ 22 个大地图岛屿片区定义 |

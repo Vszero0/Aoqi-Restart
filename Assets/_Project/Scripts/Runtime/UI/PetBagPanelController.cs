@@ -308,9 +308,10 @@ namespace Aoqi.Runtime.UI
                 slot.Name.text = PetAssetCache.GetPetName(pet);
                 slot.Name.color = isSel ? new Color32(255, 252, 214, 255) : Color.white;
                 slot.Level.text = $"lv:{pet.Level}";
-                slot.Health.text = $"{pet.CurrentHp}/{pet.MaxHp}";
+                int maxHp = PetAssetCache.Snapshot(pet).FinalStats[(int)Stat.Hp];
+                slot.Health.text = $"{pet.CurrentHp}/{maxHp}";
                 slot.Health.color = isSel ? new Color32(42, 24, 92, 255) : new Color32(230, 242, 255, 255);
-                slot.Hp.fillAmount = Mathf.Clamp01((float)pet.CurrentHp / Math.Max(1, pet.MaxHp));
+                slot.Hp.fillAmount = Mathf.Clamp01((float)pet.CurrentHp / Math.Max(1, maxHp));
                 slot.Deployed.SetActive(save.IsPetDeployed(pet.InstanceId));
             }
             bool hasPet = selected != null;
@@ -388,35 +389,19 @@ namespace Aoqi.Runtime.UI
             SetIcon(ui.Role, tpl == null ? null : Icon(ui.Roles, (int)tpl.Role));
             ui.Elite.image.sprite = pet.IsElite ? ui.EliteOn : ui.EliteOff;
             var cfg = GameFlowManager.Instance.ProgressionConfig;
-            int grade = Grade(pet.TalentTier, pet.TalentBP);
+            var snapshot = PetAssetCache.Snapshot(pet);
+            // Five existing Flash crests share the first sprite between the two lowest tiers.
+            int grade = Math.Max(0, snapshot.TalentTierIndex - 1);
             if (mode == 1)
             {
                 // Official giant 2x orange-gold level digits centered in the white pill
                 if (ui.DevLevelDigits != null && ui.DevLevelDigits.Cells != null && ui.DevLevelDigits.Cells.Length > 0)
                     ui.DevLevelDigits.Render(pet.Level, center: true);
 
-                // Consistent level & talent combat power contributions matching PetAssetCache.ComputeCombatPower
-                int maxLv = cfg?.MaxLevel ?? 100;
-                double raw = 1000.0;
-                if (tpl != null)
-                {
-                    int hp = tpl.BaseStats[(int)Stat.Hp];
-                    int atk = Math.Max(tpl.BaseStats[(int)Stat.PAtk], tpl.BaseStats[(int)Stat.MAtk]);
-                    int def = (tpl.BaseStats[(int)Stat.PDef] + tpl.BaseStats[(int)Stat.MDef] + tpl.BaseStats[(int)Stat.SDef]) / 3;
-                    int satk = tpl.BaseStats[(int)Stat.SAtk];
-                    int spd = tpl.BaseStats[(int)Stat.Speed];
-                    raw = hp * 0.45 + atk * 0.75 + satk * 0.45 + def * 0.55 + spd * 2.0;
-                }
-                int maxLvPow = Math.Max(100, (int)Math.Round(raw));
-                double lvFactor = 0.45 + 0.55 * (Math.Max(1, Math.Min(maxLv, pet.Level)) / (double)Math.Max(1, maxLv));
-                int curLvPow = Math.Max(1, (int)Math.Round(raw * lvFactor));
-                if (ui.DevLevelBarFill != null) ui.DevLevelBarFill.fillAmount = Mathf.Clamp01((float)curLvPow / maxLvPow);
-                if (ui.DevLevelPowerText != null) ui.DevLevelPowerText.text = $"{curLvPow}/{maxLvPow}";
-
-                int maxGiftPow = Math.Max(100, (int)Math.Round(raw * 0.35));
-                int curGiftPow = Math.Max(0, (int)Math.Round(raw * Math.Max(0, Math.Min(11500, pet.TalentBP) - 8000) / 10000.0));
-                if (ui.DevGiftBarFill != null) ui.DevGiftBarFill.fillAmount = Mathf.Clamp01((float)curGiftPow / maxGiftPow);
-                if (ui.DevGiftPowerText != null) ui.DevGiftPowerText.text = $"{curGiftPow}/{maxGiftPow}";
+                if (ui.DevLevelBarFill != null) ui.DevLevelBarFill.fillAmount = (float)snapshot.LevelPower / Math.Max(1, snapshot.MaxLevelPower);
+                if (ui.DevLevelPowerText != null) ui.DevLevelPowerText.text = $"{snapshot.LevelPower}/{snapshot.MaxLevelPower}";
+                if (ui.DevGiftBarFill != null) ui.DevGiftBarFill.fillAmount = (float)snapshot.TalentPower / snapshot.MaxTalentPower;
+                if (ui.DevGiftPowerText != null) ui.DevGiftPowerText.text = $"{snapshot.TalentPower}/{snapshot.MaxTalentPower}";
 
                 // Official 4.0x vector Gift Crest + official Gift Tier Art Text at exact native sizes
                 if (ui.DevGiftArtText != null && ui.DevGiftTexts != null && (uint)grade < ui.DevGiftTexts.Length)
@@ -442,19 +427,18 @@ namespace Aoqi.Runtime.UI
                     }
                 }
 
-                int starCnt = pet.EquippedStarGodIds?.Count(id => !string.IsNullOrWhiteSpace(id)) ?? 0;
-                if (ui.DevStarBarFill != null) ui.DevStarBarFill.fillAmount = Mathf.Clamp01(starCnt / 5f);
-                if (ui.DevStarPowerText != null) ui.DevStarPowerText.text = $"{starCnt}/5";
+                if (ui.DevStarBarFill != null) ui.DevStarBarFill.fillAmount = (float)snapshot.StarGodPower / snapshot.MaxStarGodPower;
+                if (ui.DevStarPowerText != null) ui.DevStarPowerText.text = $"{snapshot.StarGodPower}/{snapshot.MaxStarGodPower}";
                 if (ui.DevItemPageText != null) ui.DevItemPageText.text = "1 / 1";
                 return;
             }
             if (tab == 0)
             {
-                ui.Power.Render(PetAssetCache.ComputeCombatPower(pet));
+                ui.Power.Render(snapshot.TotalPower);
                 if (ui.ExtremePower != null && ui.ExtremePower.Cells != null && ui.ExtremePower.Cells.Length > 0
                     && ui.ModernInfo != null && ui.ModernInfo.activeSelf)
                 {
-                    ui.ExtremePower.Render(PetAssetCache.ComputeExtremeCombatPower(pet.UnitId, cfg?.MaxLevel ?? 100));
+                    ui.ExtremePower.Render(snapshot.ExtremePower);
                 }
                 ui.Level.Render(pet.Level);
                 bool capped = pet.Level >= (cfg?.MaxLevel ?? 100);
@@ -463,10 +447,10 @@ namespace Aoqi.Runtime.UI
                 ui.Exp.fillAmount = capped ? 1 : threshold > 0 ? Mathf.Clamp01((float)pet.Exp / threshold) : 0;
                 ui.ClassicExp.gameObject.SetActive(ui.ModernInfo == null || !ui.ModernInfo.activeSelf);
                 ui.ClassicExp.text = capped ? "经验 · 已满级" : threshold > 0 ? $"经验 {pet.Exp}/{threshold}" : $"经验 {pet.Exp}";
-                ui.Gift.text = pet.TalentTier ?? "";
+                ui.Gift.text = snapshot.TalentTier;
                 ui.Crest.sprite = ui.Crests[grade];
-                ui.Talent.fillAmount = (grade + 1) / 5f;
-                int count = pet.EquippedStarGodIds?.Count(id => !string.IsNullOrWhiteSpace(id)) ?? 0;
+                ui.Talent.fillAmount = (float)snapshot.TalentPower / snapshot.MaxTalentPower;
+                int count = snapshot.StarGodCount;
                 ui.StarCount.text = $"{count}/5";
                 ui.Stars.fillAmount = count / 5f;
                 normal = tpl?.NormalSkill;
@@ -477,13 +461,14 @@ namespace Aoqi.Runtime.UI
             }
             else if (tab == 1)
             {
-                int scale = cfg == null ? 10000 : PetProgressionService.ComputeStatScaleBP(cfg, pet.UnitId, pet.Level);
                 for (int i = 0; i < Stats.Length; i++)
                 {
                     var stat = Stats[i];
-                    ui.Values[i].text = stat == Stat.Hp ? pet.MaxHp.ToString() : tpl == null ? "—" :
-                        Math.Max(1, DamageCalculator.Scale(tpl.BaseStats[(int)stat], scale)).ToString();
-                    for (int j = 0; j < 5; j++) ui.TalentStars[i*5+j].sprite = j <= grade ? ui.Gold : ui.Blank;
+                    ui.Values[i].text = tpl == null ? "—" : snapshot.FinalStats[(int)stat].ToString();
+                    var bonus = ui.Values[i].transform.parent.Find("bonus" + i)?.GetComponent<TMP_Text>();
+                    if (bonus != null) bonus.text = "+" + snapshot.StarGodBonusStats[(int)stat];
+                    for (int j = 0; j < 5; j++)
+                        ui.TalentStars[i*5+j].sprite = j < snapshot.TalentStars[(int)stat] ? ui.Gold : ui.Blank;
                 }
             }
             else
@@ -501,14 +486,6 @@ namespace Aoqi.Runtime.UI
                 ui.Story.content.sizeDelta = new Vector2(size.x, Mathf.Max(size.y, height + 8));
                 ui.Story.content.anchoredPosition = Vector2.zero;
             }
-        }
-
-        static int Grade(string tier, int bp)
-        {
-            if (tier == "王者无敌" || bp >= 11500) return 4;
-            if (tier == "万众瞩目" || bp >= 10800) return 3;
-            if (tier == "千载难逢" || bp >= 10200) return 2;
-            return tier == "百里挑一" || bp >= 9500 ? 1 : 0;
         }
 
         bool Magic => normal?.Effects?.Count > 0 && normal.Effects[0]?.Channel == Channel.Magic;

@@ -8,7 +8,8 @@ namespace Aoqi.Data
     {
         public static BattleInput BuildCampaignInput(PlayerSaveProfile save, UnitCatalog catalog, RuleSet rules,
             PetProgressionConfig cfg, string formationA, string formationB, IReadOnlyList<string> teamAPetInstanceIds,
-            IReadOnlyList<int> teamAUnitIds, IReadOnlyList<int> teamBUnitIds, IReadOnlyList<int> teamBLevels, uint seed)
+            IReadOnlyList<int> teamAUnitIds, IReadOnlyList<int> teamBUnitIds, IReadOnlyList<int> teamBLevels, uint seed,
+            CultivationConfigs cultivation = null)
         {
             var allies = new List<UnitSpec>();
             var enemies = new List<UnitSpec>();
@@ -19,7 +20,9 @@ namespace Aoqi.Data
                 if (id == 0 || pet?.CurrentHp == 0) continue;
                 int scale = pet == null ? 10000 : ComputeStatScaleBP(cfg, id, pet.Level);
                 int? hp = pet != null && pet.CurrentHp < pet.MaxHp ? pet.CurrentHp : null;
-                allies.Add(new UnitSpec(i + 1, id, statScaleBP: scale, initialHp: hp));
+                var stats = pet == null ? null : PetStatCalculator.Compute(save, pet, catalog, cfg, cultivation);
+                allies.Add(new UnitSpec(i + 1, id, statScaleBP: scale, initialHp: hp, finalStats: stats?.FinalStats,
+                    rateBonusesBP: stats?.RateBonusesBP ?? default, startingMomentumBonus: stats?.StartingMomentumBonus ?? 0));
             }
             for (int i = 0; i < teamBUnitIds.Count; i++)
             {

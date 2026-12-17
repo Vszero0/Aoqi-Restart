@@ -124,47 +124,15 @@ namespace Aoqi.Runtime.UI
             return tpl != null ? tpl.Name : ClassicStarterIds.GetDisplayName(pet.UnitId);
         }
 
-        public static int ComputeCombatPower(OwnedPetInstance pet)
+        public static ComputedPetSnapshot Snapshot(OwnedPetInstance pet)
         {
-            if (pet == null) return 0;
-            var tpl = GetTemplate(pet.UnitId);
-            if (tpl == null) return 1000 + pet.Level * 20;
-            int hp = tpl.BaseStats[(int)Stat.Hp];
-            int atk = Math.Max(tpl.BaseStats[(int)Stat.PAtk], tpl.BaseStats[(int)Stat.MAtk]);
-            int def = (tpl.BaseStats[(int)Stat.PDef] + tpl.BaseStats[(int)Stat.MDef] + tpl.BaseStats[(int)Stat.SDef]) / 3;
-            int satk = tpl.BaseStats[(int)Stat.SAtk];
-            int spd = tpl.BaseStats[(int)Stat.Speed];
-            double raw = hp * 0.45 + atk * 0.75 + satk * 0.45 + def * 0.55 + spd * 2.0;
-            double levelFactor = 0.45 + 0.55 * (Math.Max(1, pet.Level) / 100.0);
-            double talentFactor = Math.Max(8000, pet.TalentBP) / 10000.0;
-            return Math.Max(500, (int)Math.Round(raw * levelFactor * talentFactor));
+            var flow = GameFlowManager.Instance;
+            if (pet == null || GetTemplate(pet.UnitId) == null) return new ComputedPetSnapshot();
+            return PetStatCalculator.Compute(flow.ActiveSave, pet, flow.FullUnitCatalog, flow.ProgressionConfig, flow.Cultivation);
         }
 
-        /// <summary>
-        /// Computes theoretical Extreme Combat Power (极限战斗力) for a pet template under the
-        /// exact same combat power formula at max level (default 100) and max talent (王者无敌 = 11500 BP).
-        /// </summary>
-        public static int ComputeExtremeCombatPower(int unitId, int maxLevel = 100, int maxTalentBP = 11500)
-        {
-            var tpl = GetTemplate(unitId);
-            if (tpl == null) return 1000 + Math.Max(1, maxLevel) * 20;
-            int hp = tpl.BaseStats[(int)Stat.Hp];
-            int atk = Math.Max(tpl.BaseStats[(int)Stat.PAtk], tpl.BaseStats[(int)Stat.MAtk]);
-            int def = (tpl.BaseStats[(int)Stat.PDef] + tpl.BaseStats[(int)Stat.MDef] + tpl.BaseStats[(int)Stat.SDef]) / 3;
-            int satk = tpl.BaseStats[(int)Stat.SAtk];
-            int spd = tpl.BaseStats[(int)Stat.Speed];
-            double raw = hp * 0.45 + atk * 0.75 + satk * 0.45 + def * 0.55 + spd * 2.0;
-            double levelFactor = 0.45 + 0.55 * (Math.Max(1, maxLevel) / 100.0);
-            double talentFactor = Math.Max(8000, maxTalentBP) / 10000.0;
-            return Math.Max(500, (int)Math.Round(raw * levelFactor * talentFactor));
-        }
-
-        public static int ComputeSpeed(OwnedPetInstance pet)
-        {
-            if (pet == null) return 0;
-            var tpl = GetTemplate(pet.UnitId);
-            return tpl != null ? tpl.BaseStats[(int)Stat.Speed] : 180;
-        }
+        public static int ComputeCombatPower(OwnedPetInstance pet) => Snapshot(pet).TotalPower;
+        public static int ComputeSpeed(OwnedPetInstance pet) => Snapshot(pet).FinalStats[(int)Stat.Speed];
 
         public static string GetFormationName(string formationId) => formationId switch
         {

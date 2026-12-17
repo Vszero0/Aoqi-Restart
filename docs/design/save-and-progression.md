@@ -18,10 +18,10 @@
 | `CurrencyIds` | `"gold"`（默认初始 10000）、`"diamond"`、`"star_shard"` |
 | `ClassicStarterIds` | `1`（小爆）、`4`（小酷）、`7`（小蓝） |
 | `PetStorageZone` | `Bag = 0`（背包）、`Warehouse = 1`（仓库）、`Released = 2`（放生回收区） |
-| `OwnedPetInstance` | `instanceId`（`pet_0001` 递增且永不复用）、`unitId`、`level`、`exp`、`currentHp`、`maxHp`、`storageZone`、`isElite`、`talentTier`、`talentBP`、`equippedStarGodIds`、`extensions`（模块扩展键值对） |
+| `OwnedPetInstance` | `instanceId`（`pet_0001` 递增且永不复用）、`unitId`、`level`、`exp`、`currentHp`、`maxHp`、`storageZone`、`isElite`、`talentValues[8]`、`talentTier`、`talentBP`、`equippedStarGodIds`、`extensions`（模块扩展键值对） |
 | `FormationSaveData` | `activeFormationId`（默认 `"P"`）、`unlockedFormations`（10 阵型：`P, M, G, C, E, H, D, S, W, Q`）、`slotPetInstanceIds[5]`、`activeHeroPetInstanceId`、`extraTacticSlots` |
 | `MainQuestProgress` | `chapterId`、`questId`、`stepIndex`、`summary`、`completedQuestIds` |
-| `PlayerSaveProfile` 扩展位 | `itemInventory`（`Dictionary<string, int>`）、`ownedStarGods`、`claimedRewardFlags`、`clearedChallengeIds`、`extData`（`Dictionary<string, string>`，新系统在独立 schema 未定型前可安全挂载命名空间键） |
+| `PlayerSaveProfile` 扩展位 | `sharedExpPool`、`starFragments`、`activeHuntMentor`、`itemInventory`（数字 ID 走 `Dictionary<int, int>`，命名道具走 GetItemCount / AddItem）、`ownedStarGods`、`claimedRewardFlags`、`clearedChallengeIds`、`extData`（`Dictionary<string, string>`，新系统在独立 schema 未定型前可安全挂载命名空间键） |
 
 ### 必须维持的数据不变量（Invariants）
 1. **背包与仓库同步**：`BagOrder` 严格与 `StorageZone == Bag` 的精灵一一对应；超出 `BagCapacity` 时 `AddPet()` 或 `MigrateAndNormalize()` 会将多余精灵自动转入 `Warehouse`。
@@ -53,7 +53,7 @@
 - **属性缩放（BP 基点，10000 = 1.0x）**：
   - `Raw(lv) = baseOffsetBP + perLevelBP * lv`（当前为 `4500 + 110 * lv`）。
   - `ComputeStatScaleBP(cfg, unitId, level)` 以该精灵的 `referenceLevel` 为基准计算比例并钳制在 `[1000, 50000]`。
-  - `ComputeMaxHp` 使用 `DamageCalculator.Scale(baseHp, scaleBP)`，确保大世界存档血量与战斗引擎内的实际血量上限 **1 像素/1 点不差**。
+  - `ComputeMaxHp` 计算等级基础生命。实际存档与战斗使用 [培养快照](cultivation-architecture.md) 的 `FinalStats[(int)Stat.Hp]`。
 - **战斗经验与自动进化**：
   - `ComputeBattleExp` 按敌方各槽 `unitId` 与等级累加（BOSS 乘 `bossMultiplierBP = 25000`，战败乘 `defeatRatioBP = 2500`，非空敌方最低保底 10 经验）。
   - `ApplyBattleExpAndEvolution` 仅对 `StorageZone == Bag` 的参战精灵生效：先加经验并循环升级至 `maxLevel`，再按 `cfg.Evolutions` 循环检查是否达到 `requiredLevel` 且目标 `ToUnitId` 已存在于 `UnitCatalog`，满足则原地切换 `pet.UnitId`、记录图鉴并按新形态重算 `MaxHp`（存活时同步增加上限差值）。
@@ -66,9 +66,9 @@
    - 调用 `GameFlowManager.CreateBattleRequestFromSave(...)`：自动读取 `ActiveSave.Tactics.ActiveFormationId` 与当前已布阵存活精灵（若阵型全空但背包有宠，兜底取背包第 1 只；若全阵亡则抛 `InvalidOperationException` 提示先去精灵医院回血）。
    - 调用 `GameFlowManager.LaunchBattleScene(request)`：设置 `PendingBattle`、落盘并切换至 `BattleSandbox`。
 2. **构建战斗输入（战斗侧）**：
-   - `BattleSession.StartCampaign(request)` 调用 `BattleSaveBridge.BuildCampaignInput(...)`，为我方每只精灵按当前等级注入 `statScaleBP` 与当前剩余 `initialHp`（残血带入），为敌方按 `TeamBLevels` 注入缩放。
+   - `BattleSession.StartCampaign(request)` 调用 `BattleSaveBridge.BuildCampaignInput(...)`，为我方每只精灵注入培养后属性、六项概率加成、初始气势加成与当前剩余 `initialHp`（残血带入），为敌方按 `TeamBLevels` 注入缩放。
 3. **战后回写顺序（`GameFlowManager.CompleteBattleTransition(result)`）**：
-   1. 用 `BattleSaveBridge.ExtractRemainingHp(events, teamAInstanceIds)` 解析出的我方战后剩余血量（覆盖 `DamageResolved`、`DotDamageResolved`、`HealResolved`、`Revived`、`LethalPrevented`、`Died`），先刷新等级 `MaxHp` 再调用 `ActiveSave.SyncPostBattleHp(...)`。
+   1. 用 `BattleSaveBridge.ExtractRemainingHp(events, teamAInstanceIds)` 解析出的我方战后剩余血量（覆盖 `DamageResolved`、`DotDamageResolved`、`HealResolved`、`Revived`、`LethalPrevented`、`Died`），先刷新培养后 `MaxHp` 再调用 `ActiveSave.SyncPostBattleHp(...)`。
    2. 计算并发放参战经验与进化（`ComputeBattleExp` → `ApplyBattleExpAndEvolution`），写入 `result.ExpChanges`。
    3. 若 `result.Victory == true`：标记 `MarkChallengeCleared(challengeId)`，并按 `request.RewardClaimFlagId` 原子发放 `request.RewardsOnWin`。
    4. 清空 `PendingBattle`，调用 `SaveActive()` 落盘并广播 `OnSaveUpdated`；若有新奖励则广播 `OnRewardsGranted`。

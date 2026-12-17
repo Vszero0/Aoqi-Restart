@@ -37,6 +37,8 @@ namespace Aoqi.Core
         public int MaxHp { get; }
         public int Hp { get; internal set; }
         public int Qi { get; internal set; }
+        internal bool CanUseSuper => Qi == rules.MaxQi;
+        internal RateBonuses Rates => spec.RateBonusesBP;
         public int Shield { get; internal set; }
         public bool Alive => Hp > 0;
         public int StatusVersion { get; internal set; }
@@ -58,7 +60,7 @@ namespace Aoqi.Core
             Cell = layout.Cells[Slot - 1];
             MaxHp = Get(Stat.Hp);
             Hp = spec.InitialHp.HasValue ? Math.Max(1, Math.Min(MaxHp, spec.InitialHp.Value)) : MaxHp;
-            Qi = rules.InitialQi;
+            Qi = (int)Math.Max(0, Math.Min(rules.MaxQi, (long)rules.InitialQi + spec.StartingMomentumBonus));
         }
 
         public int Get(Stat stat)
@@ -70,13 +72,16 @@ namespace Aoqi.Core
                 var bonus = rules.Roles[Template.Role];
                 switch (stat)
                 {
-                    case Stat.Hit: return rules.HitBP + bonus.Hit + modifier;
-                    case Stat.Crit: return rules.CritBP + bonus.Crit + modifier;
-                    case Stat.Block: return rules.BlockBP + bonus.Block + modifier;
-                    case Stat.Dodge: return rules.DodgeBP + modifier;
+                    case Stat.Hit: return rules.HitBP + Rates.HitBP + bonus.Hit + modifier;
+                    case Stat.Crit: return rules.CritBP + Rates.CritBP + bonus.Crit + modifier;
+                    case Stat.Block: return rules.BlockBP + Rates.BlockBP + bonus.Block + modifier;
+                    case Stat.Dodge: return rules.DodgeBP + Rates.DodgeBP + modifier;
                     case Stat.DamageReduce:
                     case Stat.Taunt: return modifier;
                 }
+                // The campaign snapshot already includes level and cultivation. Formation and statuses remain live.
+                if (spec.FinalStats != null)
+                    return (int)Math.Max(1, DamageCalculator.Scale(spec.FinalStats[(int)stat], 10000 + modifier));
                 int scale = stat == Stat.Hp ? rules.HpTrainingScaleBP : rules.TrainingScaleBP;
                 long trained = Template.BaseStats[(int)stat] + DamageCalculator.Scale(spec.Training[(int)stat], scale);
                 long scaled = spec.StatScaleBP == 10000 ? trained : DamageCalculator.Scale(trained, spec.StatScaleBP);

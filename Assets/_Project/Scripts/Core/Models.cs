@@ -246,6 +246,21 @@ namespace Aoqi.Core
             : base(units.ToDictionary(unit => unit.Id)) => Fingerprint = fingerprint;
     }
 
+    public readonly struct RateBonuses
+    {
+        public readonly int HitBP, DodgeBP, CritBP, AntiCritBP, BlockBP, BreakBP;
+
+        public RateBonuses(int hit, int dodge, int crit, int antiCrit, int block, int breakBP)
+        {
+            HitBP = hit;
+            DodgeBP = dodge;
+            CritBP = crit;
+            AntiCritBP = antiCrit;
+            BlockBP = block;
+            BreakBP = breakBP;
+        }
+    }
+
     public sealed class UnitSpec
     {
         public int Slot { get; }
@@ -256,8 +271,13 @@ namespace Aoqi.Core
         public int StatScaleBP { get; }
         public int? InitialHp { get; }
 
+        public IReadOnlyList<int> FinalStats { get; }
+        public RateBonuses RateBonusesBP { get; }
+        public int StartingMomentumBonus { get; }
+
         public UnitSpec(int slot, int unitId, IEnumerable<int> training = null, Stat talent = Stat.Hp, int talentBP = 0,
-            int statScaleBP = 10000, int? initialHp = null)
+            int statScaleBP = 10000, int? initialHp = null, IEnumerable<int> finalStats = null,
+            RateBonuses rateBonusesBP = default, int startingMomentumBonus = 0)
         {
             if (statScaleBP < 1000 || statScaleBP > 50000) throw new ArgumentOutOfRangeException(nameof(statScaleBP));
             if (initialHp < 1) throw new ArgumentOutOfRangeException(nameof(initialHp));
@@ -268,6 +288,13 @@ namespace Aoqi.Core
             TalentBP = talentBP;
             StatScaleBP = statScaleBP;
             InitialHp = initialHp;
+            if (finalStats != null)
+            {
+                FinalStats = Array.AsReadOnly(finalStats.ToArray());
+                if (FinalStats.Count != 8 || FinalStats.Any(v => v < 1)) throw new ArgumentException(nameof(finalStats));
+            }
+            RateBonusesBP = rateBonusesBP;
+            StartingMomentumBonus = startingMomentumBonus;
         }
     }
 

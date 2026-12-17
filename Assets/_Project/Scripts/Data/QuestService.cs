@@ -248,7 +248,7 @@ namespace Aoqi.Data
         public static long GetOwnedCount(PlayerSaveProfile save, string assetId, bool isCurrency)
         {
             if (isCurrency) return save.GetCurrency(assetId);
-            return save.ItemInventory.TryGetValue(assetId, out int count) ? count : 0;
+            return save.GetItemCount(assetId);
         }
     }
 }

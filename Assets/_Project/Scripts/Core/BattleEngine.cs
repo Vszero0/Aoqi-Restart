@@ -59,7 +59,7 @@ namespace Aoqi.Core
             State.Action++;
             if (Resolver(actor, "turnStart").BeginTurn())
             {
-                bool super = actor.Qi == input.Rules.MaxQi;
+                bool super = actor.CanUseSuper;
                 Resolver(actor, super ? "super" : "normal").Execute(super ? actor.Template.SuperSkill : actor.Template.NormalSkill);
             }
             CheckElimination();

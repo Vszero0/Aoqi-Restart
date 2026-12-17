@@ -731,7 +731,8 @@ namespace Aoqi.Runtime.UI
 
             var tpl = PetAssetCache.GetTemplate(pet.UnitId);
             string name = PetAssetCache.GetPetName(pet);
-            int power = PetAssetCache.ComputeCombatPower(pet);
+            var snapshot = PetAssetCache.Snapshot(pet);
+            int power = snapshot.TotalPower;
 
             if (previewNameText != null) previewNameText.text = name;
             if (previewPortraitImage != null)
@@ -758,16 +759,15 @@ namespace Aoqi.Runtime.UI
             // Tab 0: 信息
             RenderProportionalBitmapNumber(levelDigitImages, levelDigitSprites, pet.Level, visuals?.Tabs?.Length == 8 ? visuals.Level : new Rect(1000,266,96,47));
             RenderProportionalBitmapNumber(powerDigitImages, powerDigitSprites, power, visuals?.Tabs?.Length == 8 ? visuals.Power : new Rect(1204,401,192,45));
-            int crestIdx = ResolveGiftCrestIndex(pet.TalentTier, pet.TalentBP);
+            int crestIdx = Math.Max(0, snapshot.TalentTierIndex - 1);
             if (giftCrestImage != null && giftCrestSprites != null && crestIdx < giftCrestSprites.Length)
             {
                 giftCrestImage.sprite = giftCrestSprites[crestIdx];
                 giftCrestImage.enabled = giftCrestSprites[crestIdx] != null;
             }
-            if (infoGiftText != null) infoGiftText.text = string.IsNullOrEmpty(pet.TalentTier) ? "百里挑一" : pet.TalentTier;
-            int sgCount = pet.EquippedStarGodIds?.Count(id => !string.IsNullOrWhiteSpace(id)) ?? 0;
-            // Save data records equipment IDs, but no per-item power or stat bonuses.
-            if (infoStarPowerText != null) infoStarPowerText.text = sgCount.ToString();
+            if (infoGiftText != null) infoGiftText.text = snapshot.TalentTier;
+            int sgCount = snapshot.StarGodCount;
+            if (infoStarPowerText != null) infoStarPowerText.text = snapshot.StarGodPower.ToString();
             var cfg = GameFlowManager.Instance?.ProgressionConfig;
             bool capped = pet.Level >= 100 || (cfg != null && pet.Level >= cfg.MaxLevel);
             // Exp is cumulative. Use the same next-level threshold as battle rewards.
@@ -789,26 +789,18 @@ namespace Aoqi.Runtime.UI
             if (visuals?.NormalCard != null)
                 visuals.NormalCard.sprite = NormalIsMagic ? visuals.NormalMagic : visuals.NormalPhys;
 
-            // The save has one talent grade shared by the eight classic rows.
             if (abilityRows != null)
             {
-                int scaleBP = cfg == null ? 10000 : PetProgressionService.ComputeStatScaleBP(cfg, pet.UnitId, pet.Level);
                 foreach (var row in abilityRows)
                 {
                     if (row == null) continue;
-                    int val = 0;
-                    if (tpl != null)
-                    {
-                        int baseStat = tpl.BaseStats[(int)row.StatType];
-                        val = Math.Max(1, (int)DamageCalculator.Scale(baseStat, scaleBP));
-                    }
-                    if (row.StatType == Stat.Hp) val = pet.MaxHp;
-                    if (row.ValueText != null) row.ValueText.text = tpl == null && row.StatType != Stat.Hp ? "—" : val.ToString();
-                    if (row.StarBonusText != null) row.StarBonusText.text = sgCount == 0 ? "+0" : "—";
+                    int index = (int)row.StatType;
+                    if (row.ValueText != null) row.ValueText.text = tpl == null ? "—" : snapshot.FinalStats[index].ToString();
+                    if (row.StarBonusText != null) row.StarBonusText.text = "+" + snapshot.StarGodBonusStats[index];
                     if (row.TalentStars != null && visuals != null)
                         for (int i = 0; i < row.TalentStars.Length; i++)
                             if (row.TalentStars[i] != null)
-                                row.TalentStars[i].sprite = i <= crestIdx ? visuals.Gold : visuals.Empty;
+                                row.TalentStars[i].sprite = i < snapshot.TalentStars[index] ? visuals.Gold : visuals.Empty;
                 }
             }
 
@@ -911,15 +903,6 @@ namespace Aoqi.Runtime.UI
                 Primitive.Counter => "反击",
                 _ => "抵挡致命伤害"
             };
-        }
-
-        static int ResolveGiftCrestIndex(string tier, int bp)
-        {
-            if (string.Equals(tier, "王者无敌", StringComparison.Ordinal) || bp >= 11500) return 4;
-            if (string.Equals(tier, "万众瞩目", StringComparison.Ordinal) || bp >= 10800) return 3;
-            if (string.Equals(tier, "千载难逢", StringComparison.Ordinal) || bp >= 10200) return 2;
-            if (string.Equals(tier, "百里挑一", StringComparison.Ordinal) || bp >= 9500) return 1;
-            return 0;
         }
 
         static void RenderProportionalBitmapNumber(Image[] slots, Sprite[] digits, int value, Rect region)

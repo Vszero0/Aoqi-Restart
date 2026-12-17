@@ -1,0 +1,146 @@
+{
+  "items": [
+    {
+      "id": 228,
+      "name": "迷你经验果",
+      "kind": "exp",
+      "value": 500,
+      "canConvertToExpPool": true
+    },
+    {
+      "id": 5,
+      "name": "小经验果",
+      "kind": "exp",
+      "value": 1000,
+      "canConvertToExpPool": true
+    },
+    {
+      "id": 7,
+      "name": "超级经验果",
+      "kind": "exp",
+      "value": 5000,
+      "canConvertToExpPool": true
+    },
+    {
+      "id": 327,
+      "name": "人参经验果",
+      "kind": "exp",
+      "value": 10000,
+      "canConvertToExpPool": true
+    },
+    {
+      "id": 90001,
+      "name": "五万经验果",
+      "kind": "exp",
+      "value": 50000,
+      "canConvertToExpPool": true
+    },
+    {
+      "id": 974,
+      "name": "十万经验果",
+      "kind": "exp",
+      "value": 100000,
+      "canConvertToExpPool": true
+    },
+    {
+      "id": 223,
+      "name": "升级果",
+      "kind": "level",
+      "value": 1,
+      "canConvertToExpPool": false
+    },
+    {
+      "id": 453,
+      "name": "直升50级果",
+      "kind": "target",
+      "value": 50,
+      "canConvertToExpPool": false
+    },
+    {
+      "id": 1197,
+      "name": "满级果",
+      "kind": "target",
+      "value": 100,
+      "canConvertToExpPool": false
+    },
+    {
+      "id": 90002,
+      "name": "百里挑一药水",
+      "kind": "potion",
+      "value": 2,
+      "canConvertToExpPool": false
+    },
+    {
+      "id": 451,
+      "name": "千载难逢药水",
+      "kind": "potion",
+      "value": 3,
+      "canConvertToExpPool": false
+    },
+    {
+      "id": 329,
+      "name": "万众瞩目药水",
+      "kind": "potion",
+      "value": 4,
+      "canConvertToExpPool": false
+    },
+    {
+      "id": 737,
+      "name": "王者无敌药水",
+      "kind": "potion",
+      "value": 5,
+      "canConvertToExpPool": false
+    }
+  ],
+  "reformGold": [
+    1000,
+    2500,
+    5000,
+    10000,
+    15000,
+    20000
+  ],
+  "exchangeFragments": 100,
+  "mentors": [
+    {
+      "gold": 2000,
+      "lightBP": 5000,
+      "purpleBP": 500,
+      "goldBP": 50,
+      "essenceBP": 1000,
+      "fragments": 1
+    },
+    {
+      "gold": 4000,
+      "lightBP": 4000,
+      "purpleBP": 1200,
+      "goldBP": 150,
+      "essenceBP": 1000,
+      "fragments": 2
+    },
+    {
+      "gold": 6000,
+      "lightBP": 3000,
+      "purpleBP": 2200,
+      "goldBP": 400,
+      "essenceBP": 1000,
+      "fragments": 3
+    },
+    {
+      "gold": 10000,
+      "lightBP": 2000,
+      "purpleBP": 3500,
+      "goldBP": 1000,
+      "essenceBP": 1000,
+      "fragments": 4
+    },
+    {
+      "gold": 15000,
+      "lightBP": 0,
+      "purpleBP": 5000,
+      "goldBP": 2500,
+      "essenceBP": 1000,
+      "fragments": 5
+    }
+  ]
+}

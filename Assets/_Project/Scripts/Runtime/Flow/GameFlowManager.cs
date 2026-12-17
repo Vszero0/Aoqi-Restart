@@ -62,6 +62,7 @@ namespace Aoqi.Runtime.Flow
 
         public PlayerSaveProfile ActiveSave { get; private set; }
         public UnitCatalog FullUnitCatalog { get; private set; }
+        public CultivationConfigs Cultivation { get; private set; }
         public PetProgressionConfig ProgressionConfig { get; private set; }
         public BattleTransitionRequest PendingBattle { get; private set; }
         public BattleTransitionResult LastBattleResult { get; private set; }
@@ -114,6 +115,8 @@ namespace Aoqi.Runtime.Flow
             initialized = true;
             Directory.CreateDirectory(SaveDir);
             ProgressionConfig = LoadProgression();
+            Cultivation = CultivationConfigs.Parse(File.ReadAllText(ConfigPath("stargod-classic.json")),
+                File.ReadAllText(ConfigPath("cultivation-items.json")));
             LoadUnitCatalog();
             SceneManager.sceneLoaded += HandleSceneLoaded;
         }
@@ -164,12 +167,15 @@ namespace Aoqi.Runtime.Flow
             }
         }
 
+        int CalculatedHp(OwnedPetInstance pet) =>
+            PetStatCalculator.Compute(ActiveSave, pet, FullUnitCatalog, ProgressionConfig, Cultivation).FinalStats[(int)Stat.Hp];
+
         public int ResolvePetMaxHp(int unitId) => ResolvePetMaxHp(unitId, 1);
 
         public int ResolvePetMaxHp(int unitId, int level)
         {
             if (FullUnitCatalog != null && FullUnitCatalog.ContainsKey(unitId))
-                return PetProgressionService.ComputeMaxHp(ProgressionConfig, FullUnitCatalog, unitId, level);
+                return CalculatedHp(new OwnedPetInstance { UnitId = unitId, Level = level });
             return ClassicStarterIds.GetDefaultMaxHp(unitId);
         }
 
@@ -182,7 +188,11 @@ namespace Aoqi.Runtime.Flow
             try
             {
                 string raw = File.ReadAllText(path);
-                return PlayerSaveProfile.FromJson(raw);
+                var save = PlayerSaveProfile.FromJson(raw);
+                if (save == null || FullUnitCatalog == null) return save;
+                var service = new PetCultivationService(save, FullUnitCatalog, ProgressionConfig, Cultivation);
+                foreach (var pet in save.OwnedPets) service.RefreshHp(pet);
+                return save;
             }
             catch (Exception e)
             {
@@ -268,7 +278,7 @@ namespace Aoqi.Runtime.Flow
             {
                 if (record.Source.Type != RewardType.Pet) continue;
                 var pet = ActiveSave.FindPet(record.CreatedInstanceId);
-                pet.CurrentHp = pet.MaxHp = ResolvePetMaxHp(pet.UnitId, pet.Level);
+                pet.CurrentHp = pet.MaxHp = CalculatedHp(pet);
             }
             return result;
         }
@@ -365,7 +375,7 @@ namespace Aoqi.Runtime.Flow
                 foreach (string id in result.RemainingHpByInstanceId.Keys)
                 {
                     var pet = ActiveSave.FindPet(id);
-                    if (pet != null) pet.MaxHp = ResolvePetMaxHp(pet.UnitId, pet.Level);
+                    if (pet != null) pet.MaxHp = CalculatedHp(pet);
                 }
                 ActiveSave.SyncPostBattleHp(result.RemainingHpByInstanceId);
             }
@@ -376,7 +386,7 @@ namespace Aoqi.Runtime.Flow
                 long exp = PetProgressionService.ComputeBattleExp(ProgressionConfig, FullUnitCatalog,
                     request.TeamBUnitIds, request.TeamBLevels, result.Victory);
                 result.ExpChanges = PetProgressionService.ApplyBattleExpAndEvolution(ActiveSave, ProgressionConfig,
-                    FullUnitCatalog, request.TeamAPetInstanceIds, exp);
+                    FullUnitCatalog, request.TeamAPetInstanceIds, exp, Cultivation);
             }
             RewardGrantResult granted = null;
             if (result?.Victory == true)

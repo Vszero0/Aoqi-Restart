@@ -114,36 +114,43 @@ namespace Aoqi.Data
         }
 
         public static List<PetExpChange> ApplyBattleExpAndEvolution(PlayerSaveProfile save, PetProgressionConfig cfg,
-            UnitCatalog catalog, IReadOnlyList<string> participantInstanceIds, long expEach)
+            UnitCatalog catalog, IReadOnlyList<string> participantInstanceIds, long expEach,
+            CultivationConfigs cultivation = null)
         {
             var changes = new List<PetExpChange>();
             foreach (string id in participantInstanceIds.Distinct())
             {
                 var pet = save.FindPet(id);
                 if (pet == null || pet.StorageZone != PetStorageZone.Bag) continue;
-                int before = pet.UnitId, level = pet.Level;
-                pet.Exp = Math.Max(pet.Exp, GetRequiredTotalExp(cfg, before, level)) + expEach;
-                while (pet.Level < cfg.MaxLevel && pet.Exp >= GetRequiredTotalExp(cfg, before, pet.Level + 1))
-                    pet.Level++;
-
-                while (cfg.Evolutions.Find(rule => rule.FromUnitId == pet.UnitId && pet.Level >= rule.RequiredLevel
-                    && catalog.ContainsKey(rule.ToUnitId)) is EvolutionRule evolution)
-                {
-                    pet.UnitId = evolution.ToUnitId;
-                    save.RecordCollectedUnit(pet.UnitId);
-                }
-
-                int maxHp = ComputeMaxHp(cfg, catalog, pet.UnitId, pet.Level);
-                if (pet.CurrentHp > 0) pet.CurrentHp = Math.Min(maxHp, pet.CurrentHp + Math.Max(0, maxHp - pet.MaxHp));
-                pet.MaxHp = maxHp;
-                changes.Add(new PetExpChange
-                {
-                    InstanceId = id, BeforeUnitId = before, AfterUnitId = pet.UnitId,
-                    BeforeName = catalog[before].Name, AfterName = catalog[pet.UnitId].Name,
-                    ExpGained = expEach, LevelBefore = level, LevelAfter = pet.Level
-                });
+                changes.Add(GrantExp(save, cfg, catalog, pet, expEach, cultivation));
             }
             return changes;
+        }
+
+        internal static PetExpChange GrantExp(PlayerSaveProfile save, PetProgressionConfig cfg,
+            UnitCatalog catalog, OwnedPetInstance pet, long expEach, CultivationConfigs cultivation)
+        {
+            int before = pet.UnitId, level = pet.Level;
+            pet.Exp = Math.Max(pet.Exp, GetRequiredTotalExp(cfg, before, level)) + expEach;
+            while (pet.Level < cfg.MaxLevel && pet.Exp >= GetRequiredTotalExp(cfg, before, pet.Level + 1))
+                pet.Level++;
+
+            while (cfg.Evolutions.Find(rule => rule.FromUnitId == pet.UnitId && pet.Level >= rule.RequiredLevel
+                && catalog.ContainsKey(rule.ToUnitId)) is EvolutionRule evolution)
+            {
+                pet.UnitId = evolution.ToUnitId;
+                save.RecordCollectedUnit(pet.UnitId);
+            }
+
+            int maxHp = cultivation == null ? ComputeMaxHp(cfg, catalog, pet.UnitId, pet.Level)
+                : PetStatCalculator.Compute(save, pet, catalog, cfg, cultivation).FinalStats[(int)Stat.Hp];
+            PetStatCalculator.UpdateHp(pet, maxHp);
+            return new PetExpChange
+            {
+                InstanceId = pet.InstanceId, BeforeUnitId = before, AfterUnitId = pet.UnitId,
+                BeforeName = catalog[before].Name, AfterName = catalog[pet.UnitId].Name,
+                ExpGained = expEach, LevelBefore = level, LevelAfter = pet.Level
+            };
         }
     }
 }

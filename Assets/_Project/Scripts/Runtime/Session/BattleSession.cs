@@ -37,7 +37,7 @@ namespace Aoqi.Runtime
             var flow = GameFlowManager.Instance;
             var input = BattleSaveBridge.BuildCampaignInput(flow.ActiveSave, Catalog, Rules, flow.ProgressionConfig,
                 request.FormationA, request.FormationB, request.TeamAPetInstanceIds, request.TeamAUnitIds,
-                request.TeamBUnitIds, request.TeamBLevels, request.Seed);
+                request.TeamBUnitIds, request.TeamBLevels, request.Seed, flow.Cultivation);
             ActiveTransition = request;
             campaign = new BattleLaunchConfig
             {

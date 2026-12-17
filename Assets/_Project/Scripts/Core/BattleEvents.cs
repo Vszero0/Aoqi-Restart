@@ -105,8 +105,8 @@ namespace Aoqi.Core
             CritRollBP = rng.NextInt();
             BlockRollBP = rng.NextInt();
             HitBP = DamageCalculator.Threshold(actor.Get(Stat.Hit) - target.Get(Stat.Dodge));
-            CritBP = DamageCalculator.Threshold(actor.Get(Stat.Crit));
-            BlockBP = DamageCalculator.Threshold(target.Get(Stat.Block));
+            CritBP = DamageCalculator.Threshold(actor.Get(Stat.Crit) - target.Rates.AntiCritBP);
+            BlockBP = DamageCalculator.Threshold(target.Get(Stat.Block) - actor.Rates.BreakBP);
             Hit = DamageCalculator.Pass(HitRollBP, HitBP);
             Critical = Hit && DamageCalculator.Pass(CritRollBP, CritBP);
             Blocked = Hit && DamageCalculator.Pass(BlockRollBP, BlockBP);

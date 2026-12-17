@@ -70,7 +70,9 @@ namespace Aoqi.Data
         [JsonProperty("maxHp")] public int MaxHp { get; set; } = 1500;
         [JsonProperty("storageZone")] public PetStorageZone StorageZone { get; set; } = PetStorageZone.Bag;
         [JsonProperty("isElite")] public bool IsElite { get; set; }
-        [JsonProperty("talentTier")] public string TalentTier { get; set; } = "百里挑一";
+        [JsonIgnore] internal int[] PendingTalent;
+        [JsonProperty("talentValues")] public int[] TalentValues { get; set; }
+        [JsonProperty("talentTier")] public string TalentTier { get; set; }
         [JsonProperty("talentBP")] public int TalentBP { get; set; } = 10000;
         [JsonProperty("equippedStarGodIds")] public List<string> EquippedStarGodIds { get; set; } = new();
         [JsonProperty("obtainedUtc")] public string ObtainedUtc { get; set; } = "";
@@ -162,7 +164,35 @@ namespace Aoqi.Data
         [JsonProperty("tactics")] public FormationSaveData Tactics { get; set; } = new();
 
         // Extensible nurturing & inventory containers
-        [JsonProperty("itemInventory")] public Dictionary<string, int> ItemInventory { get; set; } = new();
+        [JsonProperty("sharedExpPool")] public long SharedExpPool { get; set; }
+        [JsonProperty("starFragments")]
+        public int StarFragments
+        {
+            get => (int)Math.Clamp(GetCurrency(CurrencyIds.StarShard), 0L, int.MaxValue);
+            set => SetCurrency(CurrencyIds.StarShard, value);
+        }
+        [JsonProperty("activeHuntMentor")] public int ActiveHuntMentor { get; set; }
+        [JsonIgnore] public Dictionary<int, int> ItemInventory { get; set; } = new();
+        readonly Dictionary<string, int> namedItems = new();
+
+        // Keep existing quest keys and numeric cultivation IDs in the same v2 JSON object.
+        [JsonProperty("itemInventory", ObjectCreationHandling = ObjectCreationHandling.Replace)]
+        Dictionary<string, int> SavedItems
+        {
+            get
+            {
+                var result = new Dictionary<string, int>(namedItems);
+                foreach (var pair in ItemInventory) result[pair.Key.ToString()] = pair.Value;
+                return result;
+            }
+            set
+            {
+                namedItems.Clear();
+                ItemInventory = new();
+                if (value != null)
+                    foreach (var pair in value) AddItem(pair.Key, pair.Value);
+            }
+        }
         [JsonProperty("ownedStarGods")] public List<StarGodInstance> OwnedStarGods { get; set; } = new();
         [JsonProperty("extData")] public Dictionary<string, string> ExtData { get; set; } = new();
 
@@ -293,7 +323,10 @@ namespace Aoqi.Data
             ClaimedRewardFlags ??= new List<string>();
             OwnedPets ??= new List<OwnedPetInstance>();
             BagOrder ??= new List<string>();
-            ItemInventory ??= new Dictionary<string, int>();
+            ItemInventory ??= new();
+            SharedExpPool = Math.Max(0, SharedExpPool);
+            StarFragments = Math.Max(0, StarFragments);
+            if (ActiveHuntMentor < 0 || ActiveHuntMentor > 4) ActiveHuntMentor = 0;
             OwnedStarGods ??= new List<StarGodInstance>();
             ExtData ??= new Dictionary<string, string>();
 
@@ -328,6 +361,7 @@ namespace Aoqi.Data
                 pet.Level = Math.Max(1, Math.Min(100, pet.Level));
                 pet.MaxHp = Math.Max(1, pet.MaxHp);
                 pet.CurrentHp = Math.Max(0, Math.Min(pet.MaxHp, pet.CurrentHp));
+                PetStatCalculator.NormalizeTalent(pet);
                 pet.EquippedStarGodIds ??= new List<string>();
                 pet.Extensions ??= new Dictionary<string, string>();
                 if (pet.StorageZone == PetStorageZone.Released)
@@ -335,6 +369,8 @@ namespace Aoqi.Data
                 petById[pet.InstanceId] = pet;
                 RecordCollectedUnit(pet.UnitId);
             }
+
+            NormalizeStarGods();
 
             // Upgrade legacy v1 saves that had zero pets so they immediately receive their classic starter
             if (OwnedPets.Count == 0 && wasLegacyV1)
@@ -412,20 +448,58 @@ namespace Aoqi.Data
             return next;
         }
 
+        // Slot references are authoritative. Repair old saves in pet/slot order.
+        void NormalizeStarGods()
+        {
+            var byId = new Dictionary<string, StarGodInstance>();
+            OwnedStarGods.RemoveAll(x => x == null);
+            foreach (var star in OwnedStarGods)
+            {
+                if (string.IsNullOrWhiteSpace(star.InstanceId) || byId.ContainsKey(star.InstanceId))
+                    star.InstanceId = Guid.NewGuid().ToString("N");
+                byId.Add(star.InstanceId, star);
+                star.EquippedPetInstanceId = null;
+                star.Level = Math.Clamp(star.Level, 1, 6);
+                star.Exp = star.Level == 6 ? 0 : Math.Clamp(star.Exp, 0L, int.MaxValue);
+            }
+            foreach (var pet in OwnedPets)
+            {
+                if (pet?.EquippedStarGodIds == null) continue;
+                var slots = pet.EquippedStarGodIds;
+                const int limit = PetCultivationService.MaxStarGodSlots;
+                if (slots.Count > limit) slots.RemoveRange(limit, slots.Count - limit);
+                var configs = new HashSet<int>();
+                for (int i = 0; i < slots.Count; i++)
+                {
+                    if (slots[i] == null || !byId.TryGetValue(slots[i], out var star)
+                        || star.EquippedPetInstanceId != null || !CultivationConfigs.Equippable(star.ConfigId)
+                        || !configs.Add(star.ConfigId)) slots[i] = null;
+                    else star.EquippedPetInstanceId = pet.InstanceId;
+                }
+            }
+        }
+
         // --- Item Inventory Helpers ---
         public int GetItemCount(string itemId)
         {
             if (string.IsNullOrWhiteSpace(itemId) || ItemInventory == null) return 0;
-            return ItemInventory.TryGetValue(itemId, out int count) ? count : 0;
+            return NumericId(itemId, out int id) ? ItemInventory.GetValueOrDefault(id) : namedItems.GetValueOrDefault(itemId);
         }
+
+        static bool NumericId(string key, out int id) => int.TryParse(key, out id) && id.ToString() == key;
 
         public int AddItem(string itemId, int delta)
         {
             if (string.IsNullOrWhiteSpace(itemId)) return 0;
-            ItemInventory ??= new Dictionary<string, int>();
-            int next = Math.Max(0, GetItemCount(itemId) + delta);
-            if (next == 0) ItemInventory.Remove(itemId);
-            else ItemInventory[itemId] = next;
+            ItemInventory ??= new();
+            int next = (int)Math.Min(int.MaxValue, Math.Max(0L, (long)GetItemCount(itemId) + delta));
+            if (NumericId(itemId, out int id))
+            {
+                if (next == 0) ItemInventory.Remove(id);
+                else ItemInventory[id] = next;
+            }
+            else if (next == 0) namedItems.Remove(itemId);
+            else namedItems[itemId] = next;
             return next;
         }
 
@@ -756,6 +830,7 @@ namespace Aoqi.Data
                 IsElite = false,
                 ObtainedUtc = UtcNowString()
             };
+            PetStatCalculator.NormalizeTalent(pet);
             OwnedPets.Add(pet);
             RecordCollectedUnit(unitId);
             return pet;

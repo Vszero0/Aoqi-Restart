@@ -1,0 +1,845 @@
+{
+  "upgradeExp": [
+    120,
+    240,
+    480,
+    960,
+    1920
+  ],
+  "power": {
+    "blue": [
+      20,
+      40,
+      60,
+      80,
+      100,
+      120
+    ],
+    "purple": [
+      40,
+      72,
+      104,
+      136,
+      168,
+      200
+    ],
+    "gold": [
+      80,
+      124,
+      168,
+      212,
+      256,
+      300
+    ]
+  },
+  "stars": [
+    {
+      "id": 4,
+      "name": "战星",
+      "quality": "blue",
+      "supplyExp": 30,
+      "stat": "PAtk",
+      "percent": false,
+      "values": [
+        48,
+        72,
+        120,
+        168,
+        216,
+        240
+      ]
+    },
+    {
+      "id": 5,
+      "name": "魔星",
+      "quality": "blue",
+      "supplyExp": 30,
+      "stat": "MAtk",
+      "percent": false,
+      "values": [
+        48,
+        72,
+        120,
+        168,
+        216,
+        240
+      ]
+    },
+    {
+      "id": 6,
+      "name": "星星之火",
+      "quality": "blue",
+      "supplyExp": 30,
+      "stat": "SAtk",
+      "percent": false,
+      "values": [
+        36,
+        54,
+        90,
+        126,
+        162,
+        180
+      ]
+    },
+    {
+      "id": 7,
+      "name": "勇气",
+      "quality": "blue",
+      "supplyExp": 60,
+      "stat": "StartingMomentum",
+      "percent": false,
+      "values": [
+        3,
+        4,
+        7,
+        10,
+        13,
+        15
+      ]
+    },
+    {
+      "id": 8,
+      "name": "我闪",
+      "quality": "blue",
+      "supplyExp": 60,
+      "stat": "Dodge",
+      "percent": false,
+      "values": [
+        120,
+        180,
+        300,
+        420,
+        540,
+        600
+      ]
+    },
+    {
+      "id": 9,
+      "name": "瞄准",
+      "quality": "blue",
+      "supplyExp": 60,
+      "stat": "Hit",
+      "percent": false,
+      "values": [
+        200,
+        300,
+        500,
+        700,
+        900,
+        1000
+      ]
+    },
+    {
+      "id": 10,
+      "name": "护体",
+      "quality": "blue",
+      "supplyExp": 60,
+      "stat": "Block",
+      "percent": false,
+      "values": [
+        160,
+        240,
+        400,
+        560,
+        720,
+        800
+      ]
+    },
+    {
+      "id": 11,
+      "name": "开奖冠军",
+      "quality": "blue",
+      "supplyExp": 60,
+      "stat": "Crit",
+      "percent": false,
+      "values": [
+        160,
+        240,
+        400,
+        560,
+        720,
+        800
+      ]
+    },
+    {
+      "id": 12,
+      "name": "战将",
+      "quality": "blue",
+      "supplyExp": 60,
+      "stat": "PAtk",
+      "percent": false,
+      "values": [
+        72,
+        108,
+        180,
+        252,
+        324,
+        360
+      ]
+    },
+    {
+      "id": 13,
+      "name": "魔将",
+      "quality": "blue",
+      "supplyExp": 60,
+      "stat": "MAtk",
+      "percent": false,
+      "values": [
+        72,
+        108,
+        180,
+        252,
+        324,
+        360
+      ]
+    },
+    {
+      "id": 14,
+      "name": "星罗棋布",
+      "quality": "blue",
+      "supplyExp": 60,
+      "stat": "SAtk",
+      "percent": false,
+      "values": [
+        60,
+        90,
+        150,
+        210,
+        270,
+        300
+      ]
+    },
+    {
+      "id": 15,
+      "name": "神盾",
+      "quality": "blue",
+      "supplyExp": 60,
+      "stat": "PDef",
+      "percent": false,
+      "values": [
+        60,
+        90,
+        150,
+        210,
+        270,
+        300
+      ]
+    },
+    {
+      "id": 16,
+      "name": "结界",
+      "quality": "blue",
+      "supplyExp": 60,
+      "stat": "MDef",
+      "percent": false,
+      "values": [
+        60,
+        90,
+        150,
+        210,
+        270,
+        300
+      ]
+    },
+    {
+      "id": 17,
+      "name": "绝对防御",
+      "quality": "blue",
+      "supplyExp": 60,
+      "stat": "SDef",
+      "percent": false,
+      "values": [
+        50,
+        75,
+        125,
+        175,
+        225,
+        250
+      ]
+    },
+    {
+      "id": 18,
+      "name": "长生诀",
+      "quality": "purple",
+      "supplyExp": 120,
+      "stat": "Hp",
+      "percent": true,
+      "values": [
+        240,
+        360,
+        600,
+        840,
+        1080,
+        1200
+      ]
+    },
+    {
+      "id": 19,
+      "name": "荧光闪烁",
+      "quality": "purple",
+      "supplyExp": 120,
+      "stat": "Dodge",
+      "percent": false,
+      "values": [
+        240,
+        360,
+        600,
+        840,
+        1080,
+        1200
+      ]
+    },
+    {
+      "id": 20,
+      "name": "百发百中",
+      "quality": "purple",
+      "supplyExp": 120,
+      "stat": "Hit",
+      "percent": false,
+      "values": [
+        360,
+        540,
+        900,
+        1260,
+        1620,
+        1800
+      ]
+    },
+    {
+      "id": 21,
+      "name": "霸体",
+      "quality": "purple",
+      "supplyExp": 120,
+      "stat": "Block",
+      "percent": false,
+      "values": [
+        300,
+        450,
+        750,
+        1050,
+        1350,
+        1500
+      ]
+    },
+    {
+      "id": 22,
+      "name": "幸运到爆",
+      "quality": "purple",
+      "supplyExp": 120,
+      "stat": "Crit",
+      "percent": false,
+      "values": [
+        300,
+        450,
+        750,
+        1050,
+        1350,
+        1500
+      ]
+    },
+    {
+      "id": 23,
+      "name": "战圣",
+      "quality": "purple",
+      "supplyExp": 120,
+      "stat": "PAtk",
+      "percent": true,
+      "values": [
+        200,
+        300,
+        500,
+        700,
+        900,
+        1000
+      ]
+    },
+    {
+      "id": 24,
+      "name": "魔皇",
+      "quality": "purple",
+      "supplyExp": 120,
+      "stat": "MAtk",
+      "percent": true,
+      "values": [
+        200,
+        300,
+        500,
+        700,
+        900,
+        1000
+      ]
+    },
+    {
+      "id": 25,
+      "name": "星月辉煌",
+      "quality": "purple",
+      "supplyExp": 120,
+      "stat": "SAtk",
+      "percent": false,
+      "values": [
+        120,
+        180,
+        300,
+        420,
+        540,
+        600
+      ]
+    },
+    {
+      "id": 26,
+      "name": "霸气",
+      "quality": "purple",
+      "supplyExp": 120,
+      "stat": "StartingMomentum",
+      "percent": false,
+      "values": [
+        6,
+        9,
+        15,
+        21,
+        27,
+        30
+      ]
+    },
+    {
+      "id": 27,
+      "name": "破尽天下",
+      "quality": "purple",
+      "supplyExp": 120,
+      "stat": "Break",
+      "percent": false,
+      "values": [
+        360,
+        540,
+        900,
+        1260,
+        1620,
+        1800
+      ]
+    },
+    {
+      "id": 29,
+      "name": "永恒传说",
+      "quality": "gold",
+      "supplyExp": 720,
+      "stat": "Hp",
+      "percent": false,
+      "values": [
+        360,
+        540,
+        900,
+        1260,
+        1620,
+        1800
+      ]
+    },
+    {
+      "id": 30,
+      "name": "战神",
+      "quality": "gold",
+      "supplyExp": 720,
+      "stat": "PAtk",
+      "percent": false,
+      "values": [
+        180,
+        270,
+        450,
+        630,
+        810,
+        900
+      ]
+    },
+    {
+      "id": 31,
+      "name": "魔神",
+      "quality": "gold",
+      "supplyExp": 720,
+      "stat": "MAtk",
+      "percent": false,
+      "values": [
+        180,
+        270,
+        450,
+        630,
+        810,
+        900
+      ]
+    },
+    {
+      "id": 32,
+      "name": "无双",
+      "quality": "gold",
+      "supplyExp": 720,
+      "stat": "SAtk",
+      "percent": false,
+      "values": [
+        180,
+        270,
+        450,
+        630,
+        810,
+        900
+      ]
+    },
+    {
+      "id": 33,
+      "name": "命中注定",
+      "quality": "gold",
+      "supplyExp": 720,
+      "stat": "Hit",
+      "percent": false,
+      "values": [
+        600,
+        900,
+        1500,
+        2100,
+        2700,
+        3000
+      ]
+    },
+    {
+      "id": 34,
+      "name": "天神霸体",
+      "quality": "gold",
+      "supplyExp": 720,
+      "stat": "Block",
+      "percent": false,
+      "values": [
+        500,
+        750,
+        1250,
+        1750,
+        2250,
+        2500
+      ]
+    },
+    {
+      "id": 35,
+      "name": "神隐",
+      "quality": "gold",
+      "supplyExp": 720,
+      "stat": "Dodge",
+      "percent": false,
+      "values": [
+        400,
+        600,
+        1000,
+        1400,
+        1800,
+        2000
+      ]
+    },
+    {
+      "id": 37,
+      "name": "不朽神盾",
+      "quality": "purple",
+      "supplyExp": 120,
+      "stat": "PDef",
+      "percent": true,
+      "values": [
+        240,
+        360,
+        600,
+        840,
+        1080,
+        1200
+      ]
+    },
+    {
+      "id": 38,
+      "name": "禁忌领域",
+      "quality": "purple",
+      "supplyExp": 120,
+      "stat": "MDef",
+      "percent": true,
+      "values": [
+        240,
+        360,
+        600,
+        840,
+        1080,
+        1200
+      ]
+    },
+    {
+      "id": 39,
+      "name": "无敌防御",
+      "quality": "purple",
+      "supplyExp": 120,
+      "stat": "SDef",
+      "percent": false,
+      "values": [
+        100,
+        150,
+        250,
+        350,
+        450,
+        500
+      ]
+    },
+    {
+      "id": 40,
+      "name": "刚武不屈",
+      "quality": "purple",
+      "supplyExp": 120,
+      "stat": "AntiCrit",
+      "percent": false,
+      "values": [
+        360,
+        540,
+        900,
+        1260,
+        1620,
+        1800
+      ]
+    },
+    {
+      "id": 41,
+      "name": "迷你星元",
+      "quality": "essence",
+      "supplyExp": 20
+    },
+    {
+      "id": 42,
+      "name": "小星元",
+      "quality": "essence",
+      "supplyExp": 100
+    },
+    {
+      "id": 43,
+      "name": "大星元",
+      "quality": "essence",
+      "supplyExp": 500
+    },
+    {
+      "id": 44,
+      "name": "无敌星元",
+      "quality": "essence",
+      "supplyExp": 3840
+    },
+    {
+      "id": 45,
+      "name": "人品大帝",
+      "quality": "gold",
+      "supplyExp": 720,
+      "stat": "Crit",
+      "percent": false,
+      "values": [
+        500,
+        750,
+        1250,
+        1750,
+        2250,
+        2500
+      ]
+    },
+    {
+      "id": 46,
+      "name": "天金神盾",
+      "quality": "gold",
+      "supplyExp": 720,
+      "stat": "PDef",
+      "percent": false,
+      "values": [
+        150,
+        225,
+        375,
+        525,
+        675,
+        750
+      ]
+    },
+    {
+      "id": 47,
+      "name": "封印空间",
+      "quality": "gold",
+      "supplyExp": 720,
+      "stat": "MDef",
+      "percent": false,
+      "values": [
+        150,
+        225,
+        375,
+        525,
+        675,
+        750
+      ]
+    },
+    {
+      "id": 48,
+      "name": "神兵护体",
+      "quality": "gold",
+      "supplyExp": 720,
+      "stat": "SDef",
+      "percent": false,
+      "values": [
+        150,
+        225,
+        375,
+        525,
+        675,
+        750
+      ]
+    },
+    {
+      "id": 49,
+      "name": "泰坦之躯",
+      "quality": "gold",
+      "supplyExp": 720,
+      "stat": "AntiCrit",
+      "percent": false,
+      "values": [
+        600,
+        900,
+        1500,
+        2100,
+        2700,
+        3000
+      ]
+    },
+    {
+      "id": 51,
+      "name": "气吞山河",
+      "quality": "gold",
+      "supplyExp": 720,
+      "stat": "StartingMomentum",
+      "percent": false,
+      "values": [
+        10,
+        15,
+        25,
+        35,
+        45,
+        50
+      ]
+    },
+    {
+      "id": 52,
+      "name": "斗破苍穹",
+      "quality": "gold",
+      "supplyExp": 720,
+      "stat": "Break",
+      "percent": false,
+      "values": [
+        600,
+        900,
+        1500,
+        2100,
+        2700,
+        3000
+      ]
+    },
+    {
+      "id": 53,
+      "name": "魔魂",
+      "quality": "gold",
+      "supplyExp": 720,
+      "stat": "MAtk",
+      "percent": true,
+      "values": [
+        360,
+        540,
+        900,
+        1260,
+        1620,
+        1800
+      ]
+    },
+    {
+      "id": 54,
+      "name": "命魂",
+      "quality": "gold",
+      "supplyExp": 720,
+      "stat": "Hp",
+      "percent": true,
+      "values": [
+        400,
+        600,
+        1000,
+        1400,
+        1800,
+        2000
+      ]
+    },
+    {
+      "id": 55,
+      "name": "魔印",
+      "quality": "gold",
+      "supplyExp": 720,
+      "stat": "MDef",
+      "percent": true,
+      "values": [
+        400,
+        600,
+        1000,
+        1400,
+        1800,
+        2000
+      ]
+    },
+    {
+      "id": 56,
+      "name": "战魂",
+      "quality": "gold",
+      "supplyExp": 720,
+      "stat": "PAtk",
+      "percent": true,
+      "values": [
+        360,
+        540,
+        900,
+        1260,
+        1620,
+        1800
+      ]
+    },
+    {
+      "id": 57,
+      "name": "战印",
+      "quality": "gold",
+      "supplyExp": 720,
+      "stat": "PDef",
+      "percent": true,
+      "values": [
+        400,
+        600,
+        1000,
+        1400,
+        1800,
+        2000
+      ]
+    },
+    {
+      "id": 59,
+      "name": "圣魂",
+      "quality": "gold",
+      "supplyExp": 720,
+      "stat": "SAtk",
+      "percent": true,
+      "values": [
+        240,
+        360,
+        600,
+        840,
+        1080,
+        1200
+      ]
+    },
+    {
+      "id": 60,
+      "name": "圣印",
+      "quality": "gold",
+      "supplyExp": 720,
+      "stat": "SDef",
+      "percent": true,
+      "values": [
+        280,
+        420,
+        700,
+        980,
+        1260,
+        1400
+      ]
+    }
+  ]
+}
