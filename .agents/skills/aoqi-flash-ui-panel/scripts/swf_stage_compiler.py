@@ -118,6 +118,11 @@ def strip_sprite_children(root, sprite_id, strip_names=(), strip_cids=(), keep_o
                         active[d].append(copy.deepcopy(mat))
                 else:
                     c = copy.deepcopy(child)
+                    if move and d in active and c.attrib.get("placeFlagHasMatrix") != "true":
+                        old_m = active[d].find("matrix")
+                        if old_m is not None:
+                            c.attrib["placeFlagHasMatrix"] = "true"
+                            c.append(copy.deepcopy(old_m))
                     c.attrib["placeFlagMove"] = "false"
                     active[d] = c
             elif t in ("RemoveObject2Tag", "RemoveObjectTag"):

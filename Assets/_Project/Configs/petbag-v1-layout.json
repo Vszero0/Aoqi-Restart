@@ -110,7 +110,48 @@
     "role2": "ArtUI/Icons/Roles/role_05.png",
     "role3": "ArtUI/Icons/Roles/role_04.png",
     "role4": "ArtUI/Icons/Roles/role_02.png",
-    "role5": "ArtUI/Icons/Roles/role_03.png"
+    "role5": "ArtUI/Icons/Roles/role_03.png",
+    "top_info_1": "ArtUI/Panels/PetBagV1/top_info_1.png",
+    "top_info_2": "ArtUI/Panels/PetBagV1/top_info_2.png",
+    "top_dev_1": "ArtUI/Panels/PetBagV1/top_dev_1.png",
+    "top_dev_2": "ArtUI/Panels/PetBagV1/top_dev_2.png",
+    "devTab0_1": "ArtUI/Panels/PetBagV1/devTab0_1.png",
+    "devTab0_2": "ArtUI/Panels/PetBagV1/devTab0_2.png",
+    "devTab1_1": "ArtUI/Panels/PetBagV1/devTab1_1.png",
+    "devTab1_2": "ArtUI/Panels/PetBagV1/devTab1_2.png",
+    "devTab2_1": "ArtUI/Panels/PetBagV1/devTab2_1.png",
+    "devTab2_2": "ArtUI/Panels/PetBagV1/devTab2_2.png",
+    "devTab3_1": "ArtUI/Panels/PetBagV1/devTab3_1.png",
+    "devTab3_2": "ArtUI/Panels/PetBagV1/devTab3_2.png",
+    "devTab4_1": "ArtUI/Panels/PetBagV1/devTab4_1.png",
+    "devTab4_2": "ArtUI/Panels/PetBagV1/devTab4_2.png",
+    "dev_level": "ArtUI/Panels/PetBagV1/dev_level.png",
+    "dev_gift": "ArtUI/Panels/PetBagV1/dev_gift.png",
+    "dev_stargod": "ArtUI/Panels/PetBagV1/dev_stargod.png",
+    "dev_proficient": "ArtUI/Panels/PetBagV1/dev_proficient.png",
+    "dev_item": "ArtUI/Panels/PetBagV1/dev_item.png",
+    "dev_lv0": "ArtUI/Panels/PetBagV1/dev_lv0.png",
+    "dev_lv1": "ArtUI/Panels/PetBagV1/dev_lv1.png",
+    "dev_lv2": "ArtUI/Panels/PetBagV1/dev_lv2.png",
+    "dev_lv3": "ArtUI/Panels/PetBagV1/dev_lv3.png",
+    "dev_lv4": "ArtUI/Panels/PetBagV1/dev_lv4.png",
+    "dev_lv5": "ArtUI/Panels/PetBagV1/dev_lv5.png",
+    "dev_lv6": "ArtUI/Panels/PetBagV1/dev_lv6.png",
+    "dev_lv7": "ArtUI/Panels/PetBagV1/dev_lv7.png",
+    "dev_lv8": "ArtUI/Panels/PetBagV1/dev_lv8.png",
+    "dev_lv9": "ArtUI/Panels/PetBagV1/dev_lv9.png",
+    "dev_gift_txt0": "ArtUI/Panels/PetBagV1/dev_gift_txt0.png",
+    "dev_gift_txt1": "ArtUI/Panels/PetBagV1/dev_gift_txt1.png",
+    "dev_gift_txt2": "ArtUI/Panels/PetBagV1/dev_gift_txt2.png",
+    "dev_gift_txt3": "ArtUI/Panels/PetBagV1/dev_gift_txt3.png",
+    "dev_gift_txt4": "ArtUI/Panels/PetBagV1/dev_gift_txt4.png",
+    "dev_gift_ic0": "ArtUI/Panels/PetBagV1/dev_gift_ic0.png",
+    "dev_gift_ic1": "ArtUI/Panels/PetBagV1/dev_gift_ic1.png",
+    "dev_gift_ic2": "ArtUI/Panels/PetBagV1/dev_gift_ic2.png",
+    "dev_gift_ic3": "ArtUI/Panels/PetBagV1/dev_gift_ic3.png",
+    "dev_gift_ic4": "ArtUI/Panels/PetBagV1/dev_gift_ic4.png",
+    "dev_bar_bg": "ArtUI/Panels/PetBagV1/dev_bar_bg.png",
+    "dev_bar_fill": "ArtUI/Panels/PetBagV1/dev_bar_fill.png"
   },
   "areas": {
     "stage": {
@@ -126,10 +167,10 @@
       "h": 62
     },
     "name": {
-      "x": 0,
-      "y": 18,
-      "w": 1741,
-      "h": 57
+      "x": 294,
+      "y": 16,
+      "w": 480,
+      "h": 56
     },
     "store": {
       "x": 58,
@@ -480,9 +521,9 @@
       "h": 650
     },
     "petName": {
-      "x": 390,
+      "x": 354,
       "y": 18,
-      "w": 288,
+      "w": 360,
       "h": 52
     },
     "element": {
@@ -600,16 +641,16 @@
       "h": 43
     },
     "place": {
-      "x": 1264,
-      "y": 336,
-      "w": 472,
-      "h": 84
+      "x": 1278,
+      "y": 342,
+      "w": 458,
+      "h": 80
     },
     "story": {
-      "x": 1273,
-      "y": 470,
-      "w": 462,
-      "h": 166
+      "x": 1306,
+      "y": 476,
+      "w": 430,
+      "h": 160
     },
     "toast": {
       "x": 370,
@@ -1069,21 +1110,21 @@
     },
     "lvText0": {
       "x": 39,
-      "y": 853,
-      "w": 99,
-      "h": 35
+      "y": 851,
+      "w": 106,
+      "h": 38
     },
     "slotName0": {
       "x": 147,
-      "y": 893,
+      "y": 869,
       "w": 175,
-      "h": 28
+      "h": 36
     },
     "health0": {
       "x": 145,
-      "y": 919,
+      "y": 904,
       "w": 178,
-      "h": 28
+      "h": 32
     },
     "slot1": {
       "x": 343,
@@ -1117,21 +1158,21 @@
     },
     "lvText1": {
       "x": 346,
-      "y": 853,
-      "w": 99,
-      "h": 35
+      "y": 851,
+      "w": 106,
+      "h": 38
     },
     "slotName1": {
       "x": 454,
-      "y": 893,
+      "y": 869,
       "w": 175,
-      "h": 28
+      "h": 36
     },
     "health1": {
       "x": 452,
-      "y": 919,
+      "y": 904,
       "w": 178,
-      "h": 28
+      "h": 32
     },
     "slot2": {
       "x": 650,
@@ -1165,21 +1206,21 @@
     },
     "lvText2": {
       "x": 653,
-      "y": 853,
-      "w": 99,
-      "h": 35
+      "y": 851,
+      "w": 106,
+      "h": 38
     },
     "slotName2": {
       "x": 761,
-      "y": 893,
+      "y": 869,
       "w": 175,
-      "h": 28
+      "h": 36
     },
     "health2": {
       "x": 759,
-      "y": 919,
+      "y": 904,
       "w": 178,
-      "h": 28
+      "h": 32
     },
     "slot3": {
       "x": 957,
@@ -1213,21 +1254,21 @@
     },
     "lvText3": {
       "x": 960,
-      "y": 853,
-      "w": 99,
-      "h": 35
+      "y": 851,
+      "w": 106,
+      "h": 38
     },
     "slotName3": {
       "x": 1068,
-      "y": 893,
+      "y": 869,
       "w": 175,
-      "h": 28
+      "h": 36
     },
     "health3": {
       "x": 1066,
-      "y": 919,
+      "y": 904,
       "w": 178,
-      "h": 28
+      "h": 32
     },
     "slot4": {
       "x": 1264,
@@ -1261,21 +1302,21 @@
     },
     "lvText4": {
       "x": 1267,
-      "y": 853,
-      "w": 99,
-      "h": 35
+      "y": 851,
+      "w": 106,
+      "h": 38
     },
     "slotName4": {
       "x": 1375,
-      "y": 893,
+      "y": 869,
       "w": 175,
-      "h": 28
+      "h": 36
     },
     "health4": {
       "x": 1373,
-      "y": 919,
+      "y": 904,
       "w": 178,
-      "h": 28
+      "h": 32
     },
     "slot5": {
       "x": 1570,
@@ -1309,21 +1350,21 @@
     },
     "lvText5": {
       "x": 1573,
-      "y": 853,
-      "w": 99,
-      "h": 35
+      "y": 851,
+      "w": 106,
+      "h": 38
     },
     "slotName5": {
       "x": 1681,
-      "y": 893,
+      "y": 869,
       "w": 175,
-      "h": 28
+      "h": 36
     },
     "health5": {
       "x": 1679,
-      "y": 919,
+      "y": 904,
       "w": 178,
-      "h": 28
+      "h": 32
     },
     "slot6": {
       "x": 36,
@@ -1357,21 +1398,21 @@
     },
     "lvText6": {
       "x": 39,
-      "y": 981,
-      "w": 99,
-      "h": 35
+      "y": 979,
+      "w": 106,
+      "h": 38
     },
     "slotName6": {
       "x": 147,
-      "y": 1021,
+      "y": 997,
       "w": 175,
-      "h": 28
+      "h": 36
     },
     "health6": {
       "x": 145,
-      "y": 1047,
+      "y": 1032,
       "w": 178,
-      "h": 28
+      "h": 32
     },
     "slot7": {
       "x": 343,
@@ -1405,21 +1446,21 @@
     },
     "lvText7": {
       "x": 346,
-      "y": 981,
-      "w": 99,
-      "h": 35
+      "y": 979,
+      "w": 106,
+      "h": 38
     },
     "slotName7": {
       "x": 454,
-      "y": 1021,
+      "y": 997,
       "w": 175,
-      "h": 28
+      "h": 36
     },
     "health7": {
       "x": 452,
-      "y": 1047,
+      "y": 1032,
       "w": 178,
-      "h": 28
+      "h": 32
     },
     "slot8": {
       "x": 650,
@@ -1453,21 +1494,21 @@
     },
     "lvText8": {
       "x": 653,
-      "y": 981,
-      "w": 99,
-      "h": 35
+      "y": 979,
+      "w": 106,
+      "h": 38
     },
     "slotName8": {
       "x": 761,
-      "y": 1021,
+      "y": 997,
       "w": 175,
-      "h": 28
+      "h": 36
     },
     "health8": {
       "x": 759,
-      "y": 1047,
+      "y": 1032,
       "w": 178,
-      "h": 28
+      "h": 32
     },
     "slot9": {
       "x": 957,
@@ -1501,21 +1542,21 @@
     },
     "lvText9": {
       "x": 960,
-      "y": 981,
-      "w": 99,
-      "h": 35
+      "y": 979,
+      "w": 106,
+      "h": 38
     },
     "slotName9": {
       "x": 1068,
-      "y": 1021,
+      "y": 997,
       "w": 175,
-      "h": 28
+      "h": 36
     },
     "health9": {
       "x": 1066,
-      "y": 1047,
+      "y": 1032,
       "w": 178,
-      "h": 28
+      "h": 32
     },
     "slot10": {
       "x": 1264,
@@ -1549,21 +1590,21 @@
     },
     "lvText10": {
       "x": 1267,
-      "y": 981,
-      "w": 99,
-      "h": 35
+      "y": 979,
+      "w": 106,
+      "h": 38
     },
     "slotName10": {
       "x": 1375,
-      "y": 1021,
+      "y": 997,
       "w": 175,
-      "h": 28
+      "h": 36
     },
     "health10": {
       "x": 1373,
-      "y": 1047,
+      "y": 1032,
       "w": 178,
-      "h": 28
+      "h": 32
     },
     "slot11": {
       "x": 1570,
@@ -1597,21 +1638,171 @@
     },
     "lvText11": {
       "x": 1573,
-      "y": 981,
-      "w": 99,
-      "h": 35
+      "y": 979,
+      "w": 106,
+      "h": 38
     },
     "slotName11": {
       "x": 1681,
-      "y": 1021,
+      "y": 997,
       "w": 175,
-      "h": 28
+      "h": 36
     },
     "health11": {
       "x": 1679,
-      "y": 1047,
+      "y": 1032,
       "w": 178,
-      "h": 28
+      "h": 32
+    },
+    "top_info_1": {
+      "x": 1119,
+      "y": 74,
+      "w": 295,
+      "h": 63
+    },
+    "top_info_2": {
+      "x": 1119,
+      "y": 75,
+      "w": 295,
+      "h": 64
+    },
+    "top_dev_1": {
+      "x": 1414,
+      "y": 74,
+      "w": 295,
+      "h": 63
+    },
+    "top_dev_2": {
+      "x": 1414,
+      "y": 74,
+      "w": 295,
+      "h": 64
+    },
+    "devTab0_1": {
+      "x": 1828,
+      "y": 172,
+      "w": 92,
+      "h": 73
+    },
+    "devTab0_2": {
+      "x": 1828,
+      "y": 172,
+      "w": 92,
+      "h": 74
+    },
+    "devTab1_1": {
+      "x": 1828,
+      "y": 249,
+      "w": 92,
+      "h": 73
+    },
+    "devTab1_2": {
+      "x": 1828,
+      "y": 249,
+      "w": 92,
+      "h": 73
+    },
+    "devTab2_1": {
+      "x": 1828,
+      "y": 325,
+      "w": 92,
+      "h": 73
+    },
+    "devTab2_2": {
+      "x": 1828,
+      "y": 325,
+      "w": 92,
+      "h": 74
+    },
+    "devTab3_1": {
+      "x": 1828,
+      "y": 402,
+      "w": 92,
+      "h": 73
+    },
+    "devTab3_2": {
+      "x": 1828,
+      "y": 402,
+      "w": 92,
+      "h": 73
+    },
+    "devTab4_1": {
+      "x": 1828,
+      "y": 478,
+      "w": 92,
+      "h": 73
+    },
+    "devTab4_2": {
+      "x": 1828,
+      "y": 478,
+      "w": 92,
+      "h": 74
+    },
+    "dev_level": {
+      "x": 1064,
+      "y": 153,
+      "w": 742,
+      "h": 531
+    },
+    "dev_gift": {
+      "x": 1063,
+      "y": 153,
+      "w": 743,
+      "h": 531
+    },
+    "dev_stargod": {
+      "x": 1067,
+      "y": 148,
+      "w": 802,
+      "h": 532
+    },
+    "dev_proficient": {
+      "x": 1066,
+      "y": 154,
+      "w": 742,
+      "h": 532
+    },
+    "dev_item": {
+      "x": 1063,
+      "y": 150,
+      "w": 746,
+      "h": 554
+    },
+    "dev_lv_digits": {
+      "x": 1310,
+      "y": 380,
+      "w": 250,
+      "h": 69
+    },
+    "dev_gift_txt": {
+      "x": 1368,
+      "y": 296,
+      "w": 132,
+      "h": 37
+    },
+    "dev_gift_ic": {
+      "x": 1332,
+      "y": 327,
+      "w": 214,
+      "h": 186
+    },
+    "dev_lv_bar": {
+      "x": 1497,
+      "y": 172,
+      "w": 210,
+      "h": 23
+    },
+    "dev_gf_bar": {
+      "x": 1497,
+      "y": 171,
+      "w": 209,
+      "h": 23
+    },
+    "dev_sg_bar": {
+      "x": 1517,
+      "y": 167,
+      "w": 209,
+      "h": 23
     }
   }
 }

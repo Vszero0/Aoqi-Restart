@@ -44,7 +44,7 @@ namespace Aoqi.Runtime.UI
             public Sprite[] Glyphs;
             public Image[] Cells;
 
-            public void Render(int value)
+            public void Render(int value, bool center = false)
             {
                 string text = Math.Max(0, value).ToString();
                 float total = 0;
@@ -56,8 +56,10 @@ namespace Aoqi.Runtime.UI
                     cell.sprite = Glyphs[text[i] - '0'];
                     total += cell.sprite.rect.width / cell.sprite.rect.height;
                 }
-                float h = Mathf.Min(Area.height, (Area.width - text.Length + 1) / total);
-                float x = Area.x;
+                float spacing = 2f;
+                float h = Mathf.Min(Area.height, (Area.width - spacing * Math.Max(0, text.Length - 1)) / Math.Max(0.01f, total));
+                float renderedWidth = h * total + spacing * Math.Max(0, text.Length - 1);
+                float x = center ? Area.x + (Area.width - renderedWidth) * 0.5f : Area.x;
                 foreach (var cell in Cells)
                 {
                     if (!cell.enabled) break;
@@ -65,7 +67,7 @@ namespace Aoqi.Runtime.UI
                     float w = h * r.width / r.height;
                     cell.rectTransform.anchoredPosition = new Vector2(x, -Area.y - (Area.height - h) / 2);
                     cell.rectTransform.sizeDelta = new Vector2(w, h);
-                    x += w + 1;
+                    x += w + spacing;
                 }
             }
         }
@@ -75,16 +77,18 @@ namespace Aoqi.Runtime.UI
         {
             public Button Close, Prev, Next, Sort, Heal, Warehouse, Tactics, Store, Elite, Release;
             public Button[] Optional;
-            public GameObject Showcase, ModernView, ModernInfo, Empty;
-            public GameObject[] Panels;
-            public Switch[] Tabs, Pages;
+            public GameObject Showcase, ModernView, ModernInfo, Empty, OptionalInfoTab;
+            public GameObject[] Panels, DevPanels;
+            public Switch[] TopModes, Tabs, DevTabs, Pages;
             public Slot[] Slots;
             public Sprite NormalSlot, SelectedSlot, EliteOn, EliteOff, Magic, Physical, Gold, Blank;
-            public Sprite[] Elements, Roles, Crests, Tags;
+            public Sprite[] Elements, Roles, Crests, Tags, DevGiftTexts, DevGiftIcons;
             public Image Portrait, Element, Role, Crest, Exp, Talent, Stars, NormalCard, SuperCard, Tag;
-            public Number Power, Level;
+            public Image DevGiftCrest, DevGiftArtText, DevLevelBarFill, DevGiftBarFill, DevStarBarFill;
+            public Number Power, Level, ExtremePower, DevLevelDigits;
             public TMP_Text ClassicExp, Toast, Summary, PageExtra, Name, Gift, StarCount, NormalName, SuperName;
             public TMP_Text Id, Height, Weight, Place, Hobby, Description, Title, Lore;
+            public TMP_Text DevLevelPowerText, DevGiftPowerText, DevStarPowerText, DevItemPageText;
             public TMP_Text[] Values;
             public Image[] TalentStars;
             public ScrollRect Story;
@@ -100,7 +104,7 @@ namespace Aoqi.Runtime.UI
         List<OwnedPetInstance> pets = new();
         OwnedPetInstance selected;
         Skill normal, super;
-        int page, tab, sort;
+        int page, mode, tab, devTab, sort;
         bool bound;
         string pending;
         float toastUntil;
@@ -163,10 +167,28 @@ namespace Aoqi.Runtime.UI
                 int local = i;
                 ui.Pages[i].Bind(() => Page(local));
             }
+            if (ui.TopModes != null)
+            {
+                for (int i = 0; i < ui.TopModes.Length; i++)
+                {
+                    int local = i;
+                    if (ui.TopModes[i]?.Off != null && ui.TopModes[i]?.On != null)
+                        ui.TopModes[i].Bind(() => { mode = local; Refresh(); });
+                }
+            }
             for (int i = 0; i < ui.Tabs.Length; i++)
             {
                 int local = i;
-                ui.Tabs[i].Bind(() => { tab = local; Refresh(); });
+                ui.Tabs[i].Bind(() => { mode = 0; tab = local; Refresh(); });
+            }
+            if (ui.DevTabs != null)
+            {
+                for (int i = 0; i < ui.DevTabs.Length; i++)
+                {
+                    int local = i;
+                    if (ui.DevTabs[i]?.Off != null && ui.DevTabs[i]?.On != null)
+                        ui.DevTabs[i].Bind(() => { mode = 1; devTab = local; Refresh(); });
+                }
             }
             foreach (var button in ui.Optional)
                 if (button != null)
@@ -184,7 +206,9 @@ namespace Aoqi.Runtime.UI
             EnsureBound();
             if (!bound) { Debug.LogWarning("请先在 World Flow 菜单更新精灵背包 V1。"); return; }
             gameObject.SetActive(true);
+            mode = 0;
             tab = 0;
+            devTab = 0;
             Page(0);
         }
 
@@ -276,13 +300,16 @@ namespace Aoqi.Runtime.UI
             {
                 var slot = ui.Slots[i];
                 var pet = first + i < pets.Count ? pets[first+i] : null;
-                slot.Background.sprite = pet != null && pet == selected ? ui.SelectedSlot : ui.NormalSlot;
+                bool isSel = pet != null && pet == selected;
+                slot.Background.sprite = isSel ? ui.SelectedSlot : ui.NormalSlot;
                 slot.Content.SetActive(pet != null);
                 if (pet == null) continue;
                 SetIcon(slot.Avatar, cache.GetAvatar(pet.UnitId));
                 slot.Name.text = PetAssetCache.GetPetName(pet);
+                slot.Name.color = isSel ? new Color32(255, 252, 214, 255) : Color.white;
                 slot.Level.text = $"lv:{pet.Level}";
                 slot.Health.text = $"{pet.CurrentHp}/{pet.MaxHp}";
+                slot.Health.color = isSel ? new Color32(42, 24, 92, 255) : new Color32(230, 242, 255, 255);
                 slot.Hp.fillAmount = Mathf.Clamp01((float)pet.CurrentHp / Math.Max(1, pet.MaxHp));
                 slot.Deployed.SetActive(save.IsPetDeployed(pet.InstanceId));
             }
@@ -290,11 +317,37 @@ namespace Aoqi.Runtime.UI
             ui.Empty.SetActive(!hasPet);
             ui.Showcase.SetActive(hasPet);
             if (ui.ModernView != null) ui.ModernView.SetActive(hasPet);
-            if (ui.ModernInfo != null) ui.ModernInfo.SetActive(hasPet && tab == 0);
+            bool infoMode = mode == 0;
+            if (ui.TopModes != null)
+            {
+                for (int i = 0; i < ui.TopModes.Length; i++)
+                {
+                    if (ui.TopModes[i]?.Off != null && ui.TopModes[i]?.On != null)
+                        ui.TopModes[i].Show(mode == i);
+                }
+            }
+            if (ui.OptionalInfoTab != null) ui.OptionalInfoTab.SetActive(hasPet && infoMode);
+            if (ui.ModernInfo != null) ui.ModernInfo.SetActive(hasPet && infoMode && tab == 0);
             for (int i = 0; i < ui.Tabs.Length; i++)
             {
-                ui.Tabs[i].Show(hasPet && tab == i);
-                ui.Panels[i].SetActive(hasPet && tab == i);
+                bool showTab = hasPet && infoMode;
+                ui.Tabs[i].Off.gameObject.SetActive(showTab && tab != i);
+                ui.Tabs[i].On.gameObject.SetActive(showTab && tab == i);
+                ui.Panels[i].SetActive(showTab && tab == i);
+            }
+            if (ui.DevTabs != null && ui.DevPanels != null)
+            {
+                // If user deleted an optional DevPanel (e.g. 潜能 under 03_Modern_Optional), fall back to 等级(0).
+                if (!infoMode && ((uint)devTab >= ui.DevPanels.Length || ui.DevPanels[devTab] == null))
+                    devTab = 0;
+                for (int i = 0; i < ui.DevTabs.Length; i++)
+                {
+                    bool showDev = hasPet && !infoMode;
+                    if (ui.DevTabs[i]?.Off != null) ui.DevTabs[i].Off.gameObject.SetActive(showDev && devTab != i);
+                    if (ui.DevTabs[i]?.On != null) ui.DevTabs[i].On.gameObject.SetActive(showDev && devTab == i);
+                    if (i < ui.DevPanels.Length && ui.DevPanels[i] != null)
+                        ui.DevPanels[i].SetActive(showDev && devTab == i);
+                }
             }
             if (hasPet) Render(selected);
         }
@@ -336,9 +389,73 @@ namespace Aoqi.Runtime.UI
             ui.Elite.image.sprite = pet.IsElite ? ui.EliteOn : ui.EliteOff;
             var cfg = GameFlowManager.Instance.ProgressionConfig;
             int grade = Grade(pet.TalentTier, pet.TalentBP);
+            if (mode == 1)
+            {
+                // Official giant 2x orange-gold level digits centered in the white pill
+                if (ui.DevLevelDigits != null && ui.DevLevelDigits.Cells != null && ui.DevLevelDigits.Cells.Length > 0)
+                    ui.DevLevelDigits.Render(pet.Level, center: true);
+
+                // Consistent level & talent combat power contributions matching PetAssetCache.ComputeCombatPower
+                int maxLv = cfg?.MaxLevel ?? 100;
+                double raw = 1000.0;
+                if (tpl != null)
+                {
+                    int hp = tpl.BaseStats[(int)Stat.Hp];
+                    int atk = Math.Max(tpl.BaseStats[(int)Stat.PAtk], tpl.BaseStats[(int)Stat.MAtk]);
+                    int def = (tpl.BaseStats[(int)Stat.PDef] + tpl.BaseStats[(int)Stat.MDef] + tpl.BaseStats[(int)Stat.SDef]) / 3;
+                    int satk = tpl.BaseStats[(int)Stat.SAtk];
+                    int spd = tpl.BaseStats[(int)Stat.Speed];
+                    raw = hp * 0.45 + atk * 0.75 + satk * 0.45 + def * 0.55 + spd * 2.0;
+                }
+                int maxLvPow = Math.Max(100, (int)Math.Round(raw));
+                double lvFactor = 0.45 + 0.55 * (Math.Max(1, Math.Min(maxLv, pet.Level)) / (double)Math.Max(1, maxLv));
+                int curLvPow = Math.Max(1, (int)Math.Round(raw * lvFactor));
+                if (ui.DevLevelBarFill != null) ui.DevLevelBarFill.fillAmount = Mathf.Clamp01((float)curLvPow / maxLvPow);
+                if (ui.DevLevelPowerText != null) ui.DevLevelPowerText.text = $"{curLvPow}/{maxLvPow}";
+
+                int maxGiftPow = Math.Max(100, (int)Math.Round(raw * 0.35));
+                int curGiftPow = Math.Max(0, (int)Math.Round(raw * Math.Max(0, Math.Min(11500, pet.TalentBP) - 8000) / 10000.0));
+                if (ui.DevGiftBarFill != null) ui.DevGiftBarFill.fillAmount = Mathf.Clamp01((float)curGiftPow / maxGiftPow);
+                if (ui.DevGiftPowerText != null) ui.DevGiftPowerText.text = $"{curGiftPow}/{maxGiftPow}";
+
+                // Official 4.0x vector Gift Crest + official Gift Tier Art Text at exact native sizes
+                if (ui.DevGiftArtText != null && ui.DevGiftTexts != null && (uint)grade < ui.DevGiftTexts.Length)
+                {
+                    var tsp = ui.DevGiftTexts[grade];
+                    ui.DevGiftArtText.sprite = tsp;
+                    if (tsp != null)
+                    {
+                        var rt = ui.DevGiftArtText.rectTransform;
+                        rt.sizeDelta = new Vector2(tsp.rect.width, tsp.rect.height);
+                        rt.anchoredPosition = new Vector2(1434f - tsp.rect.width * 0.5f, -296f);
+                    }
+                }
+                if (ui.DevGiftCrest != null && ui.DevGiftIcons != null && (uint)grade < ui.DevGiftIcons.Length)
+                {
+                    var isp = ui.DevGiftIcons[grade];
+                    ui.DevGiftCrest.sprite = isp;
+                    if (isp != null)
+                    {
+                        var rt = ui.DevGiftCrest.rectTransform;
+                        rt.sizeDelta = new Vector2(isp.rect.width, isp.rect.height);
+                        rt.anchoredPosition = new Vector2(1438f - isp.rect.width * 0.5f, -(420f - isp.rect.height * 0.5f));
+                    }
+                }
+
+                int starCnt = pet.EquippedStarGodIds?.Count(id => !string.IsNullOrWhiteSpace(id)) ?? 0;
+                if (ui.DevStarBarFill != null) ui.DevStarBarFill.fillAmount = Mathf.Clamp01(starCnt / 5f);
+                if (ui.DevStarPowerText != null) ui.DevStarPowerText.text = $"{starCnt}/5";
+                if (ui.DevItemPageText != null) ui.DevItemPageText.text = "1 / 1";
+                return;
+            }
             if (tab == 0)
             {
                 ui.Power.Render(PetAssetCache.ComputeCombatPower(pet));
+                if (ui.ExtremePower != null && ui.ExtremePower.Cells != null && ui.ExtremePower.Cells.Length > 0
+                    && ui.ModernInfo != null && ui.ModernInfo.activeSelf)
+                {
+                    ui.ExtremePower.Render(PetAssetCache.ComputeExtremeCombatPower(pet.UnitId, cfg?.MaxLevel ?? 100));
+                }
                 ui.Level.Render(pet.Level);
                 bool capped = pet.Level >= (cfg?.MaxLevel ?? 100);
                 long threshold = capped || cfg == null ? 0 :
@@ -403,7 +520,7 @@ namespace Aoqi.Runtime.UI
             trigger.Enter = () =>
             {
                 Skill skill = special ? super : normal;
-                if (skill == null || selected == null || tab != 0) return;
+                if (skill == null || selected == null || mode != 0 || tab != 0) return;
                 var effect = skill.Effects?.Count > 0 ? skill.Effects[0] : null;
                 ui.Title.text = skill.Name ?? "";
                 ui.Lore.text = !string.IsNullOrWhiteSpace(skill.LoreDescription) ? skill.LoreDescription :

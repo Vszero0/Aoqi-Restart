@@ -341,20 +341,20 @@ namespace Aoqi.Editor
                 button.navigation = new Navigation { mode = Navigation.Mode.None };
                 return button;
             }
-            TMP_Text Text(RectTransform parent, string key, int size = 24, string value = "", Color? color = null,
-                bool wrap = false, float outline = .18f)
+            TMP_Text Text(RectTransform parent, string key, int size = 26, string value = "", Color? color = null,
+                bool wrap = false, float outline = 0f, bool bold = false)
             {
                 var text = CreateText(key, parent, value, size, color ?? Color.white,
                     wrap ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.Center, cnFont);
                 PlaceRect(text.rectTransform, areas[key]);
                 text.enableAutoSizing = true;
-                text.fontSizeMin = 14;
+                text.fontSizeMin = 16;
                 text.fontSizeMax = size;
                 text.enableWordWrapping = wrap;
                 text.raycastTarget = false;
                 text.richText = false;
-                text.fontStyle = FontStyles.Bold;
-                if (color != ink)
+                text.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
+                if (outline > 0f && color != ink)
                 {
                     text.outlineColor = new Color32(10, 24, 53, 255);
                     text.outlineWidth = outline;
@@ -394,10 +394,16 @@ namespace Aoqi.Editor
             StretchFull(stageImg.rectTransform);
             stageImg.raycastTarget = true;
             Art(frame, "name");
-            Art(frame, "heading");
             Art(frame, "frame");
             Art(frame, "pages");
             ui.Close = Btn(core, "close");
+            ui.TopModes = new[]
+            {
+                new PetBagPanelController.Switch { Off = Btn(core, "top_info_1"), On = Btn(core, "top_info_2") },
+                new PetBagPanelController.Switch { Off = Btn(core, "top_dev_1"), On = Btn(core, "top_dev_2") }
+            };
+            ui.TopModes[0].Show(true);
+            ui.TopModes[1].Show(false);
             ui.Tabs = Switches("tab", 3);
             ui.Pages = Switches("page", 5);
             ui.Prev = Btn(core, "btnL");
@@ -406,15 +412,16 @@ namespace Aoqi.Editor
             ui.Heal = Btn(core, "btnHeal");
             ui.Tactics = Btn(core, "btnFormation");
             ui.Warehouse = Btn(core, "btnVipPetHouse");
-            ui.Summary = Text(core, "summary", 23);
-            ui.PageExtra = Text(core, "pageExtra", 22);
-            ui.Empty = Text(core, "empty", 32, "背包里还没有精灵").gameObject;
+            ui.Summary = Text(core, "summary", 26);
+            ui.PageExtra = Text(core, "pageExtra", 24);
+            ui.Empty = Text(core, "empty", 34, "背包里还没有精灵").gameObject;
             ui.Empty.SetActive(false);
 
             var view = CreateLayerGroup("ViewModule", core);
             ui.Showcase = view.gameObject;
             ui.Portrait = Icon(view, "portrait");
-            ui.Name = Text(view, "petName", 30);
+            ui.Name = Text(view, "petName", 38, color: Color.white);
+            ui.Name.enableAutoSizing = false;
             Art(view, "badges");
             ui.Element = Icon(view, "element");
             ui.Role = Icon(view, "role");
@@ -432,13 +439,13 @@ namespace Aoqi.Editor
             ui.Panels = new[] { info.gameObject, ability.gameObject, detail.gameObject };
             ability.gameObject.SetActive(false);
             detail.gameObject.SetActive(false);
-            PetBagPanelController.Number Digits(string key, string prefix)
+            PetBagPanelController.Number Digits(string key, string prefix, RectTransform parent = null)
             {
                 var r = areas[key];
                 var cells = new Image[10];
                 for (int i = 0; i < cells.Length; i++)
                 {
-                    cells[i] = Icon(info, key);
+                    cells[i] = Icon(parent ?? info, key);
                     cells[i].enabled = false;
                 }
                 return new PetBagPanelController.Number
@@ -449,7 +456,7 @@ namespace Aoqi.Editor
             }
             Art(info, "info");
             Art(info, "power");
-            ui.ClassicExp = Text(info, "classicExp", 23, color: ink);
+            ui.ClassicExp = Text(info, "classicExp", 26, color: ink);
             ui.ClassicExp.gameObject.SetActive(false);
             ui.Power = Digits("powerDigits", "pow");
             ui.Level = Digits("level", "lv");
@@ -461,18 +468,18 @@ namespace Aoqi.Editor
             ui.Stars = Fill(info, "starBar", "expFull");
             ui.Crests = Series("gift_crest_", 5, 1);
             ui.Crest = Icon(info, "crest");
-            ui.Gift = Text(info, "gift", 26, color: ink);
-            ui.StarCount = Text(info, "stars", 26, color: ink);
+            ui.Gift = Text(info, "gift", 28, color: ink);
+            ui.StarCount = Text(info, "stars", 28, color: ink);
             ui.Magic = sprites["skill_card_normal_magic"];
             ui.Physical = sprites["skill_card_normal_phys"];
             ui.NormalCard = Art(info, "normal", "skill_card_normal_magic");
             ui.SuperCard = Art(info, "super", "skill_card_super");
             ui.NormalCard.raycastTarget = ui.SuperCard.raycastTarget = true;
-            ui.NormalName = Text(info, "normalName", 24, color: gold);
-            ui.SuperName = Text(info, "superName", 24, color: gold);
+            ui.NormalName = Text(info, "normalName", 26, color: gold, outline: .16f);
+            ui.SuperName = Text(info, "superName", 26, color: gold, outline: .16f);
 
             Art(ability, "ability");
-            Text(ability, "talentTitle", 24, "天赋", ink);
+            Text(ability, "talentTitle", 26, "天赋", ink);
             string[] names = { "物攻", "物防", "魔攻", "魔防", "超攻", "超防", "生命", "速度" };
             ui.Values = new TMP_Text[8];
             ui.TalentStars = new Image[40];
@@ -480,19 +487,19 @@ namespace Aoqi.Editor
             ui.Blank = sprites["talent_empty"];
             for (int i = 0; i < names.Length; i++)
             {
-                Text(ability, "stat"+i, 21, names[i]);
-                ui.Values[i] = Text(ability, "value"+i, 22);
-                Text(ability, "bonus"+i, 22, "+0");
+                Text(ability, "stat"+i, 25, names[i]);
+                ui.Values[i] = Text(ability, "value"+i, 26);
+                Text(ability, "bonus"+i, 25, "+0");
                 for (int j = 0; j < 5; j++)
                     ui.TalentStars[i*5+j] = Art(ability, $"star{i}_{j}", "talent_empty");
             }
 
             Art(detail, "detail");
-            ui.Id = Text(detail, "number", 22);
-            ui.Height = Text(detail, "height", 22);
-            ui.Weight = Text(detail, "weight", 22);
-            ui.Hobby = Text(detail, "hobby", 22);
-            ui.Place = Text(detail, "place", 22, wrap: true);
+            ui.Id = Text(detail, "number", 26);
+            ui.Height = Text(detail, "height", 26);
+            ui.Weight = Text(detail, "weight", 26);
+            ui.Hobby = Text(detail, "hobby", 26);
+            ui.Place = Text(detail, "place", 25, wrap: true);
             var viewport = CreateLayerGroup("StoryViewport", detail);
             PlaceRect(viewport, areas["story"]);
             viewport.gameObject.AddComponent<RectMask2D>();
@@ -500,7 +507,8 @@ namespace Aoqi.Editor
             ui.Story.horizontal = false;
             ui.Story.movementType = ScrollRect.MovementType.Clamped;
             ui.Story.viewport = viewport;
-            ui.Description = Text(viewport, "story", 22, wrap: true);
+            ui.Description = Text(viewport, "story", 25, wrap: true);
+            ui.Description.lineSpacing = 4f;
             ui.Description.enableAutoSizing = false;
             ui.Description.raycastTarget = true;
             ui.Story.content = ui.Description.rectTransform;
@@ -522,20 +530,106 @@ namespace Aoqi.Editor
                 avatar.preserveAspect = true;
                 avatar.raycastTarget = false;
                 Art(body, "hp"+i, "hp");
+                var slotNameTxt = Text(body, "slotName"+i, 28);
+                slotNameTxt.enableAutoSizing = false;
+                var slotLvTxt = Text(body, "lvText"+i, 28, outline: .26f);
+                slotLvTxt.enableAutoSizing = false;
+                var slotHpTxt = Text(body, "health"+i, 24);
+                slotHpTxt.enableAutoSizing = false;
                 ui.Slots[i] = new PetBagPanelController.Slot
                 {
                     Background = button.image, Button = button, Avatar = avatar, Content = body.gameObject,
                     Hp = Fill(body, "hpFull"+i, "hpFull"), Deployed = Art(body, "deployed"+i, "deployed").gameObject,
-                    Name = Text(body, "slotName"+i, 21), Level = Text(body, "lvText"+i, 23, outline: .36f),
-                    Health = Text(body, "health"+i, 20)
+                    Name = slotNameTxt, Level = slotLvTxt, Health = slotHpTxt
                 };
                 body.gameObject.SetActive(false);
             }
+
+            var devLevel = CreateLayerGroup("DevLevelSubModule", core);
+            Art(devLevel, "dev_level");
+            Art(devLevel, "dev_lv_bar", "dev_bar_bg");
+            ui.DevLevelBarFill = Fill(devLevel, "dev_lv_bar", "dev_bar_fill");
+            ui.DevLevelPowerText = Text(devLevel, "dev_lv_bar", 22, "0/0", outline: .26f);
+            ui.DevLevelPowerText.enableAutoSizing = false;
+            ui.DevLevelDigits = Digits("dev_lv_digits", "dev_lv", devLevel);
+            var devLevelAct = CreateImage("DevLevelAction", devLevel, null, Image.Type.Simple);
+            devLevelAct.color = Color.clear;
+            PlaceTopLeft(devLevelAct.rectTransform, 1180f, 560f, 500f, 100f);
+            var devLevelBtn = devLevelAct.gameObject.AddComponent<Button>();
+            devLevelBtn.name = "等级培养";
+
+            var devGift = CreateLayerGroup("DevGiftSubModule", core);
+            Art(devGift, "dev_gift");
+            Art(devGift, "dev_gf_bar", "dev_bar_bg");
+            ui.DevGiftBarFill = Fill(devGift, "dev_gf_bar", "dev_bar_fill");
+            ui.DevGiftPowerText = Text(devGift, "dev_gf_bar", 22, "0/0", outline: .26f);
+            ui.DevGiftPowerText.enableAutoSizing = false;
+            ui.DevGiftTexts = Series("dev_gift_txt", 5);
+            ui.DevGiftIcons = Series("dev_gift_ic", 5);
+            ui.DevGiftCrest = CreateImage("DevGiftCrest", devGift, ui.DevGiftIcons[1], Image.Type.Simple);
+            ui.DevGiftCrest.preserveAspect = true;
+            ui.DevGiftCrest.raycastTarget = false;
+            PlaceRect(ui.DevGiftCrest.rectTransform, areas["dev_gift_ic"]);
+            ui.DevGiftArtText = CreateImage("DevGiftArtText", devGift, ui.DevGiftTexts[1], Image.Type.Simple);
+            ui.DevGiftArtText.preserveAspect = true;
+            ui.DevGiftArtText.raycastTarget = false;
+            PlaceRect(ui.DevGiftArtText.rectTransform, areas["dev_gift_txt"]);
+            var devGiftAct = CreateImage("DevGiftAction", devGift, null, Image.Type.Simple);
+            devGiftAct.color = Color.clear;
+            PlaceTopLeft(devGiftAct.rectTransform, 1180f, 560f, 500f, 100f);
+            var devGiftBtn = devGiftAct.gameObject.AddComponent<Button>();
+            devGiftBtn.name = "天赋改造";
+
+            var devStar = CreateLayerGroup("DevStarGodSubModule", core);
+            Art(devStar, "dev_stargod");
+            Art(devStar, "dev_sg_bar", "dev_bar_bg");
+            ui.DevStarBarFill = Fill(devStar, "dev_sg_bar", "dev_bar_fill");
+            ui.DevStarPowerText = Text(devStar, "dev_sg_bar", 22, "0/5", outline: .26f);
+            ui.DevStarPowerText.enableAutoSizing = false;
+            var devStarAct = CreateImage("DevStarAction", devStar, null, Image.Type.Simple);
+            devStarAct.color = Color.clear;
+            PlaceTopLeft(devStarAct.rectTransform, 1520f, 540f, 240f, 110f);
+            var devStarBtn = devStarAct.gameObject.AddComponent<Button>();
+            devStarBtn.name = "星神猎星";
+
+            var devProf = CreateLayerGroup("DevProficientSubModule", modern);
+            Art(devProf, "dev_proficient");
+            var devProfAct = CreateImage("DevProfAction", devProf, null, Image.Type.Simple);
+            devProfAct.color = Color.clear;
+            PlaceTopLeft(devProfAct.rectTransform, 1180f, 540f, 500f, 110f);
+            var devProfBtn = devProfAct.gameObject.AddComponent<Button>();
+            devProfBtn.name = "潜能培养";
+
+            var devItem = CreateLayerGroup("DevItemSubModule", core);
+            Art(devItem, "dev_item");
+            ui.DevItemPageText = CreateText("DevItemPage", devItem, "1 / 1", 24, Color.white, TextAlignmentOptions.Center, cnFont);
+            PlaceTopLeft(ui.DevItemPageText.rectTransform, 1380f, 642f, 100f, 34f);
+            ui.DevItemPageText.raycastTarget = false;
+            var devItemAct = CreateImage("DevItemAction", devItem, null, Image.Type.Simple);
+            devItemAct.color = Color.clear;
+            PlaceTopLeft(devItemAct.rectTransform, 1120f, 230f, 620f, 390f);
+            var devItemBtn = devItemAct.gameObject.AddComponent<Button>();
+            devItemBtn.name = "培养道具";
+
+            ui.DevPanels = new[] { devLevel.gameObject, devGift.gameObject, devStar.gameObject, devProf.gameObject, devItem.gameObject };
+            foreach (var dp in ui.DevPanels) dp.SetActive(false);
+
+            ui.DevTabs = new[]
+            {
+                new PetBagPanelController.Switch { Off = Btn(core, "devTab0_1"), On = Btn(core, "devTab0_2") },
+                new PetBagPanelController.Switch { Off = Btn(core, "devTab1_1"), On = Btn(core, "devTab1_2") },
+                new PetBagPanelController.Switch { Off = Btn(core, "devTab2_1"), On = Btn(core, "devTab2_2") },
+                new PetBagPanelController.Switch { Off = Btn(modern, "devTab3_1"), On = Btn(modern, "devTab3_2") },
+                new PetBagPanelController.Switch { Off = Btn(core, "devTab4_1"), On = Btn(core, "devTab4_2") }
+            };
+            foreach (var dt in ui.DevTabs) { dt.Off.gameObject.SetActive(false); dt.On.gameObject.SetActive(false); }
 
             var extraView = CreateLayerGroup("ViewModule", modern);
             var extraInfo = CreateLayerGroup("InfoModule", modern);
             ui.ModernView = extraView.gameObject;
             ui.ModernInfo = extraInfo.gameObject;
+            var optTab3 = Btn(modern, "tab3_1", caption: "评价");
+            ui.OptionalInfoTab = optTab3.gameObject;
             var godBtn = Btn(extraInfo, "god", caption: "神属GO");
             var evolveBtn = Btn(extraInfo, "evolve", caption: "神职GO");
             godBtn.gameObject.SetActive(false);
@@ -543,15 +637,16 @@ namespace Aoqi.Editor
             ui.Optional = new[]
             {
                 Btn(extraView, "follow", caption: "跟随"), Btn(extraView, "ride", caption: "坐骑"),
-                Btn(modern, "tab3_1", caption: "评价"), Btn(extraInfo, "perfect", caption: "特惠养成"),
+                optTab3, Btn(extraInfo, "perfect", caption: "特惠养成"),
                 Btn(extraInfo, "share", caption: "晒一晒"), godBtn, evolveBtn,
                 Btn(extraInfo, "default", caption: "默认显示详细信息"),
-                Btn(extraInfo, "limit", caption: "极限战斗力"), Btn(extraInfo, "potential", caption: "潜能")
+                Btn(extraInfo, "limit", caption: "极限战斗力"), Btn(extraInfo, "potential", caption: "潜能"),
+                devLevelBtn, devGiftBtn, devStarBtn, devProfBtn, devItemBtn
             };
             Art(extraInfo, "potentialBar");
             Text(extraInfo, "potentialValue", 23, "—", ink);
-            Text(extraInfo, "limitDigits", 28, "—", ink);
-            ui.Toast = Text(core, "toast", 24, color: gold);
+            ui.ExtremePower = Digits("limitDigits", "pow", extraInfo);
+            ui.Toast = Text(core, "toast", 24, color: gold, outline: .22f);
             // Place SkillTooltip directly on panel root as the last sibling (after 03_Modern_Optional)
             // so it always renders strictly above both Classic and Modern_Optional layers.
             var tip = Art(root, "tip", "skill_tip_bg");
@@ -561,9 +656,9 @@ namespace Aoqi.Editor
             ui.Tag = Art(ui.Tip, "tipTag", "skill_tip_tag_magic");
             ui.Tag.preserveAspect = true;
             ui.Tags = new[] { sprites["skill_tip_tag_phys"], sprites["skill_tip_tag_magic"], sprites["skill_tip_tag_super"] };
-            ui.Title = Text(ui.Tip, "tipTitle", 28);
+            ui.Title = Text(ui.Tip, "tipTitle", 30);
             ui.Title.alignment = TextAlignmentOptions.TopLeft;
-            ui.Lore = Text(ui.Tip, "tipText", 23, color: new Color32(255, 204, 0, 255), wrap: true);
+            ui.Lore = Text(ui.Tip, "tipText", 25, color: new Color32(255, 204, 0, 255), wrap: true);
             ui.Tip.gameObject.SetActive(false);
             var ctrl = root.gameObject.AddComponent<PetBagPanelController>();
             ctrl.ConfigureV1(cache, ui);
