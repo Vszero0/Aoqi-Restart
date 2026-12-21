@@ -1,0 +1,739 @@
+{
+  "topics": [
+    {
+      "id": "challenge_nuoya",
+      "stages": [
+        {
+          "stageIndex": 0,
+          "stageId": "nuoya_s1",
+          "x": 528,
+          "y": 784,
+          "w": 287,
+          "h": 295,
+          "btnPath": "collection/boss_panels/challenge_nuoya/stage_0.png",
+          "labelX": 528,
+          "labelY": 784,
+          "labelW": 287,
+          "labelH": 295,
+          "caption": "",
+          "badgeX": 607,
+          "badgeY": 744
+        },
+        {
+          "stageIndex": 1,
+          "stageId": "nuoya_s2",
+          "x": 903,
+          "y": 810,
+          "w": 287,
+          "h": 296,
+          "btnPath": "collection/boss_panels/challenge_nuoya/stage_1.png",
+          "labelX": 903,
+          "labelY": 810,
+          "labelW": 287,
+          "labelH": 296,
+          "caption": "",
+          "badgeX": 982,
+          "badgeY": 770
+        },
+        {
+          "stageIndex": 2,
+          "stageId": "nuoya_s3",
+          "x": 1523,
+          "y": 512,
+          "w": 287,
+          "h": 295,
+          "btnPath": "collection/boss_panels/challenge_nuoya/stage_2.png",
+          "labelX": 1523,
+          "labelY": 512,
+          "labelW": 287,
+          "labelH": 295,
+          "caption": "",
+          "badgeX": 1602,
+          "badgeY": 472
+        }
+      ],
+      "panelBg": {
+        "path": "collection/boss_panels/challenge_nuoya/panel_bg.png",
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 1120
+      },
+      "closeBtn": {
+        "path": "collection/boss_panels/challenge_nuoya/btn_close.png",
+        "x": 1812,
+        "y": 12,
+        "w": 107,
+        "h": 105
+      },
+      "statusAnchor": {
+        "x": 1240,
+        "y": 985,
+        "w": 590,
+        "h": 64
+      },
+      "tipAnchor": {
+        "x": 1190,
+        "y": 150,
+        "w": 680,
+        "h": 284
+      }
+    },
+    {
+      "id": "challenge_xiuer",
+      "stages": [
+        {
+          "stageIndex": 0,
+          "stageId": "xiuer_s1",
+          "x": 830,
+          "y": 839,
+          "w": 177,
+          "h": 177,
+          "btnPath": "collection/boss_panels/challenge_xiuer/stage_0.png",
+          "labelX": 830,
+          "labelY": 839,
+          "labelW": 177,
+          "labelH": 177,
+          "caption": "",
+          "badgeX": 854,
+          "badgeY": 799
+        },
+        {
+          "stageIndex": 1,
+          "stageId": "xiuer_s2",
+          "x": 649,
+          "y": 733,
+          "w": 177,
+          "h": 177,
+          "btnPath": "collection/boss_panels/challenge_xiuer/stage_1.png",
+          "labelX": 649,
+          "labelY": 733,
+          "labelW": 177,
+          "labelH": 177,
+          "caption": "",
+          "badgeX": 673,
+          "badgeY": 693
+        },
+        {
+          "stageIndex": 2,
+          "stageId": "xiuer_s3",
+          "x": 717,
+          "y": 520,
+          "w": 177,
+          "h": 177,
+          "btnPath": "collection/boss_panels/challenge_xiuer/stage_2.png",
+          "labelX": 717,
+          "labelY": 520,
+          "labelW": 177,
+          "labelH": 177,
+          "caption": "",
+          "badgeX": 741,
+          "badgeY": 480
+        }
+      ],
+      "panelBg": {
+        "path": "collection/boss_panels/challenge_xiuer/panel_bg.png",
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 1120
+      },
+      "closeBtn": {
+        "path": "collection/boss_panels/challenge_xiuer/btn_close.png",
+        "x": 1823,
+        "y": 44,
+        "w": 51,
+        "h": 49
+      },
+      "statusAnchor": {
+        "x": 44,
+        "y": 985,
+        "w": 590,
+        "h": 64
+      },
+      "tipAnchor": {
+        "x": 1140,
+        "y": 590,
+        "w": 680,
+        "h": 284
+      }
+    },
+    {
+      "id": "challenge_dishitian",
+      "stages": [
+        {
+          "stageIndex": 0,
+          "stageId": "dishitian_s1",
+          "x": 463,
+          "y": 729,
+          "w": 295,
+          "h": 231,
+          "btnPath": "collection/boss_panels/challenge_dishitian/stage_0.png",
+          "labelX": 463,
+          "labelY": 729,
+          "labelW": 295,
+          "labelH": 231,
+          "caption": "",
+          "badgeX": 546,
+          "badgeY": 689
+        },
+        {
+          "stageIndex": 1,
+          "stageId": "dishitian_s2",
+          "x": 843,
+          "y": 752,
+          "w": 321,
+          "h": 251,
+          "btnPath": "collection/boss_panels/challenge_dishitian/stage_1.png",
+          "labelX": 843,
+          "labelY": 752,
+          "labelW": 321,
+          "labelH": 251,
+          "caption": "",
+          "badgeX": 939,
+          "badgeY": 712
+        },
+        {
+          "stageIndex": 2,
+          "stageId": "dishitian_s3",
+          "x": 1181,
+          "y": 556,
+          "w": 348,
+          "h": 272,
+          "btnPath": "collection/boss_panels/challenge_dishitian/stage_2.png",
+          "labelX": 1181,
+          "labelY": 556,
+          "labelW": 348,
+          "labelH": 272,
+          "caption": "",
+          "badgeX": 1291,
+          "badgeY": 516
+        }
+      ],
+      "panelBg": {
+        "path": "collection/boss_panels/challenge_dishitian/panel_bg.png",
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 1120
+      },
+      "closeBtn": {
+        "path": "collection/boss_panels/challenge_dishitian/btn_close.png",
+        "x": 1809,
+        "y": 33,
+        "w": 66,
+        "h": 62
+      },
+      "statusAnchor": {
+        "x": 645,
+        "y": 1030,
+        "w": 590,
+        "h": 64
+      },
+      "tipAnchor": {
+        "x": 100,
+        "y": 275,
+        "w": 680,
+        "h": 284
+      }
+    },
+    {
+      "id": "challenge_aruisi",
+      "stages": [
+        {
+          "stageIndex": 0,
+          "stageId": "aruisi_s1",
+          "x": 315,
+          "y": 768,
+          "w": 306,
+          "h": 208,
+          "btnPath": "collection/boss_panels/challenge_aruisi/stage_0.png",
+          "labelX": 315,
+          "labelY": 768,
+          "labelW": 306,
+          "labelH": 208,
+          "caption": "",
+          "badgeX": 404,
+          "badgeY": 728
+        },
+        {
+          "stageIndex": 1,
+          "stageId": "aruisi_s2",
+          "x": 779,
+          "y": 850,
+          "w": 336,
+          "h": 229,
+          "btnPath": "collection/boss_panels/challenge_aruisi/stage_1.png",
+          "labelX": 779,
+          "labelY": 850,
+          "labelW": 336,
+          "labelH": 229,
+          "caption": "",
+          "badgeX": 883,
+          "badgeY": 810
+        },
+        {
+          "stageIndex": 2,
+          "stageId": "aruisi_s3",
+          "x": 1263,
+          "y": 729,
+          "w": 412,
+          "h": 251,
+          "btnPath": "collection/boss_panels/challenge_aruisi/stage_2.png",
+          "labelX": 1263,
+          "labelY": 729,
+          "labelW": 412,
+          "labelH": 251,
+          "caption": "",
+          "badgeX": 1405,
+          "badgeY": 689
+        }
+      ],
+      "panelBg": {
+        "path": "collection/boss_panels/challenge_aruisi/panel_bg.png",
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 1120
+      },
+      "closeBtn": {
+        "path": "collection/boss_panels/challenge_aruisi/btn_close.png",
+        "x": 1805,
+        "y": 40,
+        "w": 78,
+        "h": 74
+      },
+      "statusAnchor": {
+        "x": 28,
+        "y": 172,
+        "w": 590,
+        "h": 64
+      },
+      "tipAnchor": {
+        "x": 68,
+        "y": 320,
+        "w": 680,
+        "h": 284
+      }
+    },
+    {
+      "id": "challenge_longyan",
+      "stages": [
+        {
+          "stageIndex": 0,
+          "stageId": "longyan_s1",
+          "x": 399,
+          "y": 510,
+          "w": 309,
+          "h": 135,
+          "btnPath": "collection/boss_panels/challenge_longyan/stage_0.png",
+          "labelX": 399,
+          "labelY": 510,
+          "labelW": 309,
+          "labelH": 135,
+          "caption": "第一关",
+          "badgeX": 489,
+          "badgeY": 470
+        },
+        {
+          "stageIndex": 1,
+          "stageId": "longyan_s2",
+          "x": 399,
+          "y": 652,
+          "w": 309,
+          "h": 135,
+          "btnPath": "collection/boss_panels/challenge_longyan/stage_1.png",
+          "labelX": 399,
+          "labelY": 652,
+          "labelW": 309,
+          "labelH": 135,
+          "caption": "第二关",
+          "badgeX": 489,
+          "badgeY": 612
+        },
+        {
+          "stageIndex": 2,
+          "stageId": "longyan_s3",
+          "x": 399,
+          "y": 794,
+          "w": 309,
+          "h": 135,
+          "btnPath": "collection/boss_panels/challenge_longyan/stage_2.png",
+          "labelX": 399,
+          "labelY": 794,
+          "labelW": 309,
+          "labelH": 135,
+          "caption": "最终关",
+          "badgeX": 489,
+          "badgeY": 754
+        }
+      ],
+      "panelBg": {
+        "path": "collection/boss_panels/challenge_longyan/panel_bg.png",
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 1120
+      },
+      "closeBtn": {
+        "path": "collection/boss_panels/challenge_longyan/btn_close.png",
+        "x": 1788,
+        "y": 34,
+        "w": 120,
+        "h": 99
+      },
+      "statusAnchor": {
+        "x": 1230,
+        "y": 985,
+        "w": 590,
+        "h": 64
+      },
+      "tipAnchor": {
+        "x": 1212,
+        "y": 198,
+        "w": 680,
+        "h": 284
+      },
+      "bossPortraitRect": {
+        "x": 760,
+        "y": 230,
+        "w": 540,
+        "h": 615
+      }
+    },
+    {
+      "id": "challenge_xingge",
+      "stages": [
+        {
+          "stageIndex": 0,
+          "stageId": "xingge_s1",
+          "x": 315,
+          "y": 712,
+          "w": 264,
+          "h": 328,
+          "btnPath": "collection/boss_panels/challenge_xingge/stage_0.png",
+          "labelX": 315,
+          "labelY": 712,
+          "labelW": 264,
+          "labelH": 328,
+          "caption": "",
+          "badgeX": 383,
+          "badgeY": 722
+        },
+        {
+          "stageIndex": 1,
+          "stageId": "xingge_s2",
+          "x": 649,
+          "y": 828,
+          "w": 264,
+          "h": 292,
+          "btnPath": "collection/boss_panels/challenge_xingge/stage_1.png",
+          "labelX": 649,
+          "labelY": 828,
+          "labelW": 264,
+          "labelH": 292,
+          "caption": "",
+          "badgeX": 717,
+          "badgeY": 838
+        },
+        {
+          "stageIndex": 2,
+          "stageId": "xingge_s3",
+          "x": 1011,
+          "y": 712,
+          "w": 596,
+          "h": 408,
+          "btnPath": "collection/boss_panels/challenge_xingge/stage_2.png",
+          "labelX": 1011,
+          "labelY": 712,
+          "labelW": 596,
+          "labelH": 408,
+          "caption": "",
+          "badgeX": 1245,
+          "badgeY": 722
+        }
+      ],
+      "panelBg": {
+        "path": "collection/boss_panels/challenge_xingge/panel_bg.png",
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 1120
+      },
+      "closeBtn": {
+        "path": "collection/boss_panels/challenge_xingge/btn_close.png",
+        "x": 1817,
+        "y": 27,
+        "w": 86,
+        "h": 83
+      },
+      "statusAnchor": {
+        "x": 40,
+        "y": 42,
+        "w": 590,
+        "h": 64
+      },
+      "tipAnchor": {
+        "x": 64,
+        "y": 368,
+        "w": 680,
+        "h": 284
+      }
+    },
+    {
+      "id": "challenge_luosa",
+      "stages": [
+        {
+          "stageIndex": 0,
+          "stageId": "luosa_s1",
+          "x": 300,
+          "y": 959,
+          "w": 168,
+          "h": 74,
+          "btnPath": "collection/boss_panels/challenge_luosa/stage_0.png",
+          "labelX": 300,
+          "labelY": 959,
+          "labelW": 168,
+          "labelH": 74,
+          "caption": "第一关",
+          "badgeX": 320,
+          "badgeY": 919
+        },
+        {
+          "stageIndex": 1,
+          "stageId": "luosa_s2",
+          "x": 1448,
+          "y": 959,
+          "w": 169,
+          "h": 74,
+          "btnPath": "collection/boss_panels/challenge_luosa/stage_1.png",
+          "labelX": 1448,
+          "labelY": 959,
+          "labelW": 169,
+          "labelH": 74,
+          "caption": "第二关",
+          "badgeX": 1468,
+          "badgeY": 919
+        },
+        {
+          "stageIndex": 2,
+          "stageId": "luosa_s3",
+          "x": 761,
+          "y": 819,
+          "w": 402,
+          "h": 106,
+          "btnPath": "collection/boss_panels/challenge_luosa/stage_2.png",
+          "labelX": 761,
+          "labelY": 819,
+          "labelW": 402,
+          "labelH": 106,
+          "caption": "",
+          "badgeX": 898,
+          "badgeY": 779
+        }
+      ],
+      "panelBg": {
+        "path": "collection/boss_panels/challenge_luosa/panel_bg.png",
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 1120
+      },
+      "closeBtn": {
+        "path": "collection/boss_panels/challenge_luosa/btn_close.png",
+        "x": 1811,
+        "y": 30,
+        "w": 78,
+        "h": 73
+      },
+      "statusAnchor": {
+        "x": 665,
+        "y": 1014,
+        "w": 590,
+        "h": 64
+      },
+      "tipAnchor": {
+        "x": 30,
+        "y": 490,
+        "w": 680,
+        "h": 284
+      },
+      "bossPortraitRect": {
+        "x": 610,
+        "y": 160,
+        "w": 700,
+        "h": 630
+      }
+    },
+    {
+      "id": "challenge_goldendragon",
+      "stages": [
+        {
+          "stageIndex": 0,
+          "stageId": "gdragon_s1",
+          "x": 263,
+          "y": 216,
+          "w": 185,
+          "h": 184,
+          "btnPath": "collection/boss_panels/challenge_goldendragon/stage_0.png",
+          "labelX": 263,
+          "labelY": 216,
+          "labelW": 185,
+          "labelH": 184,
+          "caption": "第一关",
+          "badgeX": 291,
+          "badgeY": 176
+        },
+        {
+          "stageIndex": 1,
+          "stageId": "gdragon_s2",
+          "x": 394,
+          "y": 406,
+          "w": 185,
+          "h": 184,
+          "btnPath": "collection/boss_panels/challenge_goldendragon/stage_1.png",
+          "labelX": 394,
+          "labelY": 406,
+          "labelW": 185,
+          "labelH": 184,
+          "caption": "第二关",
+          "badgeX": 422,
+          "badgeY": 366
+        },
+        {
+          "stageIndex": 2,
+          "stageId": "gdragon_s3",
+          "x": 242,
+          "y": 576,
+          "w": 185,
+          "h": 184,
+          "btnPath": "collection/boss_panels/challenge_goldendragon/stage_2.png",
+          "labelX": 242,
+          "labelY": 576,
+          "labelW": 185,
+          "labelH": 184,
+          "caption": "最终关",
+          "badgeX": 270,
+          "badgeY": 536
+        }
+      ],
+      "panelBg": {
+        "path": "collection/boss_panels/challenge_goldendragon/panel_bg.png",
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 1120
+      },
+      "closeBtn": {
+        "path": "collection/boss_panels/challenge_goldendragon/btn_close.png",
+        "x": 1636,
+        "y": 112,
+        "w": 99,
+        "h": 98
+      },
+      "statusAnchor": {
+        "x": 650,
+        "y": 986,
+        "w": 590,
+        "h": 64
+      },
+      "tipAnchor": {
+        "x": 1185,
+        "y": 340,
+        "w": 680,
+        "h": 284
+      },
+      "bossPortraitRect": {
+        "x": 610,
+        "y": 220,
+        "w": 660,
+        "h": 640
+      }
+    },
+    {
+      "id": "challenge_suikong",
+      "stages": [
+        {
+          "stageIndex": 0,
+          "stageId": "suikong_s1",
+          "x": 323,
+          "y": 566,
+          "w": 320,
+          "h": 102,
+          "btnPath": "collection/boss_panels/challenge_suikong/stage_0.png",
+          "labelX": 323,
+          "labelY": 566,
+          "labelW": 320,
+          "labelH": 102,
+          "caption": "第一关",
+          "badgeX": 419,
+          "badgeY": 526
+        },
+        {
+          "stageIndex": 1,
+          "stageId": "suikong_s2",
+          "x": 494,
+          "y": 876,
+          "w": 256,
+          "h": 94,
+          "btnPath": "collection/boss_panels/challenge_suikong/stage_1.png",
+          "labelX": 494,
+          "labelY": 876,
+          "labelW": 256,
+          "labelH": 94,
+          "caption": "第二关",
+          "badgeX": 558,
+          "badgeY": 836
+        },
+        {
+          "stageIndex": 2,
+          "stageId": "suikong_s3",
+          "x": 824,
+          "y": 856,
+          "w": 367,
+          "h": 141,
+          "btnPath": "collection/boss_panels/challenge_suikong/stage_2.png",
+          "labelX": 824,
+          "labelY": 856,
+          "labelW": 367,
+          "labelH": 141,
+          "caption": "",
+          "badgeX": 943,
+          "badgeY": 816
+        }
+      ],
+      "panelBg": {
+        "path": "collection/boss_panels/challenge_suikong/panel_bg.png",
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 1120
+      },
+      "closeBtn": {
+        "path": "collection/boss_panels/challenge_suikong/btn_close.png",
+        "x": 1677,
+        "y": 157,
+        "w": 51,
+        "h": 50
+      },
+      "statusAnchor": {
+        "x": 665,
+        "y": 195,
+        "w": 590,
+        "h": 64
+      },
+      "tipAnchor": {
+        "x": 252,
+        "y": 265,
+        "w": 680,
+        "h": 284
+      },
+      "bossPortraitRect": {
+        "x": 700,
+        "y": 275,
+        "w": 530,
+        "h": 485
+      }
+    }
+  ]
+}

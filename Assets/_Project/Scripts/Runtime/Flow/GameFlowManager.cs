@@ -27,6 +27,19 @@ namespace Aoqi.Runtime.Flow
         public int[] TeamBUnitIds = new int[PlayerSaveProfile.FormationSlotCount];
         public int[] TeamBLevels = new int[PlayerSaveProfile.FormationSlotCount];
         public bool AllowCapture;
+        public string ReturnSceneName, ReturnToPanel, WildHabitatId, WildEncounterId, ChallengeTopicId;
+        public int WildUnitId, WildLevel;
+
+        internal void CopyRouteFrom(BattleTransitionRequest source)
+        {
+            ReturnSceneName = source.ReturnSceneName;
+            ReturnToPanel = source.ReturnToPanel;
+            WildHabitatId = source.WildHabitatId;
+            WildEncounterId = source.WildEncounterId;
+            WildUnitId = source.WildUnitId;
+            WildLevel = source.WildLevel;
+            ChallengeTopicId = source.ChallengeTopicId;
+        }
         public bool IsSimulatedInSandbox;
         public uint Seed = 2013;
         public string RewardClaimFlagId;
@@ -375,8 +388,23 @@ namespace Aoqi.Runtime.Flow
             SceneManager.LoadScene(BattleSceneName);
         }
 
+        public BattleTransitionRequest PendingReturnRoute { get; private set; }
+
+        public BattleTransitionRequest ConsumePendingReturnRoute()
+        {
+            var route = PendingReturnRoute;
+            PendingReturnRoute = null;
+            return route;
+        }
+
         public void ReturnToWorldMap(string mapId = null)
         {
+            if (PendingReturnRoute != null)
+            {
+                SaveActive();
+                SceneManager.LoadScene(PendingReturnRoute.ReturnSceneName);
+                return;
+            }
             if (ActiveSave != null && !string.IsNullOrEmpty(mapId)) ActiveSave.CurrentMapId = mapId;
             SaveActive();
             SceneManager.LoadScene(WorldSceneName);
@@ -386,6 +414,7 @@ namespace Aoqi.Runtime.Flow
         {
             EnsureDefaultDevSave();
             PendingBattle = request;
+            PendingReturnRoute = string.IsNullOrEmpty(request?.ReturnSceneName) ? null : request;
             LastBattleResult = null;
             SaveActive();
             Debug.Log($"[GameFlow] Battle transition queued: challenge={request?.ChallengeId}, returnMap={request?.ReturnMapId}");

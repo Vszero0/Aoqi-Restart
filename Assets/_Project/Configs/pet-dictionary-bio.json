@@ -181,6 +181,66 @@
       "favour": "穿梭时空",
       "birthPlace": "由终结者进化",
       "desc": "全身机甲，武装到了牙齿，霸临天空，藐视一切，放眼整个宇宙，似乎无人能敌。集齐宇宙中所有的能量核心，一直是碎空终结者的目标。"
+    },
+    {
+      "unitId": 2,
+      "officialPetId": 2,
+      "name": "爆爆",
+      "height": "56CM",
+      "weight": "18KG",
+      "favour": "吃拉面要加辣",
+      "birthPlace": "由小爆进化",
+      "desc": "能力越大，脾气越大。在爆爆的战斗中已经可以看到将来火系王者的身影。现在已经可以一口气吃下三碗拉面了哦。"
+    },
+    {
+      "unitId": 3,
+      "officialPetId": 3,
+      "name": "爆爆龙",
+      "height": "78CM",
+      "weight": "30KG",
+      "favour": "吃拉面要加辣",
+      "birthPlace": "由爆爆进化",
+      "desc": "侵袭掠扰，有如烈火之猛，不可遏止。这就是爆爆龙霸气风格的写照。真正的成长就是懂得了该出手时才出手的道理。"
+    },
+    {
+      "unitId": 5,
+      "officialPetId": 5,
+      "name": "酷拉",
+      "height": "40CM",
+      "weight": "15KG",
+      "favour": "仙草奶茶",
+      "birthPlace": "由小酷进化",
+      "desc": "只有睡懒觉和喝奶茶时才会展现笑容，现在的酷拉，真的很酷哦。话不多说，一如战斗时的干净利落。"
+    },
+    {
+      "unitId": 6,
+      "officialPetId": 6,
+      "name": "酷拉兽",
+      "height": "60CM",
+      "weight": "28KG",
+      "favour": "仙草奶茶",
+      "birthPlace": "由酷拉进化",
+      "desc": "速度和技巧，讲究最高效的战斗。酷拉兽冷静的气息总能让敌人不寒而栗。"
+    },
+    {
+      "unitId": 8,
+      "officialPetId": 8,
+      "name": "蓝蓝",
+      "height": "38CM",
+      "weight": "10KG",
+      "favour": "收集漂亮的贝壳",
+      "birthPlace": "由小蓝进化",
+      "desc": "最大的愿望是成为一个歌手，为大家唱好听的歌曲。开始运用水的能力来打扫房间了哦。"
+    },
+    {
+      "unitId": 9,
+      "officialPetId": 9,
+      "name": "蓝蓝露",
+      "height": "58CM",
+      "weight": "18KG",
+      "favour": "收集漂亮的贝壳",
+      "birthPlace": "由蓝蓝进化",
+      "desc": "它的歌声和舞蹈，还有甜美的笑容，绝对无愧于它水系小公主的称号。而它的善解人意才是最迷人之处。"
     }
   ]
 }

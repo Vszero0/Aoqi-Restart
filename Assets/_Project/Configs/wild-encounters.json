@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "pityShardsRequired": 10,
+  "habitats": [
+    {
+      "id": "habitat_forest",
+      "name": "清润森林",
+      "region": "清润森林片区",
+      "mapBgAsset": "maps/wild_fallingstargrass.png",
+      "description": "初代草系与治愈系野生精灵栖息地，击败野生精灵后可根据战斗压制表现获得额外捕捉率加成。",
+      "encounters": [
+        { "id": "wild_xiaoku", "unitId": 4, "name": "小酷", "element": "草", "role": "平衡", "spawnX": 490, "spawnY": 704, "minLevel": 10, "maxLevel": 16, "baseCaptureRatePct": 55, "isRare": false, "formationId": "P", "escortUnitIds": [4, 0, 0, 0, 0] },
+        { "id": "wild_aixin", "unitId": 1006, "name": "爱心梦梦", "element": "水", "role": "治疗", "spawnX": 1010, "spawnY": 617, "minLevel": 22, "maxLevel": 30, "baseCaptureRatePct": 42, "isRare": false, "formationId": "M", "escortUnitIds": [1006, 4, 0, 0, 0] },
+        { "id": "wild_qiannianwan", "unitId": 1011, "name": "千鸟丸", "element": "风", "role": "利爪", "spawnX": 1490, "spawnY": 838, "minLevel": 28, "maxLevel": 36, "baseCaptureRatePct": 32, "isRare": true, "formationId": "C", "escortUnitIds": [1011, 5, 0, 0, 0] }
+      ]
+    },
+    {
+      "id": "habitat_stonehill",
+      "name": "宝石山",
+      "region": "宝石群岛片区",
+      "mapBgAsset": "maps/wild_stonehill.png",
+      "description": "蕴藏矿脉与机械遗迹的经典野外刷怪圣地，栖息着小爆、哆啦梦梦与稀有武系肉盾武月天。",
+      "encounters": [
+        { "id": "wild_xiaobao", "unitId": 1, "name": "小爆", "element": "火", "role": "利爪", "spawnX": 586, "spawnY": 539, "minLevel": 10, "maxLevel": 16, "baseCaptureRatePct": 55, "isRare": false, "formationId": "P", "escortUnitIds": [1, 0, 0, 0, 0] },
+        { "id": "wild_duola", "unitId": 1007, "name": "哆啦梦梦", "element": "机械", "role": "肉盾", "spawnX": 904, "spawnY": 760, "minLevel": 24, "maxLevel": 32, "baseCaptureRatePct": 42, "isRare": false, "formationId": "G", "escortUnitIds": [1007, 1, 0, 0, 0] },
+        { "id": "wild_wuyuetian", "unitId": 1013, "name": "武月天", "element": "武", "role": "肉盾", "spawnX": 1340, "spawnY": 938, "minLevel": 30, "maxLevel": 38, "baseCaptureRatePct": 30, "isRare": true, "formationId": "D", "escortUnitIds": [1013, 2, 0, 0, 0] }
+      ]
+    },
+    {
+      "id": "habitat_thundertower",
+      "name": "雷霆塔外围",
+      "region": "雷霆大陆片区",
+      "mapBgAsset": "maps/wild_thundertower.png",
+      "description": "电光与暗影交错的高阶野外区域，出没小蓝、热血梦梦以及稀有的暗系法师暗沙。",
+      "encounters": [
+        { "id": "wild_xiaolan", "unitId": 7, "name": "小蓝", "element": "水", "role": "射击", "spawnX": 490, "spawnY": 711, "minLevel": 10, "maxLevel": 16, "baseCaptureRatePct": 55, "isRare": false, "formationId": "M", "escortUnitIds": [7, 0, 0, 0, 0] },
+        { "id": "wild_rexue", "unitId": 1008, "name": "热血梦梦", "element": "火", "role": "利爪", "spawnX": 960, "spawnY": 619, "minLevel": 25, "maxLevel": 34, "baseCaptureRatePct": 40, "isRare": false, "formationId": "P", "escortUnitIds": [1008, 7, 0, 0, 0] },
+        { "id": "wild_ansha", "unitId": 1012, "name": "暗沙", "element": "暗", "role": "魔法", "spawnX": 1420, "spawnY": 753, "minLevel": 32, "maxLevel": 40, "baseCaptureRatePct": 30, "isRare": true, "formationId": "M", "escortUnitIds": [1012, 8, 0, 0, 0] }
+      ]
+    }
+  ]
+}
