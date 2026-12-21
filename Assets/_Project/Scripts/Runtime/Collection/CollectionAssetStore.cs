@@ -23,6 +23,7 @@ namespace Aoqi.Runtime.Collection
     {
         [JsonProperty("width")] public int Width { get; set; } = 1920;
         [JsonProperty("height")] public int Height { get; set; } = 1120;
+        [JsonProperty("catchPickupLayout")] public Dictionary<string, CollectionRect> Pickup { get; set; } = new();
         [JsonProperty("dictAnchors")] public Dictionary<string, CollectionRect> DictAnchors { get; set; } = new();
         [JsonProperty("portraitBounds")] public Dictionary<int, CollectionRect> PortraitBounds { get; set; } = new();
         [JsonProperty("bookSlots")] public List<CollectionRect> BookSlots { get; set; } = new();
@@ -31,6 +32,8 @@ namespace Aoqi.Runtime.Collection
 
     public sealed class CollectionRect
     {
+        [JsonProperty("dx")] public float DX { get; set; }
+        [JsonProperty("dy")] public float DY { get; set; }
         [JsonProperty("x")] public float X { get; set; }
         [JsonProperty("y")] public float Y { get; set; }
         [JsonProperty("w")] public float W { get; set; }
@@ -41,6 +44,7 @@ namespace Aoqi.Runtime.Collection
     {
         public static Vector4 Border(string key) => key switch
         {
+            "wild_pet_title" => new Vector4(17, 16, 17, 16),
             "official_tip_box" => new Vector4(18, 18, 18, 18),
             "catch_card" => new Vector4(64, 64, 64, 64),
             _ => Vector4.zero
@@ -136,7 +140,7 @@ namespace Aoqi.Runtime.Collection
             string cacheKey = "__ext_" + relAssetPath;
             if (sprites.TryGetValue(cacheKey, out var cached)) return cached;
             string full = Path.Combine(GameFlowManager.ResolveExternalBasePackDir(), relAssetPath.Replace('/', Path.DirectorySeparatorChar));
-            var sp = LoadSpriteFromFile(full);
+            var sp = LoadSpriteFromFile(full, readable: relAssetPath.EndsWith("_obs.png", StringComparison.Ordinal));
             sprites[cacheKey] = sp;
             return sp;
         }
@@ -149,7 +153,7 @@ namespace Aoqi.Runtime.Collection
             return sp;
         }
 
-        Sprite LoadSpriteFromFile(string path, Vector4 border = default)
+        Sprite LoadSpriteFromFile(string path, Vector4 border = default, bool readable = false)
         {
             if (!File.Exists(path)) return null;
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false)
@@ -157,7 +161,7 @@ namespace Aoqi.Runtime.Collection
                 wrapMode = TextureWrapMode.Clamp,
                 filterMode = FilterMode.Bilinear
             };
-            if (!tex.LoadImage(File.ReadAllBytes(path), true))
+            if (!tex.LoadImage(File.ReadAllBytes(path), !readable))
             {
                 Object.Destroy(tex);
                 return null;
@@ -166,6 +170,45 @@ namespace Aoqi.Runtime.Collection
             owned.Add(tex);
             owned.Add(sp);
             return sp;
+        }
+
+        internal sealed class Clip
+        {
+            [JsonProperty("x")] public int X { get; set; }
+            [JsonProperty("y")] public int Y { get; set; }
+            [JsonProperty("w")] public int Width { get; set; }
+            [JsonProperty("h")] public int Height { get; set; }
+            [JsonProperty("count")] public int Count { get; set; }
+            [JsonProperty("reveal")] public int Reveal { get; set; }
+            public Sprite[] Frames;
+        }
+
+        readonly Dictionary<string, Clip> clips = new();
+
+        internal Clip LoadClip(string group, string name)
+        {
+            string path = $"collection/{group}";
+            string key = $"{path}/{name}";
+            if (clips.TryGetValue(key, out var cached)) return cached;
+            var json = File.ReadAllText(Path.Combine(GameFlowManager.ResolveExternalBasePackDir(), path, "manifest.json"));
+            var clip = JsonConvert.DeserializeObject<Dictionary<string, Clip>>(json)[name];
+            clip.Frames = new Sprite[clip.Count];
+            for (int i = 0; i < clip.Count; i++)
+            {
+                string file = $"{key}/f{i + 1:D2}.png";
+                clip.Frames[i] = LoadExternalMapBg(file) ?? throw new FileNotFoundException(file);
+            }
+            clips.Add(key, clip);
+            return clip;
+        }
+
+        internal Image Movie(Transform parent, Clip clip, float x, float y)
+        {
+            var image = Node(parent, "Movie", x + clip.X, y + clip.Y, clip.Width, clip.Height)
+                .gameObject.AddComponent<Image>();
+            image.raycastTarget = false;
+            image.sprite = clip.Frames[0];
+            return image;
         }
 
         public static RectTransform Node(Transform parent, string name, float x, float y, float w, float h)
@@ -190,6 +233,19 @@ namespace Aoqi.Runtime.Collection
             var sp = GetSprite(key);
             if (sp == null) return null;
             var rt = Node(parent, key, x, y, w, h);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = sp;
+            img.preserveAspect = preserveAspect;
+            img.raycastTarget = raycast;
+            return img;
+        }
+
+        public Image PlaceExternalSpriteAt(Transform parent, string name, string relAssetPath, float x, float y, float w, float h,
+            bool preserveAspect = false, bool raycast = false)
+        {
+            var sp = LoadExternalMapBg(relAssetPath);
+            if (sp == null) return null;
+            var rt = Node(parent, name, x, y, w, h);
             var img = rt.gameObject.AddComponent<Image>();
             img.sprite = sp;
             img.preserveAspect = preserveAspect;

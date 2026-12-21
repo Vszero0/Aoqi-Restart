@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Aoqi.Core;
 using Aoqi.Data;
 using Aoqi.Runtime.Flow;
 using Aoqi.Runtime.UI;
@@ -10,15 +9,23 @@ using UnityEngine.UI;
 namespace Aoqi.Runtime.Collection
 {
     /// <summary>
-    /// Pathway 2: Boss / Pet Challenge controller (Five Kings, Luosa, Xingge, Golden Dragon, etc.).
-    /// Uses official challengeguide_main backdrop and reuses Aoqi.Core BattleEngine + RewardService.
+    /// Pathway 2 (Decision 3A): 1:1 Official Per-Boss Classic Challenge Panels.
+    /// Each classic boss renders its own genuine Flash challenge panel SWF export
+    /// (loaded from boss-challenge-panels-layout.json + ExternalData/packs/base/collection/boss_panels/)
+    /// and launches real BattleSandbox.unity combat via GameFlowManager.LaunchBattleScene.
     /// </summary>
     public sealed class PetChallengePanelController : MonoBehaviour
     {
-        static readonly string[] GroupTabs = { "全部", "初代五王", "人气强宠", "经典Boss" };
+        static readonly Color Gold = CollectionAssetStore.Hex(0xffdf78);
+        static readonly Color Muted = CollectionAssetStore.Hex(0xb8c2d4);
+        static readonly Color PlateInk = CollectionAssetStore.Hex(0x442414);
+        static readonly Color PlateLockedInk = CollectionAssetStore.Hex(0x3a3f4a);
+        static readonly Color DarkOutline = new Color(0.05f, 0.08f, 0.14f, 0.92f);
+        static readonly Color LockedTint = new Color(0.58f, 0.62f, 0.70f, 0.92f);
 
         CollectionAssetStore store;
         PetChallengeCatalog challengeCatalog;
+        readonly Dictionary<string, BossChallengePanelLayout> panelLayouts = new(StringComparer.Ordinal);
         PlayerSaveProfile activeSave;
         Action onSaveChanged;
 
@@ -26,14 +33,11 @@ namespace Aoqi.Runtime.Collection
         RectTransform staticGroup;
         RectTransform coreGroup;
         RectTransform optionalGroup;
+        RectTransform tooltipRoot;
 
-        string activeGroup = "全部";
-        int page;
         PetChallengeTopicDef selected;
-        static readonly Color Gold = CollectionAssetStore.Hex(0xffdf78);
-        string battleFeedback = "";
-        uint battleSeedCounter = 3001u;
         bool initialized;
+        bool launching;
 
         public bool IsOpen => panelRoot != null && panelRoot.gameObject.activeSelf;
         public event Action OnReturnToDictionary;
@@ -42,6 +46,7 @@ namespace Aoqi.Runtime.Collection
             RectTransform stageParent,
             CollectionAssetStore assetStore,
             PetChallengeCatalog catalog,
+            BossChallengePanelsLayoutFile layoutFile,
             PlayerSaveProfile save,
             Action saveChanged)
         {
@@ -49,6 +54,15 @@ namespace Aoqi.Runtime.Collection
             challengeCatalog = catalog;
             activeSave = save;
             onSaveChanged = saveChanged;
+
+            panelLayouts.Clear();
+            if (layoutFile?.Topics != null)
+            {
+                foreach (var item in layoutFile.Topics)
+                    if (!string.IsNullOrEmpty(item?.Id))
+                        panelLayouts[item.Id] = item;
+            }
+
             EnsureBound(stageParent);
         }
 
@@ -60,11 +74,12 @@ namespace Aoqi.Runtime.Collection
 
         public void OpenTopic(string topicId = null)
         {
-            if (!initialized || challengeCatalog == null) return;
-            selected = challengeCatalog.Topics.Find(t => t.Id == topicId);
-            activeGroup = GroupTabs[0];
-            page = 0;
-            battleFeedback = "";
+            if (!initialized || challengeCatalog == null || challengeCatalog.Topics.Count == 0) return;
+            selected = !string.IsNullOrEmpty(topicId)
+                ? challengeCatalog.Topics.Find(t => string.Equals(t.Id, topicId, StringComparison.Ordinal))
+                : null;
+            selected ??= challengeCatalog.Topics[0];
+            launching = false;
             panelRoot.SetAsLastSibling();
             panelRoot.gameObject.SetActive(true);
             Rebuild();
@@ -72,6 +87,7 @@ namespace Aoqi.Runtime.Collection
 
         public void Close()
         {
+            launching = false;
             if (panelRoot != null) panelRoot.gameObject.SetActive(false);
         }
 
@@ -80,10 +96,14 @@ namespace Aoqi.Runtime.Collection
             if (initialized) return;
             initialized = true;
 
-            panelRoot = CollectionAssetStore.Node(stageParent, "PetChallengePanel", 0, 0, CollectionAssetStore.StageWidth, CollectionAssetStore.StageHeight);
-            staticGroup = CollectionAssetStore.Node(panelRoot, "01_Frame_Static", 0, 0, CollectionAssetStore.StageWidth, CollectionAssetStore.StageHeight);
-            coreGroup = CollectionAssetStore.Node(panelRoot, "02_Core_Classic", 0, 0, CollectionAssetStore.StageWidth, CollectionAssetStore.StageHeight);
-            optionalGroup = CollectionAssetStore.Node(panelRoot, "03_Modern_Optional", 0, 0, CollectionAssetStore.StageWidth, CollectionAssetStore.StageHeight);
+            panelRoot = CollectionAssetStore.Node(stageParent, "PetChallengePanel", 0, 0,
+                CollectionAssetStore.StageWidth, CollectionAssetStore.StageHeight);
+            staticGroup = CollectionAssetStore.Node(panelRoot, "01_Frame_Static", 0, 0,
+                CollectionAssetStore.StageWidth, CollectionAssetStore.StageHeight);
+            coreGroup = CollectionAssetStore.Node(panelRoot, "02_Core_Classic", 0, 0,
+                CollectionAssetStore.StageWidth, CollectionAssetStore.StageHeight);
+            optionalGroup = CollectionAssetStore.Node(panelRoot, "03_Modern_Optional", 0, 0,
+                CollectionAssetStore.StageWidth, CollectionAssetStore.StageHeight);
 
             panelRoot.gameObject.SetActive(false);
         }
@@ -98,203 +118,269 @@ namespace Aoqi.Runtime.Collection
         {
             CollectionAssetStore.ClearChildren(staticGroup);
             CollectionAssetStore.ClearChildren(coreGroup);
-            store.PlaceBox(staticGroup, "BackdropDimmer", 0, 0, 1920, 1120, new Color(0, 0, 0, 0.56f), true);
-            if (selected == null) BuildHall();
-            else BuildTrial(selected);
-        }
+            CollectionAssetStore.ClearChildren(optionalGroup);
+            tooltipRoot = null;
 
-        void BuildHall()
-        {
-            store.PlaceSprite(staticGroup, "challenge_panel_bg");
-            store.BindClick(store.PlaceSprite(coreGroup, "challenge_btn_close"), ReturnToDictionary);
-            store.Tip(coreGroup, "返回精灵图鉴", 74, 158, 210, 50, 22, ReturnToDictionary);
-            store.Tip(coreGroup, activeGroup, 1598, 158, 160, 50, 22, gold: true);
-            store.BindClick(store.PlaceSprite(coreGroup, "challenge_btn_filter"), () =>
+            store.PlaceBox(staticGroup, "BackdropDimmer", 0, 0,
+                CollectionAssetStore.StageWidth, CollectionAssetStore.StageHeight, new Color(0, 0, 0, 0.62f), true);
+
+            if (selected == null) return;
+            if (!panelLayouts.TryGetValue(selected.Id, out var layout) || layout.PanelBg == null)
             {
-                activeGroup = GroupTabs[(Array.IndexOf(GroupTabs, activeGroup) + 1) % GroupTabs.Length];
-                page = 0;
-                Rebuild();
-            });
-            var topics = challengeCatalog.Topics.FindAll(t => activeGroup == GroupTabs[0] || t.Group == activeGroup);
-            int pages = Math.Max(1, (topics.Count + 3) / 4);
-            void Arrow(string key, int step)
-            {
-                var button = store.BindClick(store.PlaceSprite(coreGroup, key), () =>
-                {
-                    page = (page + pages + step) % pages;
-                    Rebuild();
-                });
-                button.interactable = pages > 1;
+                ShowMissingPanelFallback(selected, layout?.MissingSource);
+                return;
             }
-            Arrow("challenge_btn_prev", -1);
-            Arrow("challenge_btn_next", 1);
-            store.Label(coreGroup, $"{page + 1} / {pages}", 877, 972, 166, 42, 23, Color.white, bold: true);
-            int count = Math.Min(4, topics.Count - page * 4);
-            for (int i = 0; i < count; i++)
+
+            string bossName = PetAssetCache.GetTemplate(selected.RewardUnitId)?.Name ?? selected.Name;
+            var progress = CollectionService.GetTopicProgress(activeSave, selected);
+            bool owned = activeSave != null && activeSave.CollectedUnitIds.Contains(selected.RewardUnitId);
+
+            // 01_Frame_Static: 1:1 official boss challenge backdrop (+ official portrait where SWF stage has empty boss pedestal)
+            var bg = layout.PanelBg;
+            store.PlaceExternalSpriteAt(staticGroup, "BossPanelBg", bg.Path, bg.X, bg.Y, bg.W, bg.H);
+            if (layout.BossPortraitRect != null && layout.BossPortraitRect.W > 0 && layout.BossPortraitRect.H > 0)
             {
-                var topic = topics[page * 4 + i];
-                float x = 790 + (i - (count - 1) / 2f) * 386;
-                var card = store.PlaceSpriteAt(coreGroup, "challenge_pet_card", x, 261, 341, 563);
-                void OpenTrial()
-                {
-                    selected = topic;
-                    battleFeedback = "";
-                    Rebuild();
-                }
-                store.BindClick(card, OpenTrial);
-                var root = card.transform;
-                store.Label(root, topic.Name, 22, 11, 278, 38, 24, Color.white, bold: true);
-                store.Label(root, topic.Group, 24, 60, 293, 44, 22, Gold, bold: true);
-                store.PlacePortraitFit(root, topic.RewardUnitId, 23, 112, 295, 320);
-                var progress = CollectionService.GetTopicProgress(activeSave, topic);
-                bool owned = activeSave.CollectedUnitIds.Contains(topic.RewardUnitId);
-                store.Tip(root, $"试炼 {progress.Cleared}/{progress.Total}" + (owned ? "   已获得 ★" : ""),
-                    39, 470, 263, 58, 23, gold: owned);
-                var go = store.PlaceSpriteAt(root, "challenge_btn_go", 57, 581, 227, 59);
-                store.BindClick(go, OpenTrial);
+                var pr = layout.BossPortraitRect;
+                store.PlacePortraitFit(staticGroup, selected.RewardUnitId, pr.X, pr.Y, pr.W, pr.H, false);
             }
+
+            // 02_Core_Classic: Official close button + status badge + 3 interactive official stage nodes
+            if (layout.CloseBtn != null && !string.IsNullOrEmpty(layout.CloseBtn.Path))
+            {
+                var cb = layout.CloseBtn;
+                var closeImg = store.PlaceExternalSpriteAt(coreGroup, "BossCloseBtn", cb.Path, cb.X, cb.Y, cb.W, cb.H, false, true);
+                if (closeImg != null) store.BindClick(closeImg, ReturnToDictionary);
+            }
+            else
+            {
+                store.Tip(coreGroup, "返回图鉴", 1710, 32, 170, 52, 22, ReturnToDictionary, gold: true);
+            }
+
+            // bosstest_res uses dynamic title text cleared at compile time
+            if (string.Equals(selected.Id, "challenge_suikong", StringComparison.Ordinal))
+            {
+                store.Label(coreGroup, selected.Name, 665, 65, 600, 62, 40, Gold, bold: true, outlineColor: DarkOutline);
+            }
+
+            if (layout.StatusAnchor != null)
+            {
+                var sa = layout.StatusAnchor;
+                string statusText = $"{selected.Name}   {progress.Cleared}/{progress.Total}   " +
+                    (owned ? "已获得 ★" : $"通关获得 {bossName}");
+                store.Tip(coreGroup, statusText, sa.X, sa.Y, sa.W, sa.H, 25, gold: true);
+            }
+
+            int stageCount = Math.Min(selected.Stages.Count, layout.Stages.Count);
+            for (int i = 0; i < stageCount; i++)
+            {
+                BuildStageNode(selected, selected.Stages[i], layout.Stages[i], layout.TipAnchor, i, bossName);
+            }
+
+            // 03_Modern_Optional: Dynamic hover tooltip (hidden until pointer enters a stage node)
+            tooltipRoot = CollectionAssetStore.Node(optionalGroup, "StageTooltipRoot", 0, 0,
+                CollectionAssetStore.StageWidth, CollectionAssetStore.StageHeight);
+            tooltipRoot.gameObject.SetActive(false);
         }
 
-        void BuildTrial(PetChallengeTopicDef topic)
+        void BuildStageNode(
+            PetChallengeTopicDef topic,
+            PetChallengeStageDef stage,
+            BossStageButtonLayout nodeLayout,
+            BossPanelRect tipAnchor,
+            int index,
+            string bossName)
         {
-            // Fit the complete 1939 x 1200 export, including its lower podium.
-            var bg = store.Entry("trial_panel_bg");
-            float scale = 1120f / bg.H;
-            float left = (1920 - bg.W * scale) / 2;
-            store.PlaceSpriteAt(staticGroup, bg.Key, left, 0, bg.W * scale, 1120);
-            var close = store.Entry("trial_btn_close");
-            store.BindClick(store.PlaceSpriteAt(coreGroup, close.Key, left + (close.X - bg.X) * scale,
-                (close.Y - bg.Y) * scale, close.W * scale, close.H * scale), ReturnToDictionary);
-            store.Tip(coreGroup, "返回全部挑战", 140, 112, 194, 56, 23, () => { selected = null; Rebuild(); });
-            store.Tip(coreGroup, topic.Name, 710, 62, 500, 78, 38, gold: true);
-            string boss = PetAssetCache.GetTemplate(topic.RewardUnitId)?.Name ?? topic.Name;
-            store.Tip(coreGroup, topic.Summary, 420, 158, 1080, 60, 24);
-            store.Tip(coreGroup, $"最终首通奖励 · {boss}  Lv.{topic.RewardLevel}", 688, 232, 544, 56, 24, gold: true);
-            if (battleFeedback.Length > 0)
-                store.Tip(coreGroup, battleFeedback, 280, 300, 1360, 56, 23, gold: true);
-            store.PlaceSpriteAt(coreGroup, "stage_circle", 752, 360, 416, 416);
-            store.PlacePortraitFit(coreGroup, topic.RewardUnitId, 755, 360, 410, 390, true);
-            for (int i = 0; i < topic.Stages.Count; i++) BuildStage(topic, i, boss);
-        }
-
-        void BuildStage(PetChallengeTopicDef topic, int index, string boss)
-        {
-            var stage = topic.Stages[index];
             bool cleared = CollectionService.IsStageCleared(activeSave, stage.StageId);
             bool unlocked = CollectionService.IsStageUnlocked(activeSave, topic, index);
-            var root = store.Tip(coreGroup, "", 108 + 576 * index, 770, 552, 292).transform;
-            store.Label(root, stage.Title, 12, 9, 528, 42, 26, Gold, bold: true);
-            store.Label(root, PetAssetCache.GetFormationName(stage.FormationId) + " · " + stage.Subtitle,
-                12, 51, 528, 34, 21, Color.white);
+
+            var img = store.PlaceExternalSpriteAt(coreGroup, $"StageBtn_{index}", nodeLayout.BtnPath,
+                nodeLayout.X, nodeLayout.Y, nodeLayout.W, nodeLayout.H, false, true);
+            if (img == null) return;
+            var rt = img.rectTransform;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(nodeLayout.X + nodeLayout.W * 0.5f, -(nodeLayout.Y + nodeLayout.H * 0.5f));
+
+            if (!unlocked)
+            {
+                img.color = LockedTint;
+            }
+            else
+            {
+                store.BindClick(img, () => LaunchChallengeBattle(topic, stage));
+            }
+
+            if (!string.IsNullOrEmpty(nodeLayout.Caption))
+            {
+                float lw = nodeLayout.LabelW > 0 ? nodeLayout.LabelW : nodeLayout.W;
+                float lh = nodeLayout.LabelH > 0 ? nodeLayout.LabelH : nodeLayout.H;
+                float lx = nodeLayout.LabelX - nodeLayout.X;
+                float ly = nodeLayout.LabelY - nodeLayout.Y;
+                bool lightText = string.Equals(topic.Id, "challenge_goldendragon", StringComparison.Ordinal);
+                Color textColor = lightText
+                    ? (unlocked ? Gold : Muted)
+                    : (unlocked ? PlateInk : PlateLockedInk);
+                store.Label(img.transform, nodeLayout.Caption, lx, ly, lw, lh, 30,
+                    textColor, bold: true, outlineColor: lightText ? DarkOutline : (Color?)null);
+            }
+
+            if (cleared)
+            {
+                var badge = store.Tip(coreGroup, "已通关", nodeLayout.BadgeX, nodeLayout.BadgeY, 128, 38, 20, gold: true);
+                if (badge != null) badge.raycastTarget = false;
+            }
+
+            store.BindHover(img, entered =>
+            {
+                if (img != null && unlocked)
+                    img.rectTransform.localScale = entered ? Vector3.one * 1.04f : Vector3.one;
+                if (entered) ShowStageTooltip(topic, stage, tipAnchor, cleared, unlocked, bossName);
+                else HideStageTooltip();
+            });
+        }
+
+        void ShowStageTooltip(
+            PetChallengeTopicDef topic,
+            PetChallengeStageDef stage,
+            BossPanelRect tipAnchor,
+            bool cleared,
+            bool unlocked,
+            string bossName)
+        {
+            if (tooltipRoot == null || tipAnchor == null) return;
+            CollectionAssetStore.ClearChildren(tooltipRoot);
+            tooltipRoot.gameObject.SetActive(true);
+            tooltipRoot.SetAsLastSibling();
+
+            float x = tipAnchor.X;
+            float y = tipAnchor.Y;
+            float w = tipAnchor.W > 0 ? tipAnchor.W : 680f;
+            float h = tipAnchor.H > 0 ? tipAnchor.H : 284f;
+
+            // Stack official_tip_box twice so text remains crisp over bright boss artwork.
+            store.PlaceSlicedSpriteAt(tooltipRoot, "official_tip_box", x, y, w, h, raycast: false);
+            var box = store.PlaceSlicedSpriteAt(tooltipRoot, "official_tip_box", x, y, w, h, raycast: false);
+            Transform root = box != null ? box.transform : tooltipRoot;
+
             var enemies = new List<string>();
             for (int k = 0; k < stage.EnemyUnitIds.Count; k++)
             {
                 int id = stage.EnemyUnitIds[k];
                 if (id <= 0) continue;
                 string name = PetAssetCache.GetTemplate(id)?.Name ?? $"#{id}";
-                enemies.Add($"{name} Lv.{(k < stage.EnemyLevels.Count ? stage.EnemyLevels[k] : 30)}");
+                int lv = k < stage.EnemyLevels.Count && stage.EnemyLevels[k] > 0 ? stage.EnemyLevels[k] : 30;
+                enemies.Add($"{name} Lv.{lv}");
             }
-            string lineup = string.Join("    ", enemies);
-            if (enemies.Count > 3)
-                lineup = string.Join("    ", enemies.GetRange(0, 3)) + "\n" + string.Join("    ", enemies.GetRange(3, enemies.Count - 3));
-            store.Label(root, lineup, 12, 86, 528, 60, 19, Color.white);
-            store.PlaceSpriteAt(root, stage.FirstClearBallItemId, 22, 155, 38, 38);
-            var rewards = new List<string>();
+
+            string row1 = enemies.Count > 0 ? string.Join("   ", enemies.GetRange(0, Math.Min(3, enemies.Count))) : "";
+            string row2 = enemies.Count > 3
+                ? string.Join("   ", enemies.GetRange(3, enemies.Count - 3))
+                : $"推荐战力 {topic.RecommendedPower}";
+
+            var rewardParts = new List<string>();
             foreach (var r in CollectionService.BuildStageFirstClearRewards(topic, stage))
-                rewards.Add(r.Type == RewardType.Pet ? boss : $"{r.DisplayName}×{r.Amount}");
-            var rewardLbl = store.Label(root, (cleared ? "已领 " : "首通 ") + string.Join(" · ", rewards), 64, 152, 464, 44, 19, Gold, bold: true);
-            rewardLbl.resizeTextForBestFit = true;
-            rewardLbl.resizeTextMinSize = 14;
-            rewardLbl.resizeTextMaxSize = 19;
-            var button = store.PlaceSpriteAt(root, cleared ? "trial_btn_done" : "trial_btn_conquer", 175, 200, 202, 82);
-            if (unlocked) store.BindClick(button, () => RunChallengeStage(topic, stage));
-            else
             {
-                button.color = Color.gray;
-                store.Label(root, "未解锁", 382, 216, 146, 42, 21, Color.white);
+                rewardParts.Add(r.Type == RewardType.Pet
+                    ? $"【精灵】{bossName}"
+                    : $"{r.DisplayName}×{r.Amount}");
+            }
+            string rewardLine = (cleared ? "已首通领奖  " : "首通  ") + string.Join(" + ", rewardParts);
+            string statusLine = cleared
+                ? "已首通 · 点击再次挑战"
+                : (unlocked ? "点击开始实战" : "需先通关上一关");
+
+            string[] lines =
+            {
+                $"{stage.Title}  ·  {stage.Subtitle}",
+                PetAssetCache.GetFormationName(stage.FormationId),
+                row1,
+                row2,
+                rewardLine,
+                statusLine
+            };
+
+            for (int z = 0; z < lines.Length; z++)
+            {
+                Color color = z == 0 ? Gold : (z == 5 ? (unlocked ? Gold : Muted) : Color.white);
+                bool bold = z == 0 || z == 5;
+                var lbl = store.Label(root, lines[z], 18, 16 + 42 * z, w - 36, 40, z == 0 ? 25 : 23, color, bold: bold);
+                lbl.resizeTextForBestFit = true;
+                lbl.resizeTextMinSize = 16;
+                lbl.resizeTextMaxSize = z == 0 ? 25 : 23;
+                lbl.verticalOverflow = VerticalWrapMode.Truncate;
             }
         }
 
-        void RunChallengeStage(PetChallengeTopicDef topic, PetChallengeStageDef stage)
+        void HideStageTooltip()
         {
-            if (activeSave == null) return;
+            if (tooltipRoot != null) tooltipRoot.gameObject.SetActive(false);
+        }
+
+        void ShowMissingPanelFallback(PetChallengeTopicDef topic, string missingSource)
+        {
+            string msg = string.IsNullOrEmpty(missingSource)
+                ? $"{topic.Name} · 缺少官方挑战面板资源"
+                : $"{topic.Name} · 缺少官方挑战面板资源（{missingSource}）";
+            store.Tip(coreGroup, msg, 420, 480, 1080, 96, 28, gold: true);
+            store.Tip(coreGroup, "返回精灵图鉴", 840, 600, 240, 64, 24, ReturnToDictionary, gold: true);
+        }
+
+        void LaunchChallengeBattle(PetChallengeTopicDef topic, PetChallengeStageDef stage)
+        {
+            if (launching || activeSave == null) return;
             var flow = GameFlowManager.Instance;
             if (flow == null)
             {
-                battleFeedback = "GameFlowManager 未初始化，无法发起挑战。";
-                Rebuild();
+                ShowToast("GameFlowManager 未初始化，无法发起实战挑战。");
                 return;
             }
 
-            var teamB = new int[PlayerSaveProfile.FormationSlotCount];
-            var teamBLv = new int[PlayerSaveProfile.FormationSlotCount];
-            for (int i = 0; i < Math.Min(stage.EnemyUnitIds.Count, teamB.Length); i++)
-            {
-                teamB[i] = stage.EnemyUnitIds[i];
-                teamBLv[i] = i < stage.EnemyLevels.Count ? stage.EnemyLevels[i] : 30;
-            }
+            launching = true;
+            HideStageTooltip();
 
-            BattleTransitionRequest req;
             try
             {
-                req = flow.CreateBattleRequestFromSave(
+                var teamB = new int[PlayerSaveProfile.FormationSlotCount];
+                var teamBLv = new int[PlayerSaveProfile.FormationSlotCount];
+                for (int i = 0; i < Math.Min(stage.EnemyUnitIds.Count, teamB.Length); i++)
+                {
+                    teamB[i] = stage.EnemyUnitIds[i];
+                    teamBLv[i] = i < stage.EnemyLevels.Count ? stage.EnemyLevels[i] : 30;
+                }
+
+                var req = flow.CreateBattleRequestFromSave(
                     challengeId: stage.StageId,
                     title: $"{topic.Name} · {stage.Title}",
                     returnMapId: "ares_hall",
                     formationB: stage.FormationId,
                     enemyUnitIds: teamB,
                     enemyLevels: teamBLv,
-                    seed: 2013u + battleSeedCounter++,
+                    seed: (uint)UnityEngine.Random.Range(1, int.MaxValue),
                     rewardClaimFlagId: "challenge_clear_" + stage.StageId,
                     rewardsOnWin: CollectionService.BuildStageFirstClearRewards(topic, stage));
+
+                req.AllowCapture = false;
+                req.ReturnSceneName = "CollectionPreview";
+                req.ReturnToPanel = "challenge";
+                req.ChallengeTopicId = topic.Id;
+
+                onSaveChanged?.Invoke();
+                flow.LaunchBattleScene(req);
             }
             catch (Exception ex)
             {
-                battleFeedback = "无法开战：" + ex.Message;
-                Rebuild();
-                return;
+                launching = false;
+                ShowToast("无法开战：" + ex.Message);
             }
+        }
 
-            // Execute deterministic Aoqi.Core BattleEngine simulation via BattleSaveBridge!
-            var rules = PetAssetCache.ClassicRules;
-            var input = BattleSaveBridge.BuildCampaignInput(
-                activeSave, flow.FullUnitCatalog, rules, flow.ProgressionConfig,
-                req.FormationA, req.FormationB, req.TeamAPetInstanceIds, req.TeamAUnitIds,
-                req.TeamBUnitIds, req.TeamBLevels, req.Seed);
-
-            var res = BattleEngine.Run(input);
-            bool victory = res.Winner == Winner.A;
-            var remHp = BattleSaveBridge.ExtractRemainingHp(res.Events, req.TeamAPetInstanceIds);
-            activeSave.SyncPostBattleHp(remHp);
-
-            if (victory)
+        void ShowToast(string message)
+        {
+            var toast = store.Tip(optionalGroup, message, 460, 104, 1000, 64, 23, gold: true);
+            if (toast != null)
             {
-                int rewardHp = stage.IsFinalBoss ? flow.ResolvePetMaxHp(topic.RewardUnitId, Math.Max(1, topic.RewardLevel)) : 0;
-                var grant = RewardService.GrantRewards(
-                    activeSave,
-                    req.RewardsOnWin,
-                    _ => rewardHp,
-                    req.RewardClaimFlagId);
-
-                activeSave.MarkChallengeCleared(stage.StageId);
-                if (!grant.AlreadyClaimed && grant.Granted.Count > 0)
-                {
-                    var names = new List<string>();
-                    foreach (var g in grant.Granted)
-                        names.Add(g.Source.Type == RewardType.Pet ? $"【精灵】{g.Source.DisplayName}" : $"{g.Source.DisplayName}×{g.Source.Amount}");
-                    battleFeedback = $"挑战胜利！首通奖励已发放：{string.Join("、", names)}！";
-                }
-                else
-                {
-                    battleFeedback = $"再次战胜 {stage.Title}！战后血量已同步至存档。";
-                }
+                toast.raycastTarget = false;
+                Destroy(toast.gameObject, 4f);
             }
-            else
-            {
-                battleFeedback = $"挑战 {stage.Title} 惜败，请调整阵型或先恢复精灵满血后再试！";
-            }
-
-            onSaveChanged?.Invoke();
         }
     }
 }

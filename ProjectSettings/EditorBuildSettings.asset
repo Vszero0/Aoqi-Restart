@@ -14,4 +14,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/BattleSandbox.unity
     guid: c8f2e7221d7d5844ab295910bfbb1bc0
+  - enabled: 1
+    path: Assets/_Project/Scenes/CollectionPreview.unity
+    guid: 47ce5f8c436b1c745832e22ffc9fdf31
   m_configObjects: {}

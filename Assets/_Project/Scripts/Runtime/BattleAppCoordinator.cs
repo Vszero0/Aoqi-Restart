@@ -171,6 +171,7 @@ namespace Aoqi.Runtime
                 previous.RewardsOnWin, previous.IsSimulatedInSandbox);
             retry.BattleBgAsset = previous.BattleBgAsset;
             retry.AllowCapture = previous.AllowCapture;
+            retry.CopyRouteFrom(previous);
             StartCampaignBattle(retry);
         }
 
@@ -227,13 +228,28 @@ namespace Aoqi.Runtime
                 var flow = GameFlowManager.Instance;
                 var request = session.ActiveTransition;
                 // Replays keep the original input and display the already settled result.
-                if (flow.PendingBattle == request)
+                bool isReplay = flow.PendingBattle != request;
+                if (!isReplay)
                     flow.CompleteBattleTransition(new BattleTransitionResult
                     {
                         ChallengeId = request.ChallengeId, Victory = outcome.Winner == Winner.A,
                         SummaryText = summary.PresetName,
                         RemainingHpByInstanceId = BattleSaveBridge.ExtractRemainingHp(playback.Events, request.TeamAPetInstanceIds)
                     });
+                if (!isReplay && request.AllowCapture && outcome.Winner == Winner.A)
+                {
+                    var performance = CollectionService.EvaluateBattlePerformance(playback.Events, true,
+                        flow.FullUnitCatalog, request.TeamAUnitIds, request.WildUnitId);
+                    var opening = (Opening)playback.Events[0].Payload;
+                    var target = opening.Units.First(u => u.Id.StartsWith("B") && u.TemplateId == request.WildUnitId);
+                    var wildActor = stage[target.Id];
+                    stage.Settle();
+                    wildActor.ShowForCapture();
+                    SetState(BattleFlowState.Settlement);
+                    resultView.SetVisible(false);
+                    Collection.BattleCaptureOverlayController.Show(request, performance, wildActor.Home, wildActor.SetCaptureAlpha);
+                    return;
+                }
                 result.Show(summary, flow.LastBattleResult, canReturnToMap: !request.IsSimulatedInSandbox);
             }
             else result.Show(summary);

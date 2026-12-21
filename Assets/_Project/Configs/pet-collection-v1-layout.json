@@ -411,8 +411,8 @@
     {
       "key": "catch_btn_close",
       "path": "ArtUI/Panels/PetCollectionV1/catch_btn_close.png",
-      "x": 1437,
-      "y": 304,
+      "x": -44,
+      "y": -34,
       "w": 88,
       "h": 69
     },
@@ -431,94 +431,6 @@
       "y": 495,
       "w": 254,
       "h": 75
-    },
-    {
-      "key": "challenge_panel_bg",
-      "path": "ArtUI/Panels/PetCollectionV1/challenge_panel_bg.png",
-      "x": 0,
-      "y": 0,
-      "w": 1920,
-      "h": 1120
-    },
-    {
-      "key": "challenge_btn_prev",
-      "path": "ArtUI/Panels/PetCollectionV1/challenge_btn_prev.png",
-      "x": 44,
-      "y": 524,
-      "w": 89,
-      "h": 125
-    },
-    {
-      "key": "challenge_btn_next",
-      "path": "ArtUI/Panels/PetCollectionV1/challenge_btn_next.png",
-      "x": 1787,
-      "y": 524,
-      "w": 88,
-      "h": 125
-    },
-    {
-      "key": "challenge_btn_filter",
-      "path": "ArtUI/Panels/PetCollectionV1/challenge_btn_filter.png",
-      "x": 1772,
-      "y": 162,
-      "w": 121,
-      "h": 41
-    },
-    {
-      "key": "challenge_btn_close",
-      "path": "ArtUI/Panels/PetCollectionV1/challenge_btn_close.png",
-      "x": 1846,
-      "y": 31,
-      "w": 43,
-      "h": 38
-    },
-    {
-      "key": "challenge_pet_card",
-      "path": "ArtUI/Panels/PetCollectionV1/challenge_pet_card.png",
-      "x": 212,
-      "y": 261,
-      "w": 341,
-      "h": 563
-    },
-    {
-      "key": "challenge_btn_go",
-      "path": "ArtUI/Panels/PetCollectionV1/challenge_btn_go.png",
-      "x": 194,
-      "y": 840,
-      "w": 207,
-      "h": 54
-    },
-    {
-      "key": "trial_btn_close",
-      "path": "ArtUI/Panels/PetCollectionV1/trial_btn_close.png",
-      "x": 1809,
-      "y": 126,
-      "w": 53,
-      "h": 51
-    },
-    {
-      "key": "trial_panel_bg",
-      "path": "ArtUI/Panels/PetCollectionV1/trial_panel_bg.png",
-      "x": -2,
-      "y": 12,
-      "w": 1939,
-      "h": 1200
-    },
-    {
-      "key": "trial_btn_conquer",
-      "path": "ArtUI/Panels/PetCollectionV1/trial_btn_conquer.png",
-      "x": 79,
-      "y": 375,
-      "w": 202,
-      "h": 80
-    },
-    {
-      "key": "trial_btn_done",
-      "path": "ArtUI/Panels/PetCollectionV1/trial_btn_done.png",
-      "x": 393,
-      "y": 302,
-      "w": 263,
-      "h": 173
     },
     {
       "key": "wild_fight_icon",
@@ -567,6 +479,172 @@
       "y": 0,
       "w": 111,
       "h": 101
+    },
+    {
+      "key": "catch_pickup_bg",
+      "path": "ArtUI/Panels/PetCollectionV1/catch_pickup_bg.png",
+      "x": -4,
+      "y": -9,
+      "w": 1287,
+      "h": 830
+    },
+    {
+      "key": "catch_pickup_card_on",
+      "path": "ArtUI/Panels/PetCollectionV1/catch_pickup_card_on.png",
+      "x": -112,
+      "y": -236,
+      "w": 225,
+      "h": 495
+    },
+    {
+      "key": "catch_pickup_card_empty",
+      "path": "ArtUI/Panels/PetCollectionV1/catch_pickup_card_empty.png",
+      "x": -112,
+      "y": -240,
+      "w": 225,
+      "h": 515
+    },
+    {
+      "key": "catch_btn_pick",
+      "path": "ArtUI/Panels/PetCollectionV1/catch_btn_pick.png",
+      "x": -4,
+      "y": -4,
+      "w": 225,
+      "h": 75
+    },
+    {
+      "key": "catch_btn_picked",
+      "path": "ArtUI/Panels/PetCollectionV1/catch_btn_picked.png",
+      "x": 48,
+      "y": 11,
+      "w": 116,
+      "h": 45
+    },
+    {
+      "key": "catch_btn_help",
+      "path": "ArtUI/Panels/PetCollectionV1/catch_btn_help.png",
+      "x": -60,
+      "y": -10,
+      "w": 104,
+      "h": 31
+    },
+    {
+      "key": "catch_help_panel",
+      "path": "ArtUI/Panels/PetCollectionV1/catch_help_panel.png",
+      "x": -6,
+      "y": -6,
+      "w": 1016,
+      "h": 998
+    },
+    {
+      "key": "catch_btn_pickall_official",
+      "path": "ArtUI/Panels/PetCollectionV1/catch_btn_pickall_official.png",
+      "x": -134,
+      "y": -45,
+      "w": 268,
+      "h": 90
+    },
+    {
+      "key": "wild_pet_title",
+      "path": "ArtUI/Panels/PetCollectionV1/wild_pet_title.png",
+      "x": -1,
+      "y": -1,
+      "w": 216,
+      "h": 35
+    },
+    {
+      "key": "avatar_boy_official",
+      "path": "ArtUI/avatar_boy_official.png",
+      "x": 0,
+      "y": 0,
+      "w": 706,
+      "h": 900
+    },
+    {
+      "key": "avatar_girl_official",
+      "path": "ArtUI/avatar_girl_official.png",
+      "x": 0,
+      "y": 0,
+      "w": 643,
+      "h": 904
+    },
+    {
+      "key": "catch_stargod",
+      "path": "ArtUI/Panels/PetCollectionV1/catch_stargod.png",
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 100
     }
-  ]
+  ],
+  "catchPickupLayout": {
+    "help": {
+      "x": 1053.3,
+      "y": 168.1
+    },
+    "close": {
+      "x": 1160.7,
+      "y": 138.8
+    },
+    "pickall": {
+      "x": 636.1,
+      "y": 751.8
+    },
+    "card0": {
+      "x": 154.3,
+      "y": 448.8
+    },
+    "card4": {
+      "x": 1129.9,
+      "y": 448.8
+    },
+    "card1": {
+      "x": 398.2,
+      "y": 448.8
+    },
+    "card2": {
+      "x": 642.1,
+      "y": 448.8
+    },
+    "card3": {
+      "x": 886.0,
+      "y": 448.8
+    },
+    "gift": {
+      "x": -40.2,
+      "y": 10.2,
+      "dx": -4.0,
+      "dy": -4.0,
+      "w": 120.4,
+      "h": 36.0
+    },
+    "ic": {
+      "x": -0.6,
+      "y": -115.0
+    },
+    "lv": {
+      "x": -53.6,
+      "y": -80.0,
+      "dx": -4.0,
+      "dy": -4.0,
+      "w": 112.4,
+      "h": 36.0
+    },
+    "stargod": {
+      "x": -0.1,
+      "y": 130.4
+    },
+    "pick": {
+      "x": -108.4,
+      "y": 198.1
+    },
+    "petname": {
+      "x": -70.2,
+      "y": -214.6,
+      "dx": -4.0,
+      "dy": -4.0,
+      "w": 148.4,
+      "h": 36.0
+    }
+  }
 }

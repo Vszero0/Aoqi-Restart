@@ -20,6 +20,7 @@ namespace Aoqi.Runtime.Collection
         [SerializeField] TextAsset wildEncountersJson;
         [SerializeField] TextAsset petChallengesJson;
         [SerializeField] TextAsset layoutJson;
+        [SerializeField] TextAsset bossChallengeLayoutJson;
         [SerializeField] CollectionBoundSprite[] boundSprites;
 
         PetCollectionPanelController dictPanel;
@@ -34,12 +35,14 @@ namespace Aoqi.Runtime.Collection
             TextAsset wildAsset,
             TextAsset challengeAsset,
             TextAsset layoutAsset,
-            CollectionBoundSprite[] sprites)
+            CollectionBoundSprite[] sprites,
+            TextAsset bossLayoutAsset = null)
         {
             collectionCatalogJson = colAsset;
             wildEncountersJson = wildAsset;
             petChallengesJson = challengeAsset;
             layoutJson = layoutAsset;
+            bossChallengeLayoutJson = bossLayoutAsset;
             boundSprites = sprites;
         }
 
@@ -57,12 +60,15 @@ namespace Aoqi.Runtime.Collection
             }
 
             CollectionService.EnsureStarterCaptureBalls(activeSave);
-            EnsurePreviewBattleTeam();
+            var route = flow?.ConsumePendingReturnRoute();
+            if (route == null) EnsurePreviewBattleTeam();
 
             var colCat = CollectionService.ParseCatalog(LoadText(collectionCatalogJson, "pet-collection-catalog.json"));
             var wildCat = CollectionService.ParseWildHabitats(LoadText(wildEncountersJson, "wild-encounters.json"));
             var chalCat = CollectionService.ParseChallenges(LoadText(petChallengesJson, "pet-challenges.json"));
             var layout = JsonConvert.DeserializeObject<CollectionLayoutFile>(LoadText(layoutJson, "pet-collection-v1-layout.json"));
+            var bossLayout = CollectionService.ParseBossChallengeLayouts(
+                LoadText(bossChallengeLayoutJson, "boss-challenge-panels-layout.json"));
 
             var canvasGo = new GameObject("CollectionPreviewCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var canvas = canvasGo.GetComponent<Canvas>();
@@ -94,6 +100,8 @@ namespace Aoqi.Runtime.Collection
 
             petCache = gameObject.AddComponent<PetAssetCache>();
             assetStore = new CollectionAssetStore(layout, petCache, boundSprites);
+            // Retain only imported sprites and parsed data across the single-scene transition.
+            BattleCaptureOverlayController.Configure(layout, boundSprites, colCat, wildCat);
 
             dictPanel = gameObject.AddComponent<PetCollectionPanelController>();
             wildPanel = gameObject.AddComponent<WildCapturePanelController>();
@@ -101,7 +109,7 @@ namespace Aoqi.Runtime.Collection
 
             dictPanel.Bind(innerStage, assetStore, colCat, activeSave);
             wildPanel.Bind(innerStage, assetStore, colCat, wildCat, activeSave, HandleSaveChanged);
-            challengePanel.Bind(innerStage, assetStore, chalCat, activeSave, HandleSaveChanged);
+            challengePanel.Bind(innerStage, assetStore, chalCat, bossLayout, activeSave, HandleSaveChanged);
 
             dictPanel.OnGoToWildHabitat += (habId, unitId) =>
             {
@@ -123,7 +131,9 @@ namespace Aoqi.Runtime.Collection
             }
             wildPanel.OnReturnToDictionary += OpenDictionary;
             challengePanel.OnReturnToDictionary += OpenDictionary;
-            OpenDictionary();
+            if (route?.ReturnToPanel == "wild") wildPanel.OpenHabitat(route.WildHabitatId);
+            else if (route?.ReturnToPanel == "challenge") challengePanel.OpenTopic(route.ChallengeTopicId);
+            else OpenDictionary();
         }
 
         RectTransform BuildQuickToolbar(RectTransform stage)

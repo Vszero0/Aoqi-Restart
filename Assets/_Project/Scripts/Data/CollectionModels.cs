@@ -154,6 +154,12 @@ namespace Aoqi.Data
 
     public sealed class CaptureAttemptResult
     {
+        internal PlayerSaveProfile PendingOwner;
+        public int UnitId { get; internal set; }
+        public int Level { get; internal set; }
+        public string PetName { get; internal set; }
+        public string TalentTier { get; internal set; }
+        internal int TalentBP;
         public bool Success { get; set; }
         public bool BallConsumed { get; set; }
         public bool OutOfBalls { get; set; }
@@ -165,5 +171,57 @@ namespace Aoqi.Data
         public int PityShardsAfter { get; set; }
         public int PityShardsRequired { get; set; } = 10;
         public string Message { get; set; } = "";
+    }
+
+    public sealed class BossChallengePanelsLayoutFile
+    {
+        [JsonProperty("topics")] public List<BossChallengePanelLayout> Topics { get; set; } = new();
+    }
+
+    public sealed class BossChallengePanelLayout
+    {
+        [JsonProperty("id")] public string Id { get; set; } = "";
+        [JsonProperty("missingSource")] public string MissingSource { get; set; }
+        [JsonProperty("panelBg")] public BossPanelPart PanelBg { get; set; }
+        [JsonProperty("closeBtn")] public BossPanelPart CloseBtn { get; set; }
+        [JsonProperty("bossPortraitRect")] public BossPanelRect BossPortraitRect { get; set; }
+        [JsonProperty("statusAnchor")] public BossPanelRect StatusAnchor { get; set; }
+        [JsonProperty("tipAnchor")] public BossPanelRect TipAnchor { get; set; }
+        [JsonProperty("stages")] public List<BossStageButtonLayout> Stages { get; set; } = new();
+    }
+
+    public sealed class BossPanelRect
+    {
+        [JsonProperty("x")] public float X { get; set; }
+        [JsonProperty("y")] public float Y { get; set; }
+        [JsonProperty("w")] public float W { get; set; }
+        [JsonProperty("h")] public float H { get; set; }
+    }
+
+    public sealed class BossPanelPart
+    {
+        [JsonProperty("path")] public string Path { get; set; } = "";
+        [JsonProperty("x")] public float X { get; set; }
+        [JsonProperty("y")] public float Y { get; set; }
+        [JsonProperty("w")] public float W { get; set; }
+        [JsonProperty("h")] public float H { get; set; }
+    }
+
+    public sealed class BossStageButtonLayout
+    {
+        [JsonProperty("stageIndex")] public int StageIndex { get; set; }
+        [JsonProperty("stageId")] public string StageId { get; set; } = "";
+        [JsonProperty("btnPath")] public string BtnPath { get; set; } = "";
+        [JsonProperty("x")] public float X { get; set; }
+        [JsonProperty("y")] public float Y { get; set; }
+        [JsonProperty("w")] public float W { get; set; }
+        [JsonProperty("h")] public float H { get; set; }
+        [JsonProperty("labelX")] public float LabelX { get; set; }
+        [JsonProperty("labelY")] public float LabelY { get; set; }
+        [JsonProperty("labelW")] public float LabelW { get; set; }
+        [JsonProperty("labelH")] public float LabelH { get; set; }
+        [JsonProperty("caption")] public string Caption { get; set; } = "";
+        [JsonProperty("badgeX")] public float BadgeX { get; set; }
+        [JsonProperty("badgeY")] public float BadgeY { get; set; }
     }
 }

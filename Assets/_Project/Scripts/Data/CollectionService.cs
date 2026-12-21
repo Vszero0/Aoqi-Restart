@@ -25,6 +25,9 @@ namespace Aoqi.Data
         public static PetChallengeCatalog ParseChallenges(string json) =>
             JsonConvert.DeserializeObject<PetChallengeCatalog>(json) ?? new PetChallengeCatalog();
 
+        public static BossChallengePanelsLayoutFile ParseBossChallengeLayouts(string json) =>
+            JsonConvert.DeserializeObject<BossChallengePanelsLayoutFile>(json) ?? new BossChallengePanelsLayoutFile();
+
         public static string PityShardItemId(int unitId) => $"capture_shard_{unitId}";
 
         public static RewardGrantResult EnsureStarterCaptureBalls(PlayerSaveProfile save)
@@ -211,20 +214,6 @@ namespace Aoqi.Data
                 Triggered = true
             });
 
-            if (ball != null && ball.Guaranteed)
-            {
-                bd.IsGuaranteed = true;
-                bd.Lines.Add(new CaptureBonusLine
-                {
-                    Label = ball.Name,
-                    Detail = "必中特效：无视抗性直接捕获",
-                    DeltaPct = 100 - baseRate,
-                    Triggered = true
-                });
-                bd.FinalChancePct = 100;
-                return bd;
-            }
-
             int total = baseRate;
             bool fastWin = battleSummary != null && battleSummary.Victory && battleSummary.RoundsElapsed <= 3;
             int fastDelta = fastWin ? 15 : 0;
@@ -258,6 +247,18 @@ namespace Aoqi.Data
                 DeltaPct = elemDelta,
                 Triggered = elemAdv
             });
+
+            if (ball?.Guaranteed == true)
+            {
+                bd.IsGuaranteed = true;
+                bd.Lines.Add(new CaptureBonusLine
+                {
+                    Label = $"精灵球加成（{ball.Name}）", Detail = "必定成功",
+                    DeltaPct = Math.Max(0, 100 - total), Triggered = true
+                });
+                bd.FinalChancePct = 100;
+                return bd;
+            }
 
             if (ball != null)
             {
@@ -300,7 +301,8 @@ namespace Aoqi.Data
             uint rngSeed,
             Func<int, int> resolvePetMaxHp = null,
             int timingBonusPct = 0,
-            int pityShardsRequired = 10)
+            int pityShardsRequired = 10,
+            bool deferPickup = false, int wildLevel = 0)
         {
             var res = new CaptureAttemptResult { PityShardsRequired = Math.Max(1, pityShardsRequired) };
             if (save == null || encounter == null || ball == null)
@@ -336,20 +338,23 @@ namespace Aoqi.Data
 
             if (success)
             {
-                int level = Math.Max(1, (encounter.MinLevel + encounter.MaxLevel) / 2);
-                var grant = RewardService.GrantRewards(
-                    save,
-                    new[] { RewardEntry.Pet(encounter.UnitId, level, encounter.Name) },
-                    resolvePetMaxHp);
-                if (grant.Granted.Count > 0)
+                int level = wildLevel > 0 ? wildLevel : Math.Max(1, (encounter.MinLevel + encounter.MaxLevel) / 2);
+                res.PendingOwner = save;
+                res.UnitId = encounter.UnitId;
+                res.Level = level;
+                res.PetName = encounter.Name;
+                // Local preview tiers use the same thresholds as the classic bag.
+                (res.TalentTier, res.TalentBP) = ((x >> 16) % 4) switch
                 {
-                    var rec = grant.Granted[0];
-                    res.CreatedInstanceId = rec.CreatedInstanceId ?? "";
-                    res.PetDestination = rec.PetDestination;
-                    res.IsNewCollection = rec.IsNewCollection;
-                }
+                    0 => ("远近闻名", 9000),
+                    1 => ("百里挑一", 10000),
+                    2 => ("千载难逢", 10200),
+                    _ => ("万众瞩目", 10800)
+                };
+                if (!deferPickup) PickupWildPet(save, res, resolvePetMaxHp);
                 res.PityShardsAfter = save.GetItemCount(PityShardItemId(encounter.UnitId));
-                res.Message = $"捕捉成功！获得 {encounter.Name}（Lv.{level}）";
+                res.Message = deferPickup ? $"捕捉成功！请拾取{encounter.Name}（Lv.{level}）"
+                    : $"捕捉成功！获得 {encounter.Name}（Lv.{level}）";
             }
             else
             {
@@ -360,6 +365,24 @@ namespace Aoqi.Data
             }
 
             return res;
+        }
+
+        public static bool PickupWildPet(PlayerSaveProfile save, CaptureAttemptResult result,
+            Func<int, int> resolvePetMaxHp = null)
+        {
+            if (save == null || result?.PendingOwner != save || !result.Success) return false;
+            var grant = RewardService.GrantRewards(save,
+                new[] { RewardEntry.Pet(result.UnitId, result.Level, result.PetName) }, resolvePetMaxHp);
+            if (grant.Granted.Count == 0) return false;
+            result.PendingOwner = null;
+            var rec = grant.Granted[0];
+            result.CreatedInstanceId = rec.CreatedInstanceId;
+            result.PetDestination = rec.PetDestination;
+            result.IsNewCollection = rec.IsNewCollection;
+            var pet = save.FindPet(rec.CreatedInstanceId);
+            pet.TalentTier = result.TalentTier;
+            pet.TalentBP = result.TalentBP;
+            return true;
         }
 
         public static bool CanExchangePityPet(PlayerSaveProfile save, int unitId, int pityShardsRequired = 10) =>

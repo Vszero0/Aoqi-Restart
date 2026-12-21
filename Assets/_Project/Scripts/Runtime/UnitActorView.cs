@@ -354,6 +354,27 @@ namespace Aoqi.Runtime
             Tick(0);
         }
 
+        internal void ShowForCapture()
+        {
+            motion = statusClip = null;
+            hurt = flashing = dying = charged = false;
+            deathFade = 0f;
+            art.transform.localPosition = Vector3.zero;
+            art.color = Color.white;
+            ring.enabled = statusFx.enabled = false;
+            fullAngerBack.enabled = fullAngerGold.enabled = false;
+            panel.gameObject.SetActive(false);
+            root.gameObject.SetActive(true);
+            Tick(0);
+        }
+
+        internal void SetCaptureAlpha(float alpha)
+        {
+            float clamped = Mathf.Clamp01(alpha);
+            art.color = new Color(1f, 1f, 1f, clamped);
+            if (clamped <= .001f) root.gameObject.SetActive(false);
+        }
+
         internal void Tick(float delta)
         {
             if (!root.gameObject.activeSelf) return;

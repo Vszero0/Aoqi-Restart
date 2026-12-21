@@ -1,331 +1,464 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
-using Aoqi.Core;
+using System.IO;
 using Aoqi.Data;
 using Aoqi.Runtime.Flow;
-using Aoqi.Runtime.UI;
 using UnityEngine;
 using UnityEngine.UI;
+using static Aoqi.Runtime.Collection.CollectionAssetStore;
 
 namespace Aoqi.Runtime.Collection
 {
-    /// <summary>
-    /// Pathway 1: Wild Pet Capture controller.
-    /// Reuses Aoqi.Core BattleEngine + BattleSaveBridge, then opens the official Catch UI
-    /// with transparent per-condition bonus breakdown, real-time final capture chance, and all 4 official sprite balls.
-    /// </summary>
     public sealed class WildCapturePanelController : MonoBehaviour
     {
         CollectionAssetStore store;
-        PetCollectionCatalog collectionCatalog;
-        WildEncounterCatalog wildCatalog;
-        PlayerSaveProfile activeSave;
-        Action onSaveChanged;
+        PetCollectionCatalog catalog;
+        WildEncounterCatalog wild;
+        PlayerSaveProfile save;
+        Action saveChanged;
+        WildHabitatDef habitat;
+        RectTransform root, frame, core, actorLayer, titleLayer, player, playerVisual, hovered;
+        Texture2D fistCursorTex, shadowTex;
+        Sprite shadowSprite;
+        readonly List<RectTransform> actors = new();
+        Vector2 position;
+        float walkPhase;
 
-        RectTransform panelRoot;
-        RectTransform staticGroup;
-        RectTransform coreGroup;
-        RectTransform optionalGroup;
-
-        WildHabitatDef currentHabitat;
-        WildEncounterEntry activeEncounter;
-        BattleCaptureSummary activeBattleSummary;
-        string selectedBallId = "ball_1";
-        CaptureAttemptResult lastAttempt;
-        string statusBanner = "";
-        uint attemptCounter = 1001u;
-        bool initialized;
-
-        public bool IsOpen => panelRoot != null && panelRoot.gameObject.activeSelf;
+        const int GridW = 96, GridH = 56, CellSize = 20, Count = GridW * GridH;
+        readonly bool[] walkable = new bool[Count];
+        readonly int[] parent = new int[Count], cost = new int[Count];
+        readonly List<(int cell, int score)> open = new(128);
+        readonly Stack<Vector2> turns = new();
+        readonly Queue<Vector2> path = new();
+        WildEncounterEntry target;
+        bool launching;
+        public bool IsOpen => root && root.gameObject.activeSelf;
         public event Action OnReturnToDictionary;
 
-        internal void Bind(
-            RectTransform stageParent,
-            CollectionAssetStore assetStore,
-            PetCollectionCatalog colCatalog,
-            WildEncounterCatalog wildCat,
-            PlayerSaveProfile save,
-            Action saveChanged)
+        internal void Bind(RectTransform stage, CollectionAssetStore assets, PetCollectionCatalog collection,
+            WildEncounterCatalog encounters, PlayerSaveProfile profile, Action changed)
         {
-            store = assetStore;
-            collectionCatalog = colCatalog;
-            wildCatalog = wildCat;
-            activeSave = save;
-            onSaveChanged = saveChanged;
-            EnsureBound(stageParent);
+            store = assets;
+            catalog = collection;
+            wild = encounters;
+            save = profile;
+            saveChanged = changed;
+            if (root) return;
+            root = Node(stage, "WildHabitat", 0, 0, 1920, 1120);
+            frame = Node(root, "01_Frame_Static", 0, 0, 1920, 1120);
+            core = Node(root, "02_Core_Classic", 0, 0, 1920, 1120);
+            Node(root, "03_Modern_Optional", 0, 0, 1920, 1120);
+            root.gameObject.SetActive(false);
         }
 
-        public void UpdateSave(PlayerSaveProfile save)
+        public void UpdateSave(PlayerSaveProfile profile)
         {
-            activeSave = save;
-            if (IsOpen) Rebuild();
-        }
-
-        public void OpenHabitat(string habitatId, int focusUnitId = 0)
-        {
-            if (!initialized || wildCatalog == null) return;
-            currentHabitat = wildCatalog.Habitats.Find(h => h.Id == habitatId)
-                ?? (wildCatalog.Habitats.Count > 0 ? wildCatalog.Habitats[0] : null);
-            activeEncounter = null;
-            activeBattleSummary = null;
-            lastAttempt = null;
-            var focus = currentHabitat?.Encounters.Find(e => e.UnitId == focusUnitId);
-            statusBanner = focus == null ? "" : $"已定位至{currentHabitat.Name} · 点击{focus.Name}发起战斗";
-            panelRoot.SetAsLastSibling();
-            panelRoot.gameObject.SetActive(true);
-            Rebuild();
+            save = profile;
+            if (IsOpen) OpenHabitat(habitat.Id);
         }
 
         public void Close()
         {
-            if (panelRoot != null) panelRoot.gameObject.SetActive(false);
+            RestoreCursor();
+            StopAllCoroutines();
+            path.Clear();
+            target = null;
+            if (root) root.gameObject.SetActive(false);
         }
 
-        void EnsureBound(RectTransform stageParent)
+        public void OpenHabitat(string id, int focusUnitId = 0)
         {
-            if (initialized) return;
-            initialized = true;
+            if (!root || wild.Habitats.Count == 0) return;
+            Close();
+            habitat = wild.Habitats.Find(h => h.Id == id) ?? wild.Habitats[0];
+            ClearChildren(frame);
+            ClearChildren(core);
+            root.SetAsLastSibling();
+            root.gameObject.SetActive(true);
+            var map = Node(frame, "Ground", 0, 0, 1920, 1120).gameObject.AddComponent<Image>();
+            map.sprite = store.LoadExternalMapBg(habitat.MapBgAsset);
+            var obs = store.LoadExternalMapBg(habitat.MapBgAsset.Replace(".png", "_obs.png"));
+            BuildWalkGrid(obs ? obs.texture : null);
+            store.BindClick(map, () =>
+            {
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(root, Input.mousePosition, null, out var local);
+                Walk(new Vector2(local.x, -local.y), null);
+            }, false);
 
-            panelRoot = CollectionAssetStore.Node(stageParent, "WildCapturePanel", 0, 0, CollectionAssetStore.StageWidth, CollectionAssetStore.StageHeight);
-            staticGroup = CollectionAssetStore.Node(panelRoot, "01_Frame_Static", 0, 0, CollectionAssetStore.StageWidth, CollectionAssetStore.StageHeight);
-            coreGroup = CollectionAssetStore.Node(panelRoot, "02_Core_Classic", 0, 0, CollectionAssetStore.StageWidth, CollectionAssetStore.StageHeight);
-            optionalGroup = CollectionAssetStore.Node(panelRoot, "03_Modern_Optional", 0, 0, CollectionAssetStore.StageWidth, CollectionAssetStore.StageHeight);
-
-            panelRoot.gameObject.SetActive(false);
+            EnsureCursor();
+            actors.Clear();
+            actorLayer = Node(core, "Actors", 0, 0, 1920, 1120);
+            titleLayer = Node(core, "Titles", 0, 0, 1920, 1120);
+            var spawn = new Vector2(700, 880);
+            int start = FindNearestWalkableCell(spawn);
+            position = start >= 0 ? Center(start) : spawn;
+            player = AddActor("Player", position);
+            AddShadow(player, 108, 28);
+            string key = save.Gender == 1 ? "avatar_girl_official" : "avatar_boy_official";
+            playerVisual = store.PlaceSpriteAt(player, key, 0, 0, 160, 198, preserveAspect: true).rectTransform;
+            Ground(playerVisual);
+            walkPhase = 0;
+            store.Label(player, string.IsNullOrWhiteSpace(save.PlayerName) ? "小奥奇" : save.PlayerName,
+                -150, 6, 300, 30, 21, Color.white, bold: true, outlineColor: Hex(0x0a1834));
+            // Decode both clips before starting any timeline so rare FX cannot skip the normal reveal.
+            foreach (var pet in habitat.Encounters) store.LoadClip("wild_fx", pet.IsRare ? "rare" : "normal");
+            foreach (var pet in habitat.Encounters) StartCoroutine(Spawn(pet));
+            BuildBar();
+            if (!obs) store.Tip(core, "缺少地图遮挡数据", 710, 100, 500, 60);
         }
 
-        void Rebuild()
+        void BuildBar()
         {
-            CollectionAssetStore.ClearChildren(staticGroup);
-            CollectionAssetStore.ClearChildren(coreGroup);
-            if (currentHabitat == null) return;
-            var map = CollectionAssetStore.Node(staticGroup, "Habitat", 0, 0, 1920, 1120).gameObject.AddComponent<Image>();
-            map.sprite = store.LoadExternalMapBg(currentHabitat.MapBgAsset);
-            if (!map.sprite) map.color = Color.clear;
-
-            store.Tip(coreGroup, "返回精灵图鉴", 26, 22, 196, 58, 23, () => { Close(); OnReturnToDictionary?.Invoke(); });
-            float x = 242;
-            foreach (var hab in wildCatalog.Habitats)
+            store.Tip(core, "返回精灵图鉴", 24, 20, 206, 56, 24, () => { Close(); OnReturnToDictionary?.Invoke(); });
+            int x = 242;
+            foreach (var h in wild.Habitats)
             {
-                store.Tip(coreGroup, hab.Name, x, 22, 180, 58, 23, () => OpenHabitat(hab.Id), hab == currentHabitat);
-                x += 192;
+                store.Tip(core, h.Name, x, 20, 206, 56, 24, () => OpenHabitat(h.Id), h == habitat);
+                x += 218;
             }
-            x = 1070;
-            foreach (var ball in collectionCatalog.Balls)
+            x = 1280;
+            foreach (var ball in catalog.Balls)
             {
-                var counter = store.Tip(coreGroup, "", x, 22, 194, 58);
-                store.PlaceSpriteAt(counter.transform, ball.IconKey, 10, 6, 46, 46);
-                string name = ball.Name.Replace("精灵球", "");
-                store.Label(counter.transform, $"{name} ×{activeSave.GetItemCount(ball.ItemId)}", 56, 0, 132, 58, 21, Color.white);
-                x += 208;
+                store.Tip(core, "", x, 20, 142, 56);
+                store.PlaceSpriteAt(core, ball.IconKey, x + 12, 24, 48, 48);
+                store.Label(core, "×" + save.GetItemCount(ball.ItemId), x + 52, 20, 84, 56, 24, Color.white);
+                x += 154;
             }
-            if (activeEncounter != null && activeBattleSummary != null)
-            {
-                BuildPostBattleCaptureModal();
-                return;
-            }
-            if (statusBanner.Length > 0)
-                store.Tip(coreGroup, statusBanner, 480, 86, 960, 42, 21, gold: true);
-            foreach (var enc in currentHabitat.Encounters) BuildEncounter(enc);
-        }
-
-        void BuildEncounter(WildEncounterEntry enc)
-        {
-            var hit = store.PlaceBox(coreGroup, enc.Id, enc.SpawnX - 148, enc.SpawnY - 220, 296, 278, Color.clear, true);
-            var root = hit.transform;
-            var shadow = store.PlaceSpriteAt(root, "ball_1", 72, 206, 152, 28, false);
-            shadow.color = new Color(0, 0, 0, 0.26f);
-            var body = CollectionAssetStore.Node(root, "Body", 148, 220, 248, 220);
-            body.pivot = new Vector2(0.5f, 0);
-            var pet = store.PlacePortraitFit(body, enc.UnitId, 0, 0, 248, 220, true);
-            bool owned = activeSave.CollectedUnitIds.Contains(enc.UnitId);
-            string name = $"{(enc.IsRare ? "[稀有] " : "")}{enc.Name}  Lv.{enc.MinLevel}~{enc.MaxLevel}";
-            store.Tip(root, "", 0, 228, 296, 48);
-            store.Label(root, name, owned ? 36 : 0, 228, owned ? 256 : 296, 48, 20,
-                enc.IsRare ? CollectionAssetStore.Hex(0xffde79) : Color.white, bold: true);
-            if (owned) store.PlaceSpriteAt(root, "ball_1", 8, 237, 30, 30);
-            store.BindClick(hit, () => StartWildBattle(enc), false);
-
-            var hover = CollectionAssetStore.Node(root, "Hover", 0, 0, 296, 220);
-            float head = 220 - (pet ? pet.rectTransform.sizeDelta.y : 220) * 1.08f;
-            store.PlaceSpriteAt(hover, "wild_fight_icon", 113, head - 80, 70, 68);
-            int shards = activeSave.GetItemCount(CollectionService.PityShardItemId(enc.UnitId));
-            int need = wildCatalog.PityShardsRequired;
-            store.Tip(hover, $"点击进入野外战斗\n基础捕捉率 {enc.BaseCaptureRatePct}% · 好感印记 {shards}/{need}",
-                -46, head - 180, 388, 78, 21);
-            if (shards >= need)
-            {
-                // A child of the hover target, touching the nameplate so pointer travel keeps it open.
-                store.Tip(hover, "保底直接领养", 48, 276, 200, 50, 22, () =>
+            int need = wild.PityShardsRequired;
+            var pet = habitat.Encounters.Find(e => CollectionService.CanExchangePityPet(save, e.UnitId, need));
+            if (pet != null)
+                store.Tip(core, $"用{need}枚印记领养{pet.Name}", 912, 20, 348, 56, 23, () =>
                 {
-                    var grant = CollectionService.ExchangePityPet(activeSave, enc,
-                        uid => GameFlowManager.Instance.ResolvePetMaxHp(uid, enc.MinLevel), need);
-                    if (grant.AlreadyClaimed) return;
-                    statusBanner = $"领养成功！获得 {enc.Name}";
-                    onSaveChanged?.Invoke();
+                    var result = CollectionService.ExchangePityPet(save, pet,
+                        uid => GameFlowManager.Instance.ResolvePetMaxHp(uid, pet.MinLevel), need);
+                    if (!result.AlreadyClaimed) saveChanged();
                 }, true);
-            }
-            hover.gameObject.SetActive(false);
-            store.BindHover(hit, entered =>
-            {
-                if (entered) root.SetAsLastSibling();
-                body.localScale = Vector3.one * (entered ? 1.08f : 1f);
-                hover.gameObject.SetActive(entered);
-            });
         }
 
-        void StartWildBattle(WildEncounterEntry enc)
+        void EnsureCursor()
         {
-            if (activeSave == null) return;
-            var flow = GameFlowManager.Instance;
-            if (flow == null)
-            {
-                statusBanner = "GameFlowManager 未初始化，无法发起战斗。";
-                Rebuild();
-                return;
-            }
-
-            BattleTransitionRequest req;
+            if (fistCursorTex) return;
+            string file = Path.Combine(Application.dataPath, "_Project",
+                store.Entry("wild_fight_icon").Path.Replace('/', Path.DirectorySeparatorChar));
+            if (!File.Exists(file)) return;
+            var source = new Texture2D(2, 2, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
             try
             {
-                int lv = (enc.MinLevel + enc.MaxLevel) / 2;
-                var teamB = new int[PlayerSaveProfile.FormationSlotCount];
-                var teamBLv = new int[PlayerSaveProfile.FormationSlotCount];
-                for (int i = 0; i < Math.Min(enc.EscortUnitIds.Count, teamB.Length); i++)
+                if (!source.LoadImage(File.ReadAllBytes(file), markNonReadable: false)) return;
+                fistCursorTex = new Texture2D(40, 38, TextureFormat.RGBA32, false)
                 {
-                    teamB[i] = enc.EscortUnitIds[i];
-                    teamBLv[i] = teamB[i] > 0 ? lv : 0;
-                }
-                if (teamB[0] == 0) { teamB[0] = enc.UnitId; teamBLv[0] = lv; }
+                    wrapMode = TextureWrapMode.Clamp,
+                    filterMode = FilterMode.Bilinear
+                };
+                float scale = Mathf.Min(40f / source.width, 38f / source.height);
+                for (int y = 0; y < 38; y++)
+                for (int x = 0; x < 40; x++)
+                    fistCursorTex.SetPixel(x, y, source.GetPixelBilinear(
+                        .5f + (x - 19.5f) / (source.width * scale),
+                        .5f + (y - 18.5f) / (source.height * scale)));
+                fistCursorTex.Apply(false, false);
+            }
+            finally { Destroy(source); }
+        }
 
-                req = flow.CreateBattleRequestFromSave(
-                    challengeId: "wild_" + enc.Id,
-                    title: $"野外遭遇：{enc.Name}",
-                    returnMapId: currentHabitat.Id,
-                    formationB: string.IsNullOrEmpty(enc.FormationId) ? "P" : enc.FormationId,
-                    enemyUnitIds: teamB,
-                    enemyLevels: teamBLv,
-                    seed: 2013u + attemptCounter++,
+        RectTransform AddActor(string name, Vector2 feet)
+        {
+            var actor = Node(actorLayer, name, feet.x, feet.y, 0, 0);
+            actors.Add(actor);
+            SortActors();
+            return actor;
+        }
+
+        void AddShadow(RectTransform actor, int width, int height)
+        {
+            if (!shadowSprite)
+            {
+                shadowTex = new Texture2D(64, 32, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+                for (int y = 0; y < 32; y++)
+                for (int x = 0; x < 64; x++)
+                {
+                    float r = new Vector2((x - 31.5f) / 32, (y - 15.5f) / 16).magnitude;
+                    shadowTex.SetPixel(x, y, new Color(0, 0, 0, Mathf.SmoothStep(.34f, 0f, r)));
+                }
+                shadowTex.Apply(false, true);
+                shadowSprite = Sprite.Create(shadowTex, new Rect(0, 0, 64, 32), Vector2.one * .5f, 100, 0, SpriteMeshType.FullRect);
+            }
+            var shadow = Node(actor, "Shadow", -width / 2f, -height / 2f, width, height).gameObject.AddComponent<Image>();
+            shadow.sprite = shadowSprite;
+            shadow.raycastTarget = false;
+        }
+
+        static void Ground(RectTransform art)
+        {
+            art.pivot = new Vector2(.5f, 0f);
+            art.anchoredPosition = Vector2.zero;
+        }
+
+        void SortActors()
+        {
+            actors.Sort((a, b) => b.anchoredPosition.y.CompareTo(a.anchoredPosition.y));
+            for (int i = 0; i < actors.Count; i++)
+                if (actors[i].GetSiblingIndex() != i) actors[i].SetSiblingIndex(i);
+        }
+
+        static int Level(WildEncounterEntry pet) => (pet.MinLevel + pet.MaxLevel) / 2;
+
+        IEnumerator Spawn(WildEncounterEntry pet)
+        {
+            var clip = store.LoadClip("wild_fx", pet.IsRare ? "rare" : "normal");
+            var feet = AddActor(pet.Name, new Vector2(pet.SpawnX, pet.SpawnY));
+            var body = Node(feet, "Body", 0, 0, 0, 0);
+            AddShadow(body, 104, 26);
+            var art = store.PlacePortraitFit(body, pet.UnitId, 0, 0, 156, 150, true).rectTransform;
+            Ground(art);
+            var hit = store.PlaceBox(body, "Encounter", -78, -150, 156, 150, Color.clear, true);
+            float height = art.sizeDelta.y;
+            var labelAnchor = Node(titleLayer, pet.Name, pet.SpawnX, pet.SpawnY, 0, 0);
+            var title = store.PlaceSlicedSpriteAt(labelAnchor, "wild_pet_title", -108, -height - 42, 216, 35);
+            store.Label(title.transform, $"{pet.Name} Lv{Level(pet)}", 0, 0, 216, 35, 23, Hex(0xffdf78));
+            title.gameObject.SetActive(false);
+            store.BindClick(hit, () => Walk(new Vector2(pet.SpawnX, pet.SpawnY), pet), false);
+            store.BindHover(hit, enter =>
+            {
+                if (!enter) { if (hovered == title.rectTransform) RestoreCursor(); return; }
+                if (launching || !IsOpen || !Application.isFocused) return;
+                RestoreCursor();
+                hovered = title.rectTransform;
+                hovered.gameObject.SetActive(true);
+                Cursor.visible = true;
+                if (fistCursorTex)
+                    Cursor.SetCursor(fistCursorTex, new Vector2(fistCursorTex.width * .5f, fistCursorTex.height * .5f), CursorMode.Auto);
+            });
+            body.gameObject.SetActive(false);
+            var movie = store.Movie(feet, clip, 0, 0);
+            double start = Time.realtimeSinceStartupAsDouble;
+            for (double t = 0; t < clip.Count; t = (Time.realtimeSinceStartupAsDouble - start) * 24)
+            {
+                movie.sprite = clip.Frames[(int)t];
+                if (t >= clip.Reveal - 1) body.gameObject.SetActive(true);
+                yield return null;
+            }
+            Destroy(movie.gameObject);
+            body.gameObject.SetActive(true);
+            while (IsOpen)
+            {
+                float bob = Mathf.Sin(Time.unscaledTime * 2.8f + pet.UnitId);
+                art.localScale = new Vector3(1f, 1f + bob * .02f, 1f);
+                yield return null;
+            }
+        }
+
+        void RestoreCursor()
+        {
+            Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
+            Cursor.visible = true;
+            if (hovered) hovered.gameObject.SetActive(false);
+            hovered = null;
+        }
+
+        void OnDisable() => RestoreCursor();
+        void OnDestroy()
+        {
+            RestoreCursor();
+            Destroy(fistCursorTex);
+            Destroy(shadowSprite);
+            Destroy(shadowTex);
+        }
+        void OnApplicationFocus(bool focused) { if (!focused) RestoreCursor(); }
+
+        static Vector2 Center(int cell) =>
+            new Vector2(cell % GridW + .5f, cell / GridW + .5f) * CellSize;
+
+        static int Cell(Vector2 p) => (int)p.y / CellSize * GridW + (int)p.x / CellSize;
+
+        static bool InBounds(Vector2 p) => p.x >= 35 && p.x <= 1885 && p.y >= 90 && p.y <= 1085;
+
+        bool CanStand(Vector2 p) => InBounds(p) && walkable[Cell(p)];
+
+        void BuildWalkGrid(Texture2D mask)
+        {
+            for (int i = 0; i < Count; i++)
+            {
+                Vector2 p = Center(i);
+                walkable[i] = InBounds(p) && (!mask || mask.GetPixel(
+                    (int)(p.x * mask.width / 1920), mask.height - 1 - (int)(p.y * mask.height / 1120)).a < .35f);
+            }
+        }
+
+        int FindNearestWalkableCell(Vector2 p)
+        {
+            if (CanStand(p)) return Cell(p);
+            int nearest = -1;
+            float best = float.MaxValue;
+            for (int i = 0; i < Count; i++)
+            {
+                if (!walkable[i]) continue;
+                float distance = (Center(i) - p).sqrMagnitude;
+                if (distance >= best) continue;
+                best = distance;
+                nearest = i;
+            }
+            return nearest;
+        }
+
+        static int Estimate(int a, int b)
+        {
+            int dx = Math.Abs(a % GridW - b % GridW), dy = Math.Abs(a / GridW - b / GridW);
+            return 10 * Math.Max(dx, dy) + 4 * Math.Min(dx, dy);
+        }
+
+        void Walk(Vector2 goal, WildEncounterEntry pet)
+        {
+            if (launching) return;
+            path.Clear();
+            target = null;
+            int start = Cell(position), end = FindNearestWalkableCell(goal);
+            if (end < 0) return;
+
+            Array.Fill(cost, int.MaxValue);
+            cost[start] = 0;
+            open.Clear();
+            open.Add((start, Estimate(start, end)));
+            int best = start;
+            while (open.Count > 0)
+            {
+                int pick = 0;
+                for (int i = 1; i < open.Count; i++)
+                    if (open[i].score < open[pick].score) pick = i;
+                int cell = open[pick].cell;
+                open[pick] = open[open.Count - 1];
+                open.RemoveAt(open.Count - 1);
+                if (cost[cell] < 0) continue;
+                int current = cost[cell];
+                cost[cell] = -1; // Closed. The octile estimate is consistent.
+                if (Estimate(cell, end) < Estimate(best, end)) best = cell;
+                if (cell == end) break;
+
+                // The blocked margin keeps all eight neighbors inside the array.
+                for (int dy = -GridW; dy <= GridW; dy += GridW)
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    int next = cell + dx + dy;
+                    if (!walkable[next] || !walkable[cell + dx] || !walkable[cell + dy]) continue;
+                    int score = current + (dx != 0 && dy != 0 ? 14 : 10);
+                    if (score >= cost[next]) continue;
+                    cost[next] = score;
+                    parent[next] = cell;
+                    open.Add((next, score + Estimate(next, end)));
+                }
+            }
+
+            // Trace backwards, retaining only turns and the final destination.
+            int direction = 0;
+            for (int cell = best; cell != start; cell = parent[cell])
+            {
+                int step = cell - parent[cell];
+                if (step != direction && direction != 0) turns.Push(Center(cell));
+                direction = step;
+            }
+            while (turns.Count > 0) path.Enqueue(turns.Pop());
+            if (best == end)
+            {
+                target = pet;
+                path.Enqueue(CanStand(goal) ? goal : Center(end));
+            }
+            else if (best != start) path.Enqueue(Center(best));
+        }
+
+        void MoveKeyboardStep(Vector2 step)
+        {
+            var slideX = position + new Vector2(step.x, 0);
+            var slideY = position + new Vector2(0, step.y);
+            if (CanStand(position + step) && CanStand(slideX) && CanStand(slideY)) position += step;
+            else if (CanStand(slideX)) position = slideX;
+            else if (CanStand(slideY)) position = slideY;
+        }
+
+        void Update()
+        {
+            if (!IsOpen || launching) return;
+            var previous = position;
+            var input = new Vector2(Input.GetAxisRaw("Horizontal"), -Input.GetAxisRaw("Vertical"));
+            float remaining = 560f * Time.deltaTime;
+            if (input != Vector2.zero)
+            {
+                path.Clear();
+                target = null;
+                var direction = input.normalized;
+                while (remaining > 0)
+                {
+                    float step = Mathf.Min(remaining, CellSize);
+                    MoveKeyboardStep(direction * step);
+                    remaining -= step;
+                }
+            }
+            else while (path.Count > 0 && remaining > 0)
+            {
+                var point = path.Peek();
+                var next = Vector2.MoveTowards(position, point, remaining);
+                remaining -= Vector2.Distance(position, next);
+                position = next;
+                if (position != point) break;
+                path.Dequeue();
+            }
+
+            if (position != previous)
+            {
+                player.anchoredPosition = new Vector2(position.x, -position.y);
+                float dx = position.x - previous.x;
+                if (Mathf.Abs(dx) > .01f)
+                {
+                    float facing = dx < 0f ? -1f : 1f;
+                    playerVisual.localScale = new Vector3(facing, 1f, 1f);
+                }
+                walkPhase += Time.deltaTime * 14f;
+                playerVisual.anchoredPosition = new Vector2(0, Mathf.Abs(Mathf.Sin(walkPhase)) * 5f);
+                SortActors();
+            }
+            else
+            {
+                playerVisual.anchoredPosition = Vector2.MoveTowards(playerVisual.anchoredPosition, Vector2.zero, 60f * Time.deltaTime);
+                if (playerVisual.anchoredPosition == Vector2.zero) walkPhase = 0;
+            }
+
+            if (target != null && (path.Count == 0 || Vector2.Distance(position, new Vector2(target.SpawnX, target.SpawnY)) <= 85f))
+                Launch(target);
+        }
+
+        void Launch(WildEncounterEntry pet)
+        {
+            launching = true;
+            RestoreCursor();
+            path.Clear();
+            target = null;
+            try
+            {
+                var flow = GameFlowManager.Instance;
+                int level = Level(pet);
+                var team = new int[PlayerSaveProfile.FormationSlotCount];
+                var levels = new int[team.Length];
+                pet.EscortUnitIds.CopyTo(0, team, 0, Math.Min(team.Length, pet.EscortUnitIds.Count));
+                team[0] = pet.UnitId;
+                for (int i = 0; i < team.Length; i++) if (team[i] > 0) levels[i] = level;
+                var req = flow.CreateBattleRequestFromSave(pet.Id, $"野外遭遇：{pet.Name}", habitat.Id,
+                    pet.FormationId, team, levels, (uint)UnityEngine.Random.Range(1, int.MaxValue),
                     rewardsOnWin: new List<RewardEntry> { RewardEntry.Currency(CurrencyIds.Gold, 150, "金币") });
                 req.AllowCapture = true;
+                req.ReturnSceneName = "CollectionPreview";
+                req.ReturnToPanel = "wild";
+                req.WildHabitatId = habitat.Id;
+                req.WildEncounterId = pet.Id;
+                req.WildUnitId = pet.UnitId;
+                req.WildLevel = level;
+                flow.LaunchBattleScene(req);
             }
             catch (Exception ex)
             {
-                statusBanner = "无法开战：" + ex.Message;
-                Rebuild();
-                return;
+                launching = false;
+                var error = store.Tip(core, ex.Message, 460, 104, 1000, 64);
+                Destroy(error.gameObject, 4);
             }
-
-            // Run real deterministic Aoqi.Core BattleEngine simulation using BattleSaveBridge!
-            var rules = PetAssetCache.ClassicRules;
-            var input = BattleSaveBridge.BuildCampaignInput(
-                activeSave, flow.FullUnitCatalog, rules, flow.ProgressionConfig,
-                req.FormationA, req.FormationB, req.TeamAPetInstanceIds, req.TeamAUnitIds,
-                req.TeamBUnitIds, req.TeamBLevels, req.Seed);
-
-            var battleResult = BattleEngine.Run(input);
-            bool victory = battleResult.Winner == Winner.A;
-            var summary = CollectionService.EvaluateBattlePerformance(
-                battleResult.Events, victory, flow.FullUnitCatalog, req.TeamAUnitIds, enc.UnitId);
-
-            var remHp = BattleSaveBridge.ExtractRemainingHp(battleResult.Events, req.TeamAPetInstanceIds);
-            activeSave.SyncPostBattleHp(remHp);
-            if (victory) activeSave.AddCurrency(CurrencyIds.Gold, 150);
-
-            if (!victory)
-            {
-                statusBanner = $"战斗惜败（{summary.RoundsElapsed}回合）！请提升阵型战力或恢复血量后再次挑战 {enc.Name}。";
-                activeEncounter = null;
-                activeBattleSummary = null;
-            }
-            else
-            {
-                activeEncounter = enc;
-                activeBattleSummary = summary;
-                lastAttempt = null;
-                statusBanner = "";
-            }
-            onSaveChanged?.Invoke();
-        }
-
-        void BuildPostBattleCaptureModal()
-        {
-            store.PlaceBox(coreGroup, "BackdropDimmer", 0, 0, 1920, 1120, new Color(0, 0, 0, 0.56f), true);
-            store.PlaceSpriteAt(coreGroup, "catch_panel_bg", 188, 118, 1544, 864, false);
-            store.BindClick(store.PlaceSpriteAt(coreGroup, "catch_btn_close", 1533, 122, 106, 83), ContinueExploring);
-            bool success = lastAttempt?.Success == true;
-            if (lastAttempt?.BallConsumed == true)
-                store.PlaceSpriteAt(coreGroup, success ? "catch_succ_tips" : "catch_fail_tips", 832, 144, 256, 72);
-            else
-                store.Label(coreGroup, "捕捉野生精灵", 660, 138, 600, 80, 34, CollectionAssetStore.Hex(0x713b12), bold: true);
-
-            var battle = activeBattleSummary;
-            var ball = collectionCatalog.Balls.Find(b => b.ItemId == selectedBallId) ?? collectionCatalog.Balls[0];
-            var breakdown = CollectionService.ComputeCaptureBreakdown(activeEncounter, battle, ball);
-            store.PlaceSpriteAt(coreGroup, "stage_circle", 405, 246, 298, 298);
-            store.PlacePortraitFit(coreGroup, activeEncounter.UnitId, 435, 276, 238, 238);
-            store.Label(coreGroup, activeEncounter.Name, 274, 544, 560, 42, 28, Color.white, bold: true);
-            store.Label(coreGroup, $"{battle.RoundsElapsed}回合胜 · 存活 {battle.AllyAliveCount}/{battle.AllyStartCount}",
-                274, 588, 560, 38, 23, CollectionAssetStore.Hex(0xffdf78));
-
-            store.Tip(coreGroup, "", 824, 252, 818, 288);
-            float y = breakdown.IsGuaranteed ? 340 : 266;
-            foreach (var line in breakdown.Lines)
-            {
-                var color = CollectionAssetStore.Hex(line.Triggered ? 0x99ffb4 : 0xbecada);
-                string delta = line.Label == "基础捕捉率" ? $"{line.DeltaPct}%" : $"+{line.DeltaPct}%";
-                store.Label(coreGroup, line.Label, 850, y, 342, 50, 22, color, TextAnchor.MiddleLeft, true);
-                store.Label(coreGroup, line.Detail, 1194, y, 328, 50, 20, Color.white, TextAnchor.MiddleLeft);
-                store.Label(coreGroup, delta, 1524, y, 92, 50, 24, color, TextAnchor.MiddleRight, true);
-                y += 52;
-            }
-            string chance = $"最终捕捉成功率：{breakdown.FinalChancePct}%" + (breakdown.IsGuaranteed ? $"（{ball.Name} 必中！）" : "");
-            store.Tip(coreGroup, chance, 824, 554, 818, 72, 31, gold: true);
-
-            float x = 274;
-            foreach (var option in collectionCatalog.Balls)
-            {
-                bool selected = option == ball;
-                var slot = store.PlaceSlicedSpriteAt(coreGroup, "catch_card", x, 652, 260, 154);
-                if (selected)
-                {
-                    var outline = slot.gameObject.AddComponent<Outline>();
-                    outline.effectColor = CollectionAssetStore.Hex(0xffc514);
-                    outline.effectDistance = new Vector2(5, -5);
-                }
-                if (!success) store.BindClick(slot, () =>
-                {
-                    selectedBallId = option.ItemId;
-                    lastAttempt = null;
-                    Rebuild();
-                });
-                store.PlaceSpriteAt(slot.transform, option.IconKey, 15, 36, 82, 82);
-                var ink = CollectionAssetStore.Hex(0x123561);
-                store.Label(slot.transform, option.Name, 96, 20, 152, 40, 22, ink, bold: true);
-                store.Label(slot.transform, $"库存 {activeSave.GetItemCount(option.ItemId)}", 96, 58, 152, 36, 21, ink);
-                store.Label(slot.transform, option.Guaranteed ? "100% 必中" : $"倍率 ×{option.Multiplier:0.00}", 96, 94, 152, 34, 19, ink);
-                x += 278;
-            }
-            var action = store.PlaceSpriteAt(coreGroup, "catch_btn_pickall", 1392, 684, 267, 90);
-            string destination = lastAttempt?.PetDestination == PetStorageZone.Bag ? "背包" : "仓库";
-            store.Label(action.transform, success ? $"已入{destination} · 继续探索" : $"投掷 {ball.Name}",
-                10, 0, 247, 90, 23, CollectionAssetStore.Hex(0x153f78), bold: true);
-            store.BindClick(action, () =>
-            {
-                if (success) { ContinueExploring(); return; }
-                int level = (activeEncounter.MinLevel + activeEncounter.MaxLevel) / 2;
-                lastAttempt = CollectionService.TryCaptureWildPet(activeSave, activeEncounter, battle, ball,
-                    (uint)DateTime.UtcNow.Ticks ^ attemptCounter++, uid => GameFlowManager.Instance.ResolvePetMaxHp(uid, level),
-                    0, wildCatalog.PityShardsRequired);
-                onSaveChanged?.Invoke();
-            });
-            if (lastAttempt != null)
-                store.Label(coreGroup, lastAttempt.Message, 300, 820, 1320, 48, 24, Color.white);
-        }
-
-        void ContinueExploring()
-        {
-            OpenHabitat(currentHabitat.Id);
         }
     }
 }

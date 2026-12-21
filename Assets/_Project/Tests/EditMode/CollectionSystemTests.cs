@@ -93,6 +93,26 @@ namespace Aoqi.Tests.EditMode
         }
 
         [Test]
+        public void DeferredCapture_ChargesBeforePickupAndGrantsOnceToOriginalSave()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "奥奇", 0, ClassicStarterIds.XiaoBao);
+            var ball = new CaptureBallDef { ItemId = "ball_3", Guaranteed = true };
+            save.AddItem(ball.ItemId, 1);
+            var encounter = new WildEncounterEntry { UnitId = 1006, Name = "爱心梦梦" };
+            var roll = CollectionService.TryCaptureWildPet(save, encounter, new BattleCaptureSummary { Victory = true },
+                ball, 42u, deferPickup: true, wildLevel: 26);
+            Assert.AreEqual(0, save.GetItemCount(ball.ItemId));
+            Assert.IsFalse(save.CollectedUnitIds.Contains(1006));
+            Assert.IsFalse(CollectionService.PickupWildPet(PlayerSaveProfile.CreateNew(2, "乙", 0, 1), roll));
+            Assert.IsTrue(CollectionService.PickupWildPet(save, roll));
+            Assert.IsFalse(CollectionService.PickupWildPet(save, roll));
+            Assert.IsTrue(save.CollectedUnitIds.Contains(1006));
+            var pet = save.OwnedPets.Single(p => p.UnitId == 1006);
+            Assert.AreEqual(26, pet.Level);
+            Assert.AreEqual(roll.TalentTier, pet.TalentTier);
+        }
+
+        [Test]
         public void TryCaptureWildPet_ConsumesBallGrantsPetAndSupportsPityExchange()
         {
             var catalog = CollectionService.ParseCatalog(File.ReadAllText(ConfigPath("pet-collection-catalog.json")));
@@ -146,6 +166,31 @@ namespace Aoqi.Tests.EditMode
             var finalRewards = CollectionService.BuildStageFirstClearRewards(nuoya, nuoya.Stages[2]);
             Assert.IsTrue(finalRewards.Any(r => r.Type == RewardType.Pet && r.AssetId == "1001"));
             Assert.AreEqual((2, 3), CollectionService.GetTopicProgress(save, nuoya));
+        }
+
+        [Test]
+        public void OfficialBossChallengeLayouts_CoverAllNineTopicsWithThreeStagesAndZeroMissingSources()
+        {
+            var challenges = CollectionService.ParseChallenges(File.ReadAllText(ConfigPath("pet-challenges.json")));
+            var layoutFile = CollectionService.ParseBossChallengeLayouts(File.ReadAllText(ConfigPath("boss-challenge-panels-layout.json")));
+
+            Assert.IsNotNull(layoutFile?.Topics);
+            Assert.AreEqual(challenges.Topics.Count, layoutFile.Topics.Count);
+            foreach (var topic in challenges.Topics)
+            {
+                var match = layoutFile.Topics.FirstOrDefault(t => t.Id == topic.Id);
+                Assert.IsNotNull(match, $"Missing boss panel layout for {topic.Id}");
+                Assert.IsTrue(string.IsNullOrEmpty(match.MissingSource), $"Boss panel layout still missing source for {topic.Id}");
+                Assert.IsFalse(string.IsNullOrEmpty(match.PanelBg?.Path), $"Missing panelBg for {topic.Id}");
+                Assert.IsFalse(string.IsNullOrEmpty(match.CloseBtn?.Path), $"Missing closeBtn for {topic.Id}");
+                Assert.IsNotNull(match.Stages);
+                Assert.AreEqual(topic.Stages.Count, match.Stages.Count, $"Stage count mismatch for {topic.Id}");
+                for (int i = 0; i < topic.Stages.Count; i++)
+                {
+                    Assert.AreEqual(topic.Stages[i].StageId, match.Stages[i].StageId);
+                    Assert.IsFalse(string.IsNullOrEmpty(match.Stages[i].BtnPath));
+                }
+            }
         }
     }
 }
