@@ -36,10 +36,24 @@ namespace Aoqi.Runtime.UI
         [SerializeField] PetWarehousePanelController petWarehousePanel;
         [SerializeField] TacticsPanelController tacticsPanel;
         [SerializeField] RewardModalController rewardModal;
+        [SerializeField] TalentReformPanelController talentReformPanel = null;
+        [SerializeField] StarHuntPanelController starHuntPanel = null;
 
         [Header("Pet Hospital Scene Interaction")]
         [SerializeField] GameObject hospitalHealBannerRoot;
         [SerializeField] Button hospitalHealButton;
+        [SerializeField] Button hospitalToPetCenterBtn = null;
+
+        [Header("Pet Center Scene Interaction")]
+        [SerializeField] GameObject petCenterInteractRoot = null;
+        [SerializeField] Button petCenterOpenReformBtn = null;
+        [SerializeField] Button petCenterHotspotBtn = null;
+        [SerializeField] Button petCenterToHospitalBtn = null;
+
+        [Header("Star God Hall Scene Interaction")]
+        [SerializeField] GameObject starGodHallInteractRoot = null;
+        [SerializeField] Button starGodHallOpenHuntBtn = null;
+        [SerializeField] Button starGodHallHotspotBtn = null;
 
         [Header("Official Modal Dialog")]
         [SerializeField] GameObject modalRoot;
@@ -122,7 +136,6 @@ namespace Aoqi.Runtime.UI
         {
             if (modalRoot != null) modalRoot.SetActive(false);
             if (systemMenuRoot != null) systemMenuRoot.SetActive(false);
-            if (hospitalHealBannerRoot != null) hospitalHealBannerRoot.SetActive(false);
 
             if (qiqiAssistant == null)
                 qiqiAssistant = FindObjectOfType<QiqiAssistantController>(true);
@@ -159,6 +172,18 @@ namespace Aoqi.Runtime.UI
 
             if (hospitalHealButton != null)
                 hospitalHealButton.onClick.AddListener(OnHospitalHealClicked);
+            if (hospitalToPetCenterBtn != null)
+                hospitalToPetCenterBtn.onClick.AddListener(() => worldMapController.LoadMap("pet_center"));
+            if (petCenterToHospitalBtn != null)
+                petCenterToHospitalBtn.onClick.AddListener(() => worldMapController.LoadMap("pet_hospital"));
+            if (petCenterOpenReformBtn != null)
+                petCenterOpenReformBtn.onClick.AddListener(() => ShowTalentReform(null));
+            if (petCenterHotspotBtn != null)
+                petCenterHotspotBtn.onClick.AddListener(() => ShowTalentReform(null));
+            if (starGodHallOpenHuntBtn != null)
+                starGodHallOpenHuntBtn.onClick.AddListener(ShowStarHunt);
+            if (starGodHallHotspotBtn != null)
+                starGodHallHotspotBtn.onClick.AddListener(ShowStarHunt);
 
             // Wire Phase 2 cross-panel links
             if (petBagPanel != null)
@@ -183,6 +208,15 @@ namespace Aoqi.Runtime.UI
             {
                 rewardModal.OnClosed += RefreshMovementLock;
             }
+
+            if (talentReformPanel != null)
+            {
+                talentReformPanel.OnClosed += RefreshMovementLock;
+                talentReformPanel.RestorePendingRolls();
+            }
+
+            if (starHuntPanel != null)
+                starHuntPanel.OnClosed += RefreshMovementLock;
 
             GameFlowManager.EnsureInstance().OnRewardsGranted += HandleRewardsGranted;
 
@@ -212,9 +246,8 @@ namespace Aoqi.Runtime.UI
             {
                 worldMapController.OnMapChanged += HandleMapChanged;
                 worldMapController.OnLockedInteraction += ShowModal;
-                if (worldMapController.CurrentMap != null)
-                    HandleMapChanged(worldMapController.CurrentMap);
             }
+            HandleMapChanged(worldMapController != null ? worldMapController.CurrentMap : null);
         }
 
         void Update()
@@ -228,6 +261,14 @@ namespace Aoqi.Runtime.UI
             else if (modalRoot != null && modalRoot.activeSelf)
             {
                 HideModal();
+            }
+            else if (talentReformPanel != null && talentReformPanel.IsOpen)
+            {
+                talentReformPanel.HandleEscape();
+            }
+            else if (starHuntPanel != null && starHuntPanel.IsOpen)
+            {
+                starHuntPanel.HandleEscape();
             }
             else if (petBagPanel != null && petBagPanel.CloseCultivationModal()) return;
             else if (CloseActivePhase2Panels())
@@ -246,14 +287,40 @@ namespace Aoqi.Runtime.UI
             }
         }
 
-        void ShowTalentReform(string petInstanceId) =>
-            ShowModal("天赋改造", "请前往「精灵中心 · 精灵天赋改造阵」进行金币随机洗练（Stage 2B 接入专属场景与面板）");
+        void ShowTalentReform(string petInstanceId)
+        {
+            if (talentReformPanel == null) return;
+            if (worldMapController != null && worldMapController.CurrentMap?.Id != "pet_center")
+                worldMapController.LoadMap("pet_center");
+            CloseAuxiliaryOverlays();
+            talentReformPanel.Open(petInstanceId);
+            RefreshMovementLock();
+        }
 
-        void ShowStarHunt() =>
-            ShowModal("获得星神", "请前往「星神馆」进行经典五导师猎星（Stage 2B 接入专属面板）");
+        void ShowStarHunt()
+        {
+            if (starHuntPanel == null)
+            {
+                ShowModal("获得星神", "请先在编辑器中安装 Stage 2B-2 星神馆面板。");
+                return;
+            }
+            if (worldMapController != null && worldMapController.CurrentMap?.Id != "stargod_hall"
+                && !worldMapController.LoadMap("stargod_hall")) return;
+            CloseAuxiliaryOverlays();
+            starHuntPanel.Open();
+            RefreshMovementLock();
+        }
 
         void OnDestroy()
         {
+            if (talentReformPanel != null)
+                talentReformPanel.OnClosed -= RefreshMovementLock;
+            if (starHuntPanel != null)
+                starHuntPanel.OnClosed -= RefreshMovementLock;
+            if (starGodHallOpenHuntBtn != null)
+                starGodHallOpenHuntBtn.onClick.RemoveListener(ShowStarHunt);
+            if (starGodHallHotspotBtn != null)
+                starGodHallHotspotBtn.onClick.RemoveListener(ShowStarHunt);
             if (petBagPanel != null)
             {
                 petBagPanel.OnOpenTalentReformRequested -= ShowTalentReform;
@@ -283,6 +350,8 @@ namespace Aoqi.Runtime.UI
             if (petBagPanel != null && petBagPanel.IsOpen) { petBagPanel.Close(); closedAny = true; }
             if (petWarehousePanel != null && petWarehousePanel.IsOpen) { petWarehousePanel.Close(); closedAny = true; }
             if (tacticsPanel != null && tacticsPanel.IsOpen) { tacticsPanel.Close(); closedAny = true; }
+            if (talentReformPanel != null && talentReformPanel.IsOpen) { talentReformPanel.Close(); closedAny = true; }
+            if (starHuntPanel != null && starHuntPanel.IsOpen) { starHuntPanel.Close(); closedAny = true; }
             return closedAny;
         }
 
@@ -315,9 +384,7 @@ namespace Aoqi.Runtime.UI
             SetSystemMenuOpen(false);
             if (mapOverlayController != null && mapOverlayController.IsOpen)
                 mapOverlayController.SetOpen(false);
-            if (petBagPanel != null && petBagPanel.IsOpen) petBagPanel.Close();
-            if (petWarehousePanel != null && petWarehousePanel.IsOpen) petWarehousePanel.Close();
-            if (tacticsPanel != null && tacticsPanel.IsOpen) tacticsPanel.Close();
+            CloseActivePhase2Panels();
         }
 
         void OnHospitalHealClicked()
@@ -354,8 +421,11 @@ namespace Aoqi.Runtime.UI
         {
             if (currentMapNameText != null && map != null)
                 currentMapNameText.text = map.Name;
-            if (hospitalHealBannerRoot != null)
-                hospitalHealBannerRoot.SetActive(map != null && string.Equals(map.Id, "pet_hospital", StringComparison.Ordinal));
+            bool atHospital = map?.Id == "pet_hospital";
+            if (hospitalHealBannerRoot != null) hospitalHealBannerRoot.SetActive(atHospital);
+            if (hospitalToPetCenterBtn != null) hospitalToPetCenterBtn.gameObject.SetActive(atHospital);
+            if (petCenterInteractRoot != null) petCenterInteractRoot.SetActive(map?.Id == "pet_center");
+            if (starGodHallInteractRoot != null) starGodHallInteractRoot.SetActive(map?.Id == "stargod_hall");
         }
 
         void ToggleWorldMap()
@@ -399,6 +469,8 @@ namespace Aoqi.Runtime.UI
                         || (petBagPanel != null && petBagPanel.IsOpen)
                         || (petWarehousePanel != null && petWarehousePanel.IsOpen)
                         || (tacticsPanel != null && tacticsPanel.IsOpen)
+                        || (talentReformPanel != null && talentReformPanel.IsOpen)
+                        || (starHuntPanel != null && starHuntPanel.IsOpen)
                         || (rewardModal != null && rewardModal.IsOpen);
             playerController.SetMovementLocked(blocked);
         }

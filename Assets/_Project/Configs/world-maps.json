@@ -55,6 +55,19 @@
       "spawnY": -2.2
     },
     {
+      "id": "pet_center",
+      "name": "精灵中心",
+      "region": "主城核心",
+      "category": "core",
+      "unlocked": true,
+      "bgAsset": "maps/pet_center.png",
+      "obsAsset": "maps/pet_center_obs.png",
+      "bgmAsset": "audio/bgm/bgm_square.mp3",
+      "description": "精灵训练与天赋改造中心，内设【精灵天赋改造阵】，可消耗金币随机洗练精灵天赋。",
+      "spawnX": -0.8,
+      "spawnY": -1.8
+    },
+    {
       "id": "ares_hall",
       "name": "战神圣殿",
       "region": "主城核心",

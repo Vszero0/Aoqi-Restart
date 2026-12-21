@@ -269,6 +269,30 @@ namespace Aoqi.Tests.EditMode
             }
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void PaidRollSurvivesReloadUntilResolved(bool replace)
+        {
+            // EditMode has no assembly reference to Runtime. Exercise its engine-free save adapter.
+            var adapter = Type.GetType("Aoqi.Runtime.UI.PendingReform, Aoqi.Runtime", true);
+            var old = pet.TalentValues.ToArray();
+            var candidate = service.RollTalentReform(pet);
+            adapter.GetMethod("Store").Invoke(null, new object[] { pet, candidate });
+            var loaded = PlayerSaveProfile.FromJson(save.ToJson());
+            var restored = loaded.FindPet(pet.InstanceId);
+            adapter.GetMethod("Restore").Invoke(null, new object[] { loaded });
+            var resumed = new PetCultivationService(loaded, catalog, levels, cfg);
+            Assert.IsNull(resumed.RollTalentReform(restored));
+            Assert.IsTrue(replace ? resumed.AcceptTalentReform(restored) : resumed.DiscardTalentReform(restored));
+            adapter.GetMethod("Clear").Invoke(null, new object[] { restored });
+            var final = PlayerSaveProfile.FromJson(loaded.ToJson());
+            adapter.GetMethod("Restore").Invoke(null, new object[] { final });
+            var resolved = final.FindPet(pet.InstanceId);
+            CollectionAssert.AreEqual(replace ? candidate : old, resolved.TalentValues);
+            Assert.AreEqual(save.Gold, final.Gold);
+            Assert.IsNull(adapter.GetMethod("Get").Invoke(null, new object[] { resolved }));
+        }
+
         [Test]
         public void RollIsPendingAndProtectedFromMutation()
         {
