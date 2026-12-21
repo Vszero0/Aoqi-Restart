@@ -32,15 +32,16 @@
 | 模块目录 | 所属程序集 | 核心类与职责 |
 |---|---|---|
 | `Core/` | `Aoqi.Core` | `BattleEngine`、`BattleState`、`EffectResolver`、`BattleEvents`、`Models`、`Rules`（纯 C# 确定性战斗引擎，零 Unity 依赖） |
-| `Data/` | `Aoqi.Data` | `CatalogReader`、`RuleSetFactory`、`SaveProfileModels`、`PetProgressionService`、`BattleSaveBridge`、`RewardService`、`QuestModels`、`QuestService`、`WorldConfigModels`、`AtlasReader`、`FrameEventsReader`、`ManifestReader`、`StrictJson` |
-| `Runtime/Flow/` | `Aoqi.Runtime` | `GameFlowManager`（跨场景会话/存档/名册/战斗过渡总控）、`WorldBgmPlayer`（BGM 播放与静音事件） |
+| `Data/` | `Aoqi.Data` | `CatalogReader`、`RuleSetFactory`、`SaveProfileModels`、`PetProgressionService`、`BattleSaveBridge`、`RewardService`、`QuestModels`、`QuestService`、`CollectionModels`、`CollectionService`、`WorldConfigModels`、`AtlasReader`、`FrameEventsReader`、`ManifestReader`、`StrictJson` |
+| `Runtime/Flow/` | `Aoqi.Runtime` | `GameFlowManager`（跨场景会话/存档/名册/战斗过渡与返回路由总控）、`WorldBgmPlayer`（BGM 播放与静音事件） |
+| `Runtime/Collection/` | `Aoqi.Runtime` | `PetCollectionPanelController`（1:1 官方 V1 精灵图鉴统一入口）、`WildCapturePanelController`（官方野外栖息地 A\* 寻路/硬件拳头光标/遇怪进战）、`BattleCaptureOverlayController`（2A 真实战后捕捉透明加成/50 帧捕捉动画/5 格拾取结算）、`PetChallengePanelController`（9 大经典 Boss 独立官方挑战面板与实战往返）、`CollectionAssetStore`、`CollectionPreviewHost` |
 | `Runtime/Quest/` | `Aoqi.Runtime` | `QuestPanelController`（1:1 官方主线任务总览与片区详情、24片区悬停发光与软引导）、`QuestAssetStore`、`QuestMoviePlayer`（H.264 MP4 原生 `VideoPlayer` 播片）、`QuestTalkView`、`QuestRewardPopupView`、`IWorldQuestHost`、`QuestPreviewHost` |
 | `Runtime/World/` | `Aoqi.Runtime` | `WorldMapController`（7 大主城底图/碰撞遮罩/传送点与场景切换）、`WorldPlayerController`（点击 A* 寻路与移动锁） |
 | `Runtime/UI/` | `Aoqi.Runtime` | `MainHudController`（底栏、弹窗、跨面板跳转、移动锁与事件中心）、`TitleScreenController`、`WorldMapOverlayController`、`PetBagPanelController`、`PetWarehousePanelController`、`TacticsPanelController`、`RewardModalController`、`QiqiAssistantController`、`OfficialUiHoverEffects`、`PetAssetCache`、`RuntimeChineseFont`、战斗 HUD/布阵/结算/调试/Tooltip Presenter & View |
 | `Runtime/Session/` | `Aoqi.Runtime` | `BattleSession`（沙盒/战役会话状态、10 阵型映射、MVP 统计）、`BattleLaunchConfig` |
 | `Runtime/`（根） | `Aoqi.Runtime` | `BattleSandboxBootstrap`、`BattleAppCoordinator`、`BattleStageView`、`BattlePlaybackController`、`UnitActorView`、`BattleAudio`、`ExternalAssetProvider` |
-| `Editor/` | `Aoqi.Editor` | `Phase2WorldPanelBuilder`（单面板非破坏性构建）、`QuestPanelBuilder`（`QuestPreview.unity` 独立预览场景构建）、`WorldFlowSceneBuilder`、`SandboxSceneTool` |
-| `Tests/EditMode/` | `Aoqi.Tests.EditMode` | `BattleRulesTests`、`DataTests`、`RosterSmokeTests`、`SaveProfileTests`、`QuestSystemTests` |
+| `Editor/` | `Aoqi.Editor` | `Phase2WorldPanelBuilder`（单面板非破坏性构建）、`QuestPanelBuilder`（`QuestPreview.unity` 独立预览场景构建）、`CollectionPanelBuilder`（`CollectionPreview.unity` 独立预览场景构建）、`WorldFlowSceneBuilder`、`SandboxSceneTool` |
+| `Tests/EditMode/` | `Aoqi.Tests.EditMode` | `BattleRulesTests`、`DataTests`、`RosterSmokeTests`、`SaveProfileTests`、`QuestSystemTests`、`CollectionSystemTests`、`CultivationTests` |
 
 ---
 
@@ -61,6 +62,10 @@
 | `Assets/_Project/Configs/warehouse-v1-layout.json` | `Phase2WorldPanelBuilder` | 精灵仓库面板 V1 Classic 1:1 Stage-Space 坐标配置 |
 | `Assets/_Project/Configs/official-main-quests.json` | `QuestService` / `QuestPanelController` | 官方 24 片区 / 127 章节 / 651 主线任务、小五王 13 话前置主线与对话奖励表 |
 | `Assets/_Project/Configs/quest-ui-1to1-layout.json` | `QuestAssetStore` / `QuestPanelController` | 1:1 官方主线任务面板、24 片区悬停发光图、播片与对话弹窗坐标配置 |
+| `Assets/_Project/Configs/pet-collection-catalog.json` | `CollectionService` / `PetCollectionPanelController` | 24 宠精灵图鉴条目、4 种官方精灵球参数与「去获得」路由映射 |
+| `Assets/_Project/Configs/wild-encounters.json` | `CollectionService` / `WildCapturePanelController` | 3 大官方野外栖息地（落星草地/宝石山/雷霆塔）与 9 只野怪刷怪点/基础捕捉率配置 |
+| `Assets/_Project/Configs/pet-challenges.json` | `CollectionService` / `PetChallengePanelController` | 9 大经典 Boss（初代五王/星格/洛萨/黄金圣龙/碎空终结者）三关试炼与首通奖励表 |
+| `Assets/_Project/Configs/pet-collection-v1-layout.json`、`boss-challenge-panels-layout.json` | `CollectionAssetStore` / `CollectionPreviewHost` | 1:1 官方 V1 精灵图鉴、战后捕捉/5 格拾取与 9/9 Boss 独立挑战面板精确坐标配置 |
 
 > **名册合并顺序**：`mvp-roster.json` → `world-roster-overlay.json` → `evolution-roster-overlay.json` → `ExternalData/packs/base/data/roster.json`（同 `id` 后者覆盖前者）。
 >
@@ -73,6 +78,7 @@
 ## 4. Unity Editor 菜单入口清单
 
 ### 推荐日常菜单（单模块非破坏性）
+- `Aoqi/World Flow/Update Collection Preview Scene (1:1 Official)` — 同步精灵收集 V1 Sprite 导入器并更新独立预览场景 `CollectionPreview.unity`
 - `Aoqi/World Flow/Update Quest Preview Scene (1:1 Official)` — 同步主线任务 Sprite 导入器并更新独立预览场景 `QuestPreview.unity`
 - `Aoqi/World Flow/Update Warehouse Panel (1:1 V1 Classic)` — 仅重建仓库面板并重绑 `MainHudController`
 - `Aoqi/World Flow/Update Tactics Panel (1:1 Classic)` — 仅重建阵型面板并重绑 `MainHudController`
