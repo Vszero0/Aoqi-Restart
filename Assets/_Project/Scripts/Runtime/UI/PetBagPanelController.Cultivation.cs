@@ -366,7 +366,7 @@ namespace Aoqi.Runtime.UI
             {
                 var star = Equipped(i);
                 SetIcon(Dev.WheelIcons[i], star == null ? null : GetStarIcon(star.ConfigId));
-                Dev.StarNames[i].text = star == null ? "空槽位" : StarLabel(star);
+                Dev.StarNames[i].text = star == null ? string.Empty : StarLabel(star);
             }
             if (switchOpen) RefreshFruits();
             if (modal != null) RenderModal();
