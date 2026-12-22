@@ -631,9 +631,7 @@ namespace Aoqi.Editor
             ui.Optional = new[]
             {
                 Btn(extraView, "follow", caption: "跟随"), Btn(extraView, "ride", caption: "坐骑"),
-                optTab3, Btn(extraInfo, "perfect", caption: "特惠养成"),
-                Btn(extraInfo, "share", caption: "晒一晒"), godBtn, evolveBtn,
-                Btn(extraInfo, "default", caption: "默认显示详细信息"),
+                optTab3, godBtn, evolveBtn,
                 Btn(extraInfo, "limit", caption: "极限战斗力"), Btn(extraInfo, "potential", caption: "潜能"),
                 devProfBtn
             };
