@@ -46,6 +46,7 @@ namespace Aoqi.Runtime.UI
         [SerializeField] WorldLoopHost worldLoopHost = null;
         [SerializeField] GameObject aresHallInteractRoot = null;
         [SerializeField] Button aresHallOpenChallengeBtn = null;
+        SceneNameBroadcastController sceneNameBroadcast = null;
 
         [Header("Pet Hospital Scene Interaction")]
         [SerializeField] GameObject hospitalHealBannerRoot;
@@ -262,12 +263,14 @@ namespace Aoqi.Runtime.UI
                 worldMapController.OnMapChanged += HandleMapChanged;
                 worldMapController.OnLockedInteraction += ShowModal;
             }
+            var stageRt = transform.Find("FlashStage_1920x1120") as RectTransform;
             if (worldLoopHost != null)
             {
-                var stageRt = transform.Find("FlashStage_1920x1120") as RectTransform;
                 var assetCache = GetComponent<PetAssetCache>();
                 worldLoopHost.Initialize(stageRt, this, worldMapController, playerController, assetCache, qiqiAssistant);
             }
+            if (stageRt != null)
+                sceneNameBroadcast = SceneNameBroadcastController.Create(stageRt);
             HandleMapChanged(worldMapController != null ? worldMapController.CurrentMap : null);
         }
 
@@ -509,6 +512,8 @@ namespace Aoqi.Runtime.UI
         {
             if (currentMapNameText != null && map != null)
                 currentMapNameText.text = map.Name;
+            if (sceneNameBroadcast != null && map != null)
+                sceneNameBroadcast.Play(map.Id);
             if (aresHallInteractRoot != null)
                 aresHallInteractRoot.SetActive(map != null && string.Equals(map.Id, "ares_hall", StringComparison.Ordinal));
             bool atHospital = map?.Id == "pet_hospital";
