@@ -34,6 +34,7 @@ namespace Aoqi.Runtime.Collection
         WildEncounterEntry target;
         bool launching;
         public bool IsOpen => root && root.gameObject.activeSelf;
+        public event Action OnClosed;
         public event Action OnReturnToDictionary;
 
         internal void Bind(RectTransform stage, CollectionAssetStore assets, PetCollectionCatalog collection,
@@ -60,6 +61,14 @@ namespace Aoqi.Runtime.Collection
 
         public void Close()
         {
+            bool wasOpen = IsOpen;
+            ResetHabitat();
+            if (wasOpen) OnClosed?.Invoke();
+        }
+
+        // Rebuilding a visible habitat must keep the HUD movement lock.
+        void ResetHabitat()
+        {
             RestoreCursor();
             StopAllCoroutines();
             path.Clear();
@@ -70,7 +79,7 @@ namespace Aoqi.Runtime.Collection
         public void OpenHabitat(string id, int focusUnitId = 0)
         {
             if (!root || wild.Habitats.Count == 0) return;
-            Close();
+            ResetHabitat();
             habitat = wild.Habitats.Find(h => h.Id == id) ?? wild.Habitats[0];
             ClearChildren(frame);
             ClearChildren(core);
@@ -445,7 +454,8 @@ namespace Aoqi.Runtime.Collection
                     pet.FormationId, team, levels, (uint)UnityEngine.Random.Range(1, int.MaxValue),
                     rewardsOnWin: new List<RewardEntry> { RewardEntry.Currency(CurrencyIds.Gold, 150, "金币") });
                 req.AllowCapture = true;
-                req.ReturnSceneName = "CollectionPreview";
+                string activeScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+                req.ReturnSceneName = string.IsNullOrEmpty(activeScene) ? "CollectionPreview" : activeScene;
                 req.ReturnToPanel = "wild";
                 req.WildHabitatId = habitat.Id;
                 req.WildEncounterId = pet.Id;

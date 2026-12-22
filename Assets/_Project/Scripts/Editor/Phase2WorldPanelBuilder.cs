@@ -31,7 +31,7 @@ namespace Aoqi.Editor
         const string WarehouseV1LayoutPath = "Assets/_Project/Configs/warehouse-v1-layout.json";
         const string WorldScenePath = "Assets/_Project/Scenes/WorldScene.unity";
 
-        [MenuItem("Aoqi/World Flow/Update Warehouse Panel (1:1 V1 Classic)")]
+        [MenuItem("Aoqi/World Flow/Legacy (Overwrites Scene Panels)/Update Warehouse Panel (1:1 V1 Classic)")]
         public static void UpdateWarehouseV1PanelOnlyInteractive()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -77,7 +77,7 @@ namespace Aoqi.Editor
                 "好的");
         }
 
-        [MenuItem("Aoqi/World Flow/Update Tactics Panel (1:1 Classic)")]
+        [MenuItem("Aoqi/World Flow/Legacy (Overwrites Scene Panels)/Update Tactics Panel (1:1 Classic)")]
         public static void UpdateTacticsPanelOnlyInteractive()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -121,7 +121,7 @@ namespace Aoqi.Editor
                 "好的");
         }
 
-        [MenuItem("Aoqi/World Flow/Install Phase 2 Panels into WorldScene")]
+        [MenuItem("Aoqi/World Flow/Legacy (Overwrites Scene Panels)/Install Phase 2 Panels into WorldScene")]
         public static void InstallIntoWorldSceneInteractive()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -199,6 +199,16 @@ namespace Aoqi.Editor
                         importer.textureCompression = TextureImporterCompression.Uncompressed;
                         dirty = true;
                     }
+                    if (folder == HuntArt && assetPath.EndsWith("_circle.png") &&
+                        (importer.mipmapEnabled || importer.filterMode != FilterMode.Bilinear ||
+                         importer.wrapMode != TextureWrapMode.Clamp || !importer.alphaIsTransparency))
+                    {
+                        importer.mipmapEnabled = false;
+                        importer.filterMode = FilterMode.Bilinear;
+                        importer.wrapMode = TextureWrapMode.Clamp;
+                        importer.alphaIsTransparency = true;
+                        dirty = true;
+                    }
                     if (dirty) importer.SaveAndReimport();
                 }
             }
@@ -264,7 +274,7 @@ namespace Aoqi.Editor
 
         const string BagLayoutPath = "Assets/_Project/Configs/petbag-v1-layout.json";
 
-        [MenuItem("Aoqi/World Flow/Update Pet Bag Panel (1:1 V1)")]
+        [MenuItem("Aoqi/World Flow/Legacy (Overwrites Scene Panels)/Update Pet Bag Panel (1:1 V1)")]
         public static void UpdateBagV1Only()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
@@ -463,7 +473,10 @@ namespace Aoqi.Editor
             ui.ClassicExp = Text(info, "classicExp", 26, color: ink);
             ui.ClassicExp.gameObject.SetActive(false);
             ui.Power = Digits("powerDigits", "pow");
-            ui.Level = Digits("level", "lv");
+            ui.LevelText = Text(info, "level", 28, color: ink);
+            ui.LevelText.name = "LevelText";
+            ui.LevelText.enableAutoSizing = false;
+            PlaceTopLeft(ui.LevelText.rectTransform, 1210, 256, 188, 48);
             Art(info, "levelBar");
             Art(info, "giftBar");
             Art(info, "starBar");
@@ -625,7 +638,15 @@ namespace Aoqi.Editor
                 devProfBtn
             };
             Art(extraInfo, "potentialBar");
-            Text(extraInfo, "potentialValue", 23, "—", ink);
+            // The optional potential button has its own baked suffix. Stretch a clean
+            // scanline from the same pill vertically to preserve the horizontal gradient.
+            var cover = CreateLayerGroup("PotentialValueBackground", extraInfo).gameObject.AddComponent<RawImage>();
+            cover.texture = sprites["potential"].texture;
+            cover.uvRect = new Rect(210f / 337f, 77f / 81f, 50f / 337f, 1f / 81f);
+            cover.raycastTarget = false;
+            PlaceTopLeft(cover.rectTransform, 1660, 372, 50, 44);
+            var potential = Text(extraInfo, "potentialValue", 23, "—", ink);
+            PlaceTopLeft(potential.rectTransform, 1578, 370, 188, 48);
             ui.ExtremePower = Digits("limitDigits", "pow", extraInfo);
             ui.Toast = Text(core, "toast", 24, color: gold, outline: .22f);
             ui.Cultivation = BuildCultivation(root, devLevel, devGift, devStar, devItem, cnFont, sprites, cfg);

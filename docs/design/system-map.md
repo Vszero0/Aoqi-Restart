@@ -19,9 +19,13 @@
         └── BattleSandbox.unity   (BattleSandboxBootstrap → BattleAppCoordinator → BattleSession)
                  │                 - PendingBattle != null：战役模式（带真实存档血量、等级缩放与战后结算）
                  │                 - PendingBattle == null：自由沙盒模式（预设/自定义 5v5、回放、调试）
-                 └─ CompleteBattleTransition → ReturnToWorldMap(returnMapId)
+                 └─ CompleteBattleTransition → ReturnToWorldMap → 按 ReturnSceneName 回到来源场景
 ```
 
+- **1.0 主循环**：运行下方一键安装后，从标题选档进入世界。左上角有主线任务（`J`）、精灵图鉴（`P`）、野外捕捉和 Boss 挑战。输入框、系统菜单及全局弹窗占用输入时停用快捷键。主 HUD 统一分派 ESC，逐层退出剧情、面板和地图，并按当前打开的界面锁定移动。
+- **探索与养成**：图鉴可以跳到对应栖息地或挑战主题。战神圣殿也可进入九大 Boss 挑战。底栏「养成」直达精灵强化，精灵医院负责治疗，精灵中心与星神馆分别提供 Stage 2B 天赋改造和猎星。存档更新会刷新主线、图鉴、野外与挑战面板。
+- **战斗往返**：野外胜利可进入战后捕捉和拾取。战后按 `ReturnToPanel` 恢复 `wild` 对应栖息地或 `challenge` 对应主题，保留世界地图存档。`CollectionPreview` 发起的战斗仍返回预览，`QuestPreview` 自行处理 ESC。直接打开 `BattleSandbox` 仍可自由测试。
+- **统一视口**：桌面默认 `1440×840`。`StageAspectLock` 在不同屏幕上把主相机视口居中适配为 12:7，覆盖层遮住多余区域，保留完整的 `1920×1120` Flash 舞台。`BattleStageView` 按实际相机宽高比取景。
 - **任意场景直接 Play 安全**：`GameFlowManager` 通过 `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]` 自举，进入 `WorldScene` 时自动调用 `EnsureDefaultDevSave()` 加载或创建 `slot_1`。
 - **外部素材解析（含 Git Worktree）**：`GameFlowManager.ResolveExternalBasePackDir()` 默认读取 `<repo>/ExternalData/packs/base`；若项目根目录存在被 `.gitignore` 忽略的 `external_root.txt`，则将其内容作为相对/绝对路径覆盖 `ExternalData` 根目录，供 `Aoqi-Restart-quest-core` 等 worktree 零拷贝共享素材。
 
@@ -37,11 +41,11 @@
 | `Runtime/Collection/` | `Aoqi.Runtime` | `PetCollectionPanelController`（1:1 官方 V1 精灵图鉴统一入口）、`WildCapturePanelController`（官方野外栖息地 A\* 寻路/硬件拳头光标/遇怪进战）、`BattleCaptureOverlayController`（2A 真实战后捕捉透明加成/50 帧捕捉动画/5 格拾取结算）、`PetChallengePanelController`（9 大经典 Boss 独立官方挑战面板与实战往返）、`CollectionAssetStore`、`CollectionPreviewHost` |
 | `Runtime/Quest/` | `Aoqi.Runtime` | `QuestPanelController`（1:1 官方主线任务总览与片区详情、24片区悬停发光与软引导）、`QuestAssetStore`、`QuestMoviePlayer`（H.264 MP4 原生 `VideoPlayer` 播片）、`QuestTalkView`、`QuestRewardPopupView`、`IWorldQuestHost`、`QuestPreviewHost` |
 | `Runtime/World/` | `Aoqi.Runtime` | `WorldMapController`（7 大主城底图/碰撞遮罩/传送点与场景切换）、`WorldPlayerController`（点击 A* 寻路与移动锁） |
-| `Runtime/UI/` | `Aoqi.Runtime` | `MainHudController`（底栏、弹窗、跨面板跳转、移动锁与事件中心）、`TitleScreenController`、`WorldMapOverlayController`、`PetBagPanelController`、`PetWarehousePanelController`、`TacticsPanelController`、`RewardModalController`、`QiqiAssistantController`、`OfficialUiHoverEffects`、`PetAssetCache`、`RuntimeChineseFont`、战斗 HUD/布阵/结算/调试/Tooltip Presenter & View |
+| `Runtime/UI/` | `Aoqi.Runtime` | `MainHudController`（底栏、弹窗、跨面板跳转、移动锁与事件中心）、`WorldLoopHost`、`StageAspectLock`、`TalentReformPanelController`、`StarHuntPanelController`、`TitleScreenController`、`WorldMapOverlayController`、`PetBagPanelController`、`PetWarehousePanelController`、`TacticsPanelController`、`RewardModalController`、`QiqiAssistantController`、`OfficialUiHoverEffects`、`PetAssetCache`、`RuntimeChineseFont`、战斗 HUD/布阵/结算/调试/Tooltip Presenter & View |
 | `Runtime/Session/` | `Aoqi.Runtime` | `BattleSession`（沙盒/战役会话状态、10 阵型映射、MVP 统计）、`BattleLaunchConfig` |
 | `Runtime/`（根） | `Aoqi.Runtime` | `BattleSandboxBootstrap`、`BattleAppCoordinator`、`BattleStageView`、`BattlePlaybackController`、`UnitActorView`、`BattleAudio`、`ExternalAssetProvider` |
-| `Editor/` | `Aoqi.Editor` | `Phase2WorldPanelBuilder`（单面板非破坏性构建）、`QuestPanelBuilder`（`QuestPreview.unity` 独立预览场景构建）、`CollectionPanelBuilder`（`CollectionPreview.unity` 独立预览场景构建）、`WorldFlowSceneBuilder`、`SandboxSceneTool` |
-| `Tests/EditMode/` | `Aoqi.Tests.EditMode` | `BattleRulesTests`、`DataTests`、`RosterSmokeTests`、`SaveProfileTests`、`QuestSystemTests`、`CollectionSystemTests`、`CultivationTests` |
+| `Editor/` | `Aoqi.Editor` | `PanelPrefabWorkflow`、`Phase2WorldPanelBuilder`（单面板非破坏性构建）、`QuestPanelBuilder`（`QuestPreview.unity` 独立预览场景构建）、`CollectionPanelBuilder`（`CollectionPreview.unity` 独立预览场景构建）、`WorldFlowSceneBuilder`、`SandboxSceneTool` |
+| `Tests/EditMode/` | `Aoqi.Tests.EditMode` | `BattleRulesTests`、`DataTests`、`RosterSmokeTests`、`SaveProfileTests`、`QuestSystemTests`、`CollectionSystemTests`、`CultivationTests`、`StageAspectLockTests`、`WorldLoopIntegrationTests` |
 
 ---
 
@@ -55,7 +59,8 @@
 | `Assets/_Project/Configs/stargod-classic.json`、`cultivation-items.json` | `CultivationConfigs` / `PetCultivationService` / `PetStatCalculator` | [精灵培养与战力快照](cultivation-architecture.md) |
 | `Assets/_Project/Configs/pet-progression.json` | `PetProgressionService` / `GameFlowManager` | 满级 100、等级属性缩放公式、战斗经验奖励公式、官方经验表、进化规则与 `fallbackVisualUnitId` |
 | `Assets/_Project/Configs/pet-dictionary-bio.json` | `PetAssetCache.GetPetBio()` | 官方精灵图鉴字段（身高/体重/喜好/出生地/成长故事） |
-| `Assets/_Project/Configs/world-maps.json` | `WorldMapController` / `WorldMapOverlayController` | 7 个已开放主城核心场景（`aoqi_square`, `commercial_street`, `stargod_hall`, `pet_hospital`, `ares_hall`, `summon_sanctuary`, `starlight_avenue`）+ 22 个大地图岛屿片区定义 |
+| `Assets/_Project/Configs/talent-reform-layout.json`、`starhunt-layout.json` | `Phase2WorldPanelBuilder` | Stage 2B 天赋改造、猎星布局 |
+| `Assets/_Project/Configs/world-maps.json` | `WorldMapController` / `WorldMapOverlayController` | 8 个已开放主城核心场景（`aoqi_square`, `commercial_street`, `stargod_hall`, `pet_hospital`, `pet_center`（精灵中心）, `ares_hall`, `summon_sanctuary`, `starlight_avenue`）+ 22 个大地图岛屿片区定义 |
 | `Assets/_Project/Configs/flash-ui-layout.json` | `WorldFlowSceneBuilder` | 登录页、主城底栏、大地图覆盖层 1:1 坐标配置 |
 | `Assets/_Project/Configs/phase2-ui-layout.json` | `Phase2WorldPanelBuilder` | Phase 2 面板（背包、奖励弹窗、医院横幅等）坐标配置 |
 | `Assets/_Project/Configs/tactics-1to1-layout.json` | `Phase2WorldPanelBuilder` | 阵型面板（10 经典阵型）1:1 Stage-Space 坐标配置 |
@@ -63,9 +68,9 @@
 | `Assets/_Project/Configs/official-main-quests.json` | `QuestService` / `QuestPanelController` | 官方 24 片区 / 127 章节 / 651 主线任务、小五王 13 话前置主线与对话奖励表 |
 | `Assets/_Project/Configs/quest-ui-1to1-layout.json` | `QuestAssetStore` / `QuestPanelController` | 1:1 官方主线任务面板、24 片区悬停发光图、播片与对话弹窗坐标配置 |
 | `Assets/_Project/Configs/pet-collection-catalog.json` | `CollectionService` / `PetCollectionPanelController` | 24 宠精灵图鉴条目、4 种官方精灵球参数与「去获得」路由映射 |
-| `Assets/_Project/Configs/wild-encounters.json` | `CollectionService` / `WildCapturePanelController` | 3 大官方野外栖息地（落星草地/宝石山/雷霆塔）与 9 只野怪刷怪点/基础捕捉率配置 |
+| `Assets/_Project/Configs/wild-encounters.json` | `CollectionService` / `WildCapturePanelController` | 3 大官方野外栖息地（清润森林 `habitat_forest`（背景 `wild_fallingstargrass.png`）/宝石山/雷霆塔外围）与 9 只野怪刷怪点/基础捕捉率配置 |
 | `Assets/_Project/Configs/pet-challenges.json` | `CollectionService` / `PetChallengePanelController` | 9 大经典 Boss（初代五王/星格/洛萨/黄金圣龙/碎空终结者）三关试炼与首通奖励表 |
-| `Assets/_Project/Configs/pet-collection-v1-layout.json`、`boss-challenge-panels-layout.json` | `CollectionAssetStore` / `CollectionPreviewHost` | 1:1 官方 V1 精灵图鉴、战后捕捉/5 格拾取与 9/9 Boss 独立挑战面板精确坐标配置 |
+| `Assets/_Project/Configs/pet-collection-v1-layout.json`、`boss-challenge-panels-layout.json` | `CollectionAssetStore` / `WorldLoopHost` / `CollectionPreviewHost` | 1:1 官方 V1 精灵图鉴、战后捕捉/5 格拾取与 9/9 Boss 独立挑战面板精确坐标配置 |
 
 > **名册合并顺序**：`mvp-roster.json` → `world-roster-overlay.json` → `evolution-roster-overlay.json` → `ExternalData/packs/base/data/roster.json`（同 `id` 后者覆盖前者）。
 >
@@ -77,7 +82,24 @@
 
 ## 4. Unity Editor 菜单入口清单
 
-### 推荐日常菜单（单模块非破坏性）
+### Aoqi/Prefabs/ 与 WorldScene 安装
+
+**Bootstrap Once → Freeze Prefab → Hand-Polish**。首次从现有 WorldScene 提取六个面板到 `Assets/_Project/Prefabs/UI/`，保留层级和手工布局。之后在 Prefab Mode 调整面板，场景实例负责绑定 HUD 和共享 `PetAssetCache`。重复转换跳过已连接的资源并检查绑定。
+
+- 六个可独立打磨的面板为 `OfficialPetBagPanel`、`OfficialPetWarehousePanel`、`OfficialTacticsPanel`、`OfficialTalentReformPanel`、`OfficialStarHuntPanel`、`OfficialRewardModal`。
+- 第七个 `WorldLoopHost.prefab` 由安装器生成，序列化任务和收集配置、Flash 精灵引用、卷轴底图与中文字体。运行时在 `FlashStage_1920x1120` 下建立快捷栏和四个面板，不引入预览工具栏。重复安装会重新生成宿主和 `AresHallInteractLayer`，手工打磨请保存在六个独立面板中。
+
+| `Aoqi/Prefabs/` 子菜单 | 作用 |
+|---|---|
+| `0. One-Click Setup: Slim Prefabs + 1.0 Closed Loop` | 首次推荐。依次转换、安装、保存并校验，在对话框汇总结果 |
+| `1. Convert WorldScene Panels to Prefabs (Safe Slimming)` | 提取六个面板，有同名资源冲突时跳过 |
+| `2. Install 1.0 Closed-Loop World Integration (Quest + Collection)` | 同步 Sprite 导入器、安装宿主与圣殿入口。将 TitleScene、WorldScene、BattleSandbox 依次设为启用的构建场景 0、1、2，保留其他场景及启用状态 |
+| `Validate All UI Prefabs & WorldScene Bindings` | 检查七个 Prefab、场景实例、缓存、HUD、圣殿入口与构建顺序，结果见控制台 |
+| `Rebuild Single Prefab (Bootstrap Overwrite)/…` | 确认后按配置覆写单个面板，手工调整会丢失 |
+
+### 独立预览与旧版场景构建菜单
+
+完成 Prefab 转换后，避免使用会替换场景内面板的旧版安装或更新命令。
 - `Aoqi/World Flow/Update Collection Preview Scene (1:1 Official)` — 同步精灵收集 V1 Sprite 导入器并更新独立预览场景 `CollectionPreview.unity`
 - `Aoqi/World Flow/Update Quest Preview Scene (1:1 Official)` — 同步主线任务 Sprite 导入器并更新独立预览场景 `QuestPreview.unity`
 - `Aoqi/World Flow/Update Warehouse Panel (1:1 V1 Classic)` — 仅重建仓库面板并重绑 `MainHudController`

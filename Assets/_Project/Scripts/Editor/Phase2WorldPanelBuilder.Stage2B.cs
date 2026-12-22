@@ -34,11 +34,7 @@ namespace Aoqi.Editor
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             AssetDatabase.Refresh();
             if (reform) ConfigureSpritesInFolder(ReformArt, SearchOption.AllDirectories);
-            if (hunt)
-            {
-                ConfigureSpritesInFolder(HuntArt, SearchOption.AllDirectories);
-                ConfigureSpritesInFolder(HuntIcons, SearchOption.AllDirectories);
-            }
+            if (hunt) ConfigureSpritesInFolder(HuntIcons, SearchOption.AllDirectories);
             var reformLayout = reform ? JObject.Parse(File.ReadAllText(ReformLayout)) : null;
             var huntLayout = hunt ? JObject.Parse(File.ReadAllText(HuntLayout)) : null;
             var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontSdfPath);
@@ -182,6 +178,7 @@ namespace Aoqi.Editor
 
         static HuntPanel BuildStarHunt(RectTransform stage, JObject cfg, PetAssetCache cache, TMP_FontAsset font)
         {
+            ConfigureSpritesInFolder(HuntArt, SearchOption.AllDirectories);
             var root = CreateLayerGroup("OfficialStarHuntPanel", stage);
             root.gameObject.SetActive(false);
             var frame = CreateLayerGroup("01_Frame_Static", root);
@@ -225,30 +222,35 @@ namespace Aoqi.Editor
                     Page = Field(package, prefix + "_page", 22)
                 };
             }
-            var selection = Art("selection");
-            HuntPanel.Slot[] Slots(RectTransform parent, string key, string art)
+            var socket = Art("star_slot_circle");
+            var glow = Art("star_selection_circle");
+            HuntPanel.Slot[] Slots(RectTransform parent, string key)
             {
                 var rects = (JArray)cfg[key];
                 var slots = new HuntPanel.Slot[rects.Count];
-                var sprite = Art(art);
                 bool pet = key == "pkg_pets", gold = key == "compound_slots";
+                var sprite = pet ? Art("pkg_slot") : socket;
+                var selection = pet ? Art("selection") : glow;
                 for (int i = 0; i < slots.Length; i++)
                 {
                     var hit = CreateRectImage($"{key}_{i}", parent, null, rects[i]);
                     hit.color = Color.clear;
                     var rt = hit.rectTransform;
-                    float w = rt.sizeDelta.x, h = gold ? 154 : rt.sizeDelta.y;
-                    if (key != "hunt_slots" && key != "pkg_essence_slots")
-                    {
-                        var ring = slots[i].Selection = CreateImage("Selection", rt, selection, Image.Type.Simple);
-                        ring.raycastTarget = false;
-                        float pad = gold ? 5 : 4;
-                        PlaceTopLeft(ring.rectTransform, -pad, -pad, w + pad * 2, h + pad * 2);
-                        ring.enabled = false;
-                    }
                     var face = CreateImage("Frame", rt, sprite, Image.Type.Simple);
                     face.raycastTarget = false;
-                    PlaceTopLeft(face.rectTransform, 0, 0, w, h);
+                    var ring = slots[i].Selection = CreateImage("Selection", rt, selection, Image.Type.Simple);
+                    ring.raycastTarget = ring.enabled = false;
+                    if (pet)
+                    {
+                        ring.transform.SetAsFirstSibling();
+                        StretchFull(ring.rectTransform, -4, -4);
+                        StretchFull(face.rectTransform);
+                    }
+                    else
+                    {
+                        PlaceRect(face.rectTransform, cfg["star_slot_circle"]);
+                        PlaceRect(ring.rectTransform, cfg["star_selection_circle"]);
+                    }
                     slots[i].Button = ReformButton(hit);
                     slots[i].Button.targetGraphic = face;
                     if (key == "hunt_slots") slots[i].Button.transition = Selectable.Transition.None;
@@ -258,11 +260,11 @@ namespace Aoqi.Editor
                     if (pet) StretchFull(icon.rectTransform, 7, 7);
                     else
                     {
-                        float size = gold ? 120 : 112;
-                        PlaceTopLeft(icon.rectTransform, (w - size) / 2f, gold ? 10 : 6, size, size);
-                        float labelHeight = gold ? 40 : 36;
+                        PlaceRect(icon.rectTransform, cfg["star_slot_icon"]);
                         var label = slots[i].Label = ReformLabel(rt, "Label", "", gold ? 24 : 22, font, true);
-                        PlaceTopLeft(label.rectTransform, 0, rt.sizeDelta.y - labelHeight, w, labelHeight);
+                        PlaceRect(label.rectTransform, cfg[gold ? "compound_name" : "star_badge"]);
+                        // Keep the name or badge inside the original clickable area.
+                        rt.sizeDelta = new Vector2(rt.sizeDelta.x, gold ? 186 : 154);
                     }
                 }
                 return slots;
@@ -292,7 +294,7 @@ namespace Aoqi.Editor
             }
             view.Gold = Field(hunt, "gold_text", 22);
             view.Fragments = Field(hunt, "fragment_text", 24);
-            view.Tray = Slots(hunt, "hunt_slots", "tray_slot");
+            view.Tray = Slots(hunt, "hunt_slots");
             view.Catch = Action(hunt, "btn_catch");
             view.OneKey = Action(hunt, "btn_onekey");
             view.Package = Action(hunt, "btn_package");
@@ -307,15 +309,15 @@ namespace Aoqi.Editor
             view.AutoFusion = Action(package, "pkg_btn_autofusion");
             view.PetPrev = Action(package, "pkg_btn_l");
             view.PetNext = Action(package, "pkg_btn_r");
-            view.Pets = Slots(package, "pkg_pets", "pkg_slot");
+            view.Pets = Slots(package, "pkg_pets");
             view.PetName = Field(package, "pkg_pet_name", 32);
             view.PetPower = Field(package, "pkg_pet_power", 26);
             view.Portrait = Picture(package, "pkg_pet_portrait", true);
-            view.Wheel = Slots(package, "pkg_wheel", "pkg_slot");
+            view.Wheel = Slots(package, "pkg_wheel");
             Field(package, "pkg_star_title", 32, true, "星神背包");
             Field(package, "pkg_essence_title", 30, true, "星元");
-            view.Stars = Slots(package, "pkg_stargod_slots", "pkg_slot");
-            view.Essences = Slots(package, "pkg_essence_slots", "pkg_slot");
+            view.Stars = Slots(package, "pkg_stargod_slots");
+            view.Essences = Slots(package, "pkg_essence_slots");
             view.StarPager = Pager("pkg_star");
             view.EssencePager = Pager("pkg_essence");
             view.SelectedIcon = Picture(package, "pkg_detail_icon", true);
@@ -328,9 +330,10 @@ namespace Aoqi.Editor
 
             Picture(modal, "compound_bg");
             Field(modal, "compound_title", 30, false, "金色星神");
-            view.GoldCells = Slots(modal, "compound_slots", "compound_slot");
-            var previewSlot = CreateRectImage("compound_preview_slot", modal, Art("compound_slot"), cfg["compound_preview_slot"]);
+            view.GoldCells = Slots(modal, "compound_slots");
+            var previewSlot = CreateRectImage("compound_preview_slot", modal, socket, cfg["compound_preview_slot"]);
             previewSlot.raycastTarget = false;
+            CreateRectImage("Selection", previewSlot.rectTransform, glow, cfg["star_selection_circle"]).raycastTarget = false;
             view.PreviewIcon = Picture(modal, "compound_preview_icon", true);
             view.PreviewName = Field(modal, "compound_preview_name", 28, false);
             view.PreviewDesc = Field(modal, "compound_preview_desc", 22, false);

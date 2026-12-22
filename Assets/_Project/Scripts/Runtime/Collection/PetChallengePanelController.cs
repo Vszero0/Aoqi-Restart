@@ -40,6 +40,7 @@ namespace Aoqi.Runtime.Collection
         bool launching;
 
         public bool IsOpen => panelRoot != null && panelRoot.gameObject.activeSelf;
+        public event Action OnClosed;
         public event Action OnReturnToDictionary;
 
         internal void Bind(
@@ -87,8 +88,10 @@ namespace Aoqi.Runtime.Collection
 
         public void Close()
         {
+            bool wasOpen = IsOpen;
             launching = false;
             if (panelRoot != null) panelRoot.gameObject.SetActive(false);
+            if (wasOpen) OnClosed?.Invoke();
         }
 
         void EnsureBound(RectTransform stageParent)
@@ -359,7 +362,8 @@ namespace Aoqi.Runtime.Collection
                     rewardsOnWin: CollectionService.BuildStageFirstClearRewards(topic, stage));
 
                 req.AllowCapture = false;
-                req.ReturnSceneName = "CollectionPreview";
+                string activeScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+                req.ReturnSceneName = string.IsNullOrEmpty(activeScene) ? "CollectionPreview" : activeScene;
                 req.ReturnToPanel = "challenge";
                 req.ChallengeTopicId = topic.Id;
 

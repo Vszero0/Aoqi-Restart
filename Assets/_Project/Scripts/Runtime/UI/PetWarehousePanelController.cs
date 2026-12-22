@@ -109,6 +109,7 @@ namespace Aoqi.Runtime.UI
         [Header("Left Showcase (ViewModule)")]
         [SerializeField] TMP_Text previewNameText;
         [SerializeField] Image previewPortraitImage;
+        PetIdleAnimator idleAnimator;
         [SerializeField] Image previewElementImage;
         [SerializeField] Image previewRoleImage;
         [SerializeField] Button toBagButton;
@@ -410,6 +411,7 @@ namespace Aoqi.Runtime.UI
 
         void CloseSilent()
         {
+            if (idleAnimator != null) idleAnimator.StopAndClear(previewPortraitImage);
             HideSkillTooltip();
             if (panelRoot != null) panelRoot.SetActive(false);
         }
@@ -723,7 +725,8 @@ namespace Aoqi.Runtime.UI
                     previewNameText.text = noMatches
                         ? "没有匹配的精灵" : activeWarehouseTab == 1 ? "精英仓库为空" :
                           activeWarehouseTab == 2 ? "放生仓库为空" : "精灵仓库为空";
-                if (previewPortraitImage != null) previewPortraitImage.enabled = false;
+                if (idleAnimator != null) idleAnimator.StopAndClear(previewPortraitImage);
+                else if (previewPortraitImage != null) previewPortraitImage.enabled = false;
                 if (previewElementImage != null) previewElementImage.enabled = false;
                 if (previewRoleImage != null) previewRoleImage.enabled = false;
                 return;
@@ -737,9 +740,9 @@ namespace Aoqi.Runtime.UI
             if (previewNameText != null) previewNameText.text = name;
             if (previewPortraitImage != null)
             {
-                var pSp = assetCache != null ? assetCache.GetPortrait(pet.UnitId) : null;
-                previewPortraitImage.sprite = pSp;
-                previewPortraitImage.enabled = pSp != null;
+                if (idleAnimator == null) idleAnimator = previewPortraitImage.gameObject.AddComponent<PetIdleAnimator>();
+                // Offset the seal center slightly left so even asymmetric frames clear Release at x=729.
+                idleAnimator.Play(previewPortraitImage, assetCache, pet.UnitId, new Vector2(590f, -455f), 1.5f, 196f, 256f);
             }
             if (previewElementImage != null)
             {
@@ -769,19 +772,15 @@ namespace Aoqi.Runtime.UI
             int sgCount = snapshot.StarGodCount;
             if (infoStarPowerText != null) infoStarPowerText.text = snapshot.StarGodPower.ToString();
             var cfg = GameFlowManager.Instance?.ProgressionConfig;
-            bool capped = pet.Level >= 100 || (cfg != null && pet.Level >= cfg.MaxLevel);
-            // Exp is cumulative. Use the same next-level threshold as battle rewards.
-            long nextExp = capped ? 1 : cfg != null
-                ? Math.Max(1L, PetProgressionService.GetRequiredTotalExp(cfg, pet.UnitId, pet.Level + 1))
-                : Math.Max(100, pet.Level * pet.Level * 20);
+            var progress = PetProgressDisplay.Calculate(cfg, pet);
             if (infoExpFillRect != null)
             {
-                float ratio = capped ? 1f : Mathf.Clamp01((float)pet.Exp / nextExp);
+                float ratio = progress.Experience;
                 var fill = infoExpFillRect.GetComponent<Image>();
                 if (fill != null && fill.type == Image.Type.Filled) fill.fillAmount = ratio;
                 else infoExpFillRect.anchorMax = new Vector2(ratio, 1f);
             }
-            if (infoExpText != null) infoExpText.text = capped ? "已经满级！" : $"{pet.Exp} / {nextExp}";
+            if (infoExpText != null) infoExpText.text = progress.Text;
             normalSkill = tpl?.NormalSkill;
             superSkill = tpl?.SuperSkill;
             if (infoSkillsText != null) infoSkillsText.text = normalSkill?.Name ?? "";

@@ -82,7 +82,7 @@ namespace Aoqi.Editor
             Debug.Log($"[QuestPanelBuilder] Updated {ScenePath} with {bound.Count} pre-bound official Flash 2x sprites.");
         }
 
-        static void EnsureOfficialSpriteImporters()
+        internal static void EnsureOfficialSpriteImporters()
         {
             int updated = 0;
             foreach (string folder in PanelFolders)

@@ -24,6 +24,7 @@ namespace Aoqi.Runtime
         Action<Side, int> change;
         Transform board;
         int screenWidth, screenHeight;
+        float lastCamAspect;
         float bannerTime, bannerFacing, shakeTime, strength;
         internal UnitActorView this[string id] => actors[id];
         internal bool IsCutinActive => cutin && cutin.isActiveAndEnabled;
@@ -100,10 +101,12 @@ namespace Aoqi.Runtime
         internal void Layout()
         {
             int width = Screen.width, height = Screen.height;
-            if (width <= 0 || height <= 0 || width == screenWidth && height == screenHeight) return;
+            if (width <= 0 || height <= 0 || (width == screenWidth && height == screenHeight
+                && Mathf.Abs(camera.aspect - lastCamAspect) <= 0.001f)) return;
             screenWidth = width;
             screenHeight = height;
-            float aspect = (float)width / height;
+            lastCamAspect = camera.aspect;
+            float aspect = camera.aspect > 0.1f ? camera.aspect : (float)width / height;
             camera.orthographicSize = aspect >= 16f / 9 ? 2.7f : 4.8f / aspect;
             if (!background.sprite) return;
             Vector2 size = background.sprite.bounds.size;

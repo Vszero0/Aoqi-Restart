@@ -10,6 +10,23 @@ using UnityEngine.UI;
 
 namespace Aoqi.Runtime.UI
 {
+    internal static class PetProgressDisplay
+    {
+        public static (float Level, float Experience, string Text) Calculate(PetProgressionConfig cfg, OwnedPetInstance pet)
+        {
+            int maxLevel = Math.Max(1, cfg?.MaxLevel ?? 100);
+            float level = Math.Clamp((float)pet.Level / maxLevel, 0f, 1f);
+            if (pet.Level >= maxLevel) return (level, 1f, "已满级");
+            if (cfg == null) return (level, 0f, "经验 —");
+
+            long start = PetProgressionService.GetRequiredTotalExp(cfg, pet.UnitId, pet.Level);
+            long next = PetProgressionService.GetRequiredTotalExp(cfg, pet.UnitId, pet.Level + 1);
+            long current = Math.Max(0L, pet.Exp - start);
+            long needed = Math.Max(1L, next - start);
+            return (level, Math.Min(1f, (float)current / needed), $"经验 {current}/{needed}");
+        }
+    }
+
     public sealed partial class PetBagPanelController : MonoBehaviour
     {
         [Serializable]
@@ -87,6 +104,7 @@ namespace Aoqi.Runtime.UI
             public Image Portrait, Element, Role, Crest, Exp, Talent, Stars, NormalCard, SuperCard, Tag;
             public Image DevGiftCrest, DevGiftArtText, DevLevelBarFill, DevGiftBarFill, DevStarBarFill;
             public Number Power, Level, ExtremePower, DevLevelDigits;
+            public TMP_Text LevelText;
             public TMP_Text ClassicExp, Toast, Summary, PageExtra, Name, Gift, StarCount, NormalName, SuperName;
             public TMP_Text Id, Height, Weight, Place, Hobby, Description, Title, Lore;
             public TMP_Text DevLevelPowerText, DevGiftPowerText, DevStarPowerText, DevItemPageText;
@@ -98,6 +116,7 @@ namespace Aoqi.Runtime.UI
 
         [SerializeField] View ui;
         [SerializeField] PetAssetCache cache;
+        PetIdleAnimator idleAnimator;
         public event Action OnClosed, OnOpenWarehouseRequested, OnOpenTacticsRequested;
         public bool IsOpen => gameObject.activeSelf;
         static readonly string[] Sorts = { "默认", "战力", "等级", "图鉴编号" };
@@ -203,12 +222,14 @@ namespace Aoqi.Runtime.UI
             BindHover(ui.SuperCard, true);
         }
 
-        public void Open()
+        public void Open() => Open(0);
+
+        public void Open(int initialMode)
         {
             EnsureBound();
             if (!bound) { Debug.LogWarning("请先在 World Flow 菜单更新精灵背包 V1。"); return; }
             gameObject.SetActive(true);
-            mode = 0;
+            mode = Mathf.Clamp(initialMode, 0, 1);
             tab = 0;
             devTab = itemPage = 0;
             Page(0);
@@ -217,6 +238,7 @@ namespace Aoqi.Runtime.UI
         public void Close() { Hide(); OnClosed?.Invoke(); }
         void Hide()
         {
+            if (idleAnimator != null) idleAnimator.StopAndClear(ui.Portrait);
             CloseCultivationModal();
             if (bound) HideTip();
             pending = null;
@@ -359,6 +381,7 @@ namespace Aoqi.Runtime.UI
                 }
             }
             if (hasPet) Render(selected);
+            else if (idleAnimator != null) idleAnimator.StopAndClear(ui.Portrait);
         }
 
         static void SetIcon(Image image, Sprite sprite)
@@ -373,25 +396,10 @@ namespace Aoqi.Runtime.UI
         {
             var tpl = PetAssetCache.GetTemplate(pet.UnitId);
             ui.Name.text = PetAssetCache.GetPetName(pet);
-            var portraitSprite = cache.GetPortrait(pet.UnitId);
-            SetIcon(ui.Portrait, portraitSprite);
-            if (portraitSprite != null && ui.Portrait != null)
+            if (ui.Portrait != null)
             {
-                // Preserve relative pet height differences at uniform 2x Flash stage scale
-                // (never upscale tiny starter pets like 小爆 5x into blurry giants; only clamp down huge bosses).
-                const float UniformScale = 2.0f;
-                const float MaxW = 640f;
-                const float MaxH = 500f;
-                var sr = portraitSprite.rect;
-                float w = sr.width * UniformScale;
-                float h = sr.height * UniformScale;
-                float clamp = Mathf.Min(1f, Mathf.Min(MaxW / Mathf.Max(1f, w), MaxH / Mathf.Max(1f, h)));
-                var rt = ui.Portrait.rectTransform;
-                rt.anchorMin = new Vector2(0f, 1f);
-                rt.anchorMax = new Vector2(0f, 1f);
-                rt.pivot = new Vector2(0.5f, 0f);
-                rt.anchoredPosition = new Vector2(590f, -708f);
-                rt.sizeDelta = new Vector2(w * clamp, h * clamp);
+                if (idleAnimator == null) idleAnimator = ui.Portrait.gameObject.AddComponent<PetIdleAnimator>();
+                idleAnimator.Play(ui.Portrait, cache, pet.UnitId, new Vector2(590f, -708f), 2f, 640f, 500f);
             }
             SetIcon(ui.Element, tpl == null ? null : Icon(ui.Elements, (int)tpl.Element));
             SetIcon(ui.Role, tpl == null ? null : Icon(ui.Roles, (int)tpl.Role));
@@ -446,13 +454,18 @@ namespace Aoqi.Runtime.UI
             }
             if (tab == 0)
             {
-                ui.Level.Render(pet.Level);
-                bool capped = pet.Level >= (cfg?.MaxLevel ?? 100);
-                long threshold = capped || cfg == null ? 0 :
-                    PetProgressionService.GetRequiredTotalExp(cfg, pet.UnitId, pet.Level + 1);
-                ui.Exp.fillAmount = capped ? 1 : threshold > 0 ? Mathf.Clamp01((float)pet.Exp / threshold) : 0;
+                if (ui.LevelText != null)
+                {
+                    ui.LevelText.text = $"{pet.Level}级";
+                    if (ui.Level?.Cells != null)
+                        foreach (var cell in ui.Level.Cells)
+                            if (cell != null) cell.enabled = false;
+                }
+                else if (ui.Level?.Cells != null) ui.Level.Render(pet.Level);
+                var progress = PetProgressDisplay.Calculate(cfg, pet);
+                ui.Exp.fillAmount = progress.Level;
                 ui.ClassicExp.gameObject.SetActive(ui.ModernInfo == null || !ui.ModernInfo.activeSelf);
-                ui.ClassicExp.text = capped ? "经验 · 已满级" : threshold > 0 ? $"经验 {PetCultivationService.FormatExpWan(pet.Exp)}/{PetCultivationService.FormatExpWan(threshold)}" : $"经验 {PetCultivationService.FormatExpWan(pet.Exp)}";
+                ui.ClassicExp.text = progress.Text;
                 ui.Gift.text = snapshot.TalentTier;
                 ui.Crest.sprite = ui.Crests[grade];
                 ui.Talent.fillAmount = (float)snapshot.TalentPower / snapshot.MaxTalentPower;

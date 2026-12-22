@@ -107,7 +107,7 @@ namespace Aoqi.Editor
             if (changed) EditorBuildSettings.scenes = scenes.ToArray();
         }
 
-        static void EnsureOfficialSpriteImporters()
+        internal static void EnsureOfficialSpriteImporters()
         {
             if (!AssetDatabase.IsValidFolder(SpriteFolder)) return;
             int updated = 0;

@@ -109,13 +109,17 @@ namespace Aoqi.Editor
             view.Wheel = new Button[5];
             view.WheelIcons = new Image[5];
             view.StarNames = new TMP_Text[5];
-            var positions = new[] { (1333,251), (1526,365), (1458,516), (1208,516), (1140,365) };
-            for (int i = 0; i < positions.Length; i++)
+            var socket = LoadSprite(PanelsArtRoot + "/StarHunt/star_slot_circle.png");
+            var ring = areas["dev_stargod"];
+            int cx = (int)ring["x"] + 369, cy = (int)ring["y"] + 271;
+            for (int i = 0; i < view.Wheel.Length; i++)
             {
-                var (x, y) = positions[i];
-                var slot = view.Wheel[i] = Hit(stars, $"mcStarGod{i}", x, y, 206, 44, sprites["cult_star"]);
-                view.WheelIcons[i] = Icon((RectTransform)slot.transform, 2, 1, 42, 42);
-                view.StarNames[i] = Label((RectTransform)slot.transform, "Name", "", 21, 46, 0, 156, 44, true);
+                float angle = i * 72f * Mathf.Deg2Rad;
+                int x = cx + Mathf.RoundToInt(146f * Mathf.Sin(angle)) - 59;
+                int y = cy - Mathf.RoundToInt(146f * Mathf.Cos(angle)) - 59;
+                var slot = view.Wheel[i] = Hit(stars, $"mcStarGod{i}", x, y, 118, 118, socket);
+                view.WheelIcons[i] = Icon((RectTransform)slot.transform, 15, 11, 88, 88);
+                view.StarNames[i] = Label((RectTransform)slot.transform, "Name", "", 20, -20, 92, 158, 28, true);
             }
 
             view.Back = Hit(items, "pageup", 1346, 632, 46, 52);

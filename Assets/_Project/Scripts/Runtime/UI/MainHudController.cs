@@ -6,9 +6,12 @@ using Aoqi.Runtime.World;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 namespace Aoqi.Runtime.UI
 {
+    // Restore battle routes after the initial map load and Qiqi's map greeting.
+    [DefaultExecutionOrder(100)]
     public sealed class MainHudController : MonoBehaviour
     {
         [System.Serializable]
@@ -38,6 +41,11 @@ namespace Aoqi.Runtime.UI
         [SerializeField] RewardModalController rewardModal;
         [SerializeField] TalentReformPanelController talentReformPanel = null;
         [SerializeField] StarHuntPanelController starHuntPanel = null;
+
+        [Header("1.0 Closed-Loop World Integration")]
+        [SerializeField] WorldLoopHost worldLoopHost = null;
+        [SerializeField] GameObject aresHallInteractRoot = null;
+        [SerializeField] Button aresHallOpenChallengeBtn = null;
 
         [Header("Pet Hospital Scene Interaction")]
         [SerializeField] GameObject hospitalHealBannerRoot;
@@ -185,6 +193,9 @@ namespace Aoqi.Runtime.UI
             if (starGodHallHotspotBtn != null)
                 starGodHallHotspotBtn.onClick.AddListener(ShowStarHunt);
 
+            if (aresHallOpenChallengeBtn != null)
+                aresHallOpenChallengeBtn.onClick.AddListener(() => OpenBossChallenge());
+
             // Wire Phase 2 cross-panel links
             if (petBagPanel != null)
             {
@@ -231,6 +242,10 @@ namespace Aoqi.Runtime.UI
                     {
                         entry.Button.onClick.AddListener(OpenPetBag);
                     }
+                    else if (string.Equals(title, "养成", StringComparison.Ordinal) && petBagPanel != null)
+                    {
+                        entry.Button.onClick.AddListener(OpenPetBagDevelop);
+                    }
                     else if (string.Equals(title, "战术", StringComparison.Ordinal) && tacticsPanel != null)
                     {
                         entry.Button.onClick.AddListener(OpenTactics);
@@ -247,12 +262,35 @@ namespace Aoqi.Runtime.UI
                 worldMapController.OnMapChanged += HandleMapChanged;
                 worldMapController.OnLockedInteraction += ShowModal;
             }
+            if (worldLoopHost != null)
+            {
+                var stageRt = transform.Find("FlashStage_1920x1120") as RectTransform;
+                var assetCache = GetComponent<PetAssetCache>();
+                worldLoopHost.Initialize(stageRt, this, worldMapController, playerController, assetCache, qiqiAssistant);
+            }
             HandleMapChanged(worldMapController != null ? worldMapController.CurrentMap : null);
         }
 
         void Update()
         {
-            if (!Input.GetKeyDown(KeyCode.Escape)) return;
+            if (!Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (worldLoopHost == null || (systemMenuRoot != null && systemMenuRoot.activeSelf)
+                    || (modalRoot != null && modalRoot.activeSelf) || (rewardModal != null && rewardModal.IsOpen)) return;
+                bool quest = Input.GetKeyDown(KeyCode.J);
+                if (!quest && !Input.GetKeyDown(KeyCode.P)) return;
+                var selected = EventSystem.current?.currentSelectedGameObject;
+                if (selected != null && (selected.GetComponent<TMP_InputField>() != null
+                    || selected.GetComponent<InputField>() != null)) return;
+                if (quest ? worldLoopHost.QuestOpen : worldLoopHost.DictionaryOpen)
+                {
+                    worldLoopHost.CloseAll();
+                    RefreshMovementLock();
+                }
+                else if (quest) OpenQuest();
+                else OpenPetDictionary();
+                return;
+            }
 
             if (rewardModal != null && rewardModal.IsOpen)
             {
@@ -262,15 +300,22 @@ namespace Aoqi.Runtime.UI
             {
                 HideModal();
             }
+            else if (worldLoopHost != null && worldLoopHost.HandleEscape())
+            {
+                RefreshMovementLock();
+                return;
+            }
+            else if (petBagPanel != null && petBagPanel.CloseCultivationModal()) return;
             else if (talentReformPanel != null && talentReformPanel.IsOpen)
             {
                 talentReformPanel.HandleEscape();
+                RefreshMovementLock();
             }
             else if (starHuntPanel != null && starHuntPanel.IsOpen)
             {
                 starHuntPanel.HandleEscape();
+                RefreshMovementLock();
             }
-            else if (petBagPanel != null && petBagPanel.CloseCultivationModal()) return;
             else if (CloseActivePhase2Panels())
             {
                 RefreshMovementLock();
@@ -339,6 +384,8 @@ namespace Aoqi.Runtime.UI
 
         void HandleRewardsGranted(RewardGrantResult result)
         {
+            // The task finish animation owns its reward popup and consumes its own ESC.
+            if (worldLoopHost != null && worldLoopHost.QuestOpen) return;
             if (result != null && !result.AlreadyClaimed && result.Granted.Count > 0 && rewardModal != null)
                 rewardModal.Show(result);
             RefreshMovementLock();
@@ -352,7 +399,48 @@ namespace Aoqi.Runtime.UI
             if (tacticsPanel != null && tacticsPanel.IsOpen) { tacticsPanel.Close(); closedAny = true; }
             if (talentReformPanel != null && talentReformPanel.IsOpen) { talentReformPanel.Close(); closedAny = true; }
             if (starHuntPanel != null && starHuntPanel.IsOpen) { starHuntPanel.Close(); closedAny = true; }
+            if (worldLoopHost != null && worldLoopHost.CloseAll()) closedAny = true;
             return closedAny;
+        }
+
+        public void OpenPetBagDevelop()
+        {
+            if (petBagPanel == null) return;
+            CloseAuxiliaryOverlays();
+            petBagPanel.Open(1);
+            RefreshMovementLock();
+        }
+
+        public void OpenQuest()
+        {
+            if (worldLoopHost == null) return;
+            CloseAuxiliaryOverlays();
+            worldLoopHost.OpenQuest();
+            RefreshMovementLock();
+        }
+
+        public void OpenPetDictionary(int focusUnitId = 0)
+        {
+            if (worldLoopHost == null) return;
+            CloseAuxiliaryOverlays();
+            worldLoopHost.OpenDictionary(focusUnitId);
+            RefreshMovementLock();
+        }
+
+        public void OpenWildCapture(string habitatId = null)
+        {
+            if (worldLoopHost == null) return;
+            CloseAuxiliaryOverlays();
+            worldLoopHost.OpenWildCapture(habitatId);
+            RefreshMovementLock();
+        }
+
+        public void OpenBossChallenge(string topicId = null)
+        {
+            if (worldLoopHost == null) return;
+            CloseAuxiliaryOverlays();
+            worldLoopHost.OpenBossChallenge(topicId);
+            RefreshMovementLock();
         }
 
         public void OpenPetBag()
@@ -421,6 +509,8 @@ namespace Aoqi.Runtime.UI
         {
             if (currentMapNameText != null && map != null)
                 currentMapNameText.text = map.Name;
+            if (aresHallInteractRoot != null)
+                aresHallInteractRoot.SetActive(map != null && string.Equals(map.Id, "ares_hall", StringComparison.Ordinal));
             bool atHospital = map?.Id == "pet_hospital";
             if (hospitalHealBannerRoot != null) hospitalHealBannerRoot.SetActive(atHospital);
             if (hospitalToPetCenterBtn != null) hospitalToPetCenterBtn.gameObject.SetActive(atHospital);
@@ -460,10 +550,11 @@ namespace Aoqi.Runtime.UI
             RefreshMovementLock();
         }
 
-        void RefreshMovementLock()
+        internal void RefreshMovementLock()
         {
             if (playerController == null) return;
-            bool blocked = (modalRoot != null && modalRoot.activeSelf)
+            bool blocked = (worldLoopHost != null && worldLoopHost.HasAnyOpenOverlay)
+                        || (modalRoot != null && modalRoot.activeSelf)
                         || (systemMenuRoot != null && systemMenuRoot.activeSelf)
                         || (mapOverlayController != null && mapOverlayController.IsOpen)
                         || (petBagPanel != null && petBagPanel.IsOpen)

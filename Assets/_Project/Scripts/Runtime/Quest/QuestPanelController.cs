@@ -22,6 +22,11 @@ namespace Aoqi.Runtime.Quest
 
         public OfficialQuestCatalog Catalog { get; private set; }
         public bool IsOpen => panelRoot != null && panelRoot.gameObject.activeSelf;
+        public event Action OnClosed;
+        public bool ExternalEscapeHandled { get; set; }
+        public bool HasActiveOverlay => IsOpen || (moviePlayer != null && moviePlayer.IsPlaying)
+            || (talkView != null && talkView.IsOpen) || (rewardPopup != null && rewardPopup.IsOpen);
+        bool closing;
         internal QuestAssetStore Store => store;
 
         QuestAssetStore store;
@@ -195,6 +200,7 @@ namespace Aoqi.Runtime.Quest
 
             moviePlayer.Play(key, "skipHead", () =>
             {
+                if (closing) return;
                 if (firstTime)
                 {
                     QuestService.MarkIntroMovieSeen(activeSave);
@@ -242,10 +248,19 @@ namespace Aoqi.Runtime.Quest
 
         public void CloseAll()
         {
+            bool wasOpen = HasActiveOverlay;
+            // Finish callbacks normally advance the story. Dismissing the entire UI cancels it.
+            closing = true;
+            if (moviePlayer != null && moviePlayer.IsPlaying) moviePlayer.Finish();
+            if (talkView != null && talkView.IsOpen) talkView.Finish();
+            if (rewardPopup != null && rewardPopup.IsOpen) rewardPopup.Close();
+            closing = false;
+            currentRegion = null;
             hoverTooltip?.gameObject.SetActive(false);
             if (panelRoot != null) panelRoot.gameObject.SetActive(false);
             if (regionRoot != null) regionRoot.gameObject.SetActive(false);
             worldHost?.SetMovementLocked(false);
+            if (wasOpen) OnClosed?.Invoke();
         }
 
         public void UpdateSave(PlayerSaveProfile save)
@@ -276,14 +291,18 @@ namespace Aoqi.Runtime.Quest
             {
                 if (talkView.IsOpen) talkView.Advance();
             }
-            if (Input.GetKeyDown(KeyCode.Escape))
-            {
-                if (moviePlayer.IsPlaying) moviePlayer.Finish();
-                else if (rewardPopup.IsOpen) rewardPopup.Close();
-                else if (talkView.IsOpen) talkView.Finish();
-                else if (currentRegion != null) ShowOverview();
-                else if (IsOpen) CloseAll();
-            }
+            if (!ExternalEscapeHandled && Input.GetKeyDown(KeyCode.Escape)) HandleEscape();
+        }
+
+        public bool HandleEscape()
+        {
+            if (!initialized) return false;
+            if (moviePlayer != null && moviePlayer.IsPlaying) { moviePlayer.Finish(); return true; }
+            if (rewardPopup != null && rewardPopup.IsOpen) { rewardPopup.Close(); return true; }
+            if (talkView != null && talkView.IsOpen) { talkView.Finish(); return true; }
+            if (currentRegion != null) { ShowOverview(); return true; }
+            if (IsOpen) { CloseAll(); return true; }
+            return false;
         }
 
         void ClearChildren(Transform t)
@@ -691,6 +710,7 @@ namespace Aoqi.Runtime.Quest
             var lines = quest.Dialogue.Count > 0 ? quest.Dialogue : BuildDefaultNarrative(quest);
             talkView.Open(lines, () =>
             {
+                if (closing) return;
                 if (replayOnly)
                 {
                     RebuildRegionPanel();

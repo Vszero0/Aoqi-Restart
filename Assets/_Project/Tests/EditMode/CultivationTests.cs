@@ -10,6 +10,31 @@ namespace Aoqi.Tests.EditMode
     [TestFixture]
     public class CultivationTests
     {
+        [Test]
+        public void InstalledHdIdles_MatchLegacyTimingAndDoubleFrameSize()
+        {
+            const string root = "ExternalData/packs/base/units";
+            if (!Directory.Exists(root)) return;
+            foreach (var path in Directory.GetFiles(root, "idle_hd.json", SearchOption.AllDirectories))
+            {
+                var atlas = AtlasReader.ParseAtlas(File.ReadAllText(path));
+                Assert.AreEqual("idle_hd.png", atlas.Image, path);
+                Assert.IsTrue(File.Exists(Path.Combine(Path.GetDirectoryName(path), atlas.Image)), path);
+                var hd = atlas.Clips["idle"];
+                var legacy = AtlasReader.ParseAtlas(File.ReadAllText(
+                    Path.Combine(Path.GetDirectoryName(path), "actions_atlas.json"))).Clips["idle"];
+                Assert.AreEqual(legacy.Timing.Fps, hd.Timing.Fps, path);
+                Assert.AreEqual(legacy.Frames.Count, hd.Frames.Count, path);
+                Assert.GreaterOrEqual(hd.Frames.Count, 2, path);
+                for (int i = 0; i < hd.Frames.Count; i++)
+                {
+                    // Re-rasterizing a cropped, previously size-capped sprite shifts its alpha edges.
+                    Assert.That(hd.Frames[i].W, Is.EqualTo(2 * legacy.Frames[i].W).Within(12), path);
+                    Assert.That(hd.Frames[i].H, Is.EqualTo(2 * legacy.Frames[i].H).Within(12), path);
+                }
+            }
+        }
+
         [TestCase(-1L, "0")]
         [TestCase(0L, "0")]
         [TestCase(500L, "500")]
@@ -51,6 +76,28 @@ namespace Aoqi.Tests.EditMode
             pet = save.OwnedPets[0];
             service = new PetCultivationService(save, catalog, levels, cfg, new ZeroRandom());
             service.RefreshHp(pet);
+        }
+
+        [Test]
+        public void PetProgressSeparatesLevelFromExperienceWithinLevel()
+        {
+            // EditMode's asmdef does not directly reference Runtime.
+            var calculate = Type.GetType("Aoqi.Runtime.UI.PetProgressDisplay, Aoqi.Runtime", true)
+                .GetMethod("Calculate");
+            var config = PetProgressionService.ParseConfig(Read("pet-progression"));
+            // Use an even interval so an integer EXP value can hit exactly 50%.
+            var table = config.ExpTables[config.DefaultExpType];
+            config.Units.Clear();
+            table[3] = table[2] + 200;
+            (float, float, string) Progress(int level, long exp)
+            {
+                pet.Level = level;
+                pet.Exp = exp;
+                return ((float, float, string))calculate.Invoke(null, new object[] { config, pet });
+            }
+            Assert.AreEqual((0.03f, 0f, "经验 0/200"), Progress(3, table[2]));
+            Assert.AreEqual((0.03f, 0.5f, "经验 100/200"), Progress(3, table[2] + 100));
+            Assert.AreEqual((1f, 1f, "已满级"), Progress(config.MaxLevel, table[config.MaxLevel - 1]));
         }
 
         [Test]

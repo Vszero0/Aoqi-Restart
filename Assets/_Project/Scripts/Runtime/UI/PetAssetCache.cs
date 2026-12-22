@@ -16,6 +16,7 @@ namespace Aoqi.Runtime.UI
     {
         readonly Dictionary<int, Sprite> avatarCache = new();
         readonly Dictionary<int, Sprite> portraitCache = new();
+        readonly Dictionary<int, IdleAnimClip> idleCache = new();
         readonly List<UnityEngine.Object> runtimeOwned = new();
 
         static RuleSet cachedRules;
@@ -60,6 +61,7 @@ namespace Aoqi.Runtime.UI
             runtimeOwned.Clear();
             avatarCache.Clear();
             portraitCache.Clear();
+            idleCache.Clear();
         }
 
         public Sprite GetAvatar(int unitId)
@@ -78,6 +80,74 @@ namespace Aoqi.Runtime.UI
             var sp = LoadExternalSprite($"units/{unitId}/portrait.png") ?? GetAvatar(unitId);
             portraitCache[unitId] = sp;
             return sp;
+        }
+
+        public sealed class IdleAnimClip
+        {
+            public Sprite[] Frames;
+            public Vector2[] Pivots;
+            public float Fps;
+            public float NativeScale = 2f;
+            internal Vector2 MaxSize;
+        }
+
+        public IdleAnimClip GetIdleAnimation(int unitId)
+        {
+            if (unitId <= 0) return null;
+            if (idleCache.TryGetValue(unitId, out var cached)) return cached;
+            var dir = Path.Combine(GameFlowManager.ResolveExternalBasePackDir(), "units", unitId.ToString());
+            return idleCache[unitId] = LoadIdle(dir, "idle_hd.json", 1f)
+                ?? LoadIdle(dir, "actions_atlas.json", 2f);
+        }
+
+        IdleAnimClip LoadIdle(string dir, string file, float nativeScale)
+        {
+            var path = Path.Combine(dir, file);
+            if (File.Exists(path))
+            {
+                try
+                {
+                    var atlas = AtlasReader.ParseAtlas(File.ReadAllText(path));
+                    if (atlas.Clips.TryGetValue("idle", out var idle) && idle.Frames.Count > 1)
+                        return SliceIdle(Path.Combine(dir, atlas.Image), atlas, idle, nativeScale);
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning($"[PetAssetCache] Failed to load '{path}': {e.Message}");
+                }
+            }
+            return null;
+        }
+
+        IdleAnimClip SliceIdle(string path, SpriteAtlasData atlas, AtlasClip idle, float nativeScale)
+        {
+            if (!File.Exists(path)) return null;
+            var bytes = File.ReadAllBytes(path);
+            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            runtimeOwned.Add(texture);
+            if (!texture.LoadImage(bytes, true) || texture.width != atlas.Width || texture.height != atlas.Height)
+                throw new InvalidDataException($"Invalid atlas image: {path}");
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Bilinear;
+            var clip = new IdleAnimClip
+            {
+                Frames = new Sprite[idle.Frames.Count],
+                Pivots = new Vector2[idle.Frames.Count],
+                NativeScale = nativeScale,
+                Fps = idle.Timing.Fps
+            };
+            for (int i = 0; i < idle.Frames.Count; i++)
+            {
+                var f = idle.Frames[i];
+                // Schema v2 already stores both rect and pivot in Unity bottom-left space.
+                var rect = new Rect(f.X, f.Y, f.W, f.H);
+                var pivot = new Vector2(f.PivotX, f.PivotY);
+                clip.Pivots[i] = pivot;
+                clip.MaxSize = Vector2.Max(clip.MaxSize, rect.size);
+                clip.Frames[i] = Sprite.Create(texture, rect, pivot, 100f, 0, SpriteMeshType.FullRect);
+                runtimeOwned.Add(clip.Frames[i]);
+            }
+            return clip;
         }
 
         Sprite LoadExternalSprite(string relativePath)
