@@ -115,17 +115,12 @@ namespace Aoqi.Editor
             hall.gameObject.SetActive(false);
             var overlay = stage.Find("OfficialWorldMapOverlay");
             hall.SetSiblingIndex(overlay != null ? overlay.GetSiblingIndex() : 0);
-            var banner = CreamPanel(hall, "OpenHunt", 700, 18, 520, 84);
-            ReformLabel(banner.rectTransform, "Label", "星神馆 · 点击开启「经典五导师猎星」", 23, font);
             var altar = CreateImage("AltarHotspot", hall, null, Image.Type.Simple);
             altar.color = Color.clear;
-            PlaceTopLeft(altar.rectTransform, 680, 160, 560, 480);
-            var plate = CreamPanel(hall, "Nameplate", 830, 200, 260, 44);
-            plate.raycastTarget = false;
-            ReformLabel(plate.rectTransform, "Label", "经典五导师猎星阵", 22, font);
+            PlaceTopLeft(altar.rectTransform, 460, 152, 530, 540);
             bindings.FindProperty("starHuntPanel").objectReferenceValue = panel;
             bindings.FindProperty("starGodHallInteractRoot").objectReferenceValue = hall.gameObject;
-            bindings.FindProperty("starGodHallOpenHuntBtn").objectReferenceValue = ReformButton(banner);
+            bindings.FindProperty("starGodHallOpenHuntBtn").objectReferenceValue = null;
             bindings.FindProperty("starGodHallHotspotBtn").objectReferenceValue = ReformButton(altar);
         }
 

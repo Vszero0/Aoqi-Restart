@@ -152,7 +152,7 @@ namespace Aoqi.Runtime.UI
             return clip;
         }
 
-        Sprite LoadExternalSprite(string relativePath)
+        internal Sprite LoadExternalSprite(string relativePath, Rect? region = null)
         {
             string fullPath = Path.Combine(
                 GameFlowManager.ResolveExternalBasePackDir(),
@@ -169,8 +169,8 @@ namespace Aoqi.Runtime.UI
                 }
                 tex.wrapMode = TextureWrapMode.Clamp;
                 tex.filterMode = FilterMode.Bilinear;
-                var sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
                 runtimeOwned.Add(tex);
+                var sp = Sprite.Create(tex, region ?? new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
                 runtimeOwned.Add(sp);
                 return sp;
             }

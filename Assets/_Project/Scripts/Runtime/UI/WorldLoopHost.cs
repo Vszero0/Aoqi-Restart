@@ -99,7 +99,7 @@ namespace Aoqi.Runtime.UI
             wildPanel.OnClosed += hud.RefreshMovementLock;
             challengePanel.OnClosed += hud.RefreshMovementLock;
             flow.OnSaveUpdated += HandleExternalSaveUpdated;
-            BuildBar(stageRoot);
+            BuildHud(stageRoot, cache);
 
             var route = flow.ConsumePendingReturnRoute();
             if (route == null) return;
@@ -204,36 +204,81 @@ namespace Aoqi.Runtime.UI
             hud.RefreshMovementLock();
         }
 
-        void BuildBar(RectTransform stage)
+        void BuildHud(RectTransform stage, PetAssetCache cache)
         {
-            var bar = CollectionAssetStore.Node(stage, "WorldLoopHudBar", 20, 18, 608, 52);
+            if (cache == null) cache = hud.gameObject.AddComponent<PetAssetCache>();
             var overlay = stage.Find("OfficialWorldMapOverlay");
-            bar.SetSiblingIndex(overlay != null ? overlay.GetSiblingIndex() : 0);
-            Pill("主线任务", 0, hud.OpenQuest);
-            Pill("精灵图鉴", 154, () => hud.OpenPetDictionary());
-            Pill("野外捕捉", 308, () => hud.OpenWildCapture());
-            Pill("Boss挑战", 462, () => hud.OpenBossChallenge());
-
-            void Pill(string title, int x, UnityEngine.Events.UnityAction click)
+            var story = CollectionAssetStore.Node(stage, "StoryJourney", 1677, 20, 219, 114);
+            if (overlay != null) story.SetSiblingIndex(overlay.GetSiblingIndex());
+            var face = story.gameObject.AddComponent<Image>();
+            face.sprite = cache.LoadExternalSprite("ui/world_hud/story.png", new Rect(68, 15, 219, 114));
+            if (face.sprite == null)
             {
-                var node = CollectionAssetStore.Node(bar, title, x, 0, 146, 52);
-                var image = node.gameObject.AddComponent<Image>();
-                image.sprite = creamPillSprite;
-                image.type = Image.Type.Sliced;
-                image.pixelsPerUnitMultiplier = 5f;
-                var button = node.gameObject.AddComponent<Button>();
-                button.targetGraphic = image;
-                button.navigation = new Navigation { mode = Navigation.Mode.None };
-                button.onClick.AddListener(click);
-                var label = CollectionAssetStore.Node(node, "Label", 0, 0, 146, 52).gameObject.AddComponent<TextMeshProUGUI>();
+                face.sprite = creamPillSprite;
+                face.type = Image.Type.Sliced;
+                var label = CollectionAssetStore.Node(story, "Title", 0, 0, 219, 114).gameObject.AddComponent<TextMeshProUGUI>();
                 label.font = cnFont;
-                label.fontSize = 22;
-                label.fontStyle = FontStyles.Normal;
+                label.text = "????";
+                label.fontSize = 26;
+                label.color = Color.black;
                 label.alignment = TextAlignmentOptions.Center;
-                label.color = new Color32(0x3A, 0x1F, 0x0A, 255);
                 label.raycastTarget = false;
-                label.text = title;
             }
+            var quest = story.gameObject.AddComponent<Button>();
+            quest.targetGraphic = face;
+            quest.navigation = new Navigation { mode = Navigation.Mode.None };
+            quest.onClick.AddListener(hud.OpenQuest);
+
+            var tip = cache.LoadExternalSprite("ui/world_hud/tip.png");
+            var pet = stage.Find("OfficialControlBar/CB_btn_pet") as RectTransform;
+            if (pet != null)
+            {
+                var menu = CollectionAssetStore.Node(pet, "PetCollectionMenu", 0, 0, 139, 124);
+                menu.anchorMin = menu.anchorMax = menu.pivot = new Vector2(.5f, 1);
+                menu.anchoredPosition = new Vector2(0, 119);
+                var back = menu.gameObject.AddComponent<Image>();
+                back.sprite = tip;
+                back.color = tip != null ? new Color(1,1,1,.92f) : new Color(.03f,.2f,.4f,.9f);
+                var icon = CollectionAssetStore.Node(menu, "PetCollection", 0, 6, 139, 112).gameObject.AddComponent<Image>();
+                icon.sprite = cache.LoadExternalSprite("ui/world_hud/dictionary.png");
+                icon.raycastTarget = false;
+                var over = cache.LoadExternalSprite("ui/world_hud/dictionary_over.png");
+                if (icon.sprite == null)
+                {
+                    icon.enabled = false;
+                    var label = CollectionAssetStore.Node(menu, "Title", 0, 0, 139, 124).gameObject.AddComponent<TextMeshProUGUI>();
+                    label.font = cnFont;
+                    label.fontSize = 26;
+                    label.text = "????";
+                    label.alignment = TextAlignmentOptions.Center;
+                    label.raycastTarget = false;
+                }
+                var dictionary = menu.gameObject.AddComponent<Button>();
+                dictionary.targetGraphic = back;
+                dictionary.navigation = new Navigation { mode = Navigation.Mode.None };
+                if (over != null && icon.sprite != null)
+                {
+                    var normal = icon.sprite;
+                    var hover = menu.gameObject.AddComponent<SkillHoverTrigger>();
+                    hover.Enter = () => icon.sprite = over;
+                    hover.Exit = () => icon.sprite = normal;
+                    dictionary.onClick.AddListener(() => icon.sprite = normal);
+                }
+                dictionary.onClick.AddListener(() => { menu.gameObject.SetActive(false); hud.OpenPetDictionary(); });
+                // Parent stays hovered when the pointer crosses into the nested button.
+                var trigger = pet.gameObject.AddComponent<SkillHoverTrigger>();
+                trigger.Enter = () => menu.gameObject.SetActive(true);
+                trigger.Exit = () => menu.gameObject.SetActive(false);
+                menu.gameObject.SetActive(false);
+            }
+
+            var hall = stage.Find("StarGodHallInteractLayer");
+            if (hall == null) return;
+            // Older WorldScene instances still contain both prototype panels.
+            hall.Find("OpenHunt")?.gameObject.SetActive(false);
+            hall.Find("Nameplate")?.gameObject.SetActive(false);
+            var altar = hall.Find("AltarHotspot") as RectTransform;
+            if (altar != null) altar.gameObject.AddComponent<StarAltarHint>().Configure(altar, tip, cnFont);
         }
     }
 }
