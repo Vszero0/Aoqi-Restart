@@ -1,9 +1,11 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using Aoqi.Data;
 using Aoqi.Runtime.Flow;
 using Aoqi.Runtime.World;
+using Newtonsoft.Json.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -59,6 +61,60 @@ namespace Aoqi.Runtime.UI
         int markerFrame = -1;
         string markerButtonName;
 
+        // Official area minimap (map/area/area_resource_*.swf), enhanced with project TMP scene names.
+        const string MiniMapRelDir = "ui/world_minimap";
+        const string MiniMapManifestName = "world_minimap_manifest.json";
+        const float MiniMapAnimDuration = 0.12f; // Official AreaModuleSp tween: floor(25fps * 0.15) = 3 frames
+
+        static readonly Dictionary<string, string> SceneToMapId = new(StringComparer.OrdinalIgnoreCase)
+        {
+            { "square", "aoqi_square" },
+            { "business", "commercial_street" },
+            { "xingshen", "stargod_hall" },
+            { "hospital", "pet_hospital" },
+            { "petcenter", "pet_center" },
+            { "zhanshenshengdian", "ares_hall" },
+            { "zhaohuanshengdi", "summon_sanctuary" },
+            { "xingguangdadao", "starlight_avenue" },
+        };
+
+        sealed class MiniMapSceneDef
+        {
+            public string SceneId;
+            public string DisplayName;
+            public Rect Rect;
+            public Rect LabelRect;
+        }
+
+        sealed class MiniMapAreaDef
+        {
+            public string AreaKey;
+            public string File;
+            public Rect ArtRect;
+            public Rect BackRect;
+            public List<MiniMapSceneDef> Scenes = new();
+        }
+
+        JObject miniMapManifest;
+        bool miniMapManifestTried;
+        readonly Dictionary<string, MiniMapAreaDef> miniMapAreas = new(StringComparer.OrdinalIgnoreCase);
+
+        Texture2D miniMapPlateTexture;
+        Sprite miniMapPlateSprite;
+        Texture2D miniMapBackUpTexture;
+        Texture2D miniMapBackOverTexture;
+        Sprite miniMapBackUpSprite;
+        Sprite miniMapBackOverSprite;
+        bool miniMapSharedLoaded;
+
+        GameObject miniMapLayer;
+        RectTransform miniMapAnimRoot;
+        GameObject miniMapLabelsLayer;
+        Image miniMapMarkerImage;
+        Texture2D miniMapAreaTexture;
+        Sprite miniMapAreaSprite;
+        Coroutine miniMapOpenRoutine;
+
         public bool IsOpen => overlayRoot != null && overlayRoot.activeSelf;
 
         public void Configure(
@@ -86,6 +142,7 @@ namespace Aoqi.Runtime.UI
         void Start()
         {
             if (overlayRoot != null) overlayRoot.SetActive(false);
+            if (currentLocationText != null) currentLocationText.raycastTarget = false;
             if (closeButton != null) closeButton.onClick.AddListener(() => SetOpen(false));
             if (toggleNamesButton != null) toggleNamesButton.onClick.AddListener(ToggleNames);
 
@@ -107,6 +164,8 @@ namespace Aoqi.Runtime.UI
         {
             if (worldMapController != null)
                 worldMapController.OnMapChanged -= HandleMapChanged;
+            CloseMiniMapContent();
+            DestroySharedMiniMapAssets();
             if (markerFrames != null)
             {
                 for (int i = 0; i < markerFrames.Length; i++)
@@ -128,6 +187,7 @@ namespace Aoqi.Runtime.UI
         public void SetOpen(bool open)
         {
             if (overlayRoot == null) return;
+            CloseMiniMapContent();
             overlayRoot.SetActive(open);
             if (playerController != null)
                 playerController.SetMovementLocked(open);
@@ -140,6 +200,7 @@ namespace Aoqi.Runtime.UI
 
         void OnMapClicked(string mapId)
         {
+            if (TryOpenMiniMap(mapId)) return;
             if (worldMapController == null) return;
             if (worldMapController.LoadMap(mapId))
                 SetOpen(false);
@@ -149,6 +210,8 @@ namespace Aoqi.Runtime.UI
         {
             if (areaNamesLayer != null)
                 areaNamesLayer.SetActive(!areaNamesLayer.activeSelf);
+            if (miniMapLabelsLayer != null)
+                miniMapLabelsLayer.SetActive(areaNamesLayer == null || areaNamesLayer.activeSelf);
         }
 
         void RefreshMarker()
@@ -202,6 +265,8 @@ namespace Aoqi.Runtime.UI
             }
             markerImage.gameObject.SetActive(true);
             ApplyMarkerFrame(0);
+            if (miniMapLayer != null && miniMapLayer.activeSelf)
+                markerImage.gameObject.SetActive(false);
         }
 
         bool EnsureMarkerFrames()
@@ -241,20 +306,471 @@ namespace Aoqi.Runtime.UI
 
         void ApplyMarkerFrame(int index)
         {
-            if (markerImage == null || markerFrames == null || markerFrames.Length == 0) return;
+            if (markerFrames == null || markerFrames.Length == 0) return;
+            if (markerImage == null && miniMapMarkerImage == null) return;
             index = ((index % markerFrames.Length) + markerFrames.Length) % markerFrames.Length;
             markerFrame = index;
-            markerImage.sprite = markerFrames[index];
+            if (markerImage != null) markerImage.sprite = markerFrames[index];
+            if (miniMapMarkerImage != null) miniMapMarkerImage.sprite = markerFrames[index];
         }
 
         void Update()
         {
-            if (!IsOpen || markerImage == null || markerFrames == null) return;
+            if (!IsOpen) return;
+            if (miniMapLabelsLayer != null)
+            {
+                bool namesVisible = areaNamesLayer == null || areaNamesLayer.activeSelf;
+                if (miniMapLabelsLayer.activeSelf != namesVisible)
+                    miniMapLabelsLayer.SetActive(namesVisible);
+            }
+            bool worldMarkerVisible = markerImage != null && markerImage.gameObject.activeSelf;
+            bool miniMarkerVisible = miniMapMarkerImage != null && miniMapMarkerImage.gameObject.activeSelf;
+            if (markerFrames == null || (!worldMarkerVisible && !miniMarkerVisible)) return;
             markerTimer += Time.unscaledDeltaTime * MarkerFps;
             if (markerTimer < 1f) return;
             int advance = (int)markerTimer;
             markerTimer -= advance;
             ApplyMarkerFrame((markerFrame + advance) % markerFrames.Length);
+        }
+
+        // ===================== Official Area Minimap =====================
+
+        bool TryOpenMiniMap(string mapId)
+        {
+            if (string.IsNullOrEmpty(mapId)) return false;
+            EnsureMiniMapManifestLoaded();
+            if (miniMapAreas.Count == 0) return false;
+            if (!miniMapAreas.TryGetValue(mapId, out var def)) return false;
+            if (!EnsureMiniMapSharedAssets()) return false;
+            return ShowMiniMap(def);
+        }
+
+        void EnsureMiniMapManifestLoaded()
+        {
+            if (miniMapManifestTried) return;
+            miniMapManifestTried = true;
+            string dir = Path.Combine(GameFlowManager.ResolveExternalBasePackDir(), MiniMapRelDir.Replace('/', Path.DirectorySeparatorChar));
+            string path = Path.Combine(dir, MiniMapManifestName);
+            if (!File.Exists(path))
+            {
+                Debug.LogWarning($"[WorldMapOverlay] Missing minimap manifest: {path}");
+                return;
+            }
+
+            try
+            {
+                miniMapManifest = JObject.Parse(File.ReadAllText(path));
+                if (miniMapManifest["areas"] is not JObject areasObj) return;
+                foreach (var prop in areasObj.Properties())
+                {
+                    if (prop.Value is not JObject obj) continue;
+                    var def = new MiniMapAreaDef
+                    {
+                        AreaKey = prop.Name,
+                        File = obj.Value<string>("file"),
+                        ArtRect = new Rect(obj.Value<float>("x"), obj.Value<float>("y"), obj.Value<float>("w"), obj.Value<float>("h")),
+                        BackRect = ParseRectArray(obj["btnBack"]),
+                    };
+                    if (obj["scenes"] is JArray scenesArr)
+                    {
+                        foreach (var sTok in scenesArr)
+                        {
+                            if (sTok is not JObject so) continue;
+                            def.Scenes.Add(new MiniMapSceneDef
+                            {
+                                SceneId = so.Value<string>("scene") ?? string.Empty,
+                                DisplayName = so.Value<string>("name") ?? string.Empty,
+                                Rect = ParseRectArray(so["rect"]),
+                                LabelRect = ParseRectArray(so["label"]),
+                            });
+                        }
+                    }
+                    miniMapAreas[prop.Name] = def;
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[WorldMapOverlay] Failed to parse minimap manifest '{path}': {e.Message}");
+                miniMapAreas.Clear();
+            }
+        }
+
+        static Rect ParseRectArray(JToken token)
+        {
+            if (token is not JArray arr || arr.Count < 4) return new Rect();
+            return new Rect(arr[0].Value<float>(), arr[1].Value<float>(), arr[2].Value<float>(), arr[3].Value<float>());
+        }
+
+        bool EnsureMiniMapSharedAssets()
+        {
+            if (miniMapSharedLoaded) return true;
+            if (miniMapManifest == null) return false;
+            string dir = Path.Combine(GameFlowManager.ResolveExternalBasePackDir(), MiniMapRelDir.Replace('/', Path.DirectorySeparatorChar));
+            string plateFile = miniMapManifest["plate"]?.Value<string>("file") ?? "label_plate.png";
+            string upFile = miniMapManifest["btnBack"]?.Value<string>("up") ?? "btn_back_up.png";
+            string overFile = miniMapManifest["btnBack"]?.Value<string>("over") ?? "btn_back_over.png";
+
+            miniMapPlateTexture = LoadMiniMapTexture(Path.Combine(dir, plateFile));
+            miniMapBackUpTexture = LoadMiniMapTexture(Path.Combine(dir, upFile));
+            miniMapBackOverTexture = LoadMiniMapTexture(Path.Combine(dir, overFile));
+            if (miniMapPlateTexture == null || miniMapBackUpTexture == null || miniMapBackOverTexture == null)
+            {
+                DestroySharedMiniMapAssets();
+                return false;
+            }
+
+            float borderX = Mathf.Min(34f, miniMapPlateTexture.width * 0.25f);
+            miniMapPlateSprite = Sprite.Create(miniMapPlateTexture,
+                new Rect(0, 0, miniMapPlateTexture.width, miniMapPlateTexture.height),
+                new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect,
+                new Vector4(borderX, 0f, borderX, 0f));
+            miniMapBackUpSprite = Sprite.Create(miniMapBackUpTexture,
+                new Rect(0, 0, miniMapBackUpTexture.width, miniMapBackUpTexture.height),
+                new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+            miniMapBackOverSprite = Sprite.Create(miniMapBackOverTexture,
+                new Rect(0, 0, miniMapBackOverTexture.width, miniMapBackOverTexture.height),
+                new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+            miniMapSharedLoaded = true;
+            return true;
+        }
+
+        static Texture2D LoadMiniMapTexture(string fullPath)
+        {
+            if (string.IsNullOrEmpty(fullPath) || !File.Exists(fullPath)) return null;
+            try
+            {
+                var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                if (!tex.LoadImage(File.ReadAllBytes(fullPath), false))
+                {
+                    Destroy(tex);
+                    return null;
+                }
+                tex.wrapMode = TextureWrapMode.Clamp;
+                tex.filterMode = FilterMode.Bilinear;
+                return tex;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[WorldMapOverlay] Failed to load minimap texture '{fullPath}': {e.Message}");
+                return null;
+            }
+        }
+
+        void DestroySharedMiniMapAssets()
+        {
+            if (miniMapPlateSprite != null) Destroy(miniMapPlateSprite);
+            if (miniMapBackUpSprite != null) Destroy(miniMapBackUpSprite);
+            if (miniMapBackOverSprite != null) Destroy(miniMapBackOverSprite);
+            if (miniMapPlateTexture != null) Destroy(miniMapPlateTexture);
+            if (miniMapBackUpTexture != null) Destroy(miniMapBackUpTexture);
+            if (miniMapBackOverTexture != null) Destroy(miniMapBackOverTexture);
+            miniMapPlateSprite = null;
+            miniMapBackUpSprite = null;
+            miniMapBackOverSprite = null;
+            miniMapPlateTexture = null;
+            miniMapBackUpTexture = null;
+            miniMapBackOverTexture = null;
+            miniMapSharedLoaded = false;
+        }
+
+        void EnsureMiniMapLayer()
+        {
+            if (miniMapLayer != null || overlayRoot == null) return;
+            miniMapLayer = new GameObject("WM_MiniMapLayer", typeof(RectTransform));
+            miniMapLayer.transform.SetParent(overlayRoot.transform, false);
+            StretchFull((RectTransform)miniMapLayer.transform);
+
+            // Official depth: above the world map islands/area names, below the world frame & close/toggle buttons.
+            var frame = overlayRoot.transform.Find("WM_Frame");
+            if (frame != null) miniMapLayer.transform.SetSiblingIndex(frame.GetSiblingIndex());
+
+            // Full-stage raycast blocker so world-map islands underneath cannot be clicked while an area map is open.
+            var blockerGo = new GameObject("WM_MiniMapBlocker", typeof(RectTransform), typeof(Image));
+            blockerGo.transform.SetParent(miniMapLayer.transform, false);
+            StretchFull((RectTransform)blockerGo.transform);
+            var blockerImg = blockerGo.GetComponent<Image>();
+            blockerImg.color = new Color(0f, 0f, 0f, 0.001f);
+            blockerImg.raycastTarget = true;
+
+            miniMapLayer.SetActive(false);
+        }
+
+        bool ShowMiniMap(MiniMapAreaDef def)
+        {
+            EnsureMiniMapLayer();
+            if (miniMapLayer == null) return false;
+            CloseMiniMapContent();
+
+            string dir = Path.Combine(GameFlowManager.ResolveExternalBasePackDir(), MiniMapRelDir.Replace('/', Path.DirectorySeparatorChar));
+            miniMapAreaTexture = LoadMiniMapTexture(Path.Combine(dir, def.File));
+            if (miniMapAreaTexture == null) return false;
+            miniMapAreaSprite = Sprite.Create(miniMapAreaTexture,
+                new Rect(0, 0, miniMapAreaTexture.width, miniMapAreaTexture.height),
+                new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+
+            var animGo = new GameObject("WM_MiniMapAnim", typeof(RectTransform));
+            miniMapAnimRoot = animGo.GetComponent<RectTransform>();
+            miniMapAnimRoot.SetParent(miniMapLayer.transform, false);
+            miniMapAnimRoot.anchorMin = new Vector2(0.5f, 0.5f);
+            miniMapAnimRoot.anchorMax = new Vector2(0.5f, 0.5f);
+            miniMapAnimRoot.pivot = new Vector2(0.5f, 0.5f);
+            miniMapAnimRoot.sizeDelta = new Vector2(1920f, 1120f);
+            miniMapAnimRoot.anchoredPosition = Vector2.zero;
+
+            var artGo = new GameObject("WM_MiniMapArt", typeof(RectTransform), typeof(Image));
+            var artRt = artGo.GetComponent<RectTransform>();
+            artRt.SetParent(miniMapAnimRoot, false);
+            PlaceMiniMapRect(artRt, def.ArtRect);
+            var artImg = artGo.GetComponent<Image>();
+            artImg.sprite = miniMapAreaSprite;
+            artImg.type = Image.Type.Simple;
+            artImg.raycastTarget = false;
+            artImg.preserveAspect = false;
+
+            var scenesLayerGo = new GameObject("WM_MiniMapScenes", typeof(RectTransform));
+            var scenesLayerRt = scenesLayerGo.GetComponent<RectTransform>();
+            scenesLayerRt.SetParent(miniMapAnimRoot, false);
+            StretchFull(scenesLayerRt);
+
+            var labelsGo = new GameObject("WM_MiniMapLabels", typeof(RectTransform));
+            var labelsRt = labelsGo.GetComponent<RectTransform>();
+            labelsRt.SetParent(miniMapAnimRoot, false);
+            StretchFull(labelsRt);
+            miniMapLabelsLayer = labelsGo;
+
+            TMP_FontAsset labelFont = currentLocationText != null && currentLocationText.font != null
+                ? currentLocationText.font
+                : TMP_Settings.defaultFontAsset;
+            if (labelFont != null && def.Scenes.Count > 0)
+            {
+                var nameBuilder = new System.Text.StringBuilder();
+                foreach (var sc in def.Scenes)
+                    if (!string.IsNullOrEmpty(sc.DisplayName)) nameBuilder.Append(sc.DisplayName);
+                if (nameBuilder.Length > 0)
+                    labelFont.TryAddCharacters(nameBuilder.ToString(), out _);
+            }
+
+            foreach (var sc in def.Scenes)
+            {
+                string sceneId = sc.SceneId;
+                string sceneName = string.IsNullOrEmpty(sc.DisplayName) ? sc.SceneId : sc.DisplayName;
+
+                // Invisible clickable hit area over the official scene icon.
+                if (sc.Rect.width > 0f && sc.Rect.height > 0f)
+                {
+                    var hitGo = new GameObject($"WM_MiniMapHit_{sceneId}", typeof(RectTransform), typeof(Image), typeof(Button));
+                    var hitRt = hitGo.GetComponent<RectTransform>();
+                    hitRt.SetParent(scenesLayerRt, false);
+                    PlaceMiniMapRect(hitRt, sc.Rect);
+                    var hitImg = hitGo.GetComponent<Image>();
+                    hitImg.color = new Color(1f, 1f, 1f, 0.001f);
+                    hitImg.raycastTarget = true;
+                    var hitBtn = hitGo.GetComponent<Button>();
+                    hitBtn.transition = Selectable.Transition.None;
+                    hitBtn.onClick.AddListener(() => OnMiniMapSceneClicked(sceneId, sceneName));
+                }
+
+                // Official blue label plate + crisp project TMP text.
+                if (sc.LabelRect.width > 0f && sc.LabelRect.height > 0f)
+                {
+                    var labelGo = new GameObject($"WM_MiniMapLabel_{sceneId}", typeof(RectTransform), typeof(Image), typeof(Button));
+                    var labelRt = labelGo.GetComponent<RectTransform>();
+                    labelRt.SetParent(labelsRt, false);
+                    PlaceMiniMapRect(labelRt, sc.LabelRect);
+                    var plateImg = labelGo.GetComponent<Image>();
+                    plateImg.sprite = miniMapPlateSprite;
+                    plateImg.type = Image.Type.Sliced;
+                    plateImg.color = Color.white;
+                    plateImg.raycastTarget = true;
+                    plateImg.preserveAspect = false;
+                    var labelBtn = labelGo.GetComponent<Button>();
+                    labelBtn.transition = Selectable.Transition.None;
+                    labelBtn.targetGraphic = plateImg;
+                    labelBtn.onClick.AddListener(() => OnMiniMapSceneClicked(sceneId, sceneName));
+
+                    var txtGo = new GameObject("Name", typeof(RectTransform), typeof(TextMeshProUGUI));
+                    var txtRt = txtGo.GetComponent<RectTransform>();
+                    txtRt.SetParent(labelRt, false);
+                    StretchFull(txtRt, 6f, 0f);
+                    var txt = txtGo.GetComponent<TextMeshProUGUI>();
+                    if (labelFont != null) txt.font = labelFont;
+                    txt.text = sc.DisplayName;
+                    txt.color = Color.white;
+                    txt.alignment = TextAlignmentOptions.Center;
+                    txt.enableAutoSizing = true;
+                    txt.fontSizeMin = 12f;
+                    txt.fontSizeMax = 27f;
+                    txt.fontSize = 26f;
+                    txt.enableWordWrapping = false;
+                    txt.overflowMode = TextOverflowModes.Overflow;
+                    txt.raycastTarget = false;
+                }
+            }
+
+            // Official TouXiang marker on the current scene (if the player's current map belongs to this area).
+            miniMapMarkerImage = null;
+            string currentMapId = worldMapController?.CurrentMap?.Id;
+            if (!string.IsNullOrEmpty(currentMapId) && EnsureMarkerFrames())
+            {
+                foreach (var sc in def.Scenes)
+                {
+                    if (!SceneToMapId.TryGetValue(sc.SceneId, out string mapped)
+                        || !string.Equals(mapped, currentMapId, StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    var markerGo = new GameObject("WM_MiniMapMarker", typeof(RectTransform), typeof(Image));
+                    var markerRt = markerGo.GetComponent<RectTransform>();
+                    markerRt.SetParent(miniMapAnimRoot, false);
+                    markerRt.anchorMin = markerRt.anchorMax = new Vector2(0f, 1f);
+                    markerRt.pivot = new Vector2(0.5f, 0.5f);
+                    float cx = sc.Rect.x + sc.Rect.width * 0.5f;
+                    float cy = sc.Rect.y + sc.Rect.height * 0.5f;
+                    markerRt.anchoredPosition = new Vector2(cx, -cy);
+                    markerRt.sizeDelta = new Vector2(MarkerCell, MarkerCell);
+                    miniMapMarkerImage = markerGo.GetComponent<Image>();
+                    miniMapMarkerImage.raycastTarget = false;
+                    miniMapMarkerImage.preserveAspect = false;
+                    miniMapMarkerImage.sprite = markerFrames[0];
+                    break;
+                }
+            }
+
+            // Official btnBack (up/over states) positioned from the area SWF root child matrix.
+            if (def.BackRect.width > 0f && def.BackRect.height > 0f && miniMapBackUpSprite != null)
+            {
+                var backGo = new GameObject("WM_MiniMapBtnBack", typeof(RectTransform), typeof(Image), typeof(Button));
+                var backRt = backGo.GetComponent<RectTransform>();
+                backRt.SetParent(miniMapAnimRoot, false);
+                PlaceMiniMapRect(backRt, def.BackRect);
+                var backImg = backGo.GetComponent<Image>();
+                backImg.sprite = miniMapBackUpSprite;
+                backImg.type = Image.Type.Simple;
+                backImg.preserveAspect = false;
+                backImg.raycastTarget = true;
+                var backBtn = backGo.GetComponent<Button>();
+                backBtn.transition = Selectable.Transition.SpriteSwap;
+                backBtn.targetGraphic = backImg;
+                var spriteState = backBtn.spriteState;
+                spriteState.highlightedSprite = miniMapBackOverSprite;
+                spriteState.pressedSprite = miniMapBackOverSprite;
+                spriteState.selectedSprite = miniMapBackUpSprite;
+                backBtn.spriteState = spriteState;
+                backBtn.onClick.AddListener(HideMiniMap);
+            }
+
+            bool namesVisible = areaNamesLayer == null || areaNamesLayer.activeSelf;
+            miniMapLabelsLayer.SetActive(namesVisible);
+
+            if (markerImage != null) markerImage.gameObject.SetActive(false);
+            miniMapLayer.SetActive(true);
+
+            Vector2 islandCenter = GetIslandStageCenter(def.AreaKey);
+            Vector2 startOffset = new Vector2(islandCenter.x - 960f, 560f - islandCenter.y);
+            miniMapAnimRoot.localScale = new Vector3(0.4f, 0.4f, 1f);
+            miniMapAnimRoot.anchoredPosition = startOffset;
+            if (miniMapOpenRoutine != null) StopCoroutine(miniMapOpenRoutine);
+            miniMapOpenRoutine = StartCoroutine(PlayMiniMapOpenAnim());
+            return true;
+        }
+
+        Vector2 GetIslandStageCenter(string areaKey)
+        {
+            if (mapButtons != null)
+            {
+                foreach (var b in mapButtons)
+                {
+                    if (b?.Button == null || !string.Equals(b.MapId, areaKey, StringComparison.OrdinalIgnoreCase)) continue;
+                    var rt = b.Button.transform as RectTransform;
+                    if (rt != null)
+                        return new Vector2(rt.anchoredPosition.x, -rt.anchoredPosition.y);
+                }
+            }
+            return new Vector2(960f, 560f);
+        }
+
+        IEnumerator PlayMiniMapOpenAnim()
+        {
+            Vector2 startOffset = miniMapAnimRoot != null ? miniMapAnimRoot.anchoredPosition : Vector2.zero;
+            float t = 0f;
+            while (t < MiniMapAnimDuration && miniMapAnimRoot != null)
+            {
+                t += Time.unscaledDeltaTime;
+                float k = Mathf.Clamp01(t / MiniMapAnimDuration);
+                miniMapAnimRoot.localScale = Vector3.one * Mathf.Lerp(0.4f, 1f, k);
+                miniMapAnimRoot.anchoredPosition = Vector2.Lerp(startOffset, Vector2.zero, k);
+                yield return null;
+            }
+            if (miniMapAnimRoot != null)
+            {
+                miniMapAnimRoot.localScale = Vector3.one;
+                miniMapAnimRoot.anchoredPosition = Vector2.zero;
+            }
+            miniMapOpenRoutine = null;
+        }
+
+        void OnMiniMapSceneClicked(string sceneId, string sceneName)
+        {
+            if (SceneToMapId.TryGetValue(sceneId, out string mapId) && worldMapController != null)
+            {
+                if (worldMapController.LoadMap(mapId))
+                    SetOpen(false);
+                return;
+            }
+
+            string title = string.IsNullOrEmpty(sceneName) ? sceneId : sceneName;
+            if (hudController != null)
+                hudController.ShowModal(title, "该场景尚未接入，敬请期待！");
+        }
+
+        void HideMiniMap()
+        {
+            CloseMiniMapContent();
+            if (IsOpen) RefreshMarker();
+        }
+
+        void CloseMiniMapContent()
+        {
+            if (miniMapOpenRoutine != null)
+            {
+                StopCoroutine(miniMapOpenRoutine);
+                miniMapOpenRoutine = null;
+            }
+            if (miniMapAnimRoot != null)
+            {
+                Destroy(miniMapAnimRoot.gameObject);
+                miniMapAnimRoot = null;
+            }
+            miniMapLabelsLayer = null;
+            miniMapMarkerImage = null;
+            if (miniMapAreaSprite != null)
+            {
+                Destroy(miniMapAreaSprite);
+                miniMapAreaSprite = null;
+            }
+            if (miniMapAreaTexture != null)
+            {
+                Destroy(miniMapAreaTexture);
+                miniMapAreaTexture = null;
+            }
+            if (miniMapLayer != null)
+                miniMapLayer.SetActive(false);
+        }
+
+        static void PlaceMiniMapRect(RectTransform rt, Rect r)
+        {
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = new Vector2(r.x, -r.y);
+            rt.sizeDelta = new Vector2(r.width, r.height);
+        }
+
+        static void StretchFull(RectTransform rt, float padX = 0f, float padY = 0f)
+        {
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(padX, padY);
+            rt.offsetMax = new Vector2(-padX, -padY);
         }
     }
 }

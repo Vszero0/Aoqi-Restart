@@ -48,6 +48,9 @@ namespace Aoqi.Runtime.Quest
             speakerLabel = store.Label(coreGroup, "", tm.NameX, tm.NameY, 520, 44, 32, QuestAssetStore.Hex(0xffb000), TextAnchor.MiddleLeft, true);
             bodyLabel = store.Label(coreGroup, "", tm.TextX, tm.TextY, tm.Width, 160, 31, QuestAssetStore.Hex(0xf5e9cd), TextAnchor.UpperLeft, false);
             bodyLabel.lineSpacing = 1.22f;
+            bodyLabel.resizeTextForBestFit = true;
+            bodyLabel.resizeTextMinSize = 21;
+            bodyLabel.resizeTextMaxSize = 31;
 
             nextArrow = store.PlaceSprite(coreGroup, "next", raycast: true);
             if (nextArrow != null) store.BindClick(nextArrow, Advance);
@@ -124,7 +127,11 @@ namespace Aoqi.Runtime.Quest
                 rowHit.image.color = new Color(.09f,.06f,.04f,.92f);
                 store.PlaceSpriteAt(rowHit.transform, "choice", 0, 4, 48, 47, true, false);
                 // Warm official orange #ff820c (Visual QA minor polish!)
-                store.Label(rowHit.transform, opt.Text, 56, 2, 790, 48, 28, QuestAssetStore.Hex(0xff820c), TextAnchor.MiddleLeft, true);
+                var label = store.Label(rowHit.transform, opt.Text, 56, 2, 790, 48, 28,
+                    QuestAssetStore.Hex(0xffb457), TextAnchor.MiddleLeft, true);
+                label.resizeTextForBestFit = true;
+                label.resizeTextMinSize = 16;
+                label.resizeTextMaxSize = 28;
             }
         }
 

@@ -568,6 +568,8 @@ namespace Aoqi.Runtime.Quest
 
                         if (status == QuestStatus.Completed)
                             store.PlaceSprite(content, "state_3", 0f, y);
+                        else if (status == QuestStatus.Available && activeSave.MainQuest.StoryBookmarks?.ContainsKey(qid) == true)
+                            store.Label(content, "\u7ee7\u7eed", 448, y + 10, 96, 40, 20, QuestAssetStore.Hex(0x155f43), TextAnchor.MiddleCenter, true);
                         else if (status == QuestStatus.Available)
                             store.PlaceSprite(content, "state_1", 0f, y);
                         else

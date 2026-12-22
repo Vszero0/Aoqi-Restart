@@ -43,7 +43,7 @@ namespace Aoqi.Runtime.Quest
             int pages = (items.Count + size - 1) / size;
             if (pages == 0) { Notice("暂无可预览的支线剧情。"); return; }
             var rows = items.Skip(page * size).Take(size).ToList();
-            var choices = rows.Select(x => x.Title).ToList();
+            var choices = rows.Select(x => x.Kind == "fragment" ? x.Title + "????" : x.Title).ToList();
             choices.Add("上一页");
             choices.Add("下一页");
             choices.Add("返回");
@@ -89,6 +89,7 @@ namespace Aoqi.Runtime.Quest
         {
             if (closing) return;
             var node = story.Nodes[key];
+            if (node.Kind == "media") { Follow(node); return; }
             string Expand(string text) => text.Replace("#username#", activeSave.PlayerName ?? "小奥奇");
             var line = new OfficialDialogueLine {
                 Speaker = string.IsNullOrEmpty(node.Speaker) ? quest.Name : node.Speaker,
@@ -102,8 +103,20 @@ namespace Aoqi.Runtime.Quest
             void Follow(StoryNode selected)
             {
                 var media = story.Media(selected);
+                if (media != "" && !story.Events.ContainsKey(media))
+                {
+                    Notice("???????????????????");
+                    return;
+                }
                 if (media != "" || (quest.Id == 4 && selected.Get("action") == "task3step1"))
                 {
+                    var video = $"story_{quest.Id}_{media.Substring(media.IndexOf('@') + 1)}";
+                    if (media != "" && store.HasMovie(video))
+                    {
+                        moviePlayer.Play(video, media.StartsWith("comic@") ? "comicClose" : "skipHead",
+                            () => Continue(selected));
+                        return;
+                    }
                     var kind = media.StartsWith("comic@") ? "漫画" : "动画";
                     Prompt(quest.Name, $"这段{kind}尚未转换为可播放格式。可以跳过本段继续对白，或返回任务面板。",
                         new[] {"跳过本段", "返回面板"}, i => { if (i == 0) Continue(selected); });
@@ -115,7 +128,12 @@ namespace Aoqi.Runtime.Quest
             {
                 if (closing) return;
                 var next = story.Next(selected, done, out int advanced);
-                if (next == QuestStory.Exit) return;
+                if (next == QuestStory.Exit)
+                {
+                    if (!replay && done == 0 && activeSave.MainQuest.StoryBookmarks.Remove(quest.Id))
+                        onSaveChanged?.Invoke();
+                    return;
+                }
                 if (next == QuestStory.End)
                 {
                     if (replay) { Notice("剧情回顾结束。"); return; }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Aoqi.Data;
+using Aoqi.Runtime.Collection;
 using Aoqi.Runtime.Flow;
 using Aoqi.Runtime.World;
 using Newtonsoft.Json.Linq;
@@ -54,7 +55,7 @@ namespace Aoqi.Runtime.UI
 
         static readonly string[] ClickLines =
         {
-            "小奥奇你好呀！我是你的专属助手琪琪，随时为你加油！",
+            "小奥奇你好呀！我是你的专属助手奇奇，随时为你加油！",
             "小提示：在主城随时按 ESC 键，可以保存进度或返回登录切换存档哦！",
             "点底栏正中间的【地图】球，可以在七大核心主城之间一键穿梭～",
             "点地图球左边的小喇叭可以随时静音或开启背景音乐哦！",
@@ -94,6 +95,8 @@ namespace Aoqi.Runtime.UI
 
             if (bubbleRoot != null)
                 bubbleRoot.SetActive(false);
+
+            SetupAssistantBadge();
 
             if (worldMapController != null)
             {
@@ -199,9 +202,87 @@ namespace Aoqi.Runtime.UI
             Say(line, clip, 6.0f);
         }
 
+        // Replaces the legacy official VIP slot with a Qiqi assistant identity badge (baked nameplate + click-to-talk).
+        void SetupAssistantBadge()
+        {
+            if (qiqiButton == null) return;
+            var parent = qiqiButton.transform.parent as RectTransform;
+            if (parent == null) return;
+
+            Transform legacyVip = parent.Find("CB_btn_vip");
+            if (legacyVip != null)
+            {
+                legacyVip.gameObject.SetActive(false);
+                Destroy(legacyVip.gameObject);
+            }
+
+            if (parent.Find("QiqiAssistantBadge") != null) return;
+
+            var badgeRt = CollectionAssetStore.Node(parent, "QiqiAssistantBadge", 120f, 1058f, 126f, 40f);
+            badgeRt.SetSiblingIndex(qiqiButton.transform.GetSiblingIndex() + 1);
+
+            var img = badgeRt.gameObject.AddComponent<Image>();
+            img.sprite = LoadHudSprite("ui/world_hud/qiqi_nameplate.png");
+            img.preserveAspect = true;
+            img.raycastTarget = true;
+            if (img.sprite == null)
+            {
+                img.color = new Color32(17, 44, 108, 235);
+                var fallback = CollectionAssetStore.Node(badgeRt, "Label", 0f, 0f, 126f, 40f);
+                fallback.anchorMin = Vector2.zero;
+                fallback.anchorMax = Vector2.one;
+                fallback.offsetMin = Vector2.zero;
+                fallback.offsetMax = Vector2.zero;
+                var label = fallback.gameObject.AddComponent<TextMeshProUGUI>();
+                label.font = bubbleText != null ? bubbleText.font : null;
+                label.text = "奇奇助手";
+                label.fontSize = 22;
+                label.alignment = TextAlignmentOptions.Center;
+                label.color = new Color(1f, 0.97f, 0.86f, 1f);
+                label.raycastTarget = false;
+            }
+
+            var btn = badgeRt.gameObject.AddComponent<Button>();
+            btn.targetGraphic = img;
+            btn.transition = Selectable.Transition.None;
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+            btn.onClick.AddListener(OnQiqiClicked);
+            OfficialUiHoverManager.AttachJuicyButton(btn, 1.06f, 0.96f, 0f, null,
+                centerPivot: true, brightOnHover: true, preserveAspect: true);
+        }
+
+        Sprite LoadHudSprite(string relativePath)
+        {
+            string path = Path.Combine(
+                GameFlowManager.ResolveExternalBasePackDir(),
+                relativePath.Replace('/', Path.DirectorySeparatorChar));
+            if (!File.Exists(path)) return null;
+            try
+            {
+                var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                if (!tex.LoadImage(File.ReadAllBytes(path), true))
+                {
+                    Destroy(tex);
+                    return null;
+                }
+                tex.wrapMode = TextureWrapMode.Clamp;
+                tex.filterMode = FilterMode.Bilinear;
+                ownedAssets.Add(tex);
+                var sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height),
+                    new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+                ownedAssets.Add(sp);
+                return sp;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[QiqiAssistant] Failed to load '{path}': {e.Message}");
+                return null;
+            }
+        }
+
         public void Say(string message, string clipName = "happy", float duration = 5.5f)
         {
-            if (bubbleText != null) bubbleText.text = $"<color=#FFD966>琪琪：</color>{message}";
+            if (bubbleText != null) bubbleText.text = $"<color=#FFD966>奇奇：</color>{message}";
             if (bubbleRoot != null) bubbleRoot.SetActive(true);
             bubbleHideTimer = duration;
             bounceTimer = 0.35f;

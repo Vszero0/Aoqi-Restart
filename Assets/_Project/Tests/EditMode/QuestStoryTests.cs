@@ -27,6 +27,22 @@ namespace Aoqi.Tests.EditMode
         }
 
         [Test]
+        public void SidePreviewCatalogHasReadableEntriesSeparateFromMain()
+        {
+            var path = "ExternalData/packs/base/quest/stories/index.json";
+            if (!File.Exists(path)) Assert.Ignore("Local story pack not installed.");
+            var rows = QuestStory.Candidates(File.ReadAllText(path));
+            Assert.IsTrue(rows.Count > 0);
+            var catalog = QuestService.ParseCatalog(File.ReadAllText("Assets/_Project/Configs/official-main-quests.json"));
+            foreach (var item in rows)
+            {
+                Assert.IsFalse(catalog.Quests.Any(q => q.Id == item.Id));
+                Assert.IsNotEmpty(item.Title);
+                Assert.IsNotNull(Load(item.Id));
+            }
+        }
+
+        [Test]
         public void RefuseTreasureDoesNotAdvance()
         {
             var story = Load(4);
@@ -36,7 +52,21 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual("7#4_2#square",story.Next(story.Nodes[choices[0]],0,out _));
         }
 
+        [Test]
+        public void IndependentStoryBookmarksSurviveSaveRoundTrip()
+        {
+            var save = PlayerSaveProfile.CreateNew(1,"????");
+            save.MainQuest.StoryBookmarks[4] = new StoryBookmark {Node = "14#4_3#library", StepsDone = 1};
+            save.MainQuest.StoryBookmarks[395] = new StoryBookmark {Node = "188#395_1#lostland"};
+            var restored = PlayerSaveProfile.FromJson(save.ToJson());
+            Assert.AreEqual(1,restored.MainQuest.StoryBookmarks[4].StepsDone);
+            Assert.AreEqual("188#395_1#lostland",restored.MainQuest.StoryBookmarks[395].Node);
+            Assert.IsFalse(QuestService.IsQuestCompleted(restored,395));
+        }
+
         [TestCase(250,7)]
+        [TestCase(253,5)]
+        [TestCase(470,5)]
         [TestCase(395,1)]
         [TestCase(4,4)]
         public void StoryRoutesStopOnlyAtExpectedGate(int id, int expected)

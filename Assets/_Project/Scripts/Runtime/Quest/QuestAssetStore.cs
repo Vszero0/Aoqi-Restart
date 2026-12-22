@@ -51,6 +51,18 @@ namespace Aoqi.Runtime.Quest
             foreach (var asset in layout.Assets)
                 entries[asset.Key] = asset;
 
+            var posters = Path.Combine(questExternalDir, "stories", "posters.json");
+            if (File.Exists(posters))
+            {
+                try
+                {
+                    var extra = QuestService.ParseLayout(File.ReadAllText(posters));
+                    foreach (var item in extra.Assets)
+                        if (item.External && !entries.ContainsKey(item.Key)) entries.Add(item.Key, item);
+                }
+                catch (Exception e) { Debug.LogWarning($"Cannot read quest posters: {e.Message}"); }
+            }
+
             foreach (string prefix in new[] { "taskpanel_mv_head", "taskpanel_mv_headdone", "task1080_cm1", "taskfinish" })
             {
                 string tag = prefix + "_";
@@ -68,6 +80,12 @@ namespace Aoqi.Runtime.Quest
 
         public string MovieVideoPath(string movieName)
         {
+            if (movieName.StartsWith("story_", StringComparison.Ordinal)
+                && movieName.All(c => char.IsLetterOrDigit(c) || c == '_'))
+            {
+                string local = Path.Combine(questExternalDir, "movies", movieName + ".mp4");
+                return File.Exists(local) ? local : null;
+            }
             var src = Layout.MovieSources.Find(m => m.Source == movieName);
             if (src == null || string.IsNullOrEmpty(src.VideoPath)) return null;
             string fullPath = Path.Combine(questExternalDir, src.VideoPath.Replace('/', Path.DirectorySeparatorChar));

@@ -187,7 +187,7 @@ namespace Aoqi.Editor
                 "命运长街系冰火迷城雷霆大陆万里龙城奇迹之地师竞技空间清润森林乐园灵界圣域万灵异形天际尽头" +
                 "宝石群岛百慕大峡谷领域亚特兰蒂斯虚构国寰之始源天启山麓边界岛正在施工开发中接入战斗已拉取区域子图" +
                 "官方资料表后续开放系统界面关闭显示隐藏场景名称新建删除切换账号登录注册其他用户" +
-                "菜单按开关继续游戏保存进度成功所在角色到本地琪琪助手欢迎来到点击地图球传" +
+                "菜单按开关继续游戏保存进度成功所在角色到本地奇奇助手欢迎来到点击地图球传" +
                 "畅游七大核心穿梭随时静音开启背景音乐嘿戴上红框眼镜是不是看起来很聪明呀方向键" +
                 "控制自由走动啦哇以后花金币猎星唤醒强力就在这里呢受伤或进化都可以找医护好霸气" +
                 "等接好就能挑战神秘先四处逛逛熟悉一下地形吧闪亮听说必经之路专属于你加油提示" +
@@ -506,7 +506,6 @@ namespace Aoqi.Editor
             var featureBindings = new List<MainHudController.FeatureButtonBinding>();
             var cbSpec = new (string key, string title, string msg)[]
             {
-                ("btn_vip",         "VIP",     "单机版预留入口（如需精简可在 Hierarchy 直接隐藏或删除此按钮）。"),
                 ("btn_chat",        "聊天",    "单机版暂不开放聊天系统（可直接在 Hierarchy 删除精简）。"),
                 ("btn_mail",        "邮箱",    "系统邮件/公告箱暂未开放。"),
                 ("btn_league",      "联盟",    "单机版预留入口（可直接在 Hierarchy 删除精简）。"),
@@ -545,7 +544,7 @@ namespace Aoqi.Editor
             var bubbleDismissBtn = bubbleImg.gameObject.AddComponent<Button>();
             bubbleDismissBtn.transition = Selectable.Transition.None;
 
-            var bubbleTxt = CreateText("BubbleText", bubbleImg.rectTransform, "<color=#FFD966>琪琪：</color>欢迎来到奥奇广场！", 23, new Color(0.99f, 0.98f, 0.95f, 1f), TextAlignmentOptions.TopLeft, cnFont);
+            var bubbleTxt = CreateText("BubbleText", bubbleImg.rectTransform, "<color=#FFD966>奇奇：</color>欢迎来到奥奇广场！", 23, new Color(0.99f, 0.98f, 0.95f, 1f), TextAlignmentOptions.TopLeft, cnFont);
             bubbleTxt.lineSpacing = 8f;
             bubbleTxt.rectTransform.anchorMin = Vector2.zero;
             bubbleTxt.rectTransform.anchorMax = Vector2.one;
