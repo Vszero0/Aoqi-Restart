@@ -218,7 +218,7 @@ namespace Aoqi.Runtime.UI
                 face.type = Image.Type.Sliced;
                 var label = CollectionAssetStore.Node(story, "Title", 0, 0, 219, 114).gameObject.AddComponent<TextMeshProUGUI>();
                 label.font = cnFont;
-                label.text = "????";
+                label.text = "主线任务";
                 label.fontSize = 26;
                 label.color = Color.black;
                 label.alignment = TextAlignmentOptions.Center;
@@ -229,27 +229,36 @@ namespace Aoqi.Runtime.UI
             quest.navigation = new Navigation { mode = Navigation.Mode.None };
             quest.onClick.AddListener(hud.OpenQuest);
 
-            var tip = cache.LoadExternalSprite("ui/world_hud/tip.png");
+            // This button is created after the static HUD scan on some scene loads.
+            OfficialUiHoverManager.AttachJuicyButton(quest, 1.12f, .97f, 2f, null,
+                centerPivot: true, brightOnHover: true, preserveAspect: true);
             var pet = stage.Find("OfficialControlBar/CB_btn_pet") as RectTransform;
             if (pet != null)
             {
-                var menu = CollectionAssetStore.Node(pet, "PetCollectionMenu", 0, 0, 139, 124);
+                const float side = 136f;
+                var tip = cache.LoadExternalSprite("ui/world_hud/tip.png", border: new Vector4(12, 12, 12, 12));
+                var menu = CollectionAssetStore.Node(pet, "PetCollectionMenu", 0, 0, side, side);
                 menu.anchorMin = menu.anchorMax = menu.pivot = new Vector2(.5f, 1);
-                menu.anchoredPosition = new Vector2(0, 119);
+                menu.anchoredPosition = new Vector2(0, side - 2);
                 var back = menu.gameObject.AddComponent<Image>();
                 back.sprite = tip;
-                back.color = tip != null ? new Color(1,1,1,.92f) : new Color(.03f,.2f,.4f,.9f);
-                var icon = CollectionAssetStore.Node(menu, "PetCollection", 0, 6, 139, 112).gameObject.AddComponent<Image>();
+                back.type = Image.Type.Sliced;
+                back.color = tip != null ? Color.white : new Color(.03f,.2f,.4f,.9f);
+                var icon = CollectionAssetStore.Node(menu, "PetCollection", 0, 0, 139, 112).gameObject.AddComponent<Image>();
                 icon.sprite = cache.LoadExternalSprite("ui/world_hud/dictionary.png");
+                var iconRect = icon.rectTransform;
+                iconRect.anchorMin = iconRect.anchorMax = iconRect.pivot = new Vector2(.5f, .5f);
+                iconRect.anchoredPosition = Vector2.zero;
+                icon.preserveAspect = true;
                 icon.raycastTarget = false;
                 var over = cache.LoadExternalSprite("ui/world_hud/dictionary_over.png");
                 if (icon.sprite == null)
                 {
                     icon.enabled = false;
-                    var label = CollectionAssetStore.Node(menu, "Title", 0, 0, 139, 124).gameObject.AddComponent<TextMeshProUGUI>();
+                    var label = CollectionAssetStore.Node(menu, "Title", 0, 0, side, side).gameObject.AddComponent<TextMeshProUGUI>();
                     label.font = cnFont;
                     label.fontSize = 26;
-                    label.text = "????";
+                    label.text = "精灵图鉴";
                     label.alignment = TextAlignmentOptions.Center;
                     label.raycastTarget = false;
                 }
@@ -260,9 +269,9 @@ namespace Aoqi.Runtime.UI
                 {
                     var normal = icon.sprite;
                     var hover = menu.gameObject.AddComponent<SkillHoverTrigger>();
-                    hover.Enter = () => icon.sprite = over;
-                    hover.Exit = () => icon.sprite = normal;
-                    dictionary.onClick.AddListener(() => icon.sprite = normal);
+                    hover.Enter = () => { icon.sprite = over; iconRect.localScale = Vector3.one * 1.12f; };
+                    hover.Exit = () => { icon.sprite = normal; iconRect.localScale = Vector3.one; };
+                    dictionary.onClick.AddListener(() => hover.Exit());
                 }
                 dictionary.onClick.AddListener(() => { menu.gameObject.SetActive(false); hud.OpenPetDictionary(); });
                 // Parent stays hovered when the pointer crosses into the nested button.
@@ -278,7 +287,7 @@ namespace Aoqi.Runtime.UI
             hall.Find("OpenHunt")?.gameObject.SetActive(false);
             hall.Find("Nameplate")?.gameObject.SetActive(false);
             var altar = hall.Find("AltarHotspot") as RectTransform;
-            if (altar != null) altar.gameObject.AddComponent<StarAltarHint>().Configure(altar, tip, cnFont);
+            if (altar != null) altar.gameObject.AddComponent<StarAltarHint>().Configure(altar);
         }
     }
 }

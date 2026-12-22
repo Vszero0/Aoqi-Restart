@@ -1,8 +1,5 @@
-﻿using Aoqi.Runtime.Collection;
-using TMPro;
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.UI;
 
 namespace Aoqi.Runtime.UI
 {
@@ -14,37 +11,23 @@ namespace Aoqi.Runtime.UI
         float enterTime;
         bool hovered;
 
-        internal void Configure(RectTransform target, Sprite plate, TMP_FontAsset font)
+        static readonly Vector2 Rest = new Vector2(160, -60);
+
+        internal void Configure(RectTransform target)
         {
             area = target;
             area.anchoredPosition = new Vector2(460, -152);
             area.sizeDelta = new Vector2(530, 540);
-            hint = CollectionAssetStore.Node(area, "StarHint", 245, 76, 176, 58);
+            var sign = Resources.Load<GameObject>("WorldHoverSign");
+            if (sign == null)
+            {
+                Debug.LogWarning("WorldHoverSign prefab is missing.", this);
+                return;
+            }
+            hint = (RectTransform)Instantiate(sign, area, false).transform;
+            hint.anchoredPosition = Rest;
             group = hint.gameObject.AddComponent<CanvasGroup>();
             group.blocksRaycasts = false;
-            var bg = hint.gameObject.AddComponent<Image>();
-            bg.sprite = plate;
-            bg.color = plate != null ? new Color(1, 1, 1, .94f) : new Color(.04f, .2f, .4f, .95f);
-            bg.raycastTarget = false;
-            var title = CollectionAssetStore.Node(hint, "Label", 0, 0, 176, 58).gameObject.AddComponent<TextMeshProUGUI>();
-            title.font = font;
-            title.text = "星神";
-            title.fontSize = 32;
-            title.fontStyle = FontStyles.Bold;
-            title.alignment = TextAlignmentOptions.Center;
-            title.color = new Color32(255, 235, 155, 255);
-            title.raycastTarget = false;
-            // A small two-tone diamond connects the tip to the stone.
-            var gem = CollectionAssetStore.Node(hint, "Crystal", 78, 48, 20, 20);
-            gem.pivot = new Vector2(.5f,.5f);
-            gem.anchoredPosition = new Vector2(88,-58);
-            gem.localRotation = Quaternion.Euler(0,0,45);
-            var rim = gem.gameObject.AddComponent<Image>();
-            rim.color = new Color32(255, 229, 135, 255);
-            rim.raycastTarget = false;
-            var core = CollectionAssetStore.Node(gem, "Core", 3, 3, 14, 14).gameObject.AddComponent<Image>();
-            core.color = new Color32(43, 207, 255, 255);
-            core.raycastTarget = false;
         }
 
         void OnEnable()
@@ -61,7 +44,7 @@ namespace Aoqi.Runtime.UI
             float target = hovered || t < 3f ? 1 : 0;
             group.alpha = Mathf.MoveTowards(group.alpha, target, 6 * Time.unscaledDeltaTime);
             if (group.alpha > 0)
-                hint.anchoredPosition = new Vector2(245, -76 + 5 * Mathf.Sin(t * 3.5f));
+                hint.anchoredPosition = Rest + Vector2.up * (5 * Mathf.Sin(t * 3.5f));
         }
 
         public bool IsRaycastLocationValid(Vector2 screenPoint, Camera eventCamera)

@@ -229,7 +229,7 @@ namespace Aoqi.Runtime.UI
                 // Qiqi has her own animated floating controller; only add gentle hover scale without touching pivot/position!
                 if (nm == "CB_btn_qiqi")
                 {
-                    AttachJuicyButton(btn, 1.06f, 0.96f, 0f, null, centerPivot: false, brightOnHover: false, preserveAspect: false);
+                    AttachJuicyButton(btn, 1.12f, 0.96f, 0f, null, centerPivot: false, brightOnHover: false, preserveAspect: false);
                     continue;
                 }
 
@@ -242,12 +242,12 @@ namespace Aoqi.Runtime.UI
 
                 if (nm == "CB_btn_mail" || nm == "CB_btn_rank")
                 {
-                    AttachJuicyButton(btn, 1.035f, 0.97f, 3f, null, centerPivot: true, brightOnHover: true, preserveAspect: false);
+                    AttachJuicyButton(btn, 1.10f, 0.97f, 3f, null, centerPivot: true, brightOnHover: true, preserveAspect: false);
                 }
                 else if (nm.StartsWith("CB_btn_", StringComparison.Ordinal))
                 {
-                    // Chat, League, Friend, Usercard, Pet, Formation, Develop, Farm, BaiXing (official 1.05x!), VIP, Music, HidePlayer
-                    AttachJuicyButton(btn, 1.05f, 0.97f, 3f, null, centerPivot: true, brightOnHover: true, preserveAspect: false);
+                    // Chat, League, Friend, Usercard, Pet, Formation, Develop, Farm, BaiXing (official 1.14x!), VIP, Music, HidePlayer
+                    AttachJuicyButton(btn, 1.14f, 0.97f, 3f, null, centerPivot: true, brightOnHover: true, preserveAspect: false);
                 }
                 // Official WorldMap 7 Core Bottom Landmarks: exact 1.00x calibrated F2 glow + official Flash 1.00 -> 1.10 -> 1.00 animation!
                 else if (nm.StartsWith("WM_Core_", StringComparison.Ordinal))
@@ -502,7 +502,7 @@ namespace Aoqi.Runtime.UI
             }
         }
 
-        static void AttachJuicyButton(Button btn, float hoverScale, float pressScale, float hoverLiftY, Sprite overSprite, bool centerPivot, bool brightOnHover, bool preserveAspect)
+        internal static void AttachJuicyButton(Button btn, float hoverScale, float pressScale, float hoverLiftY, Sprite overSprite, bool centerPivot, bool brightOnHover, bool preserveAspect)
         {
             if (btn == null) return;
             var fx = EnsureComponent<UiHoverJuicyButton>(btn.gameObject);
