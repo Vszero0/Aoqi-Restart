@@ -15,6 +15,7 @@ namespace Aoqi.Runtime.UI
     public sealed class SceneNameBroadcastController : MonoBehaviour
     {
         const string AssetFolder = "ui/scene_name_movies";
+        const float StartDelay = 0.5f;
 
         static readonly HashSet<string> BroadcastMaps = new()
         {
@@ -36,8 +37,8 @@ namespace Aoqi.Runtime.UI
         PlayMode mode;
         float fps = 60f;
         float elapsed;
+        float startDelayRemaining;
         bool playing;
-        bool justStarted;
         float bandOffsetX;
         float bandOffsetY;
         float bandY;
@@ -155,11 +156,10 @@ namespace Aoqi.Runtime.UI
                 }
 
                 elapsed = 0f;
+                startDelayRemaining = StartDelay;
                 playing = true;
-                justStarted = true;
-                ApplyAt(0f);
-                bandImage.enabled = true;
-                textImage.enabled = true;
+                bandImage.enabled = false;
+                textImage.enabled = false;
             }
             catch (System.Exception e)
             {
@@ -190,13 +190,18 @@ namespace Aoqi.Runtime.UI
         void Update()
         {
             if (!playing) return;
-            // Scene load / hitch can produce a huge first delta; show frame 0 first and clamp steps.
-            if (justStarted)
+
+            // Wait briefly after entering the map before starting the broadcast.
+            if (startDelayRemaining > 0f)
             {
-                justStarted = false;
+                startDelayRemaining -= Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+                if (startDelayRemaining > 0f) return;
                 ApplyAt(0f);
+                bandImage.enabled = true;
+                textImage.enabled = true;
                 return;
             }
+
             elapsed += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             float frameTime = elapsed * fps;
             if (frameTime >= frames.Count - 1)
@@ -251,6 +256,7 @@ namespace Aoqi.Runtime.UI
         void StopAndRelease()
         {
             playing = false;
+            startDelayRemaining = 0f;
             ReleaseAssets();
         }
 
