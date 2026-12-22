@@ -11,6 +11,25 @@ namespace Aoqi.Tests.EditMode
     public class CultivationTests
     {
         [Test]
+        public void InstalledLargePetIcons_HaveStableCanvasAndAnimatedFrames()
+        {
+            const string root = "ExternalData/packs/base/units";
+            if (!Directory.Exists(root)) return;
+            foreach (var path in Directory.GetFiles(root, "pet_large.json", SearchOption.AllDirectories))
+            {
+                var atlas = AtlasReader.ParseAtlas(File.ReadAllText(path));
+                Assert.AreEqual("pet_large.png", atlas.Image, path);
+                Assert.IsTrue(File.Exists(Path.Combine(Path.GetDirectoryName(path), atlas.Image)), path);
+                var clip = atlas.Clips["idle"];
+                Assert.AreEqual(25, clip.Timing.Fps, path);
+                var first = clip.Frames[0];
+                Assert.IsTrue(clip.Frames.Any(f => f.X != first.X || f.Y != first.Y), path);
+                Assert.IsTrue(clip.Frames.All(f => f.W == first.W && f.H == first.H &&
+                    f.PivotX == 0.5f && f.PivotY == 0f), path);
+            }
+        }
+
+        [Test]
         public void InstalledHdIdles_MatchLegacyTimingAndDoubleFrameSize()
         {
             const string root = "ExternalData/packs/base/units";

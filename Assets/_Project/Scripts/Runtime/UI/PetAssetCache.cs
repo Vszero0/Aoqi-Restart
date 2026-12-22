@@ -96,7 +96,9 @@ namespace Aoqi.Runtime.UI
             if (unitId <= 0) return null;
             if (idleCache.TryGetValue(unitId, out var cached)) return cached;
             var dir = Path.Combine(GameFlowManager.ResolveExternalBasePackDir(), "units", unitId.ToString());
-            return idleCache[unitId] = LoadIdle(dir, "idle_hd.json", 1f)
+            // Bag and warehouse use the Flash LARGE timeline, independent of battle actions.
+            return idleCache[unitId] = LoadIdle(dir, "pet_large.json", 1f)
+                ?? LoadIdle(dir, "idle_hd.json", 1f)
                 ?? LoadIdle(dir, "actions_atlas.json", 2f);
         }
 
