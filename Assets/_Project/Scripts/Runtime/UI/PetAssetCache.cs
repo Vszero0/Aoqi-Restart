@@ -152,7 +152,7 @@ namespace Aoqi.Runtime.UI
             return clip;
         }
 
-        internal Sprite LoadExternalSprite(string relativePath, Rect? region = null, Vector4 border = default)
+        internal Sprite LoadExternalSprite(string relativePath, Rect? region = null, Vector4 border = default, Color32? maskColor = null)
         {
             string fullPath = Path.Combine(
                 GameFlowManager.ResolveExternalBasePackDir(),
@@ -162,14 +162,24 @@ namespace Aoqi.Runtime.UI
             {
                 byte[] bytes = File.ReadAllBytes(fullPath);
                 var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                if (!tex.LoadImage(bytes, true))
+                if (!tex.LoadImage(bytes, !maskColor.HasValue))
                 {
                     Destroy(tex);
                     return null;
                 }
+                runtimeOwned.Add(tex);
+                if (maskColor.HasValue)
+                {
+                    // Preserve the alpha profile of monochrome Flash backplates.
+                    var pixels = tex.GetPixels32();
+                    var tint = maskColor.Value;
+                    for (int i = 0; i < pixels.Length; i++)
+                        pixels[i] = new Color32(tint.r, tint.g, tint.b, pixels[i].a);
+                    tex.SetPixels32(pixels);
+                    tex.Apply(false, true);
+                }
                 tex.wrapMode = TextureWrapMode.Clamp;
                 tex.filterMode = FilterMode.Bilinear;
-                runtimeOwned.Add(tex);
                 var sp = Sprite.Create(tex, region ?? new Rect(0, 0, tex.width, tex.height),
                     new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, border);
                 runtimeOwned.Add(sp);
