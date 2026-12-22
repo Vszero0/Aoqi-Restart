@@ -521,9 +521,11 @@ namespace Aoqi.Editor
                 ("btn_baixing",     "百星会员", "单机版预留入口（可直接在 Hierarchy 隐藏或删除）。"),
             };
 
+            Button hidePlayerBtn = null;
             foreach (var item in cbSpec)
             {
                 var btn = CreateFlashButton($"CB_{item.key}", cbRt, cb[item.key]);
+                if (item.key == "btn_hide_player") hidePlayerBtn = btn;
                 featureBindings.Add(new MainHudController.FeatureButtonBinding
                 {
                     Button = btn,
@@ -559,12 +561,27 @@ namespace Aoqi.Editor
 
             // Center Official Map Orb (placed last so it renders cleanly above dock bar)
             var mapOrbBtn = CreateFlashButton("CB_btn_map", cbRt, cb["btn_map"]);
+            // Official dark-blue strip (shape 385, depth 207): above the orb, below the map-name label
+            var mapStripImg = CreateImage("CB_MapStrip", mapOrbBtn.GetComponent<RectTransform>(), LoadSprite("cb_map_strip.png"), Image.Type.Simple);
+            mapStripImg.raycastTarget = false;
+            PlaceTopLeft(mapStripImg.rectTransform, 1.6f, 107.1f, 152f, 39f);
             var mapNameTxt = CreateText("CurrentMapName", mapOrbBtn.GetComponent<RectTransform>(), "奥奇广场", 19, new Color(0.88f, 0.96f, 1f, 1f), TextAlignmentOptions.Center, cnFont);
             mapNameTxt.rectTransform.anchorMin = new Vector2(0.5f, 0f);
             mapNameTxt.rectTransform.anchorMax = new Vector2(0.5f, 0f);
             mapNameTxt.rectTransform.pivot = new Vector2(0.5f, 0f);
-            mapNameTxt.rectTransform.anchoredPosition = new Vector2(0f, 8f);
+            mapNameTxt.rectTransform.anchoredPosition = new Vector2(0f, 27f);
             mapNameTxt.rectTransform.sizeDelta = new Vector2(140f, 28f);
+
+            // Official white side discs (sprite 449, depth 236/247) behind the music / hide-player icons
+            var discLeft = CreateImage("CB_SideDisc_CB_btn_music", cbRt, LoadSprite("cb_side_disc_left.png"), Image.Type.Simple);
+            discLeft.raycastTarget = false;
+            PlaceTopLeft(discLeft.rectTransform, 819.3f, 1070.5f, 84f, 53f);
+            var discRight = CreateImage("CB_SideDisc_CB_btn_hide_player", cbRt, LoadSprite("cb_side_disc_right.png"), Image.Type.Simple);
+            discRight.raycastTarget = false;
+            PlaceTopLeft(discRight.rectTransform, 1016.9f, 1070.5f, 84f, 53f);
+            // Music / hide-player glyphs were created earlier, so move them above the discs (depth 245 / 256)
+            musicBtn.transform.SetAsLastSibling();
+            if (hidePlayerBtn != null) hidePlayerBtn.transform.SetAsLastSibling();
 
             // 4. 1:1 Official Flash World Map Overlay (ZERO user screenshot — 100% layered official SWF art!)
             var mapOverlayRoot = new GameObject("OfficialWorldMapOverlay", typeof(RectTransform));

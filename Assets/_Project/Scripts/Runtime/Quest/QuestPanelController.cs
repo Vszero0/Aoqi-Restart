@@ -13,7 +13,7 @@ namespace Aoqi.Runtime.Quest
     /// and quest-ui-1to1-layout.json (zero hand-drawn UI chrome).
     /// Organized into 01_Frame_Static / 02_Core_Classic / 03_Modern_Optional hierarchy groups.
     /// </summary>
-    public sealed class QuestPanelController : MonoBehaviour
+    public sealed partial class QuestPanelController : MonoBehaviour
     {
         [Header("Serialized Configs & Pre-Bound Official Sprites")]
         [SerializeField] TextAsset officialQuestsJson;
@@ -109,6 +109,7 @@ namespace Aoqi.Runtime.Quest
                 : System.IO.File.ReadAllText(System.IO.Path.Combine(Application.dataPath, "_Project", "Configs", "quest-ui-1to1-layout.json"));
 
             Catalog = QuestService.ParseCatalog(questsText);
+            QuestStory.LimitEra(Catalog, 470);
             store = new QuestAssetStore(QuestService.ParseLayout(layoutText), boundSprites);
 
             panelRoot = QuestAssetStore.Node(stageRoot, "OfficialTaskPanelV2", 0, 0, QuestAssetStore.StageWidth, QuestAssetStore.StageHeight);
@@ -252,7 +253,7 @@ namespace Aoqi.Runtime.Quest
             // Finish callbacks normally advance the story. Dismissing the entire UI cancels it.
             closing = true;
             if (moviePlayer != null && moviePlayer.IsPlaying) moviePlayer.Finish();
-            if (talkView != null && talkView.IsOpen) talkView.Finish();
+            if (talkView != null && talkView.IsOpen) talkView.Cancel();
             if (rewardPopup != null && rewardPopup.IsOpen) rewardPopup.Close();
             closing = false;
             currentRegion = null;
@@ -299,7 +300,7 @@ namespace Aoqi.Runtime.Quest
             if (!initialized) return false;
             if (moviePlayer != null && moviePlayer.IsPlaying) { moviePlayer.Finish(); return true; }
             if (rewardPopup != null && rewardPopup.IsOpen) { rewardPopup.Close(); return true; }
-            if (talkView != null && talkView.IsOpen) { talkView.Finish(); return true; }
+            if (talkView != null && talkView.IsOpen) { talkView.Cancel(); return true; }
             if (currentRegion != null) { ShowOverview(); return true; }
             if (IsOpen) { CloseAll(); return true; }
             return false;
@@ -331,6 +332,7 @@ namespace Aoqi.Runtime.Quest
             var closeImg = store.PlaceSprite(overviewCore, "close", raycast: true);
             if (closeImg != null) store.BindClick(closeImg, CloseAll);
 
+            AddStoryBrowser();
             var replayImg = store.PlaceSprite(overviewCore, "replay", raycast: true);
             if (replayImg != null) store.BindClick(replayImg, () => PlayHeadMovie(firstTime: false));
 
@@ -703,57 +705,6 @@ namespace Aoqi.Runtime.Quest
             goKey = "tp310Go";
             return null;
         }
-
-        void StartQuestPlaythrough(OfficialQuestDef quest, bool replayOnly)
-        {
-            hoverTooltip.gameObject.SetActive(false);
-            var lines = quest.Dialogue.Count > 0 ? quest.Dialogue : BuildDefaultNarrative(quest);
-            talkView.Open(lines, () =>
-            {
-                if (closing) return;
-                if (replayOnly)
-                {
-                    RebuildRegionPanel();
-                    return;
-                }
-                QuestService.CompleteQuest(activeSave, Catalog, quest.Id, grantRewards: Grant);
-                onSaveChanged?.Invoke();
-
-                var displayRewards = quest.Rewards.Count > 0
-                    ? quest.Rewards
-                    : new List<OfficialRewardItem>
-                    {
-                        new() { Icon = "coin", Name = "金币", Description = $"{quest.Name} 通关奖励金币", Amount = 2000, Quality = 4 },
-                        new() { Icon = "exp", Name = "经验果", Description = $"{quest.Name} 通关经验奖励", Amount = 10, Quality = 1 }
-                    };
-
-                rewardPopup.ShowWithTaskFinish(displayRewards, activeSave, () =>
-                {
-                    RebuildRegionPanel();
-                });
-            });
-        }
-
-        List<OfficialDialogueLine> BuildDefaultNarrative(OfficialQuestDef quest) => new()
-        {
-            new OfficialDialogueLine
-            {
-                Speaker = "旁白之书",
-                Npc = 1381,
-                Text = $"【{currentRegion?.Name} · {quest.Name}】你翻开了冒险之书，属于小奥奇的全新剧情篇章正徐徐展开。"
-            },
-            new OfficialDialogueLine
-            {
-                Speaker = "旁白之书",
-                Npc = 1381,
-                Text = $"是否立即完成「{quest.Name}」的剧情探索并领取官方奖励？",
-                Choices = new List<OfficialDialogueChoice>
-                {
-                    new() { Text = "立即前往探索！", StarterId = quest.Id.ToString() },
-                    new() { Text = "等我做好准备再来。" }
-                }
-            }
-        };
 
         RewardGrantResult Grant(IReadOnlyList<RewardEntry> entries, string claimFlagId)
         {

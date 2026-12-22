@@ -23,6 +23,7 @@ namespace Aoqi.Runtime.Quest
         bool open;
         Action onFinished;
         Action onCancelled;
+        Action<int> onSelect;
 
         public bool IsOpen => open;
 
@@ -54,7 +55,7 @@ namespace Aoqi.Runtime.Quest
             choicesRoot = QuestAssetStore.Node(coreGroup, "ChoicesContainer", 0, 0, QuestAssetStore.StageWidth, QuestAssetStore.StageHeight);
 
             var skipImg = store.PlaceSprite(coreGroup, "skip", raycast: true);
-            if (skipImg != null) store.BindClick(skipImg, Finish);
+            if (skipImg != null) store.BindClick(skipImg, Cancel);
 
             // 03_Modern_Optional: reserved empty group (online danmaku bar omitted for single-player)
             QuestAssetStore.Node(root, "03_Modern_Optional", 0, 0, QuestAssetStore.StageWidth, QuestAssetStore.StageHeight);
@@ -62,11 +63,12 @@ namespace Aoqi.Runtime.Quest
             root.gameObject.SetActive(false);
         }
 
-        public void Open(IReadOnlyList<OfficialDialogueLine> dialogue, Action finished, Action cancelled = null)
+        public void Open(IReadOnlyList<OfficialDialogueLine> dialogue, Action finished, Action cancelled = null, Action<int> select = null)
         {
             lines = new List<OfficialDialogueLine>(dialogue);
             onFinished = finished;
             onCancelled = cancelled;
+            onSelect = select;
             lineIndex = 0;
             open = true;
             root.SetAsLastSibling();
@@ -102,7 +104,11 @@ namespace Aoqi.Runtime.Quest
         void ClearChoices()
         {
             for (int i = choicesRoot.childCount - 1; i >= 0; i--)
-                UnityEngine.Object.Destroy(choicesRoot.GetChild(i).gameObject);
+            {
+                var child = choicesRoot.GetChild(i).gameObject;
+                child.SetActive(false);
+                UnityEngine.Object.Destroy(child);
+            }
         }
 
         void BuildChoices(List<OfficialDialogueChoice> options)
@@ -111,29 +117,40 @@ namespace Aoqi.Runtime.Quest
             for (int i = 0; i < options.Count; i++)
             {
                 var opt = options[i];
-                float y = tm.ChoiceY + i * tm.ChoiceStep;
-                bool isCancel = string.IsNullOrEmpty(opt.Talk) && string.IsNullOrEmpty(opt.StarterId)
-                    && opt.Text.Contains("准备");
+                int index = i;
+                float y = tm.ChoiceY - 155 - (options.Count - i) * tm.ChoiceStep;
                 var rowHit = store.PlaceHitbox(choicesRoot, "Choice_" + i, tm.ChoiceX, y - 4, 860, 52,
-                    () => OnChoicePicked(isCancel));
+                    () => OnChoicePicked(index));
+                rowHit.image.color = new Color(.09f,.06f,.04f,.92f);
                 store.PlaceSpriteAt(rowHit.transform, "choice", 0, 4, 48, 47, true, false);
                 // Warm official orange #ff820c (Visual QA minor polish!)
                 store.Label(rowHit.transform, opt.Text, 56, 2, 790, 48, 28, QuestAssetStore.Hex(0xff820c), TextAnchor.MiddleLeft, true);
             }
         }
 
-        void OnChoicePicked(bool isCancel)
+        void OnChoicePicked(int index)
         {
-            if (isCancel)
-            {
-                open = false;
-                root.gameObject.SetActive(false);
-                var cb = onCancelled;
-                onFinished = onCancelled = null;
-                cb?.Invoke();
-                return;
-            }
-            AdvanceToNextLine();
+            if (!open) return;
+            var callback = onSelect;
+            if (callback == null) { AdvanceToNextLine(); return; }
+            Hide();
+            callback(index);
+        }
+
+        void Hide()
+        {
+            open = false;
+            root.gameObject.SetActive(false);
+            onFinished = onCancelled = null;
+            onSelect = null;
+        }
+
+        public void Cancel()
+        {
+            if (!open) return;
+            var callback = onCancelled;
+            Hide();
+            callback?.Invoke();
         }
 
         public void Tick(float deltaTime)
@@ -183,10 +200,8 @@ namespace Aoqi.Runtime.Quest
         public void Finish()
         {
             if (!open) return;
-            open = false;
-            root.gameObject.SetActive(false);
             var cb = onFinished;
-            onFinished = null;
+            Hide();
             cb?.Invoke();
         }
     }

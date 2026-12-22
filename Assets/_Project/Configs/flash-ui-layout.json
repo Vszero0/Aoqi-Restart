@@ -11,10 +11,10 @@
     },
     "btn_map": {
       "file": "cb_btn_map.png",
-      "x": 892,
-      "y": 984,
-      "w": 136,
-      "h": 136
+      "x": 883,
+      "y": 974,
+      "w": 155,
+      "h": 171
     },
     "btn_music": {
       "file": "cb_btn_music.png",

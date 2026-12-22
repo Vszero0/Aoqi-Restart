@@ -55,6 +55,7 @@ namespace Aoqi.Data
         [JsonProperty("questId")] public string QuestId { get; set; } = "q001_explore_square";
         [JsonProperty("stepIndex")] public int StepIndex { get; set; }
         [JsonProperty("summary")] public string Summary { get; set; } = "序章 · 探索奥奇广场";
+        [JsonProperty("storyBookmarks")] public Dictionary<int, StoryBookmark> StoryBookmarks { get; set; } = new();
         [JsonProperty("completedQuestIds")] public List<string> CompletedQuestIds { get; set; } = new();
     }
 
@@ -311,6 +312,7 @@ namespace Aoqi.Data
             _legacyGold = null;
 
             MainQuest ??= new MainQuestProgress();
+            MainQuest.StoryBookmarks ??= new();
             MainQuest.CompletedQuestIds ??= new List<string>();
             if (!string.IsNullOrWhiteSpace(_legacyQuestSummary) && (wasLegacyV1 || string.IsNullOrWhiteSpace(MainQuest.Summary)))
                 MainQuest.Summary = _legacyQuestSummary;
@@ -769,6 +771,7 @@ namespace Aoqi.Data
         {
             if (string.IsNullOrWhiteSpace(questId)) return false;
             MainQuest ??= new MainQuestProgress();
+            MainQuest.StoryBookmarks ??= new();
             MainQuest.CompletedQuestIds ??= new List<string>();
             bool added = false;
             if (!MainQuest.CompletedQuestIds.Contains(questId))

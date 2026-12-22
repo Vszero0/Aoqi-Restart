@@ -14,9 +14,9 @@ namespace Aoqi.Runtime.UI
 {
     /// <summary>
     /// Automatically enhances TitleScene & WorldScene with 1:1 official Flash hover effects (no synthetic SFX):
-    /// - ControlBar center Map Orb (CB_btn_map): real 40-frame official Flash Over animation (glowing orb + diagonal sheen + dual radar ripples + bobbing pin), 1:1 stage-aligned with zero deformation
+    /// - ControlBar center Map Orb (CB_btn_map): real 40-frame official Flash Over animation (glowing orb + additive flash sweep + dual radar ripples + bobbing pin), 1:1 stage-aligned with zero deformation; official dark-blue strip above orb + white side discs behind music/hide-player buttons
     /// - ControlBar & Login buttons: exact official 1.03x~1.05x center-pivot scale, glow highlight, press bounce, official Over sprite swaps (aspect-preserved)
-    /// - WorldMap 7 bottom core landmarks (WM_Core_*): exact 1.00x stage-calibrated F2 hover-glow overlay + official Flash 11-frame scale sequence (1.00 -> 1.10 on enter, 1.10 -> 1.00 on exit, zero shrinking)
+    /// - WorldMap 7 bottom core landmarks (WM_Core_*): real 11-frame official Flash MovieClip (rest on frame 1, hover plays frames 2..6 and holds frame 6, exit plays frames 7..11 back to frame 1)
     /// - WorldMap 21 Page-1 islands: official glowing island Over sprites ABOVE WM_AreaNamesLayer + per-island red label splitting so the hovered island's red name hides cleanly (zero duplicate text)
     /// - Official Show/Hide Scene Names 2-frame toggle sync
     /// Completely non-invasive: requires zero changes to existing .unity scene files.
@@ -31,6 +31,7 @@ namespace Aoqi.Runtime.UI
 
         JObject hoverManifest;
         Sprite[] cachedBtnMapFrames;
+        readonly Dictionary<string, Sprite[]> cachedCoreAnimFrames = new(StringComparer.OrdinalIgnoreCase);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Bootstrap()
@@ -65,6 +66,7 @@ namespace Aoqi.Runtime.UI
             loadedSprites.Clear();
             loadedTextures.Clear();
             cachedBtnMapFrames = null;
+            cachedCoreAnimFrames.Clear();
         }
 
         void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -178,6 +180,39 @@ namespace Aoqi.Runtime.UI
             return cachedBtnMapFrames;
         }
 
+        Sprite[] GetOrSliceCoreFrames(string key, JObject animSpec)
+        {
+            if (cachedCoreAnimFrames.TryGetValue(key, out var cached) && cached != null && cached.Length > 0)
+                return cached;
+
+            string file = animSpec.Value<string>("file");
+            int cellW = animSpec.Value<int>("cellW");
+            int cellH = animSpec.Value<int>("cellH");
+            int cols = animSpec.Value<int>("cols");
+            int rows = animSpec.Value<int>("rows");
+            int frameCount = animSpec.Value<int>("frameCount");
+
+            var tex = GetOrLoadHoverTexture(file, readable: false);
+            if (tex == null || cellW <= 0 || cellH <= 0 || cols <= 0 || rows <= 0 || frameCount <= 0)
+                return null;
+
+            var frames = new Sprite[frameCount];
+            for (int i = 0; i < frameCount; i++)
+            {
+                int r = i / cols;
+                int c = i % cols;
+                float px = c * cellW;
+                float py = tex.height - (r + 1) * cellH;
+                if (px < 0 || py < 0 || px + cellW > tex.width || py + cellH > tex.height)
+                    continue;
+                var sp = Sprite.Create(tex, new Rect(px, py, cellW, cellH), new Vector2(0.5f, 0.5f), 100f);
+                ownedAssets.Add(sp);
+                frames[i] = sp;
+            }
+            cachedCoreAnimFrames[key] = frames;
+            return frames;
+        }
+
         void ApplyToActiveScene(Scene scene)
         {
             if (!scene.IsValid()) return;
@@ -271,10 +306,40 @@ namespace Aoqi.Runtime.UI
             }
 
             SetupWorldMap21GlowingIslands();
+            SetupDockExtras(buttons);
         }
 
         void SetupBtnMapOfficialAnimation(Button btn)
         {
+            // Restore official 1:1 stage rect of the map orb (DefineButton2_384 is scaled 1.15 in ControlBar_Res)
+            var baseSpec = hoverManifest?["btnMapBase"] as JObject;
+            var rt = btn.GetComponent<RectTransform>();
+            if (baseSpec != null && rt != null)
+            {
+                float bx = baseSpec.Value<float>("x");
+                float by = baseSpec.Value<float>("y");
+                float bw = baseSpec.Value<float>("w");
+                float bh = baseSpec.Value<float>("h");
+                rt.anchorMin = new Vector2(0f, 1f);
+                rt.anchorMax = new Vector2(0f, 1f);
+                rt.pivot = new Vector2(0f, 1f);
+                rt.anchoredPosition = new Vector2(bx, -by);
+                rt.sizeDelta = new Vector2(bw, bh);
+
+                // Keep CurrentMapName inside the official dark-blue strip (stage y 1090..1118)
+                var label = rt.Find("CurrentMapName") as RectTransform;
+                if (label != null)
+                    label.anchoredPosition = new Vector2(0f, (by + bh) - 1118f);
+
+                // Official z-order: orb (depth 145) < dark-blue strip (207) < white discs (236/247) < music/hide (245/256)
+                var musicBtn = FindButtonByName("CB_btn_music");
+                if (musicBtn != null && musicBtn.transform.parent == rt.parent
+                    && musicBtn.transform.GetSiblingIndex() < rt.GetSiblingIndex())
+                    rt.SetSiblingIndex(musicBtn.transform.GetSiblingIndex());
+
+                SetupDockMapStrip(rt, bx, by);
+            }
+
             var frames = GetOrSliceBtnMapFrames(out var animSpec);
             if (frames == null || animSpec == null)
             {
@@ -289,14 +354,115 @@ namespace Aoqi.Runtime.UI
             float animH = animSpec.Value<float>("h");
             float fps = Mathf.Max(12f, animSpec.Value<float>("fps"));
 
-            // CB_btn_map sits at stage rect (892, 984, 136x136) in flash-ui-layout.json; compute exact pixel offset relative to its centered rect
-            var rt = btn.GetComponent<RectTransform>();
             var anim = EnsureComponent<OfficialBtnMapHoverAnim>(btn.gameObject);
             anim.Configure(btn, rt, frames, animX, animY, animW, animH, fps);
         }
 
+        Button FindButtonByName(string name)
+        {
+            foreach (var b in FindObjectsOfType<Button>(true))
+                if (b.gameObject.name == name) return b;
+            return null;
+        }
+
+        void SetupDockMapStrip(RectTransform mapRt, float baseX, float baseY)
+        {
+            var spec = hoverManifest?["dockMapStrip"] as JObject;
+            if (spec == null || mapRt == null || mapRt.Find("CB_MapStrip") != null) return;
+            Sprite sp = GetOrLoadHoverSprite(spec.Value<string>("file"));
+            if (sp == null) return;
+
+            var go = new GameObject("CB_MapStrip", typeof(RectTransform), typeof(Image));
+            var t = go.GetComponent<RectTransform>();
+            t.SetParent(mapRt, false);
+            t.anchorMin = new Vector2(0f, 1f);
+            t.anchorMax = new Vector2(0f, 1f);
+            t.pivot = new Vector2(0f, 1f);
+            t.anchoredPosition = new Vector2(spec.Value<float>("x") - baseX, -(spec.Value<float>("y") - baseY));
+            t.sizeDelta = new Vector2(spec.Value<float>("w"), spec.Value<float>("h"));
+
+            var img = go.GetComponent<Image>();
+            img.sprite = sp;
+            img.raycastTarget = false;
+            img.preserveAspect = false;
+
+            // Above the animated orb overlay, below CurrentMapName label
+            var label = mapRt.Find("CurrentMapName");
+            if (label != null) t.SetSiblingIndex(label.GetSiblingIndex());
+            else t.SetAsLastSibling();
+        }
+
+        void SetupDockExtras(Button[] buttons)
+        {
+            var arr = hoverManifest?["dockSideDiscs"] as JArray;
+            if (arr == null) return;
+
+            Button mapBtn = null;
+            foreach (var b in buttons)
+                if (b != null && b.gameObject.name == "CB_btn_map") { mapBtn = b; break; }
+            if (mapBtn == null || mapBtn.transform.parent == null) return;
+
+            // Official depth: strip (207) < white discs (236/247) < music/hide buttons (245/256)
+            // Insert both discs right after the map orb subtree (which contains the strip overlay) so they render above it.
+            var parent = mapBtn.transform.parent;
+            int insertIndex = mapBtn.transform.GetSiblingIndex() + 1;
+            foreach (var token in arr)
+            {
+                if (token is not JObject spec) continue;
+                string goName = "CB_SideDisc_" + spec.Value<string>("beforeButton");
+                if (parent.Find(goName) != null) continue;
+                Sprite sp = GetOrLoadHoverSprite(spec.Value<string>("file"));
+                if (sp == null) continue;
+
+                var go = new GameObject(goName, typeof(RectTransform), typeof(Image));
+                var t = go.GetComponent<RectTransform>();
+                t.SetParent(parent, false);
+                t.anchorMin = new Vector2(0f, 1f);
+                t.anchorMax = new Vector2(0f, 1f);
+                t.pivot = new Vector2(0f, 1f);
+                t.anchoredPosition = new Vector2(spec.Value<float>("x"), -spec.Value<float>("y"));
+                t.sizeDelta = new Vector2(spec.Value<float>("w"), spec.Value<float>("h"));
+
+                var img = go.GetComponent<Image>();
+                img.sprite = sp;
+                img.raycastTarget = false;
+                img.preserveAspect = false;
+                t.SetSiblingIndex(insertIndex);
+                insertIndex++;
+            }
+
+            // Music / hide-player buttons were created before the map orb in the scene, so they render under the discs.
+            // Move both right after the discs (official order: music 245 < hide 256).
+            int after = mapBtn.transform.GetSiblingIndex() + 1;
+            while (after < parent.childCount && parent.GetChild(after).name.StartsWith("CB_SideDisc_", StringComparison.Ordinal))
+                after++;
+            var music = FindButtonByName("CB_btn_music");
+            var hide = FindButtonByName("CB_btn_hide_player");
+            if (music != null && music.transform.parent == parent)
+                music.transform.SetSiblingIndex(after++);
+            if (hide != null && hide.transform.parent == parent)
+                hide.transform.SetSiblingIndex(after++);
+        }
+
         void SetupCoreLandmarkOfficialHover(Button btn)
         {
+            var animSpec = hoverManifest?["worldmapCoreAnim"]?[btn.gameObject.name] as JObject;
+            if (animSpec != null)
+            {
+                var frames = GetOrSliceCoreFrames(btn.gameObject.name, animSpec);
+                if (frames != null && frames.Length > 0)
+                {
+                    float offsetX = animSpec.Value<float>("offsetX");
+                    float offsetY = animSpec.Value<float>("offsetY");
+                    float cellW = animSpec.Value<float>("cellW");
+                    float cellH = animSpec.Value<float>("cellH");
+                    float fps = Mathf.Max(12f, animSpec.Value<float>("fps"));
+                    var coreAnim = EnsureComponent<OfficialCoreLandmarkHoverAnim>(btn.gameObject);
+                    coreAnim.Configure(btn, frames, cellW, cellH, offsetX, offsetY, fps);
+                    return;
+                }
+            }
+
             var spec = hoverManifest?["worldmapCoreHover"]?[btn.gameObject.name] as JObject;
             Sprite hoverSp = spec != null ? GetOrLoadHoverSprite(spec.Value<string>("file")) : null;
 
@@ -796,6 +962,123 @@ namespace Aoqi.Runtime.UI
     }
 
     /// <summary>
+    /// 1:1 Official Flash WorldMap bottom 7 core landmarks (CommonMapSp.as + map_common_icon.swf):
+    /// 11-frame MovieClip per icon. Rest on frame 1; PointerEnter plays frames 2..6 and holds frame 6 (stop);
+    /// PointerExit plays frames 7..11 and loops back to frame 1 (stop).
+    /// </summary>
+    public sealed class OfficialCoreLandmarkHoverAnim : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    {
+        const int HoverStartFrame = 1; // official frame 2
+        const int HoverEndFrame = 5;   // official frame 6 (stop)
+        const int ExitStartFrame = 6;  // official frame 7
+        const int ExitEndFrame = 10;   // official frame 11 -> loops to frame 1
+
+        Image animImg;
+        Sprite[] frames;
+        float fps = 39f;
+
+        bool initialized;
+        bool hovering;
+        bool playing;
+        int currentFrame;
+        int playEndFrame;
+        float frameTimer;
+
+        public void Configure(Button btn, Sprite[] animFrames, float cellW, float cellH, float offsetX, float offsetY, float animFps)
+        {
+            Image baseImg = btn != null ? btn.targetGraphic as Image : GetComponent<Image>();
+            frames = animFrames;
+            fps = animFps;
+
+            if (!initialized)
+            {
+                initialized = true;
+                OfficialUiHoverManager.CenterPivotWithoutMoving(GetComponent<RectTransform>());
+                if (btn != null && btn.transition == Selectable.Transition.ColorTint)
+                    btn.transition = Selectable.Transition.None;
+
+                var ovGo = new GameObject("CoreLandmarkAnimOverlay", typeof(RectTransform), typeof(Image));
+                ovGo.transform.SetParent(transform, false);
+                var ovRt = ovGo.GetComponent<RectTransform>();
+                ovRt.anchorMin = new Vector2(0.5f, 0.5f);
+                ovRt.anchorMax = new Vector2(0.5f, 0.5f);
+                ovRt.pivot = new Vector2(0.5f, 0.5f);
+                ovRt.anchoredPosition = new Vector2(offsetX, offsetY);
+                ovRt.sizeDelta = new Vector2(cellW, cellH);
+
+                animImg = ovGo.GetComponent<Image>();
+                animImg.raycastTarget = false;
+                animImg.preserveAspect = false;
+                animImg.color = Color.white;
+
+                // Base image stays raycastable but visually replaced by the official frame overlay
+                if (baseImg != null) baseImg.color = new Color(1f, 1f, 1f, 0.002f);
+                ApplyFrame(0);
+            }
+        }
+
+        void OnDisable()
+        {
+            hovering = false;
+            playing = false;
+            frameTimer = 0f;
+            currentFrame = 0;
+            if (initialized) ApplyFrame(0);
+        }
+
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            hovering = true;
+            Play(HoverStartFrame, HoverEndFrame);
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            hovering = false;
+            Play(ExitStartFrame, ExitEndFrame);
+        }
+
+        void Play(int startFrame, int endFrame)
+        {
+            if (!initialized || frames == null || frames.Length == 0) return;
+            playing = true;
+            playEndFrame = Mathf.Min(endFrame, frames.Length - 1);
+            frameTimer = 0f;
+            ApplyFrame(Mathf.Min(startFrame, frames.Length - 1));
+        }
+
+        void ApplyFrame(int index)
+        {
+            if (animImg == null || frames == null || frames.Length == 0) return;
+            index = Mathf.Clamp(index, 0, frames.Length - 1);
+            currentFrame = index;
+            if (frames[index] != null) animImg.sprite = frames[index];
+        }
+
+        void Update()
+        {
+            if (!initialized || !playing || frames == null || frames.Length == 0) return;
+            frameTimer += Time.unscaledDeltaTime * fps;
+            while (frameTimer >= 1f)
+            {
+                frameTimer -= 1f;
+                if (currentFrame < playEndFrame)
+                {
+                    ApplyFrame(currentFrame + 1);
+                }
+                else
+                {
+                    // Sequence finished: hover holds frame 6, exit loops back to frame 1
+                    playing = false;
+                    frameTimer = 0f;
+                    ApplyFrame(hovering ? HoverEndFrame : 0);
+                    break;
+                }
+            }
+        }
+    }
+
+    /// <summary>
     /// Official Flash button hover/press feedback: smooth center-pivot scale, subtle lift, and aspect-safe Over-state sprite swap.
     /// </summary>
     public sealed class UiHoverJuicyButton : MonoBehaviour,
@@ -933,54 +1216,55 @@ namespace Aoqi.Runtime.UI
         {
             img = target;
             redLabelImg = matchingRedLabel;
+            ApplyState();
         }
 
         void OnDisable()
         {
             hovered = false;
             pressed = false;
-            if (img != null) img.color = new Color(1f, 1f, 1f, 0.002f);
-            if (redLabelImg != null) redLabelImg.color = Color.white;
+            ApplyState();
         }
 
-        public void OnPointerEnter(PointerEventData eventData) => hovered = true;
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            hovered = true;
+            ApplyState();
+        }
 
         public void OnPointerExit(PointerEventData eventData)
         {
             hovered = false;
             pressed = false;
+            ApplyState();
         }
 
-        public void OnPointerDown(PointerEventData eventData) => pressed = true;
-        public void OnPointerUp(PointerEventData eventData) => pressed = false;
-
-        void Update()
+        public void OnPointerDown(PointerEventData eventData)
         {
-            float t = 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime);
+            pressed = true;
+            ApplyState();
+        }
 
+        public void OnPointerUp(PointerEventData eventData)
+        {
+            pressed = false;
+            ApplyState();
+        }
+
+        // Snap instead of fading: official Flash swaps the area sub-map & red label immediately,
+        // so rapid island-to-island movement never leaves overlapping translucent ghosts.
+        void ApplyState()
+        {
             if (img != null)
             {
-                float targetA = hovered ? 1.0f : 0.002f;
-                float brightness = pressed ? 0.90f : 1.0f;
-                Color cur = img.color;
-                if (Mathf.Abs(cur.a - targetA) > 0.001f || Mathf.Abs(cur.r - brightness) > 0.001f)
-                {
-                    float nextA = Mathf.Lerp(cur.a, targetA, t);
-                    float nextC = Mathf.Lerp(cur.r, brightness, t);
-                    img.color = new Color(nextC, nextC, nextC, nextA);
-                }
+                float brightness = hovered && pressed ? 0.90f : 1.0f;
+                img.color = new Color(brightness, brightness, brightness, hovered ? 1f : 0.002f);
             }
 
             if (redLabelImg != null)
             {
-                // Cross-fade out THIS island's red label while hovered so only the glowing blue official plaque shows!
-                float targetLabelA = hovered ? 0.0f : 1.0f;
-                Color lc = redLabelImg.color;
-                if (Mathf.Abs(lc.a - targetLabelA) > 0.002f)
-                {
-                    float nextLA = Mathf.Lerp(lc.a, targetLabelA, t);
-                    redLabelImg.color = new Color(1f, 1f, 1f, nextLA);
-                }
+                // Hide THIS island's red label instantly while hovered so only the glowing blue official plaque shows.
+                redLabelImg.color = new Color(1f, 1f, 1f, hovered ? 0f : 1f);
             }
         }
     }
