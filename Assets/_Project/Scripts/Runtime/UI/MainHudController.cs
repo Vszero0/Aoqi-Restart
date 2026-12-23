@@ -47,6 +47,7 @@ namespace Aoqi.Runtime.UI
         [SerializeField] GameObject aresHallInteractRoot = null;
         [SerializeField] Button aresHallOpenChallengeBtn = null;
         SceneNameBroadcastController sceneNameBroadcast = null;
+        Material mapNameBadgeMaterial = null;
 
         [Header("Pet Hospital Scene Interaction")]
         [SerializeField] GameObject hospitalHealBannerRoot;
@@ -271,7 +272,59 @@ namespace Aoqi.Runtime.UI
             }
             if (stageRt != null)
                 sceneNameBroadcast = SceneNameBroadcastController.Create(stageRt);
+            StyleCurrentMapNameBadge();
             HandleMapChanged(worldMapController != null ? worldMapController.CurrentMap : null);
+        }
+
+        void StyleCurrentMapNameBadge()
+        {
+            if (currentMapNameText == null) return;
+
+            var badgeFont = RuntimeChineseFont.GetMapBadgeFont();
+            if (badgeFont != null)
+                currentMapNameText.font = badgeFont;
+
+            var rt = currentMapNameText.rectTransform;
+            rt.anchorMin = new Vector2(0.5f, 0f);
+            rt.anchorMax = new Vector2(0.5f, 0f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.anchoredPosition = new Vector2(0f, 22f);
+            rt.sizeDelta = new Vector2(150f, 38f);
+
+            currentMapNameText.alignment = TextAlignmentOptions.Center;
+            currentMapNameText.enableWordWrapping = false;
+            currentMapNameText.overflowMode = TextOverflowModes.Overflow;
+            currentMapNameText.enableAutoSizing = true;
+            currentMapNameText.fontSizeMin = 20f;
+            currentMapNameText.fontSizeMax = 28f;
+            currentMapNameText.fontSize = 27f;
+            currentMapNameText.fontStyle = FontStyles.Bold;
+            currentMapNameText.characterSpacing = 1.5f;
+            currentMapNameText.color = Color.white;
+            currentMapNameText.enableVertexGradient = true;
+            currentMapNameText.colorGradient = new VertexGradient(
+                new Color(1.00f, 1.00f, 1.00f, 1f),
+                new Color(1.00f, 1.00f, 1.00f, 1f),
+                new Color(1.00f, 0.90f, 0.58f, 1f),
+                new Color(1.00f, 0.90f, 0.58f, 1f));
+
+            var sharedMat = currentMapNameText.fontSharedMaterial;
+            if (sharedMat != null)
+            {
+                if (mapNameBadgeMaterial != null)
+                    Destroy(mapNameBadgeMaterial);
+                mapNameBadgeMaterial = new Material(sharedMat);
+                mapNameBadgeMaterial.EnableKeyword("OUTLINE_ON");
+                mapNameBadgeMaterial.SetColor("_OutlineColor", new Color(0.03f, 0.08f, 0.22f, 0.98f));
+                mapNameBadgeMaterial.SetFloat("_OutlineWidth", 0.22f);
+                mapNameBadgeMaterial.EnableKeyword("UNDERLAY_ON");
+                mapNameBadgeMaterial.SetColor("_UnderlayColor", new Color(0.00f, 0.03f, 0.12f, 0.88f));
+                mapNameBadgeMaterial.SetFloat("_UnderlayOffsetX", 0f);
+                mapNameBadgeMaterial.SetFloat("_UnderlayOffsetY", -0.55f);
+                mapNameBadgeMaterial.SetFloat("_UnderlayDilate", 0.25f);
+                mapNameBadgeMaterial.SetFloat("_UnderlaySoftness", 0.22f);
+                currentMapNameText.fontMaterial = mapNameBadgeMaterial;
+            }
         }
 
         void Update()
@@ -361,6 +414,11 @@ namespace Aoqi.Runtime.UI
 
         void OnDestroy()
         {
+            if (mapNameBadgeMaterial != null)
+            {
+                Destroy(mapNameBadgeMaterial);
+                mapNameBadgeMaterial = null;
+            }
             if (talentReformPanel != null)
                 talentReformPanel.OnClosed -= RefreshMovementLock;
             if (starHuntPanel != null)

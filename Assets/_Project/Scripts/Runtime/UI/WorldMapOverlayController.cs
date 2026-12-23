@@ -27,6 +27,8 @@ namespace Aoqi.Runtime.UI
         [SerializeField] Button closeButton;
         [SerializeField] Button toggleNamesButton;
         [SerializeField] TMP_Text currentLocationText;
+        [SerializeField] TMP_Text versionProgressText;
+        [SerializeField, Range(0, 100)] int versionProgressPercent = 35;
         [SerializeField] MapButtonBinding[] mapButtons;
 
         [Header("Controllers")]
@@ -149,7 +151,7 @@ namespace Aoqi.Runtime.UI
         void Start()
         {
             if (overlayRoot != null) overlayRoot.SetActive(false);
-            if (currentLocationText != null) currentLocationText.raycastTarget = false;
+            ConfigureTopBarLabels();
             if (closeButton != null) closeButton.onClick.AddListener(() => SetOpen(false));
             if (toggleNamesButton != null) toggleNamesButton.onClick.AddListener(ToggleNames);
 
@@ -200,9 +202,99 @@ namespace Aoqi.Runtime.UI
                 playerController.SetMovementLocked(open);
 
             if (open && currentLocationText != null && worldMapController?.CurrentMap != null)
-                currentLocationText.text = $"当前位置：{worldMapController.CurrentMap.Name}";
+                currentLocationText.text = FormatLocationText(worldMapController.CurrentMap.Name);
+            if (open) RefreshVersionProgressText();
 
             if (open) RefreshMarker();
+        }
+
+        static string FormatLocationText(string mapName)
+        {
+            return $"当前位置：<color=#C43E00>{mapName}</color>";
+        }
+
+        public void SetVersionProgress(int percent)
+        {
+            versionProgressPercent = Mathf.Clamp(percent, 0, 100);
+            RefreshVersionProgressText();
+        }
+
+        void RefreshVersionProgressText()
+        {
+            if (versionProgressText == null) return;
+            var badgeFont = RuntimeChineseFont.GetMapBadgeFont();
+            if (badgeFont != null && versionProgressText.font != badgeFont)
+                versionProgressText.font = badgeFont;
+            versionProgressText.text = $"当前版本游戏进度：<b><color=#C43E00>{versionProgressPercent}%</color></b>";
+        }
+
+        void ConfigureTopBarLabels()
+        {
+            var badgeFont = RuntimeChineseFont.GetMapBadgeFont();
+
+            if (currentLocationText != null)
+            {
+                currentLocationText.raycastTarget = false;
+                if (badgeFont != null) currentLocationText.font = badgeFont;
+                var locRt = currentLocationText.rectTransform;
+                locRt.anchorMin = new Vector2(0f, 1f);
+                locRt.anchorMax = new Vector2(0f, 1f);
+                locRt.pivot = new Vector2(0f, 1f);
+                locRt.anchoredPosition = new Vector2(56f, -6f);
+                locRt.sizeDelta = new Vector2(384f, 52f);
+
+                currentLocationText.alignment = TextAlignmentOptions.Center;
+                currentLocationText.enableWordWrapping = false;
+                currentLocationText.overflowMode = TextOverflowModes.Overflow;
+                currentLocationText.enableAutoSizing = true;
+                currentLocationText.fontSizeMin = 24f;
+                currentLocationText.fontSizeMax = 34f;
+                currentLocationText.fontSize = 32f;
+                currentLocationText.fontStyle = FontStyles.Normal;
+                currentLocationText.characterSpacing = 1.5f;
+                currentLocationText.color = new Color(0.14f, 0.24f, 0.42f, 1f);
+                if (worldMapController?.CurrentMap != null)
+                    currentLocationText.text = FormatLocationText(worldMapController.CurrentMap.Name);
+            }
+
+            if (versionProgressText == null && overlayRoot != null)
+            {
+                var existing = overlayRoot.transform.Find("WM_VersionProgress");
+                if (existing != null)
+                    versionProgressText = existing.GetComponent<TMP_Text>();
+
+                if (versionProgressText == null)
+                {
+                    var go = new GameObject("WM_VersionProgress", typeof(RectTransform), typeof(TextMeshProUGUI));
+                    go.transform.SetParent(overlayRoot.transform, false);
+                    versionProgressText = go.GetComponent<TextMeshProUGUI>();
+                }
+            }
+
+            if (versionProgressText != null)
+            {
+                versionProgressText.raycastTarget = false;
+                if (badgeFont != null) versionProgressText.font = badgeFont;
+                var progRt = versionProgressText.rectTransform;
+                progRt.anchorMin = new Vector2(0f, 1f);
+                progRt.anchorMax = new Vector2(0f, 1f);
+                progRt.pivot = new Vector2(0f, 1f);
+                // Centered inside the top-right white pill of wm_frame.png (x=1493..1844, y=9..48)
+                progRt.anchoredPosition = new Vector2(1497f, -9f);
+                progRt.sizeDelta = new Vector2(344f, 40f);
+
+                versionProgressText.alignment = TextAlignmentOptions.Center;
+                versionProgressText.enableWordWrapping = false;
+                versionProgressText.overflowMode = TextOverflowModes.Overflow;
+                versionProgressText.enableAutoSizing = true;
+                versionProgressText.fontSizeMin = 20f;
+                versionProgressText.fontSizeMax = 28f;
+                versionProgressText.fontSize = 27f;
+                versionProgressText.fontStyle = FontStyles.Normal;
+                versionProgressText.characterSpacing = 1.2f;
+                versionProgressText.color = new Color(0.14f, 0.24f, 0.42f, 1f);
+                RefreshVersionProgressText();
+            }
         }
 
         void OnMapClicked(string mapId)

@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using Aoqi.Data;
 using Aoqi.Runtime.Collection;
@@ -30,7 +31,7 @@ namespace Aoqi.Runtime.UI
         QuestPanelController questPanel;
         WorldQuestNpcCatalog npcCatalog;
         WorldQuestNpcLayer npcLayer;
-        GameObject squareNpcNameplate;
+        readonly Dictionary<string, GameObject> mapNpcNameplates = new();
         bool questWasOpen;
         PetCollectionPanelController dictPanel;
         WildCapturePanelController wildPanel;
@@ -109,7 +110,7 @@ namespace Aoqi.Runtime.UI
             challengePanel.OnClosed += hud.RefreshMovementLock;
             flow.OnSaveUpdated += HandleExternalSaveUpdated;
             BuildHud(stageRoot, cache);
-            RefreshSquareNameplate();
+            RefreshMapNameplates();
 
             var route = flow.ConsumePendingReturnRoute();
             if (route == null) return;
@@ -146,7 +147,7 @@ namespace Aoqi.Runtime.UI
         void MapChanged(WorldMapDef map)
         {
             RefreshWorldNpcs();
-            RefreshSquareNameplate();
+            RefreshMapNameplates();
             OnMapEntered?.Invoke(map.Id);
         }
 
@@ -303,10 +304,14 @@ namespace Aoqi.Runtime.UI
             if (pet != null)
                 pet.gameObject.AddComponent<PetDockMenu>().Bind(pet, cache, cnFont, hud);
 
-            var square = CollectionAssetStore.Node(stage, "SquareNpcNameplate", 0, 0, 1920, 1120);
-            if (overlay != null) square.SetSiblingIndex(overlay.GetSiblingIndex());
-            squareNpcNameplate = square.gameObject;
-            BuildNpcNameplate(square, cache, "DingDingNameplate", "maps/square_dingding_nameplate.png", 1400f, 680f);
+            var plates = CollectionAssetStore.Node(stage, "MapNpcNameplates", 0, 0, 1920, 1120);
+            if (overlay != null) plates.SetSiblingIndex(overlay.GetSiblingIndex());
+            mapNpcNameplates["aoqi_square"] = BuildNpcNameplate(plates, cache,
+                "DingDingNameplate", "maps/square_dingding_nameplate.png", 1400f, 680f);
+            mapNpcNameplates["pet_hospital"] = BuildNpcNameplate(plates, cache,
+                "LeLeNameplate", "maps/hospital_lele_nameplate.png", 1600f, 902f);
+            mapNpcNameplates["pet_center"] = BuildNpcNameplate(plates, cache,
+                "LeFeiNameplate", "maps/center_lefei_nameplate.png", 504f, 534f);
 
             var hall = stage.Find("StarGodHallInteractLayer");
             if (hall == null) return;
@@ -318,18 +323,19 @@ namespace Aoqi.Runtime.UI
             BuildNpcNameplate(hall, cache, "LongDiNameplate", "maps/stargod_longdi_nameplate.png", 1320f, 510f);
         }
 
-        void RefreshSquareNameplate()
+        void RefreshMapNameplates()
         {
-            if (squareNpcNameplate != null)
-                squareNpcNameplate.SetActive(CurrentMapId == "aoqi_square");
+            foreach (var plate in mapNpcNameplates)
+                plate.Value.SetActive(CurrentMapId == plate.Key);
         }
 
-        static void BuildNpcNameplate(Transform parent, PetAssetCache cache, string nodeName,
+        static GameObject BuildNpcNameplate(Transform parent, PetAssetCache cache, string nodeName,
             string assetPath, float anchorX, float anchorY)
         {
-            if (parent.Find(nodeName) != null) return;
+            var existing = parent.Find(nodeName);
+            if (existing != null) return existing.gameObject;
             const float plateW = 146f, plateH = 42f;
-            // Both plates sit seven HD stage pixels below the official NpcConfig anchor.
+            // Nameplates sit seven HD stage pixels below the official NpcConfig anchor.
             var rt = CollectionAssetStore.Node(parent, nodeName,
                 anchorX - plateW * 0.5f, anchorY + 7f, plateW, plateH);
             var img = rt.gameObject.AddComponent<Image>();
@@ -338,6 +344,7 @@ namespace Aoqi.Runtime.UI
             img.preserveAspect = true;
             img.color = Color.white;
             img.raycastTarget = false;
+            return rt.gameObject;
         }
     }
 }

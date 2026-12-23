@@ -57,6 +57,7 @@ namespace Aoqi.Runtime.World
         {
             [JsonProperty("id")] public string Id { get; set; }
             [JsonProperty("stride")] public float Stride { get; set; }
+            [JsonProperty("mode")] public string Mode { get; set; }
             [JsonProperty("kind")] public string Kind { get; set; }
             [JsonProperty("atlas")] public string Atlas { get; set; }
             [JsonProperty("atlasWidth")] public int AtlasWidth { get; set; }
@@ -196,9 +197,19 @@ namespace Aoqi.Runtime.World
                     StartSceneEffects("aoqi_square");
                     StartWorldNpcAtlas("npcDingDing", "maps/square_dingding", 10);
                 }
-                else if (map.Id == "starlight_avenue")
+                else if (map.Id == "pet_hospital")
                 {
-                    StartSceneEffects("starlight_avenue");
+                    StartSceneEffects(map.Id);
+                    StartWorldNpcAtlas("npcLeLe", "maps/hospital_lele", 10);
+                }
+                else if (map.Id == "pet_center")
+                {
+                    StartSceneEffects(map.Id);
+                    StartWorldNpcAtlas("npcLeFei", "maps/center_lefei", 10);
+                }
+                else if (map.Id is "starlight_avenue" or "commercial_street" or "ares_hall" or "summon_sanctuary")
+                {
+                    StartSceneEffects(map.Id);
                 }
             }
 
@@ -396,7 +407,8 @@ namespace Aoqi.Runtime.World
                 loop = def.Loop,
                 start = startTime
             };
-            sceneFxAnims.Add(anim);
+            // Button states default to the up frame until an interaction selects another state.
+            if (def.Mode != "states") sceneFxAnims.Add(anim);
             ApplySceneFxFrame(anim, 0);
         }
 

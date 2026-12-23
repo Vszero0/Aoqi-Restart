@@ -564,12 +564,18 @@ namespace Aoqi.Editor
             var mapStripImg = CreateImage("CB_MapStrip", mapOrbBtn.GetComponent<RectTransform>(), LoadSprite("cb_map_strip.png"), Image.Type.Simple);
             mapStripImg.raycastTarget = false;
             PlaceTopLeft(mapStripImg.rectTransform, 1.6f, 107.1f, 152f, 39f);
-            var mapNameTxt = CreateText("CurrentMapName", mapOrbBtn.GetComponent<RectTransform>(), "奥奇广场", 19, new Color(0.88f, 0.96f, 1f, 1f), TextAlignmentOptions.Center, cnFont);
+            var mapNameTxt = CreateText("CurrentMapName", mapOrbBtn.GetComponent<RectTransform>(), "奥奇广场", 27, Color.white, TextAlignmentOptions.Center, cnFont);
+            mapNameTxt.enableWordWrapping = false;
+            mapNameTxt.enableAutoSizing = true;
+            mapNameTxt.fontSizeMin = 20f;
+            mapNameTxt.fontSizeMax = 28f;
+            mapNameTxt.fontStyle = FontStyles.Bold;
+            mapNameTxt.characterSpacing = 1.5f;
             mapNameTxt.rectTransform.anchorMin = new Vector2(0.5f, 0f);
             mapNameTxt.rectTransform.anchorMax = new Vector2(0.5f, 0f);
             mapNameTxt.rectTransform.pivot = new Vector2(0.5f, 0f);
-            mapNameTxt.rectTransform.anchoredPosition = new Vector2(0f, 27f);
-            mapNameTxt.rectTransform.sizeDelta = new Vector2(140f, 28f);
+            mapNameTxt.rectTransform.anchoredPosition = new Vector2(0f, 22f);
+            mapNameTxt.rectTransform.sizeDelta = new Vector2(150f, 38f);
 
             // Official white side discs (sprite 449, depth 236/247) behind the music / hide-player icons
             var discLeft = CreateImage("CB_SideDisc_CB_btn_music", cbRt, LoadSprite("cb_side_disc_left.png"), Image.Type.Simple);
@@ -602,9 +608,25 @@ namespace Aoqi.Editor
             StretchFull(wmFrame.rectTransform);
             wmFrame.raycastTarget = false;
 
-            // Dynamic location text cleanly positioned inside the official top-left white pill of wm_frame.png
-            var locTxt = CreateText("WM_CurrentLocation", wmRt, "当前位置：奥奇广场", 22, new Color(0.22f, 0.28f, 0.36f, 1f), TextAlignmentOptions.MidlineLeft, cnFont);
-            PlaceTopLeft(locTxt.rectTransform, 118f, 14f, 360f, 44f);
+            // Dynamic location text centered inside the official top-left yellow banner of wm_frame.png
+            var locTxt = CreateText("WM_CurrentLocation", wmRt, "当前位置：<color=#C43E00>奥奇广场</color>", 32, new Color(0.14f, 0.24f, 0.42f, 1f), TextAlignmentOptions.Center, cnFont);
+            locTxt.enableWordWrapping = false;
+            locTxt.enableAutoSizing = true;
+            locTxt.fontSizeMin = 24f;
+            locTxt.fontSizeMax = 34f;
+            locTxt.fontStyle = FontStyles.Normal;
+            locTxt.characterSpacing = 1.5f;
+            PlaceTopLeft(locTxt.rectTransform, 56f, 6f, 384f, 52f);
+
+            // Version completion progress inside the official top-right white pill of wm_frame.png
+            var progTxt = CreateText("WM_VersionProgress", wmRt, "当前版本游戏进度：<b><color=#C43E00>35%</color></b>", 27, new Color(0.14f, 0.24f, 0.42f, 1f), TextAlignmentOptions.Center, cnFont);
+            progTxt.enableWordWrapping = false;
+            progTxt.enableAutoSizing = true;
+            progTxt.fontSizeMin = 20f;
+            progTxt.fontSizeMax = 28f;
+            progTxt.fontStyle = FontStyles.Normal;
+            progTxt.characterSpacing = 1.2f;
+            PlaceTopLeft(progTxt.rectTransform, 1497f, 9f, 344f, 40f);
 
             // Layer 4: All 22 Official Island Click Areas (transparent hit rects at exact 1:1 Flash positions!)
             var wmBindings = new List<WorldMapOverlayController.MapButtonBinding>();
