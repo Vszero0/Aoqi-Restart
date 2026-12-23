@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using Aoqi.Data;
 using Aoqi.Runtime.World;
@@ -27,7 +26,6 @@ namespace Aoqi.Runtime.UI
         WorldMapController mapController;
         WorldPlayerController playerController;
         RectTransform portalContainer;
-        Image fadeOverlay;
 
         Texture2D pillFillTex;
         Sprite pillFillSprite;
@@ -37,8 +35,6 @@ namespace Aoqi.Runtime.UI
         Sprite chevronSprite;
 
         readonly List<PortalBadge> activeBadges = new();
-        Coroutine transitionRoutine;
-        bool isTransitioning;
 
         public static WorldPortalLayer Create(RectTransform stageRt, WorldMapController mapCtrl, WorldPlayerController playerCtrl)
         {
@@ -75,7 +71,6 @@ namespace Aoqi.Runtime.UI
         {
             portalContainer = GetComponent<RectTransform>();
             CreateProceduralSprites();
-            BuildFadeOverlay(stageRt);
             Bind(mapCtrl, playerCtrl);
         }
 
@@ -99,9 +94,6 @@ namespace Aoqi.Runtime.UI
         {
             if (mapController != null)
                 mapController.OnMapChanged -= RebuildForMap;
-
-            if (fadeOverlay != null)
-                Destroy(fadeOverlay.gameObject);
 
             if (pillFillSprite != null) Destroy(pillFillSprite);
             if (pillFillTex != null) Destroy(pillFillTex);
@@ -237,7 +229,7 @@ namespace Aoqi.Runtime.UI
 
         void OnPortalClicked(WorldMapPortalDef portal)
         {
-            if (isTransitioning || mapController == null || portal == null) return;
+            if (mapController == null || mapController.IsTransitioning || portal == null) return;
 
             if (playerController == null)
                 playerController = mapController.Player;
@@ -255,69 +247,11 @@ namespace Aoqi.Runtime.UI
 
         void BeginMapTransition(WorldMapPortalDef portal)
         {
-            if (isTransitioning || mapController == null || portal == null) return;
-            if (transitionRoutine != null) StopCoroutine(transitionRoutine);
-            transitionRoutine = StartCoroutine(TransitionRoutine(portal));
-        }
-
-        IEnumerator TransitionRoutine(WorldMapPortalDef portal)
-        {
-            isTransitioning = true;
-            if (playerController != null)
-                playerController.SetMovementLocked(true);
-
-            // Fade out to dark
-            yield return FadeOverlay(0f, 1f, 0.16f);
-
+            if (mapController == null || portal == null) return;
             Vector2? spawnOverride = portal.HasTargetSpawn
                 ? new Vector2(portal.TargetSpawnX, portal.TargetSpawnY)
                 : (Vector2?)null;
-            mapController.LoadMap(portal.TargetMapId, spawnOverride);
-
-            // Brief beat for texture upload, then fade back in
-            yield return null;
-            yield return FadeOverlay(1f, 0f, 0.20f);
-
-            if (playerController != null)
-                playerController.SetMovementLocked(false);
-
-            isTransitioning = false;
-            transitionRoutine = null;
-        }
-
-        IEnumerator FadeOverlay(float from, float to, float duration)
-        {
-            if (fadeOverlay == null) yield break;
-            fadeOverlay.enabled = true;
-            float elapsed = 0f;
-            while (elapsed < duration)
-            {
-                elapsed += Time.unscaledDeltaTime;
-                float t = duration > 0.001f ? Mathf.Clamp01(elapsed / duration) : 1f;
-                fadeOverlay.color = new Color(0.03f, 0.05f, 0.10f, Mathf.Lerp(from, to, t));
-                yield return null;
-            }
-            fadeOverlay.color = new Color(0.03f, 0.05f, 0.10f, to);
-            if (to <= 0.001f)
-                fadeOverlay.enabled = false;
-        }
-
-        void BuildFadeOverlay(RectTransform stageRt)
-        {
-            var go = new GameObject("WorldPortalFadeOverlay", typeof(RectTransform), typeof(Image));
-            go.transform.SetParent(stageRt, false);
-            go.transform.SetAsLastSibling();
-
-            var rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
-            rt.offsetMin = Vector2.zero;
-            rt.offsetMax = Vector2.zero;
-
-            fadeOverlay = go.GetComponent<Image>();
-            fadeOverlay.color = new Color(0.03f, 0.05f, 0.10f, 0f);
-            fadeOverlay.raycastTarget = false;
-            fadeOverlay.enabled = false;
+            mapController.TransitionToMap(portal.TargetMapId, spawnOverride);
         }
 
         void CreateProceduralSprites()

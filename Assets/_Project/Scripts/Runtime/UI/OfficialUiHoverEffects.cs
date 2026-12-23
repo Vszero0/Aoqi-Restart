@@ -662,8 +662,8 @@ namespace Aoqi.Runtime.UI
                 string targetId = areaId;
                 btn.onClick.AddListener(() =>
                 {
-                    if (mapCtrl != null && mapCtrl.LoadMap(targetId))
-                        overlayCtrl.SetOpen(false);
+                    if (mapCtrl != null)
+                        mapCtrl.TransitionToMap(targetId, null, () => overlayCtrl.SetOpen(false));
                 });
             }
         }

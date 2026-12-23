@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -6,6 +7,7 @@ using Aoqi.Data;
 using Aoqi.Runtime.Flow;
 using Newtonsoft.Json;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Aoqi.Runtime.World
 {
@@ -21,6 +23,11 @@ namespace Aoqi.Runtime.World
         public WorldMapCatalog Catalog { get; private set; }
         public WorldMapDef CurrentMap { get; private set; }
         public WorldPlayerController Player => player;
+        public bool IsTransitioning { get; private set; }
+
+        GameObject fadeCanvasGo;
+        Image fadeOverlay;
+        Coroutine transitionRoutine;
 
         public event Action<WorldMapDef> OnMapChanged;
         public event Action<string, string> OnLockedInteraction;
@@ -160,7 +167,103 @@ namespace Aoqi.Runtime.World
 
         void OnDestroy()
         {
+            if (fadeCanvasGo != null)
+            {
+                Destroy(fadeCanvasGo);
+                fadeCanvasGo = null;
+                fadeOverlay = null;
+            }
             ReleaseRuntimeAssets();
+        }
+
+        public bool TransitionToMap(string mapId, Vector2? spawnOverride = null, Action onBeforeSwap = null)
+        {
+            if (IsTransitioning) return false;
+            var map = Catalog?.FindById(mapId);
+            if (map == null) return false;
+            if (!map.Unlocked)
+            {
+                OnLockedInteraction?.Invoke(map.Name, string.IsNullOrEmpty(map.Description)
+                    ? "该片区暂未开放，敬请期待！"
+                    : map.Description);
+                return false;
+            }
+
+            if (transitionRoutine != null) StopCoroutine(transitionRoutine);
+            transitionRoutine = StartCoroutine(TransitionRoutine(mapId, spawnOverride, onBeforeSwap));
+            return true;
+        }
+
+        IEnumerator TransitionRoutine(string mapId, Vector2? spawnOverride, Action onBeforeSwap)
+        {
+            IsTransitioning = true;
+            EnsureFadeOverlay();
+            if (player != null) player.SetMovementLocked(true);
+
+            // Smooth fade-out to dark
+            yield return AnimateFade(0f, 1f, 0.16f);
+
+            onBeforeSwap?.Invoke();
+            LoadMap(mapId, spawnOverride);
+
+            // Absorb the frame spike caused by synchronous PNG texture decode before starting fade-in
+            yield return null;
+            yield return null;
+
+            // Smooth fade-in to the newly loaded scene
+            yield return AnimateFade(1f, 0f, 0.24f);
+
+            if (player != null) player.SetMovementLocked(false);
+            IsTransitioning = false;
+            transitionRoutine = null;
+        }
+
+        IEnumerator AnimateFade(float from, float to, float duration)
+        {
+            if (fadeOverlay == null) yield break;
+            fadeOverlay.enabled = true;
+            fadeOverlay.raycastTarget = true;
+
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                // Clamp delta so synchronous disk/texture load spikes can never skip the fade animation
+                elapsed += Mathf.Min(Time.unscaledDeltaTime, 0.04f);
+                float t = duration > 0.001f ? Mathf.Clamp01(elapsed / duration) : 1f;
+                float smooth = t * t * (3f - 2f * t);
+                fadeOverlay.color = new Color(0.03f, 0.05f, 0.10f, Mathf.Lerp(from, to, smooth));
+                yield return null;
+            }
+
+            fadeOverlay.color = new Color(0.03f, 0.05f, 0.10f, to);
+            if (to <= 0.001f)
+            {
+                fadeOverlay.raycastTarget = false;
+                fadeOverlay.enabled = false;
+            }
+        }
+
+        void EnsureFadeOverlay()
+        {
+            if (fadeOverlay != null) return;
+            fadeCanvasGo = new GameObject("WorldSceneFadeCanvas");
+            var canvas = fadeCanvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 31000;
+            fadeCanvasGo.AddComponent<GraphicRaycaster>();
+
+            var imgGo = new GameObject("FadeOverlay", typeof(RectTransform), typeof(Image));
+            imgGo.transform.SetParent(fadeCanvasGo.transform, false);
+            var rt = imgGo.GetComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+
+            fadeOverlay = imgGo.GetComponent<Image>();
+            fadeOverlay.color = new Color(0.03f, 0.05f, 0.10f, 0f);
+            fadeOverlay.raycastTarget = false;
+            fadeOverlay.enabled = false;
         }
 
         public bool LoadMap(string mapId) => LoadMap(mapId, null);

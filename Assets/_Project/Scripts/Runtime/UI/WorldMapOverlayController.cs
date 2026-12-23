@@ -301,8 +301,7 @@ namespace Aoqi.Runtime.UI
         {
             if (TryOpenMiniMap(mapId)) return;
             if (worldMapController == null) return;
-            if (worldMapController.LoadMap(mapId))
-                SetOpen(false);
+            worldMapController.TransitionToMap(mapId, null, () => SetOpen(false));
         }
 
         void ToggleNames()
@@ -854,8 +853,7 @@ namespace Aoqi.Runtime.UI
         {
             if (SceneToMapId.TryGetValue(sceneId, out string mapId) && worldMapController != null)
             {
-                if (worldMapController.LoadMap(mapId))
-                    SetOpen(false);
+                worldMapController.TransitionToMap(mapId, null, () => SetOpen(false));
                 return;
             }
 
