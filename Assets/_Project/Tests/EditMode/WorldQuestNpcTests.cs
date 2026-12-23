@@ -23,7 +23,10 @@ namespace Aoqi.Tests.EditMode
             var npcs = Npcs();
             var quests = Quests();
             var maps = WorldConfigReader.ParseMapCatalog(Read("world-maps.json"));
-            Assert.AreEqual(7, npcs.GetNpcsForMap("square").Single().NpcId);
+            var dingDing = npcs.GetNpcsForMap("square").Single();
+            Assert.AreEqual(7, dingDing.NpcId);
+            Assert.AreEqual("", dingDing.BodyKey);
+            Assert.IsFalse(dingDing.RenderNameplate);
             Assert.AreEqual(21, npcs.GetNpcsForMap("xingshen").Single().NpcId);
             foreach (var npc in npcs.Npcs)
             {

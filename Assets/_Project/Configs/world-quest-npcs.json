@@ -5,12 +5,12 @@
       "name": "叮叮",
       "mapId": "aoqi_square",
       "flashScene": "square",
-      "bodyKey": "world_npc_7_1",
-      "renderNameplate": true,
-      "x": 1400,
-      "y": 680,
-      "hitWidth": 140,
-      "hitHeight": 200,
+      "bodyKey": "",
+      "renderNameplate": false,
+      "x": 1401,
+      "y": 681,
+      "hitWidth": 124,
+      "hitHeight": 232,
       "questIds": [4, 49, 328, 395, 423]
     },
     {

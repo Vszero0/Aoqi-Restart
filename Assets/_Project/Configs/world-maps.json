@@ -8,7 +8,7 @@
       "region": "主城核心",
       "category": "core",
       "unlocked": true,
-      "bgAsset": "maps/aoqi_square.png",
+      "bgAsset": "maps/fx/aoqi_square/plate.png",
       "obsAsset": "maps/aoqi_square_obs.png",
       "bgmAsset": "audio/bgm/bgm_square.mp3",
       "description": "奥奇世界最繁华的中心广场，也是每位小奥奇冒险起航的地方。",

@@ -24,7 +24,7 @@ namespace Aoqi.Runtime.World
         public event Action<WorldMapDef> OnMapChanged;
         public event Action<string, string> OnLockedInteraction;
 
-        sealed class HallLongDiAtlas
+        sealed class WorldNpcAtlas
         {
             [JsonProperty("atlasWidth")] public int AtlasWidth { get; set; }
             [JsonProperty("atlasHeight")] public int AtlasHeight { get; set; }
@@ -34,11 +34,11 @@ namespace Aoqi.Runtime.World
             [JsonProperty("playbackFps")] public float PlaybackFps { get; set; }
             [JsonProperty("stageCenterX")] public float StageCenterX { get; set; }
             [JsonProperty("stageCenterY")] public float StageCenterY { get; set; }
-            [JsonProperty("cells")] public HallLongDiCell[] Cells { get; set; }
+            [JsonProperty("cells")] public WorldNpcCell[] Cells { get; set; }
             [JsonProperty("sequence")] public int[] Sequence { get; set; }
         }
 
-        sealed class HallLongDiCell
+        sealed class WorldNpcCell
         {
             [JsonProperty("x")] public int X { get; set; }
             [JsonProperty("y")] public int Y { get; set; }
@@ -56,14 +56,38 @@ namespace Aoqi.Runtime.World
         sealed class SceneFxEffectDef
         {
             [JsonProperty("id")] public string Id { get; set; }
+            [JsonProperty("stride")] public float Stride { get; set; }
+            [JsonProperty("kind")] public string Kind { get; set; }
             [JsonProperty("atlas")] public string Atlas { get; set; }
             [JsonProperty("atlasWidth")] public int AtlasWidth { get; set; }
             [JsonProperty("atlasHeight")] public int AtlasHeight { get; set; }
+            [JsonProperty("data")] public string Data { get; set; }
             [JsonProperty("fps")] public float Fps { get; set; }
             [JsonProperty("layer")] public string Layer { get; set; }
             [JsonProperty("depth")] public int Depth { get; set; }
             [JsonProperty("loop")] public bool Loop { get; set; }
+            [JsonProperty("blendMode")] public string BlendMode { get; set; }
+            [JsonProperty("offsetX")] public float OffsetX { get; set; }
+            [JsonProperty("offsetY")] public float OffsetY { get; set; }
             [JsonProperty("frames")] public SceneFxFrameDef[] Frames { get; set; }
+        }
+
+        sealed class SceneSparkleData
+        {
+            [JsonProperty("texture")] public string Texture { get; set; }
+            [JsonProperty("textureWidth")] public int TextureWidth { get; set; }
+            [JsonProperty("textureHeight")] public int TextureHeight { get; set; }
+            [JsonProperty("frameCount")] public int FrameCount { get; set; }
+            [JsonProperty("fps")] public float Fps { get; set; }
+            [JsonProperty("frames")] public float[][] Frames { get; set; }
+        }
+
+        sealed class SceneSparkleAnim
+        {
+            public SpriteRenderer[] renderers;
+            public float[][] frames;
+            public float start;
+            public int lastIndex = -1;
         }
 
         sealed class SceneFxFrameDef
@@ -84,16 +108,26 @@ namespace Aoqi.Runtime.World
             public int lastIndex = -1;
         }
 
+        // 官方场景由 sceneservice(DocClass) 以 25fps 宿主舞台播放，子 MC 不按各自 SWF 头帧率走。
+        const float SceneFxHostFps = 25f;
+
         readonly List<UnityEngine.Object> runtimeOwned = new();
         readonly List<SceneFxAnim> sceneFxAnims = new();
+        readonly List<SceneSparkleAnim> sceneSparkleAnims = new();
+        Material additiveFxMaterial;
         SpriteRenderer hallStar;
         Sprite[] starFrames;
         float starStart;
-        SpriteRenderer hallLongDi;
-        Sprite[] longDiFrames;
-        int[] longDiSequence;
-        float longDiFps = 30f;
-        float longDiStart;
+
+        sealed class WorldNpcAnim
+        {
+            public SpriteRenderer renderer;
+            public Sprite[] frames;
+            public int[] sequence;
+            public float fps, start;
+        }
+
+        readonly List<WorldNpcAnim> worldNpcAnims = new();
 
         public void Configure(TextAsset catalogAsset, SpriteRenderer bgRenderer, WorldPlayerController playerCtrl)
         {
@@ -155,7 +189,12 @@ namespace Aoqi.Runtime.World
                 if (map.Id == "stargod_hall")
                 {
                     StartHallStar();
-                    StartHallLongDi();
+                    StartWorldNpcAtlas("npcLongDi", "maps/stargod_longdi", 2);
+                }
+                else if (map.Id == "aoqi_square")
+                {
+                    StartSceneEffects("aoqi_square");
+                    StartWorldNpcAtlas("npcDingDing", "maps/square_dingding", 10);
                 }
                 else if (map.Id == "starlight_avenue")
                 {
@@ -196,26 +235,26 @@ namespace Aoqi.Runtime.World
             starStart = Time.time;
         }
 
-        void StartHallLongDi()
+        void StartWorldNpcAtlas(string objName, string atlasBasePath, int sortingOffset = 2)
         {
-            var tex = TryLoadExternalTexture("maps/stargod_longdi.png", false);
+            var tex = TryLoadExternalTexture(atlasBasePath + ".png", false);
             if (tex == null) return;
             string manifestPath = Path.Combine(
                 GameFlowManager.ResolveExternalBasePackDir(),
-                "maps", "stargod_longdi.json");
+                atlasBasePath + ".json");
             if (!File.Exists(manifestPath))
             {
-                Debug.LogWarning($"[WorldMap] Missing Long Di atlas manifest: {manifestPath}");
+                Debug.LogWarning($"[WorldMap] Missing {objName} atlas manifest: {manifestPath}");
                 return;
             }
-            HallLongDiAtlas atlas;
+            WorldNpcAtlas atlas;
             try
             {
-                atlas = JsonConvert.DeserializeObject<HallLongDiAtlas>(File.ReadAllText(manifestPath));
+                atlas = JsonConvert.DeserializeObject<WorldNpcAtlas>(File.ReadAllText(manifestPath));
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"[WorldMap] Failed reading Long Di atlas manifest: {e.Message}");
+                Debug.LogWarning($"[WorldMap] Failed reading {objName} atlas manifest: {e.Message}");
                 return;
             }
             if (atlas == null || atlas.Cells == null || atlas.Cells.Length == 0
@@ -223,34 +262,40 @@ namespace Aoqi.Runtime.World
                 || atlas.CanvasWidth <= 0 || atlas.CanvasHeight <= 0) return;
             if (tex.width != atlas.AtlasWidth || tex.height != atlas.AtlasHeight)
             {
-                Debug.LogWarning($"[WorldMap] Long Di atlas size mismatch: {tex.width}x{tex.height} vs manifest {atlas.AtlasWidth}x{atlas.AtlasHeight}");
+                Debug.LogWarning($"[WorldMap] {objName} atlas size mismatch: {tex.width}x{tex.height} vs manifest {atlas.AtlasWidth}x{atlas.AtlasHeight}");
                 return;
             }
-            longDiFrames = new Sprite[atlas.Cells.Length];
-            for (int i = 0; i < longDiFrames.Length; i++)
+            if (atlas.Sequence.Any(i => i < 0 || i >= atlas.Cells.Length)) return;
+            var frames = new Sprite[atlas.Cells.Length];
+            for (int i = 0; i < frames.Length; i++)
             {
                 var c = atlas.Cells[i];
                 if (c.W <= 0 || c.H <= 0) return;
-                // Each trimmed cell keeps the full 312x542 canvas registration via its pivot.
+                // Each trimmed cell keeps the full canvas registration via its pivot.
                 var pivot = new Vector2(
                     (atlas.CanvasWidth * 0.5f - c.Ox) / c.W,
                     1f - (atlas.CanvasHeight * 0.5f - c.Oy) / c.H);
-                longDiFrames[i] = Sprite.Create(tex, new Rect(c.X, c.Y, c.W, c.H), pivot, 100f, 0, SpriteMeshType.FullRect);
-                runtimeOwned.Add(longDiFrames[i]);
+                frames[i] = Sprite.Create(tex, new Rect(c.X, c.Y, c.W, c.H), pivot, 100f, 0, SpriteMeshType.FullRect);
+                runtimeOwned.Add(frames[i]);
             }
-            longDiSequence = atlas.Sequence;
-            longDiFps = atlas.PlaybackFps > 0f ? atlas.PlaybackFps
-                : atlas.SourceFps > 0f ? atlas.SourceFps * 0.5f : 30f;
-            hallLongDi = new GameObject("npcLongDi").AddComponent<SpriteRenderer>();
-            runtimeOwned.Add(hallLongDi.gameObject);
-            hallLongDi.transform.SetParent(backgroundRenderer.transform, false);
-            hallLongDi.transform.localPosition = new Vector3(
+            var sr = new GameObject(objName).AddComponent<SpriteRenderer>();
+            runtimeOwned.Add(sr.gameObject);
+            sr.transform.SetParent(backgroundRenderer.transform, false);
+            sr.transform.localPosition = new Vector3(
                 (atlas.StageCenterX - 960f) / 100f,
                 (560f - atlas.StageCenterY) / 100f);
-            hallLongDi.sortingLayerID = backgroundRenderer.sortingLayerID;
-            hallLongDi.sortingOrder = backgroundRenderer.sortingOrder + 2;
-            hallLongDi.sprite = longDiFrames[longDiSequence[0]];
-            longDiStart = Time.time;
+            sr.sortingLayerID = backgroundRenderer.sortingLayerID;
+            sr.sortingOrder = backgroundRenderer.sortingOrder + sortingOffset;
+            sr.sprite = frames[atlas.Sequence[0]];
+            worldNpcAnims.Add(new WorldNpcAnim
+            {
+                renderer = sr,
+                frames = frames,
+                sequence = atlas.Sequence,
+                fps = atlas.PlaybackFps > 0f ? atlas.PlaybackFps
+                    : atlas.SourceFps > 0f ? atlas.SourceFps * 0.5f : 30f,
+                start = Time.time
+            });
         }
 
         void StartSceneEffects(string mapId)
@@ -277,7 +322,8 @@ namespace Aoqi.Runtime.World
             if (manifest == null || manifest.Effects == null || manifest.Effects.Length == 0) return;
 
             var effects = manifest.Effects
-                .Where(e => e != null && e.Frames != null && e.Frames.Length > 0 && !string.IsNullOrEmpty(e.Atlas))
+                .Where(e => e != null && !string.IsNullOrEmpty(e.Atlas)
+                    && (e.Kind == "placements" || (e.Frames != null && e.Frames.Length > 0)))
                 .ToList();
             var bgEffects = effects.Where(e => e.Layer != "overlap").OrderBy(e => e.Depth).ToList();
             var overlapEffects = effects.Where(e => e.Layer == "overlap").OrderBy(e => e.Depth).ToList();
@@ -293,6 +339,11 @@ namespace Aoqi.Runtime.World
 
         void SpawnSceneFx(string mapId, string fxRoot, SceneFxEffectDef def, int sortingOrder, float startTime)
         {
+            if (def.Kind == "placements")
+            {
+                SpawnPlacementSparkles(mapId, fxRoot, def, sortingOrder, startTime);
+                return;
+            }
             var tex = TryLoadExternalTexture($"{fxRoot}/{def.Atlas}", false);
             if (tex == null) return;
             if (tex.width != def.AtlasWidth || tex.height != def.AtlasHeight)
@@ -321,8 +372,8 @@ namespace Aoqi.Runtime.World
                 }
                 frames[i] = sprite;
                 positions[i] = new Vector3(
-                    (f.Stage[0] + w * 0.5f - 960f) / 100f,
-                    (560f - f.Stage[1] - h * 0.5f) / 100f);
+                    (f.Stage[0] + w * 0.5f - 960f + def.OffsetX) / 100f,
+                    (560f - f.Stage[1] - h * 0.5f - def.OffsetY) / 100f);
             }
 
             var sr = new GameObject($"fx_{def.Id}").AddComponent<SpriteRenderer>();
@@ -330,17 +381,114 @@ namespace Aoqi.Runtime.World
             sr.transform.SetParent(backgroundRenderer.transform, false);
             sr.sortingLayerID = backgroundRenderer.sortingLayerID;
             sr.sortingOrder = sortingOrder;
+            if (def.BlendMode == "add")
+            {
+                var mat = GetAdditiveFxMaterial();
+                if (mat != null) sr.sharedMaterial = mat;
+            }
+            float stride = def.Stride > 0.01f ? def.Stride : 1f;
             var anim = new SceneFxAnim
             {
                 renderer = sr,
                 frames = frames,
                 positions = positions,
-                fps = def.Fps > 0f ? def.Fps : 30f,
+                fps = SceneFxHostFps / stride,
                 loop = def.Loop,
                 start = startTime
             };
             sceneFxAnims.Add(anim);
             ApplySceneFxFrame(anim, 0);
+        }
+
+        void SpawnPlacementSparkles(string mapId, string fxRoot, SceneFxEffectDef def, int sortingOrder, float startTime)
+        {
+            if (string.IsNullOrEmpty(def.Data)) return;
+            string dataPath = Path.Combine(
+                GameFlowManager.ResolveExternalBasePackDir(),
+                "maps", "fx", mapId, def.Data);
+            if (!File.Exists(dataPath))
+            {
+                Debug.LogWarning($"[WorldMap] Missing scene fx placement data: {dataPath}");
+                return;
+            }
+            SceneSparkleData data;
+            try
+            {
+                data = JsonConvert.DeserializeObject<SceneSparkleData>(File.ReadAllText(dataPath));
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[WorldMap] Failed reading scene fx placement data: {e.Message}");
+                return;
+            }
+            if (data == null || data.Frames == null || data.Frames.Length == 0) return;
+
+            string texName = string.IsNullOrEmpty(data.Texture) ? def.Atlas : data.Texture;
+            var tex = TryLoadExternalTexture($"{fxRoot}/{texName}", false);
+            if (tex == null) return;
+            var sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height),
+                new Vector2(.5f, .5f), 100f, 0, SpriteMeshType.FullRect);
+            runtimeOwned.Add(sprite);
+
+            int maxStars = data.Frames.Max(f => f == null ? 0 : f.Length / 5);
+            var mat = def.BlendMode == "add" ? GetAdditiveFxMaterial() : null;
+            var renderers = new SpriteRenderer[maxStars];
+            for (int i = 0; i < maxStars; i++)
+            {
+                var sr = new GameObject($"fx_{def.Id}_{i}").AddComponent<SpriteRenderer>();
+                runtimeOwned.Add(sr.gameObject);
+                sr.transform.SetParent(backgroundRenderer.transform, false);
+                sr.sortingLayerID = backgroundRenderer.sortingLayerID;
+                sr.sortingOrder = sortingOrder;
+                sr.sprite = sprite;
+                if (mat != null) sr.sharedMaterial = mat;
+                sr.enabled = false;
+                renderers[i] = sr;
+            }
+            var anim = new SceneSparkleAnim
+            {
+                renderers = renderers,
+                frames = data.Frames,
+                start = startTime
+            };
+            sceneSparkleAnims.Add(anim);
+            ApplySparkleFrame(anim, 0);
+        }
+
+        void ApplySparkleFrame(SceneSparkleAnim anim, int index)
+        {
+            anim.lastIndex = index;
+            var values = anim.frames[index];
+            int count = values == null ? 0 : values.Length / 5;
+            for (int i = 0; i < anim.renderers.Length; i++)
+            {
+                var sr = anim.renderers[i];
+                if (i >= count)
+                {
+                    if (sr.enabled) sr.enabled = false;
+                    continue;
+                }
+                int o = i * 5;
+                sr.enabled = true;
+                var tr = sr.transform;
+                tr.localPosition = new Vector3(values[o], values[o + 1], 0f);
+                tr.localRotation = Quaternion.Euler(0f, 0f, values[o + 2]);
+                tr.localScale = new Vector3(values[o + 3], values[o + 4], 1f);
+            }
+        }
+
+        Material GetAdditiveFxMaterial()
+        {
+            if (additiveFxMaterial != null) return additiveFxMaterial;
+            var shader = Resources.Load<Shader>("Shaders/SpriteAdditive");
+            if (shader == null)
+            {
+                Debug.LogWarning("[WorldMap] Missing additive scene fx shader (Resources/Shaders/SpriteAdditive)");
+                return null;
+            }
+            additiveFxMaterial = new Material(shader) { name = "SceneFxAdditive" };
+            runtimeOwned.Add(additiveFxMaterial);
+            return additiveFxMaterial;
         }
 
         void ApplySceneFxFrame(SceneFxAnim anim, int index)
@@ -364,16 +512,11 @@ namespace Aoqi.Runtime.World
                 int index = Mathf.FloorToInt((Time.time - starStart) * 25f) % starFrames.Length;
                 if (hallStar.sprite != starFrames[index]) hallStar.sprite = starFrames[index];
             }
-            if (hallLongDi != null && longDiFrames != null && longDiFrames.Length > 0
-                && longDiSequence != null && longDiSequence.Length > 0)
+            foreach (var npc in worldNpcAnims)
             {
-                int sourceFrame = Mathf.FloorToInt((Time.time - longDiStart) * longDiFps) % longDiSequence.Length;
-                int cell = longDiSequence[sourceFrame];
-                if (cell >= 0 && cell < longDiFrames.Length)
-                {
-                    var frame = longDiFrames[cell];
-                    if (hallLongDi.sprite != frame) hallLongDi.sprite = frame;
-                }
+                int index = Mathf.FloorToInt((Time.time - npc.start) * npc.fps) % npc.sequence.Length;
+                var frame = npc.frames[npc.sequence[index]];
+                if (npc.renderer.sprite != frame) npc.renderer.sprite = frame;
             }
             for (int i = 0; i < sceneFxAnims.Count; i++)
             {
@@ -383,6 +526,14 @@ namespace Aoqi.Runtime.World
                 int idx = Mathf.FloorToInt((Time.time - anim.start) * anim.fps);
                 idx = anim.loop ? ((idx % count) + count) % count : Mathf.Clamp(idx, 0, count - 1);
                 if (idx != anim.lastIndex) ApplySceneFxFrame(anim, idx);
+            }
+            for (int i = 0; i < sceneSparkleAnims.Count; i++)
+            {
+                var anim = sceneSparkleAnims[i];
+                int count = anim.frames.Length;
+                if (count == 0) continue;
+                int idx = Mathf.FloorToInt((Time.time - anim.start) * SceneFxHostFps) % count;
+                if (idx != anim.lastIndex) ApplySparkleFrame(anim, idx);
             }
         }
 
@@ -424,13 +575,17 @@ namespace Aoqi.Runtime.World
             if (hallStar != null) hallStar.enabled = false;
             hallStar = null;
             starFrames = null;
-            if (hallLongDi != null) hallLongDi.enabled = false;
-            hallLongDi = null;
-            longDiFrames = null;
-            longDiSequence = null;
+            foreach (var npc in worldNpcAnims)
+                if (npc.renderer != null) npc.renderer.enabled = false;
+            worldNpcAnims.Clear();
             foreach (var anim in sceneFxAnims)
                 if (anim.renderer != null) anim.renderer.enabled = false;
             sceneFxAnims.Clear();
+            foreach (var anim in sceneSparkleAnims)
+                foreach (var sr in anim.renderers)
+                    if (sr != null) sr.enabled = false;
+            sceneSparkleAnims.Clear();
+            additiveFxMaterial = null;
             for (int i = runtimeOwned.Count - 1; i >= 0; i--)
                 if (runtimeOwned[i] != null) Destroy(runtimeOwned[i]);
             runtimeOwned.Clear();

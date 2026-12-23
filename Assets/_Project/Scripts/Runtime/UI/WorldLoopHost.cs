@@ -30,6 +30,7 @@ namespace Aoqi.Runtime.UI
         QuestPanelController questPanel;
         WorldQuestNpcCatalog npcCatalog;
         WorldQuestNpcLayer npcLayer;
+        GameObject squareNpcNameplate;
         bool questWasOpen;
         PetCollectionPanelController dictPanel;
         WildCapturePanelController wildPanel;
@@ -108,6 +109,7 @@ namespace Aoqi.Runtime.UI
             challengePanel.OnClosed += hud.RefreshMovementLock;
             flow.OnSaveUpdated += HandleExternalSaveUpdated;
             BuildHud(stageRoot, cache);
+            RefreshSquareNameplate();
 
             var route = flow.ConsumePendingReturnRoute();
             if (route == null) return;
@@ -144,6 +146,7 @@ namespace Aoqi.Runtime.UI
         void MapChanged(WorldMapDef map)
         {
             RefreshWorldNpcs();
+            RefreshSquareNameplate();
             OnMapEntered?.Invoke(map.Id);
         }
 
@@ -300,6 +303,11 @@ namespace Aoqi.Runtime.UI
             if (pet != null)
                 pet.gameObject.AddComponent<PetDockMenu>().Bind(pet, cache, cnFont, hud);
 
+            var square = CollectionAssetStore.Node(stage, "SquareNpcNameplate", 0, 0, 1920, 1120);
+            if (overlay != null) square.SetSiblingIndex(overlay.GetSiblingIndex());
+            squareNpcNameplate = square.gameObject;
+            BuildNpcNameplate(square, cache, "DingDingNameplate", "maps/square_dingding_nameplate.png", 1400f, 680f);
+
             var hall = stage.Find("StarGodHallInteractLayer");
             if (hall == null) return;
             // Older WorldScene instances still contain both prototype panels.
@@ -307,24 +315,26 @@ namespace Aoqi.Runtime.UI
             hall.Find("Nameplate")?.gameObject.SetActive(false);
             var altar = hall.Find("AltarHotspot") as RectTransform;
             if (altar != null) altar.gameObject.AddComponent<StarAltarHint>().Configure(altar);
-            BuildLongDiNameplate(hall, cache);
+            BuildNpcNameplate(hall, cache, "LongDiNameplate", "maps/stargod_longdi_nameplate.png", 1320f, 510f);
         }
 
-        void BuildLongDiNameplate(Transform hall, PetAssetCache cache)
+        void RefreshSquareNameplate()
         {
-            if (hall == null || hall.Find("LongDiNameplate") != null) return;
-            const float plateW = 146f;
-            const float plateH = 42f;
-            // NpcConfig: <s sm="xingshen"><i id="21" x="660" y="255" type="scene"/>.
-            // Same self-made nameplate combo as Qiqi assistant: official ShopSignPlate +
-            // NotoSansSC-Bold white text / #0A2A66 stroke, baked to a 2x texture. Placed
-            // below Long Di's foot anchor to match the official NpcName slot.
-            var rt = CollectionAssetStore.Node(hall, "LongDiNameplate",
-                1320f - plateW * 0.5f, 517f, plateW, plateH);
-            rt.SetAsLastSibling();
+            if (squareNpcNameplate != null)
+                squareNpcNameplate.SetActive(CurrentMapId == "aoqi_square");
+        }
+
+        static void BuildNpcNameplate(Transform parent, PetAssetCache cache, string nodeName,
+            string assetPath, float anchorX, float anchorY)
+        {
+            if (parent.Find(nodeName) != null) return;
+            const float plateW = 146f, plateH = 42f;
+            // Both plates sit seven HD stage pixels below the official NpcConfig anchor.
+            var rt = CollectionAssetStore.Node(parent, nodeName,
+                anchorX - plateW * 0.5f, anchorY + 7f, plateW, plateH);
             var img = rt.gameObject.AddComponent<Image>();
-            if (cache != null)
-                img.sprite = cache.LoadExternalSprite("maps/stargod_longdi_nameplate.png", null);
+            img.sprite = cache.LoadExternalSprite(assetPath, null);
+            img.enabled = img.sprite != null;
             img.preserveAspect = true;
             img.color = Color.white;
             img.raycastTarget = false;
