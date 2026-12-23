@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 
 namespace Aoqi.Data
@@ -395,6 +397,106 @@ namespace Aoqi.Data
             var entrances = options.Where(k => Nodes[k].SceneEntry).ToList();
             if (entrances.Count == 1) return entrances[0];
             return options.Count == 1 ? options[0] : Wait;
+        }
+
+        static readonly Regex FlashTagRx = new(
+            @"<font\s+color=['""]?(#[0-9A-Fa-f]{6})['""]?\s*>|</font\s*>|<br\s*/?>|<(/?[bi])>",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        static readonly Regex UnityRichTagRx = new(
+            @"<color=#[0-9A-Fa-f]{6}>|</color>|<b>|</b>|<i>|</i>",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        /// <summary>
+        /// Converts official Flash HTML dialogue tags (e.g. &lt;font color='#FF6600'&gt;&lt;b&gt;...&lt;/b&gt;&lt;/font&gt;&lt;/font&gt;)
+        /// into balanced Unity UGUI rich-text tags while preserving non-tag text such as &lt;(￣︶￣)&gt;.
+        /// </summary>
+        public static string ConvertFlashRichText(string raw)
+        {
+            if (string.IsNullOrEmpty(raw) || raw.IndexOf('<') < 0) return raw ?? "";
+            int openColor = 0;
+            var sb = new StringBuilder(raw.Length);
+            int last = 0;
+            foreach (Match m in FlashTagRx.Matches(raw))
+            {
+                sb.Append(raw, last, m.Index - last);
+                last = m.Index + m.Length;
+                string v = m.Value;
+                if (m.Groups[1].Success)
+                {
+                    openColor++;
+                    sb.Append("<color=").Append(m.Groups[1].Value).Append('>');
+                }
+                else if (v.StartsWith("</font", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (openColor > 0)
+                    {
+                        openColor--;
+                        sb.Append("</color>");
+                    }
+                }
+                else if (v.StartsWith("<br", StringComparison.OrdinalIgnoreCase))
+                {
+                    sb.Append('\n');
+                }
+                else if (m.Groups[2].Success)
+                {
+                    sb.Append('<').Append(m.Groups[2].Value.ToLowerInvariant()).Append('>');
+                }
+            }
+            sb.Append(raw, last, raw.Length - last);
+            while (openColor-- > 0) sb.Append("</color>");
+            return sb.ToString();
+        }
+
+        public static int CountVisibleRichTextChars(string richText)
+        {
+            if (string.IsNullOrEmpty(richText)) return 0;
+            return UnityRichTagRx.Replace(richText, "").Length;
+        }
+
+        /// <summary>
+        /// Typewriter-safe rich text prefix slice: counts only visible characters and auto-closes any open tags.
+        /// </summary>
+        public static string SliceRichText(string richText, int visibleChars)
+        {
+            if (string.IsNullOrEmpty(richText) || visibleChars <= 0) return "";
+            var sb = new StringBuilder(richText.Length);
+            var openTags = new Stack<string>();
+            int count = 0;
+            int pos = 0;
+            foreach (Match m in UnityRichTagRx.Matches(richText))
+            {
+                if (m.Index > pos)
+                {
+                    int take = Math.Min(m.Index - pos, visibleChars - count);
+                    if (take > 0)
+                    {
+                        sb.Append(richText, pos, take);
+                        count += take;
+                    }
+                    if (count >= visibleChars) break;
+                }
+                string tag = m.Value;
+                sb.Append(tag);
+                if (tag.StartsWith("</", StringComparison.Ordinal))
+                {
+                    if (openTags.Count > 0) openTags.Pop();
+                }
+                else
+                {
+                    openTags.Push(tag.StartsWith("<color=", StringComparison.OrdinalIgnoreCase) ? "</color>"
+                        : tag.Equals("<b>", StringComparison.OrdinalIgnoreCase) ? "</b>" : "</i>");
+                }
+                pos = m.Index + m.Length;
+            }
+            if (count < visibleChars && pos < richText.Length)
+            {
+                int take = Math.Min(richText.Length - pos, visibleChars - count);
+                if (take > 0) sb.Append(richText, pos, take);
+            }
+            while (openTags.Count > 0) sb.Append(openTags.Pop());
+            return sb.ToString();
         }
     }
 }

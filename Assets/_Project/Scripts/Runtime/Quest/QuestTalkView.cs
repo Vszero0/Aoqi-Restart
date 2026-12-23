@@ -22,6 +22,8 @@ namespace Aoqi.Runtime.Quest
 
         List<OfficialDialogueLine> lines = new();
         int lineIndex;
+        int shownVisibleChars;
+        int currentTotalVisibleChars;
         float typeElapsed;
         bool open;
         Action onFinished;
@@ -56,7 +58,7 @@ namespace Aoqi.Runtime.Quest
             speakerLabel = store.Label(coreGroup, "", tm.NameX, tm.NameY, 520, 44, 32, QuestAssetStore.Hex(0xffb000), TextAnchor.MiddleLeft, true);
             bodyLabel = store.Label(coreGroup, "", tm.TextX, tm.TextY, tm.Width, 160, 31, QuestAssetStore.Hex(0xf5e9cd), TextAnchor.UpperLeft, false);
             bodyLabel.lineSpacing = 1f;
-            bodyLabel.supportRichText = false;
+            bodyLabel.supportRichText = true;
             bodyLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             nextArrow = store.PlaceSprite(coreGroup, "next", raycast: true);
@@ -102,6 +104,8 @@ namespace Aoqi.Runtime.Quest
             }
             var line = lines[lineIndex];
             typeElapsed = 0f;
+            shownVisibleChars = 0;
+            currentTotalVisibleChars = QuestStory.CountVisibleRichTextChars(line.Text);
             speakerLabel.text = string.IsNullOrEmpty(line.Speaker) ? "旁白之书" : line.Speaker;
             bodyLabel.text = "";
 
@@ -153,7 +157,7 @@ namespace Aoqi.Runtime.Quest
 
         void Paginate(OfficialDialogueLine line)
         {
-            string remaining = line.Text ?? "";
+            string remaining = QuestStory.ConvertFlashRichText(line.Text ?? "");
             float finalHeight = BodyHeight(line.Choices);
             float pageHeight = ChoiceBottom - store.Layout.Talk.TextY - 12;
             float width = store.Layout.Talk.Width;
@@ -166,6 +170,11 @@ namespace Aoqi.Runtime.Quest
                     if (Measure(remaining.Substring(0, mid), width, 31) <= pageHeight) lo = mid;
                     else hi = mid - 1;
                 }
+                // Never split in the middle of a Unity rich-text tag (<color=...>, </color>, <b>, </b>).
+                int lastOpen = remaining.LastIndexOf('<', Math.Min(lo - 1, remaining.Length - 1));
+                int lastClose = remaining.LastIndexOf('>', Math.Min(lo - 1, remaining.Length - 1));
+                if (lastOpen > lastClose && lastOpen > 0) lo = lastOpen;
+
                 // Preserve the end of the sentence alongside the choices when possible.
                 if (lo == remaining.Length && line.Choices.Count > 0)
                 {
@@ -207,9 +216,9 @@ namespace Aoqi.Runtime.Quest
                 var row = store.PlaceHitbox(choicesRoot, "Choice_" + i, x, y, w, h,
                     () => OnChoicePicked(index));
                 store.PlaceSpriteAt(row.transform, "choice", 0, (h - 46) / 2, 46, 46, true, false);
-                var label = store.Label(row.transform, options[i].Text, IconSpace, 0, w - IconSpace - 12,
+                var label = store.Label(row.transform, QuestStory.ConvertFlashRichText(options[i].Text), IconSpace, 0, w - IconSpace - 12,
                     h, 28, QuestAssetStore.Hex(0xffb457), TextAnchor.MiddleLeft, true);
-                label.supportRichText = false;
+                label.supportRichText = true;
                 label.horizontalOverflow = HorizontalWrapMode.Wrap;
                 y += h;
             }
@@ -246,12 +255,16 @@ namespace Aoqi.Runtime.Quest
         {
             if (!open || moviePlayer.IsPlaying || lineIndex >= lines.Count) return;
             var full = lines[lineIndex].Text ?? "";
-            if (bodyLabel.text.Length >= full.Length) return;
+            if (shownVisibleChars >= currentTotalVisibleChars) return;
 
             typeElapsed += deltaTime;
-            int chars = Mathf.Min(full.Length, Mathf.FloorToInt(typeElapsed * 38f));
-            if (chars != bodyLabel.text.Length) bodyLabel.text = full.Substring(0, chars);
-            if (chars >= full.Length && lines[lineIndex].Choices.Count > 0)
+            int chars = Mathf.Min(currentTotalVisibleChars, Mathf.FloorToInt(typeElapsed * 38f));
+            if (chars != shownVisibleChars)
+            {
+                shownVisibleChars = chars;
+                bodyLabel.text = chars >= currentTotalVisibleChars ? full : QuestStory.SliceRichText(full, chars);
+            }
+            if (shownVisibleChars >= currentTotalVisibleChars && lines[lineIndex].Choices.Count > 0)
                 choicesRoot.gameObject.SetActive(true);
         }
 
@@ -260,8 +273,9 @@ namespace Aoqi.Runtime.Quest
             if (!open || moviePlayer.IsPlaying || lineIndex >= lines.Count) return;
             var line = lines[lineIndex];
             var full = line.Text ?? "";
-            if (bodyLabel.text.Length < full.Length)
+            if (shownVisibleChars < currentTotalVisibleChars)
             {
+                shownVisibleChars = currentTotalVisibleChars;
                 bodyLabel.text = full;
                 if (line.Choices.Count > 0) choicesRoot.gameObject.SetActive(true);
                 return;

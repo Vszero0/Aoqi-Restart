@@ -248,6 +248,27 @@ namespace Aoqi.Runtime.UI
             hall.Find("Nameplate")?.gameObject.SetActive(false);
             var altar = hall.Find("AltarHotspot") as RectTransform;
             if (altar != null) altar.gameObject.AddComponent<StarAltarHint>().Configure(altar);
+            BuildLongDiNameplate(hall, cache);
+        }
+
+        void BuildLongDiNameplate(Transform hall, PetAssetCache cache)
+        {
+            if (hall == null || hall.Find("LongDiNameplate") != null) return;
+            const float plateW = 146f;
+            const float plateH = 42f;
+            // NpcConfig: <s sm="xingshen"><i id="21" x="660" y="255" type="scene"/>.
+            // Same self-made nameplate combo as Qiqi assistant: official ShopSignPlate +
+            // NotoSansSC-Bold white text / #0A2A66 stroke, baked to a 2x texture. Placed
+            // below Long Di's foot anchor to match the official NpcName slot.
+            var rt = CollectionAssetStore.Node(hall, "LongDiNameplate",
+                1320f - plateW * 0.5f, 517f, plateW, plateH);
+            rt.SetAsLastSibling();
+            var img = rt.gameObject.AddComponent<Image>();
+            if (cache != null)
+                img.sprite = cache.LoadExternalSprite("maps/stargod_longdi_nameplate.png", null);
+            img.preserveAspect = true;
+            img.color = Color.white;
+            img.raycastTarget = false;
         }
     }
 }

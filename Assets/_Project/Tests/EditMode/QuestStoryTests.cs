@@ -241,6 +241,17 @@ namespace Aoqi.Tests.EditMode
         }
 
         [Test]
+        public void FlashHtmlRichTextConvertsCleanlyAndSlicesSafelyForTypewriter()
+        {
+            string raw = "在<font color='#FF6600'><b>图书馆</b></font></font>找<(￣︶￣)>线索！";
+            string rich = QuestStory.ConvertFlashRichText(raw);
+            Assert.AreEqual("在<color=#FF6600><b>图书馆</b></color>找<(￣︶￣)>线索！", rich);
+            Assert.AreEqual(15, QuestStory.CountVisibleRichTextChars(rich));
+            Assert.AreEqual("在<color=#FF6600><b>图</b></color>", QuestStory.SliceRichText(rich, 2));
+            Assert.AreEqual("在<color=#FF6600><b>图书馆</b></color>找", QuestStory.SliceRichText(rich, 5));
+        }
+
+        [Test]
         public void CannotSettleFromMissingOrOutOfOrderEvent()
         {
             var story = QuestStory.Parse(@"{'id':2,'entry':'a','steps':[1,2],'nodes':{'a':{'attrs':{'taskKey':'2_2'}}}}",2);
