@@ -88,14 +88,14 @@ namespace Aoqi.Runtime.Quest
             int playableCount = items.Count(x => x.Kind == "candidate");
             int doneCount = items.Count(x => QuestService.IsSideQuestCompleted(activeSave, x.Id));
 
-            // Symmetrical to top-left replay button (y=98), clear of close button at right edge
-            var btnImg = store.PlaceSpriteAt(overviewCore, "ui_btn_blue_hex", 1476f, 98f, 238f, 68f, preserveAspect: false, raycast: true);
+            // Symmetrical to top-left replay button (y=98), wide enough so icon + text sit 100% inside the blue hex inner frame
+            var btnImg = store.PlaceSpriteAt(overviewCore, "ui_btn_blue_hex", 1458f, 98f, 258f, 68f, preserveAspect: false, raycast: true);
             if (btnImg != null)
             {
                 btnImg.type = Image.Type.Sliced;
                 store.BindClick(btnImg, () => OpenSideQuests());
-                store.PlaceSpriteAt(btnImg.transform, "ui_menu_icon_quest", 16f, 9f, 40f, 48f, preserveAspect: true, raycast: false);
-                store.Label(btnImg.transform, "支线剧情", 54f, 0f, 168f, 66f, 28,
+                store.PlaceSpriteAt(btnImg.transform, "ui_menu_icon_quest", 46f, 18f, 28f, 32f, preserveAspect: true, raycast: false);
+                store.Label(btnImg.transform, "支线剧情", 78f, 0f, 134f, 66f, 26,
                     Color.white, TextAnchor.MiddleCenter, true, QuestAssetStore.Hex(0x0b2c5c));
                 QuestAssetStore.BindHover(btnImg, hovered =>
                 {
@@ -157,11 +157,11 @@ namespace Aoqi.Runtime.Quest
             store.PlaceDimmer(sideStatic, "SideBackdrop", new Color(0, 0, 0, 0.45f), true);
             store.PlaceSprite(sideStatic, "region_frame");
 
-            // Official title emblem in top-left header area
+            // Official title emblem in top-left header area (icon + text comfortably inside badge inner margins)
             var headerBadge = store.PlaceSpriteAt(sideStatic, "map_phase_badge", 242f, 84f, 444f, 68f, false, false);
             if (headerBadge != null) headerBadge.type = Image.Type.Sliced;
-            store.PlaceSpriteAt(sideStatic, "ui_menu_icon_quest", 260f, 92f, 44f, 52f, true, false);
-            store.Label(sideStatic, "支线与往期剧情", 312f, 86f, 360f, 64f, 30,
+            store.PlaceSpriteAt(sideStatic, "ui_menu_icon_quest", 278f, 100f, 32f, 36f, true, false);
+            store.Label(sideStatic, "支线与往期剧情", 318f, 86f, 336f, 64f, 28,
                 QuestAssetStore.Hex(0xfff5c0), TextAnchor.MiddleLeft, true, QuestAssetStore.Hex(0x4a2408));
 
             // Independent side progress bar reusing official region_empty / region_full
@@ -196,37 +196,38 @@ namespace Aoqi.Runtime.Quest
 
         void BuildSideFilterBar(List<StoryIndexItem> allItems)
         {
-            // Category tabs aligned above the right detail card (x=856..1620, well clear of region_close at x~1690)
+            // Category tabs: native 51px-tall rounded official pills (row_2 gold when selected, ui_npc_name blue capsule when unselected)
+            // Never stretches pointy hex buttons; icons & text sit 100% inside the rounded inner frame.
             float tx = 856f;
             const float tabW = 148f;
-            const float tabH = 52f;
+            const float tabH = 48f;
             const float gap = 6f;
             foreach (var cat in SideCategories)
             {
                 bool active = sideCategoryFilter == cat.Key;
                 string key = cat.Key;
-                var tabImg = store.PlaceSpriteAt(sideCore, active ? "map_phase_badge" : "ui_btn_blue_hex",
-                    tx, 96f, tabW, tabH, false, true);
+                var tabImg = store.PlaceSpriteAt(sideCore, active ? "row_2" : "ui_npc_name",
+                    tx, 98f, tabW, tabH, false, true);
                 if (tabImg != null)
                 {
                     tabImg.type = Image.Type.Sliced;
-                    tabImg.color = active ? Color.white : new Color(0.84f, 0.90f, 1f, 0.92f);
+                    tabImg.color = active ? Color.white : new Color(0.92f, 0.96f, 1f, 0.96f);
                     store.BindClick(tabImg, () =>
                     {
                         sideCategoryFilter = key;
                         savedSideScrollY = 0f;
                         RebuildSideQuestPanel();
                     });
-                    store.PlaceSpriteAt(tabImg.transform, cat.IconKey, 10f, 10f, 28f, 32f, true, false);
-                    store.Label(tabImg.transform, cat.Label, 38f, 0f, tabW - 44f, tabH, 21,
-                        active ? QuestAssetStore.Hex(0xfff5c0) : Color.white,
+                    store.PlaceSpriteAt(tabImg.transform, cat.IconKey, 16f, 11f, 24f, 26f, true, false);
+                    store.Label(tabImg.transform, cat.Label, 42f, 0f, tabW - 54f, tabH, 20,
+                        active ? QuestAssetStore.Hex(0x4a2206) : Color.white,
                         TextAnchor.MiddleCenter, true,
-                        active ? QuestAssetStore.Hex(0x4a2408) : QuestAssetStore.Hex(0x0b2c5c));
+                        active ? (Color?)null : QuestAssetStore.Hex(0x0b2c5c));
                 }
                 tx += tabW + gap;
             }
 
-            // Status filter bar placed cleanly at top of the left list (y=164..206), leaving bottom progress bar 100% unobstructed
+            // Status filter bar: native rounded TaskPanelV2 row_2 (gold active) / row_1 (clean sky-blue inactive) pills
             float sx = 248f;
             const float sw = 132f;
             const float sh = 42f;
@@ -234,22 +235,21 @@ namespace Aoqi.Runtime.Quest
             {
                 bool active = sideStatusFilter == st.Key;
                 string sk = st.Key;
-                var stImg = store.PlaceSpriteAt(sideCore, active ? "map_phase_badge" : "ui_btn_blue_hex",
+                var stImg = store.PlaceSpriteAt(sideCore, active ? "row_2" : "row_1",
                     sx, 164f, sw, sh, false, true);
                 if (stImg != null)
                 {
                     stImg.type = Image.Type.Sliced;
-                    stImg.color = active ? Color.white : new Color(0.82f, 0.88f, 0.98f, 0.9f);
+                    stImg.color = Color.white;
                     store.BindClick(stImg, () =>
                     {
                         sideStatusFilter = sk;
                         savedSideScrollY = 0f;
                         RebuildSideQuestPanel();
                     });
-                    store.Label(stImg.transform, st.Label, 0f, 0f, sw, sh, 20,
-                        active ? QuestAssetStore.Hex(0xfff5c0) : Color.white,
-                        TextAnchor.MiddleCenter, true,
-                        active ? QuestAssetStore.Hex(0x4a2408) : QuestAssetStore.Hex(0x0b2c5c));
+                    store.Label(stImg.transform, st.Label, 8f, 0f, sw - 16f, sh, 20,
+                        active ? QuestAssetStore.Hex(0x4a2206) : QuestAssetStore.Hex(0x1b3f72),
+                        TextAnchor.MiddleCenter, true);
                 }
                 sx += sw + 10f;
             }
@@ -403,12 +403,12 @@ namespace Aoqi.Runtime.Quest
             bool isFragment = item.Kind == "fragment";
             bool inProgress = status == QuestStatus.Available && activeSave.MainQuest.StoryBookmarks?.ContainsKey(item.Id) == true;
 
-            // Top clear [支线] type badge centered over bg1
+            // Top clear [支线] type badge centered over bg1 (icon + text inset well inside golden corners)
             var catBadge = store.PlaceSpriteAt(sideCore, "map_phase_badge", cardX, 206f, cardW, 64f, false, false);
             if (catBadge != null) catBadge.type = Image.Type.Sliced;
-            store.PlaceSpriteAt(sideCore, CategoryIconKey(item.SubCategory), cardX + 24f, 214f, 42f, 48f, true, false);
+            store.PlaceSpriteAt(sideCore, CategoryIconKey(item.SubCategory), cardX + 42f, 220f, 34f, 36f, true, false);
             string tagLine = $"支线 · {CategoryDisplayName(item.SubCategory)}　|　{(isFragment ? "剧情片段回顾" : "完整支线任务")}";
-            store.Label(sideCore, tagLine, cardX + 76f, 208f, cardW - 96f, 60f, 26,
+            store.Label(sideCore, tagLine, cardX + 86f, 208f, cardW - 120f, 60f, 25,
                 QuestAssetStore.Hex(0xfff5c0), TextAnchor.MiddleLeft, true, QuestAssetStore.Hex(0x4a2408));
 
             // Quest Title centered over bg1
