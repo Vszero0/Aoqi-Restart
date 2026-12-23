@@ -29,6 +29,10 @@ namespace Aoqi.Runtime.Flow
         public bool AllowCapture;
         public string ReturnSceneName, ReturnToPanel, WildHabitatId, WildEncounterId, ChallengeTopicId;
         public int WildUnitId, WildLevel;
+        public int QuestId;
+        public string QuestAction;
+        public bool QuestInWorldLoop;
+        public bool IsPreviewSession;
 
         internal void CopyRouteFrom(BattleTransitionRequest source)
         {
@@ -39,6 +43,10 @@ namespace Aoqi.Runtime.Flow
             WildUnitId = source.WildUnitId;
             WildLevel = source.WildLevel;
             ChallengeTopicId = source.ChallengeTopicId;
+            QuestId = source.QuestId;
+            QuestAction = source.QuestAction;
+            QuestInWorldLoop = source.QuestInWorldLoop;
+            IsPreviewSession = source.IsPreviewSession;
         }
         public bool IsSimulatedInSandbox;
         public uint Seed = 2013;
@@ -240,10 +248,46 @@ namespace Aoqi.Runtime.Flow
         public void SaveActive()
         {
             if (ActiveSave == null) return;
+            // Preview-only in-memory battles (e.g. from QuestPreview.unity) must never overwrite real disk saves.
+            if (IsPreviewBattleActive)
+            {
+                OnSaveUpdated?.Invoke(ActiveSave);
+                return;
+            }
             Directory.CreateDirectory(SaveDir);
             ActiveSave.LastPlayedUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm");
             File.WriteAllText(SlotPath(ActiveSave.SlotIndex), ActiveSave.ToJson(indented: true));
             OnSaveUpdated?.Invoke(ActiveSave);
+        }
+
+        PlayerSaveProfile stashedRealSave;
+        PlayerSaveProfile previewSessionSave;
+        bool IsPreviewBattleActive => previewSessionSave != null && ReferenceEquals(ActiveSave, previewSessionSave);
+
+        public void LaunchPreviewBattleScene(PlayerSaveProfile previewSave, BattleTransitionRequest request)
+        {
+            if (previewSave == null || request == null) return;
+            if (!ReferenceEquals(ActiveSave, previewSave)) stashedRealSave = ActiveSave;
+            previewSessionSave = previewSave;
+            ActiveSave = previewSave;
+            request.IsPreviewSession = true;
+            LaunchBattleScene(request);
+        }
+
+        public PlayerSaveProfile ConsumePreviewSessionSave()
+        {
+            var save = previewSessionSave;
+            previewSessionSave = null;
+            if (stashedRealSave != null)
+            {
+                ActiveSave = stashedRealSave;
+                stashedRealSave = null;
+            }
+            else if (ReferenceEquals(ActiveSave, save))
+            {
+                ActiveSave = null;
+            }
+            return save;
         }
 
         public void EnterWorldWithSlot(int slotIndex)

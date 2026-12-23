@@ -5,6 +5,7 @@ using System.Linq;
 using Aoqi.Data;
 using Aoqi.Runtime.Flow;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Aoqi.Runtime.Quest
 {
@@ -12,6 +13,29 @@ namespace Aoqi.Runtime.Quest
     {
         static string StoryPath(string name) =>
             Path.Combine(GameFlowManager.ResolveExternalBasePackDir(), "quest", "stories", name + ".json");
+
+        QuestBattleCatalog battleCatalog;
+
+        QuestBattleCatalog Battles
+        {
+            get
+            {
+                if (battleCatalog != null) return battleCatalog;
+                string path = Path.Combine(Application.dataPath, "_Project", "Configs", "quest-battles.json");
+                try
+                {
+                    battleCatalog = File.Exists(path)
+                        ? QuestBattleCatalog.Parse(File.ReadAllText(path))
+                        : new QuestBattleCatalog();
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning($"Failed loading quest-battles.json: {e.Message}");
+                    battleCatalog = new QuestBattleCatalog();
+                }
+                return battleCatalog;
+            }
+        }
 
         void Notice(string text) => talkView.Open(new[] {
             new OfficialDialogueLine { Speaker = "任务提示", Text = text }
@@ -252,12 +276,20 @@ namespace Aoqi.Runtime.Quest
                 if (next == QuestStory.Wait || !story.Nodes.ContainsKey(next))
                 {
                     string act = selected.Get("action");
-                    Debug.LogWarning($"Quest {quest.Id} awaiting event at {key}: {act}");
                     if (replay)
                     {
                         Notice("本段剧情预览到此结束。");
                         return;
                     }
+                    var battle = Battles.Find(quest.Id, act);
+                    if (battle != null)
+                    {
+                        activeSave.MainQuest.StoryBookmarks[quest.Id] = new StoryBookmark { Node = key, StepsDone = done };
+                        onSaveChanged?.Invoke();
+                        PromptBattleTransition(quest, battle, inWorldLoop);
+                        return;
+                    }
+                    Debug.LogWarning($"Quest {quest.Id} awaiting event at {key}: {act}");
                     var gate = QuestStory.DescribeGate(quest.Id, act);
                     Notice(gate.Summary);
                     return;
@@ -298,6 +330,134 @@ namespace Aoqi.Runtime.Quest
                 if (nextKey.Contains("#lostland") || nextKey.Contains("#after395Mv1")) return "lostland";
             }
             return null;
+        }
+
+        void PromptBattleTransition(OfficialQuestDef quest, QuestBattleDef battle, bool inWorldLoop)
+        {
+            int enemyCount = battle.EnemyUnitIds.Count(id => id > 0);
+            int maxLv = battle.EnemyLevels.Length > 0 ? battle.EnemyLevels.Max() : 10;
+            string desc = $"即将进入任务战斗：【{battle.Title}】\n敌方共 {enemyCount} 只精灵（最高 Lv.{maxLv}）。是否立即迎战？";
+            Prompt(quest.Name, desc, new[] { "立即迎战", "稍后准备" }, idx =>
+            {
+                if (idx == 0) LaunchQuestBattle(quest, battle, inWorldLoop);
+            });
+        }
+
+        void LaunchQuestBattle(OfficialQuestDef quest, QuestBattleDef battle, bool inWorldLoop)
+        {
+            var flow = GameFlowManager.EnsureInstance();
+            string currentScene = SceneManager.GetActiveScene().name;
+            bool isPreview = string.Equals(currentScene, "QuestPreview", StringComparison.Ordinal);
+
+            if (isPreview)
+                activeSave.HealAllBagPets();
+
+            BattleTransitionRequest req;
+            try
+            {
+                req = BuildQuestBattleRequest(activeSave, battle, currentScene, inWorldLoop, isPreview);
+            }
+            catch (Exception e)
+            {
+                Notice(e.Message);
+                return;
+            }
+
+            if (isPreview) flow.LaunchPreviewBattleScene(activeSave, req);
+            else flow.LaunchBattleScene(req);
+        }
+
+        static BattleTransitionRequest BuildQuestBattleRequest(PlayerSaveProfile save, QuestBattleDef battle,
+            string returnSceneName, bool inWorldLoop, bool isPreview)
+        {
+            var req = new BattleTransitionRequest
+            {
+                ChallengeId = battle.ChallengeKey,
+                Title = battle.Title,
+                ReturnMapId = save.CurrentMapId,
+                ReturnSceneName = returnSceneName,
+                ReturnToPanel = "quest",
+                QuestId = battle.QuestId,
+                QuestAction = battle.Action ?? "",
+                QuestInWorldLoop = inWorldLoop,
+                IsPreviewSession = isPreview,
+                FormationA = save.Tactics.ActiveFormationId,
+                FormationB = string.IsNullOrEmpty(battle.FormationB) ? "P" : battle.FormationB,
+                Seed = (uint)(2013 + battle.QuestId * 31 + battle.MonsterId),
+            };
+            Array.Copy(battle.EnemyUnitIds, req.TeamBUnitIds, Math.Min(battle.EnemyUnitIds.Length, req.TeamBUnitIds.Length));
+            Array.Copy(battle.EnemyLevels, req.TeamBLevels, Math.Min(battle.EnemyLevels.Length, req.TeamBLevels.Length));
+
+            var pets = save.GetDeployedPets();
+            if (pets.Count == 0 && save.BagOrder.Count > 0)
+            {
+                var first = save.FindPet(save.BagOrder[0]);
+                if (first != null) pets.Add((0, first));
+            }
+            foreach (var (slot, pet) in pets)
+            {
+                if (pet.CurrentHp <= 0) continue;
+                req.TeamAPetInstanceIds[slot] = pet.InstanceId;
+                req.TeamAUnitIds[slot] = pet.UnitId;
+                req.TeamAInitialHp[slot] = pet.CurrentHp;
+            }
+            if (!Array.Exists(req.TeamAUnitIds, id => id != 0))
+                throw new InvalidOperationException("当前没有可出战的健康精灵，请先回精灵医院恢复体力或调整布阵。");
+            return req;
+        }
+
+        /// <summary>
+        /// Resumes quest story playback immediately after returning from BattleSandbox.
+        /// Works identically in both QuestPreview.unity and WorldScene.unity.
+        /// </summary>
+        public void ResumeAfterBattle(int questId, string action, bool victory, bool inWorldLoop)
+        {
+            EnsureBound();
+            if (activeSave == null || Catalog == null) return;
+            var quest = Catalog.Quests.Find(q => q.Id == questId);
+            if (quest == null) return;
+
+            var battle = Battles.Find(questId, action);
+            if (battle == null) return;
+
+            QuestStory story;
+            try { story = QuestStory.Parse(File.ReadAllText(StoryPath(questId.ToString())), questId); }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"ResumeAfterBattle failed loading story {questId}: {e.Message}");
+                return;
+            }
+
+            var bookmarks = activeSave.MainQuest.StoryBookmarks ??= new();
+            int done = bookmarks.TryGetValue(questId, out var mark) && mark != null ? mark.StepsDone : 0;
+            string nextNode = QuestBattleCatalog.ResolvePostBattle(story, battle, done, victory, out int nextDone);
+
+            if (nextNode == QuestStory.End)
+            {
+                bookmarks.Remove(questId);
+                QuestService.CompleteQuest(activeSave, Catalog, questId, grantRewards: Grant);
+                onSaveChanged?.Invoke();
+                var display = quest.Rewards.Count > 0 ? quest.Rewards : new List<OfficialRewardItem>
+                {
+                    new() { Icon = "coin", Name = "金币", Amount = 2000, Quality = 4 },
+                    new() { Icon = "exp", Name = "经验果", Amount = 10, Quality = 1 }
+                };
+                rewardPopup.ShowWithTaskFinish(display, activeSave, () =>
+                {
+                    if (worldHost is IQuestSceneStageHost sh) sh.RefreshWorldNpcs();
+                });
+                return;
+            }
+
+            if (nextNode == QuestStory.Wait || !story.Nodes.ContainsKey(nextNode))
+            {
+                Notice(victory ? "战斗胜利，任务进度已保存。" : "战斗未获胜，整理好阵容后可再次挑战。");
+                return;
+            }
+
+            bookmarks[questId] = new StoryBookmark { Node = nextNode, StepsDone = nextDone };
+            onSaveChanged?.Invoke();
+            ShowStory(quest, sideItem: null, story, nextNode, nextDone, replay: false, inWorldLoop: inWorldLoop);
         }
     }
 }

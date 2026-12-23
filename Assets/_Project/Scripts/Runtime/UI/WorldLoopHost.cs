@@ -105,6 +105,11 @@ namespace Aoqi.Runtime.UI
             if (route == null) return;
             if (route.ReturnToPanel == "wild") OpenWildCapture(route.WildHabitatId);
             else if (route.ReturnToPanel == "challenge") OpenBossChallenge(route.ChallengeTopicId);
+            else if (route.ReturnToPanel == "quest")
+            {
+                questPanel.ResumeAfterBattle(route.QuestId, route.QuestAction, flow.LastBattleResult?.Victory == true, route.QuestInWorldLoop);
+                return;
+            }
             if (qiqi != null && flow.LastBattleResult != null)
             {
                 qiqi.Say(flow.LastBattleResult.Victory ? "太棒啦！战斗胜利，奖励与经验已存入存档！"

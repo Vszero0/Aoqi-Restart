@@ -169,6 +169,78 @@ namespace Aoqi.Tests.EditMode
         }
 
         [Test]
+        public void QuestBattleCatalogEntriesAllReferenceValidStoryNodesAndWinLoseBranches()
+        {
+            var battles = QuestBattleCatalog.Parse(File.ReadAllText("Assets/_Project/Configs/quest-battles.json"));
+            Assert.AreEqual(16, battles.Battles.Count);
+            foreach (var b in battles.Battles)
+            {
+                var story = Load(b.QuestId);
+                Assert.IsNotEmpty(b.Title);
+                Assert.IsTrue(b.EnemyUnitIds.Any(id => id > 0), $"Quest {b.QuestId} battle has no enemies");
+                Assert.IsTrue(story.Nodes.ContainsKey(b.WinNode), $"Quest {b.QuestId} missing winNode {b.WinNode}");
+                Assert.IsTrue(story.Nodes.ContainsKey(b.LoseNode), $"Quest {b.QuestId} missing loseNode {b.LoseNode}");
+            }
+        }
+
+        [TestCase(4, true, 6)]
+        [TestCase(54, true, 6)]
+        [TestCase(123, true, 4)]
+        [TestCase(153, true, 8)]
+        [TestCase(289, true, 7)]
+        [TestCase(292, true, 7)]
+        [TestCase(465, true, 6)]
+        public void CombatMainQuestsCompleteEndToEndWhenBattleBridgeResolvesVictory(int id, bool victory, int expectedSteps)
+        {
+            var battles = QuestBattleCatalog.Parse(File.ReadAllText("Assets/_Project/Configs/quest-battles.json"));
+            var story = Load(id);
+            int done = 0;
+            var key = story.Entry;
+            int battlesFought = 0;
+            for (int i = 0; i < 400; i++)
+            {
+                var node = story.Nodes[key];
+                if (node.Children.Count > 0 && story.Nodes[node.Children[0]].Kind == "choice")
+                    node = story.Nodes[node.Children[id == 4 && node.Children.Count == 3 ? 2 : 0]];
+                var next = story.Next(node, done, out var advanced);
+                if (next == QuestStory.Wait)
+                {
+                    var b = battles.Find(id, node.Get("action"));
+                    Assert.IsNotNull(b, $"Quest {id} unexpected wait at {key} action={node.Get("action")}");
+                    battlesFought++;
+                    next = QuestBattleCatalog.ResolvePostBattle(story, b, done, victory, out advanced);
+                }
+                if (next == QuestStory.End)
+                {
+                    Assert.GreaterOrEqual(battlesFought, 1);
+                    Assert.AreEqual(expectedSteps, advanced);
+                    return;
+                }
+                Assert.AreNotEqual(QuestStory.Exit, next, $"Quest {id} exited unexpectedly at {key}");
+                done = advanced;
+                key = next;
+            }
+            Assert.Fail($"Quest {id} loop");
+        }
+
+        [Test]
+        public void Task4BattleDefeatRoutesToFailDialogueWithoutAdvancingStep()
+        {
+            var battles = QuestBattleCatalog.Parse(File.ReadAllText("Assets/_Project/Configs/quest-battles.json"));
+            var story = Load(4);
+            var b = battles.Find(4, "fight");
+            Assert.IsNotNull(b);
+
+            string loseNode = QuestBattleCatalog.ResolvePostBattle(story, b, currentDone: 4, victory: false, out int loseDone);
+            Assert.AreEqual("8#4_6#battlefail", loseNode);
+            Assert.AreEqual(4, loseDone);
+
+            string winNode = QuestBattleCatalog.ResolvePostBattle(story, b, currentDone: 4, victory: true, out int winDone);
+            Assert.AreEqual("13#4_7#afterfight", winNode);
+            Assert.AreEqual(5, winDone);
+        }
+
+        [Test]
         public void CannotSettleFromMissingOrOutOfOrderEvent()
         {
             var story = QuestStory.Parse(@"{'id':2,'entry':'a','steps':[1,2],'nodes':{'a':{'attrs':{'taskKey':'2_2'}}}}",2);
