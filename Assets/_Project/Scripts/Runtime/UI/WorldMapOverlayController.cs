@@ -313,19 +313,25 @@ namespace Aoqi.Runtime.UI
                 miniMapLabelsLayer.SetActive(areaNamesLayer == null || areaNamesLayer.activeSelf);
         }
 
+        Button FindMarkerButton(string mapId)
+        {
+            if (string.IsNullOrEmpty(mapId) || mapButtons == null) return null;
+            for (int i = 0; i < mapButtons.Length; i++)
+            {
+                var b = mapButtons[i];
+                if (b?.Button != null && b.MapId == mapId)
+                    return b.Button;
+            }
+            return null;
+        }
+
         void RefreshMarker()
         {
-            string mapId = worldMapController?.CurrentMap?.Id;
-            Button target = null;
-            if (!string.IsNullOrEmpty(mapId) && mapButtons != null)
-            {
-                foreach (var b in mapButtons)
-                {
-                    if (b?.Button == null || b.MapId != mapId) continue;
-                    target = b.Button;
-                    break;
-                }
-            }
+            var curMap = worldMapController?.CurrentMap;
+            string mapId = curMap?.Id;
+            Button target = FindMarkerButton(mapId);
+            if (target == null && !string.IsNullOrEmpty(curMap?.ParentMapId))
+                target = FindMarkerButton(curMap.ParentMapId);
 
             if (target == null
                 || !MarkerOffsets.TryGetValue(target.gameObject.name, out var offset)

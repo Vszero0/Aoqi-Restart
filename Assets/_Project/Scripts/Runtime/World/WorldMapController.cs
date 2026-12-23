@@ -20,6 +20,7 @@ namespace Aoqi.Runtime.World
 
         public WorldMapCatalog Catalog { get; private set; }
         public WorldMapDef CurrentMap { get; private set; }
+        public WorldPlayerController Player => player;
 
         public event Action<WorldMapDef> OnMapChanged;
         public event Action<string, string> OnLockedInteraction;
@@ -162,7 +163,9 @@ namespace Aoqi.Runtime.World
             ReleaseRuntimeAssets();
         }
 
-        public bool LoadMap(string mapId)
+        public bool LoadMap(string mapId) => LoadMap(mapId, null);
+
+        public bool LoadMap(string mapId, Vector2? spawnOverride)
         {
             var map = Catalog?.FindById(mapId);
             if (map == null) return false;
@@ -215,7 +218,10 @@ namespace Aoqi.Runtime.World
 
             Texture2D obsTex = TryLoadExternalTexture(map.ObsAsset, true);
             if (player != null)
-                player.PlaceInScene(new Vector2(map.SpawnX, map.SpawnY), obsTex);
+            {
+                Vector2 spawn = spawnOverride ?? new Vector2(map.SpawnX, map.SpawnY);
+                player.PlaceInScene(spawn, obsTex);
+            }
 
             WorldBgmPlayer.EnsureInstance().PlayBgm(map.BgmAsset);
             GameFlowManager.EnsureInstance().SetCurrentMap(map.Id);

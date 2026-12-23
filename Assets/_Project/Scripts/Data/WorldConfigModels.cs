@@ -25,12 +25,26 @@ namespace Aoqi.Data
     }
 
     [Serializable]
+    public sealed class WorldMapPortalDef
+    {
+        [JsonProperty("targetMapId")] public string TargetMapId { get; set; } = "";
+        [JsonProperty("label")] public string Label { get; set; } = "";
+        [JsonProperty("x")] public float X { get; set; }
+        [JsonProperty("y")] public float Y { get; set; }
+        [JsonProperty("direction")] public string Direction { get; set; } = "up";
+        [JsonProperty("hasTargetSpawn")] public bool HasTargetSpawn { get; set; }
+        [JsonProperty("targetSpawnX")] public float TargetSpawnX { get; set; }
+        [JsonProperty("targetSpawnY")] public float TargetSpawnY { get; set; }
+    }
+
+    [Serializable]
     public sealed class WorldMapDef
     {
         [JsonProperty("id")] public string Id { get; set; } = "";
         [JsonProperty("name")] public string Name { get; set; } = "";
         [JsonProperty("region")] public string Region { get; set; } = "";
         [JsonProperty("category")] public string Category { get; set; } = "island";
+        [JsonProperty("parentMapId")] public string ParentMapId { get; set; } = "";
         [JsonProperty("unlocked")] public bool Unlocked { get; set; }
         [JsonProperty("bgAsset")] public string BgAsset { get; set; } = "";
         [JsonProperty("obsAsset")] public string ObsAsset { get; set; } = "";
@@ -38,6 +52,7 @@ namespace Aoqi.Data
         [JsonProperty("description")] public string Description { get; set; } = "";
         [JsonProperty("spawnX")] public float SpawnX { get; set; }
         [JsonProperty("spawnY")] public float SpawnY { get; set; } = -2.0f;
+        [JsonProperty("portals")] public List<WorldMapPortalDef> Portals { get; set; } = new();
     }
 
     public static class WorldConfigReader

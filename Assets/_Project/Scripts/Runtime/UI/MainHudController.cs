@@ -47,6 +47,7 @@ namespace Aoqi.Runtime.UI
         [SerializeField] GameObject aresHallInteractRoot = null;
         [SerializeField] Button aresHallOpenChallengeBtn = null;
         SceneNameBroadcastController sceneNameBroadcast = null;
+        WorldPortalLayer portalLayer = null;
         Material mapNameBadgeMaterial = null;
 
         [Header("Pet Hospital Scene Interaction")]
@@ -271,7 +272,10 @@ namespace Aoqi.Runtime.UI
                 worldLoopHost.Initialize(stageRt, this, worldMapController, playerController, assetCache, qiqiAssistant);
             }
             if (stageRt != null)
+            {
                 sceneNameBroadcast = SceneNameBroadcastController.Create(stageRt);
+                portalLayer = WorldPortalLayer.Create(stageRt, worldMapController, playerController);
+            }
             StyleCurrentMapNameBadge();
             HandleMapChanged(worldMapController != null ? worldMapController.CurrentMap : null);
         }
@@ -536,13 +540,18 @@ namespace Aoqi.Runtime.UI
             CloseActivePhase2Panels();
         }
 
-        void OnHospitalHealClicked()
+        internal void OnHospitalHealClicked()
         {
             var flow = GameFlowManager.EnsureInstance();
             int healed = flow.HealAllBagPetsAndSave();
             string line = healed > 0
                 ? $"叮咚！精灵医院已免费为背包里 {healed} 只受伤精灵恢复满血啦！"
                 : "背包里的所有精灵都生龙活虎、满血状态哦！";
+            HospitalMessage(line);
+        }
+
+        internal void HospitalMessage(string line)
+        {
             if (qiqiAssistant != null)
                 qiqiAssistant.Say(line, "happy", 5.5f);
             else
@@ -574,9 +583,11 @@ namespace Aoqi.Runtime.UI
                 sceneNameBroadcast.Play(map.Id);
             if (aresHallInteractRoot != null)
                 aresHallInteractRoot.SetActive(map != null && string.Equals(map.Id, "ares_hall", StringComparison.Ordinal));
-            bool atHospital = map?.Id == "pet_hospital";
+            bool atHospital = worldLoopHost == null && map?.Id == "pet_hospital";
             if (hospitalHealBannerRoot != null) hospitalHealBannerRoot.SetActive(atHospital);
-            if (hospitalToPetCenterBtn != null) hospitalToPetCenterBtn.gameObject.SetActive(atHospital);
+            // Replaced by data-driven Scheme A doorway portals in WorldPortalLayer
+            if (hospitalToPetCenterBtn != null) hospitalToPetCenterBtn.gameObject.SetActive(false);
+            if (petCenterToHospitalBtn != null) petCenterToHospitalBtn.gameObject.SetActive(false);
             if (petCenterInteractRoot != null) petCenterInteractRoot.SetActive(map?.Id == "pet_center");
             if (starGodHallInteractRoot != null) starGodHallInteractRoot.SetActive(map?.Id == "stargod_hall");
         }

@@ -31,7 +31,10 @@ namespace Aoqi.Runtime.UI
         QuestPanelController questPanel;
         WorldQuestNpcCatalog npcCatalog;
         WorldQuestNpcLayer npcLayer;
-        readonly Dictionary<string, GameObject> mapNpcNameplates = new();
+        readonly Dictionary<string, (Sprite label, Sprite icon)> signs = new();
+        PetAssetCache signCache;
+        RectTransform hospital;
+        float mapEnteredAt;
         bool questWasOpen;
         PetCollectionPanelController dictPanel;
         WildCapturePanelController wildPanel;
@@ -82,7 +85,10 @@ namespace Aoqi.Runtime.UI
             static string Read(TextAsset asset, string file) => asset != null ? asset.text :
                 File.ReadAllText(Path.Combine(Application.dataPath, "_Project", "Configs", file));
             npcCatalog = WorldQuestNpcCatalog.Parse(Read(worldQuestNpcsJson, "world-quest-npcs.json"));
-            npcLayer = new WorldQuestNpcLayer(stageRoot, npcCatalog, questPanel, hud.RefreshMovementLock);
+            if (cache == null) cache = hud.gameObject.AddComponent<PetAssetCache>();
+            signCache = cache;
+            mapEnteredAt = Time.unscaledTime;
+            npcLayer = new WorldQuestNpcLayer(stageRoot, npcCatalog, questPanel, hud.RefreshMovementLock, BindNpcSign);
             RefreshWorldNpcs();
 
             var colCat = CollectionService.ParseCatalog(Read(collectionCatalogJson, "pet-collection-catalog.json"));
@@ -110,7 +116,6 @@ namespace Aoqi.Runtime.UI
             challengePanel.OnClosed += hud.RefreshMovementLock;
             flow.OnSaveUpdated += HandleExternalSaveUpdated;
             BuildHud(stageRoot, cache);
-            RefreshMapNameplates();
 
             var route = flow.ConsumePendingReturnRoute();
             if (route == null) return;
@@ -146,8 +151,9 @@ namespace Aoqi.Runtime.UI
         public event Action<string> OnMapEntered;
         void MapChanged(WorldMapDef map)
         {
+            mapEnteredAt = Time.unscaledTime;
             RefreshWorldNpcs();
-            RefreshMapNameplates();
+            hospital.gameObject.SetActive(map.Id == "pet_hospital");
             OnMapEntered?.Invoke(map.Id);
         }
 
@@ -274,7 +280,6 @@ namespace Aoqi.Runtime.UI
 
         void BuildHud(RectTransform stage, PetAssetCache cache)
         {
-            if (cache == null) cache = hud.gameObject.AddComponent<PetAssetCache>();
             var overlay = stage.Find("OfficialWorldMapOverlay");
             var story = CollectionAssetStore.Node(stage, "StoryJourney", 1677, 20, 219, 114);
             if (overlay != null) story.SetSiblingIndex(overlay.GetSiblingIndex());
@@ -304,47 +309,85 @@ namespace Aoqi.Runtime.UI
             if (pet != null)
                 pet.gameObject.AddComponent<PetDockMenu>().Bind(pet, cache, cnFont, hud);
 
-            var plates = CollectionAssetStore.Node(stage, "MapNpcNameplates", 0, 0, 1920, 1120);
-            if (overlay != null) plates.SetSiblingIndex(overlay.GetSiblingIndex());
-            mapNpcNameplates["aoqi_square"] = BuildNpcNameplate(plates, cache,
-                "DingDingNameplate", "maps/square_dingding_nameplate.png", 1400f, 680f);
-            mapNpcNameplates["pet_hospital"] = BuildNpcNameplate(plates, cache,
-                "LeLeNameplate", "maps/hospital_lele_nameplate.png", 1600f, 902f);
-            mapNpcNameplates["pet_center"] = BuildNpcNameplate(plates, cache,
-                "LeFeiNameplate", "maps/center_lefei_nameplate.png", 504f, 534f);
-
             var hall = stage.Find("StarGodHallInteractLayer");
-            if (hall == null) return;
-            // Older WorldScene instances still contain both prototype panels.
-            hall.Find("OpenHunt")?.gameObject.SetActive(false);
-            hall.Find("Nameplate")?.gameObject.SetActive(false);
-            var altar = hall.Find("AltarHotspot") as RectTransform;
+            hall?.Find("OpenHunt")?.gameObject.SetActive(false);
+            hall?.Find("Nameplate")?.gameObject.SetActive(false);
+            var altar = hall?.Find("AltarHotspot") as RectTransform;
             if (altar != null) altar.gameObject.AddComponent<StarAltarHint>().Configure(altar);
-            BuildNpcNameplate(hall, cache, "LongDiNameplate", "maps/stargod_longdi_nameplate.png", 1320f, 510f);
+
+            var center = stage.Find("PetCenterInteractLayer");
+            if (center != null)
+            {
+                foreach (string name in new[] { "OpenReform", "Nameplate", "ToHospital" })
+                    center.Find(name)?.gameObject.SetActive(false);
+                var machine = (RectTransform)center.Find("MachineHotspot");
+                machine.anchoredPosition = new Vector2(458, -64);
+                machine.sizeDelta = new Vector2(554, 472);
+                MountSign(machine, "talent", 600, 32, TalentHit);
+                var reform = machine.GetComponent<Button>();
+                Hotspot(center, "npc_lefei", 374, 238, 633, 534, 222, 204, reform.onClick.Invoke);
+                Hotspot(center, "pokedex", 1574, 390, 1850, 616, 1573, 280, () => hud.OpenPetDictionary());
+            }
+
+            var arena = stage.Find("AresHallInteractLayer");
+            if (arena != null)
+            {
+                arena.Find("OpenChallenge")?.gameObject.SetActive(false);
+                Hotspot(arena, "ares", 704, 40, 1216, 480, 821, 366, () => hud.OpenBossChallenge());
+            }
+
+            hospital = CollectionAssetStore.Node(stage, "HospitalHotspots", 0, 0, 1920, 1120);
+            hospital.SetAsFirstSibling();
+            hospital.gameObject.SetActive(CurrentMapId == "pet_hospital");
+            Hotspot(hospital, "heal", 920, 220, 1480, 580, 1061, 125, hud.OnHospitalHealClicked);
+            Hotspot(hospital, "pokedex", 1546, 252, 1713, 402, 1490, 142, () => hud.OpenPetDictionary());
+            Hotspot(hospital, "hatcher", 416, 229, 708, 500, 438, 119,
+                () => hud.HospitalMessage("孵蛋器正在维护升级中，敬请期待后续开放哦！"));
+            Hotspot(hospital, "npc_lele", 1518, 662, 1682, 902, 1660, 558, () =>
+            {
+                flow.HealAllBagPetsAndSave();
+                hud.HospitalMessage("乐乐：欢迎来到精灵医院！已经帮你把背包里的精灵都治好啦～");
+            });
         }
 
-        void RefreshMapNameplates()
+        // Stage bounds of the outer disc are (458,330)..(1012,536).
+        // Include the suspended cube and rings, reserving LeFei's entire left-hand hitbox.
+        static bool TalentHit(Vector2 p)
         {
-            foreach (var plate in mapNpcNameplates)
-                plate.Value.SetActive(CurrentMapId == plate.Key);
+            if (p.x <= 175 && p.y >= 174) return false;
+            float x = (p.x - 277) / 277;
+            float y = (p.y - 369) / 103;
+            return x*x + y*y <= 1 || (p.y <= 332 && Mathf.Abs(p.x - 277) <= (p.y < 142 ? 138 : 226));
         }
 
-        static GameObject BuildNpcNameplate(Transform parent, PetAssetCache cache, string nodeName,
-            string assetPath, float anchorX, float anchorY)
+        void Hotspot(Transform parent, string key, int left, int top, int right, int bottom,
+            int signX, int signY, Action click)
         {
-            var existing = parent.Find(nodeName);
-            if (existing != null) return existing.gameObject;
-            const float plateW = 146f, plateH = 42f;
-            // Nameplates sit seven HD stage pixels below the official NpcConfig anchor.
-            var rt = CollectionAssetStore.Node(parent, nodeName,
-                anchorX - plateW * 0.5f, anchorY + 7f, plateW, plateH);
-            var img = rt.gameObject.AddComponent<Image>();
-            img.sprite = cache.LoadExternalSprite(assetPath, null);
-            img.enabled = img.sprite != null;
-            img.preserveAspect = true;
-            img.color = Color.white;
-            img.raycastTarget = false;
-            return rt.gameObject;
+            var button = questPanel.Store.PlaceHitbox(parent, key, left, top, right-left, bottom-top, click);
+            MountSign((RectTransform)button.transform, key, signX, signY);
+        }
+
+        void BindNpcSign(int id, RectTransform button)
+        {
+            if (id == 7) MountSign(button, "npc_dingding", 1480, 425).ResumeIntro(mapEnteredAt);
+            if (id == 21) MountSign(button, "npc_longdi", 1440, 256).ResumeIntro(mapEnteredAt);
+        }
+
+        WorldHoverSignTrigger MountSign(RectTransform area, string key, int x, int y, Func<Vector2, bool> filter = null)
+        {
+            // PetAssetCache owns the textures, but LoadExternalSprite decodes on every call.
+            if (!signs.TryGetValue(key, out var art))
+            {
+                string path = $"maps/signs/sign_{key}";
+                art = (signCache.LoadExternalSprite(path + "_label.png"),
+                    signCache.LoadExternalSprite(path + "_icon.png"));
+                signs.Add(key, art);
+            }
+            float width = art.label != null ? art.label.rect.width / 2 + 114 : 218;
+            var offset = new Vector2(x, -y) - area.anchoredPosition;
+            var trigger = area.gameObject.AddComponent<WorldHoverSignTrigger>();
+            trigger.Configure(art.label, art.icon, width, offset, filter);
+            return trigger;
         }
     }
 }

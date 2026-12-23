@@ -13,12 +13,14 @@ namespace Aoqi.Runtime.Quest
         readonly WorldQuestNpcCatalog catalog;
         readonly QuestPanelController panel;
         readonly Action onInteractionOpened;
+        readonly Action<int, RectTransform> bindSign;
         readonly List<(RectTransform rect, Vector2 origin)> markers = new();
 
         public WorldQuestNpcLayer(RectTransform stageRoot, WorldQuestNpcCatalog catalog,
-            QuestPanelController panel, Action onInteractionOpened)
+            QuestPanelController panel, Action onInteractionOpened, Action<int, RectTransform> bindSign)
         {
             this.catalog = catalog;
+            this.bindSign = bindSign;
             this.panel = panel;
             this.onInteractionOpened = onInteractionOpened;
             layer = QuestAssetStore.Node(stageRoot, "WorldQuestNpcLayer", 0, 0,
@@ -39,12 +41,13 @@ namespace Aoqi.Runtime.Quest
             foreach (var npc in catalog.GetNpcsForMap(mapId))
             {
                 var state = WorldQuestNpcCatalog.ResolveNpcQuestState(npc, save, panel.Catalog);
-                if (!state.HasQuest && string.IsNullOrEmpty(npc.BodyKey)) continue;
+                bool permanent = npc.NpcId == 7 || npc.NpcId == 21;
+                if (!permanent && !state.HasQuest && string.IsNullOrEmpty(npc.BodyKey)) continue;
                 Spawn(npc, state, () =>
                 {
                     int id = state.HasQuest ? state.QuestId : LatestCompleted(npc, save);
                     if (id > 0) panel.InteractWithWorldNpc(id, mapId, npc.NpcId);
-                    else panel.GreetWorldNpc(npc.Name);
+                    else panel.GreetWorldNpc(npc.NpcId == 21 ? "龙迪" : npc.Name);
                     onInteractionOpened?.Invoke();
                 });
             }
@@ -89,7 +92,12 @@ namespace Aoqi.Runtime.Quest
                         TextAnchor.MiddleCenter, true, QuestAssetStore.Hex(0x0c2c66));
                 }
             }
-            else store.PlaceHitbox(root, "NpcHitbox", 0, 0, w, h, click);
+            else
+            {
+                store.PlaceHitbox(root, "NpcHitbox", 0, 0, w, h, click);
+                // Pointer enter/exit bubbles to the common parent of the hitbox and marker.
+                bindSign(npc.NpcId, root);
+            }
 
             if (!state.HasMarker) return;
             string key = state.Marker == WorldNpcMarkerKind.Question ? "ui_mark_question" : "ui_mark_exclaim";

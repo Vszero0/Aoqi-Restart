@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -29,6 +30,7 @@ namespace Aoqi.Runtime.World
         readonly List<Vector2> waypoints = new();
         int waypointIndex;
         bool movementLocked;
+        Action pendingArrivalCallback;
 
         public void Configure(SpriteRenderer renderer, Sprite boy, Sprite girl, TMP_Text label)
         {
@@ -50,6 +52,27 @@ namespace Aoqi.Runtime.World
         {
             movementLocked = locked;
             if (locked) ClearPath();
+        }
+
+        public void MoveToAndArrive(Vector2 targetWorld, Action onArrived)
+        {
+            if (movementLocked || walkGrid == null) return;
+
+            Vector2 clamped = ClampStage(targetWorld);
+            ComputePathTo(clamped);
+
+            if (waypoints.Count == 0)
+            {
+                onArrived?.Invoke();
+                return;
+            }
+
+            pendingArrivalCallback = onArrived;
+        }
+
+        public void CancelPendingArrival()
+        {
+            pendingArrivalCallback = null;
         }
 
         public void PlaceInScene(Vector2 preferredPos, Texture2D obsMask)
@@ -128,7 +151,15 @@ namespace Aoqi.Runtime.World
                 UpdateFacing(next.x - cur.x);
                 transform.position = new Vector3(next.x, next.y, 0f);
                 if (Vector2.SqrMagnitude(next - target) < 0.0004f)
+                {
                     waypointIndex++;
+                    if (waypointIndex >= waypoints.Count && pendingArrivalCallback != null)
+                    {
+                        var cb = pendingArrivalCallback;
+                        pendingArrivalCallback = null;
+                        cb.Invoke();
+                    }
+                }
             }
         }
 
@@ -275,6 +306,7 @@ namespace Aoqi.Runtime.World
         {
             waypoints.Clear();
             waypointIndex = 0;
+            pendingArrivalCallback = null;
         }
 
         void UpdateFacing(float dx)

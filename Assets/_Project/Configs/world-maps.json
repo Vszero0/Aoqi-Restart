@@ -13,7 +13,12 @@
       "bgmAsset": "audio/bgm/bgm_square.mp3",
       "description": "奥奇世界最繁华的中心广场，也是每位小奥奇冒险起航的地方。",
       "spawnX": 0.0,
-      "spawnY": -1.8
+      "spawnY": -1.8,
+      "portals": [
+        { "targetMapId": "center", "label": "中心大道", "x": 0.0, "y": 1.3, "direction": "up", "hasTargetSpawn": true, "targetSpawnX": -2.4, "targetSpawnY": -2.6 },
+        { "targetMapId": "commercial_street", "label": "商业街", "x": -7.6, "y": -1.6, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 6.4, "targetSpawnY": -2.4 },
+        { "targetMapId": "academy", "label": "奥奇学院", "x": 7.6, "y": -1.0, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": -5.6, "targetSpawnY": -3.0 }
+      ]
     },
     {
       "id": "commercial_street",
@@ -26,7 +31,13 @@
       "bgmAsset": "audio/bgm/bgm_business.mp3",
       "description": "琳琅满目的商店街，汇集了道具店、服装店与装扮工坊。",
       "spawnX": 0.0,
-      "spawnY": -2.2
+      "spawnY": -2.2,
+      "portals": [
+        { "targetMapId": "itemshop", "label": "道具店", "x": -2.8, "y": 0.6, "direction": "up", "hasTargetSpawn": true, "targetSpawnX": -5.2, "targetSpawnY": -2.4 },
+        { "targetMapId": "clothesshop", "label": "服装店", "x": 6.2, "y": 1.8, "direction": "up", "hasTargetSpawn": true, "targetSpawnX": -2.8, "targetSpawnY": -2.8 },
+        { "targetMapId": "bazaar", "label": "妙妙集市", "x": -7.8, "y": -1.8, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 6.2, "targetSpawnY": -2.0 },
+        { "targetMapId": "aoqi_square", "label": "奥奇广场", "x": 7.4, "y": -2.8, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": -6.2, "targetSpawnY": -1.6 }
+      ]
     },
     {
       "id": "stargod_hall",
@@ -39,7 +50,10 @@
       "bgmAsset": "audio/bgm/bgm_mijing.mp3",
       "description": "汇聚星辰之力的圣殿，可在此消耗金币猎星、唤醒强力星神。",
       "spawnX": 0.0,
-      "spawnY": -2.0
+      "spawnY": -2.0,
+      "portals": [
+        { "targetMapId": "mijing", "label": "星神秘境", "x": 7.0, "y": 1.0, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": -5.8, "targetSpawnY": -2.8 }
+      ]
     },
     {
       "id": "pet_hospital",
@@ -52,20 +66,29 @@
       "bgmAsset": "audio/bgm/bgm_business.mp3",
       "description": "温馨的精灵疗养与进化服务中心，帮助精灵恢复最佳状态。",
       "spawnX": 0.0,
-      "spawnY": -2.2
+      "spawnY": -2.2,
+      "portals": [
+        { "targetMapId": "center", "label": "中心大道", "x": -7.4, "y": -1.6, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 3.8, "targetSpawnY": 0.4 },
+        { "targetMapId": "pet_center", "label": "精灵中心", "x": 7.2, "y": 0.6, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": 3.8, "targetSpawnY": 0.6 }
+      ]
     },
     {
       "id": "pet_center",
       "name": "精灵中心",
       "region": "主城核心",
       "category": "core",
+      "parentMapId": "pet_hospital",
       "unlocked": true,
       "bgAsset": "maps/fx/pet_center/plate.png",
       "obsAsset": "maps/pet_center_obs.png",
       "bgmAsset": "audio/bgm/bgm_square.mp3",
       "description": "精灵训练与天赋改造中心，内设【精灵天赋改造阵】，可消耗金币随机洗练精灵天赋。",
       "spawnX": -0.8,
-      "spawnY": -1.8
+      "spawnY": -1.8,
+      "portals": [
+        { "targetMapId": "pet_hospital", "label": "精灵医院", "x": 5.2, "y": 1.2, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": 5.6, "targetSpawnY": 0.2 },
+        { "targetMapId": "academy", "label": "奥奇学院", "x": -7.0, "y": -3.2, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 1.2, "targetSpawnY": -1.8 }
+      ]
     },
     {
       "id": "ares_hall",
@@ -105,6 +128,184 @@
       "description": "通往星神馆的星光长廊，后续将开放沿途交互与事件。",
       "spawnX": 0.0,
       "spawnY": -2.2
+    },
+    {
+      "id": "center",
+      "name": "中心大道",
+      "region": "奥奇城",
+      "category": "city_sub",
+      "parentMapId": "aoqi_square",
+      "unlocked": true,
+      "bgAsset": "maps/center.png",
+      "obsAsset": "maps/center_obs.png",
+      "bgmAsset": "audio/bgm/bgm_business.mp3",
+      "description": "连通奥奇广场、奥奇银行、精灵医院与妙妙集市的中心主干道。",
+      "spawnX": -1.2,
+      "spawnY": -1.8,
+      "portals": [
+        { "targetMapId": "bank", "label": "奥奇银行", "x": -4.8, "y": 1.8, "direction": "up", "hasTargetSpawn": true, "targetSpawnX": 4.2, "targetSpawnY": -2.8 },
+        { "targetMapId": "pet_hospital", "label": "精灵医院", "x": 5.2, "y": 0.8, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": -5.8, "targetSpawnY": -1.8 },
+        { "targetMapId": "aoqi_square", "label": "奥奇广场", "x": -2.8, "y": -3.4, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": 0.0, "targetSpawnY": 0.2 },
+        { "targetMapId": "bazaar", "label": "妙妙集市", "x": 3.6, "y": -3.4, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": -5.4, "targetSpawnY": -2.8 }
+      ]
+    },
+    {
+      "id": "itemshop",
+      "name": "道具店",
+      "region": "奥奇城",
+      "category": "city_sub",
+      "parentMapId": "commercial_street",
+      "unlocked": true,
+      "bgAsset": "maps/itemshop.png",
+      "obsAsset": "maps/itemshop_obs.png",
+      "bgmAsset": "audio/bgm/bgm_business.mp3",
+      "description": "商业街内的经典道具店，出售精灵球、经验果与各类冒险补给。",
+      "spawnX": -2.0,
+      "spawnY": -1.8,
+      "portals": [
+        { "targetMapId": "commercial_street", "label": "返回商业街", "x": -6.8, "y": -3.2, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": -2.6, "targetSpawnY": -0.6 }
+      ]
+    },
+    {
+      "id": "clothesshop",
+      "name": "服装店",
+      "region": "奥奇城",
+      "category": "city_sub",
+      "parentMapId": "commercial_street",
+      "unlocked": true,
+      "bgAsset": "maps/clothesshop.png",
+      "obsAsset": "maps/clothesshop_obs.png",
+      "bgmAsset": "audio/bgm/bgm_business.mp3",
+      "description": "商业街里的时尚服装店，陈列着琳琅满目的小奥奇装扮。",
+      "spawnX": -1.6,
+      "spawnY": -2.0,
+      "portals": [
+        { "targetMapId": "commercial_street", "label": "返回商业街", "x": -3.6, "y": -3.5, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": 5.4, "targetSpawnY": 0.2 }
+      ]
+    },
+    {
+      "id": "bank",
+      "name": "奥奇银行",
+      "region": "奥奇城",
+      "category": "city_sub",
+      "parentMapId": "pet_hospital",
+      "unlocked": true,
+      "bgAsset": "maps/bank.png",
+      "obsAsset": "maps/bank_obs.png",
+      "bgmAsset": "audio/bgm/bgm_business.mp3",
+      "description": "金碧辉煌的奥奇银行，记录着小奥奇们的财富与投资梦想。",
+      "spawnX": 1.0,
+      "spawnY": -1.6,
+      "portals": [
+        { "targetMapId": "center", "label": "返回中心大道", "x": 5.6, "y": -3.4, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": -4.2, "targetSpawnY": 0.4 }
+      ]
+    },
+    {
+      "id": "academy",
+      "name": "奥奇学院",
+      "region": "奥奇城",
+      "category": "city_sub",
+      "parentMapId": "aoqi_square",
+      "unlocked": true,
+      "bgAsset": "maps/academy.png",
+      "obsAsset": "maps/academy_obs.png",
+      "bgmAsset": "audio/bgm/bgm_square.mp3",
+      "description": "奥奇城著名的学院广场，通往战术教室、精灵中心与图书馆。",
+      "spawnX": -1.2,
+      "spawnY": -2.4,
+      "portals": [
+        { "targetMapId": "formationcenter", "label": "战术教室", "x": -5.2, "y": -0.4, "direction": "up", "hasTargetSpawn": true, "targetSpawnX": 5.4, "targetSpawnY": -2.6 },
+        { "targetMapId": "pet_center", "label": "精灵中心", "x": 1.4, "y": -0.4, "direction": "up", "hasTargetSpawn": true, "targetSpawnX": -5.4, "targetSpawnY": -2.4 },
+        { "targetMapId": "library", "label": "图书馆", "x": 6.4, "y": -0.8, "direction": "up", "hasTargetSpawn": true, "targetSpawnX": -5.4, "targetSpawnY": -2.6 },
+        { "targetMapId": "aoqi_square", "label": "返回奥奇广场", "x": -7.2, "y": -3.5, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": 6.2, "targetSpawnY": -1.2 }
+      ]
+    },
+    {
+      "id": "formationcenter",
+      "name": "战术教室",
+      "region": "奥奇城",
+      "category": "city_sub",
+      "parentMapId": "aoqi_square",
+      "unlocked": true,
+      "bgAsset": "maps/formationcenter.png",
+      "obsAsset": "maps/formationcenter_obs.png",
+      "bgmAsset": "audio/bgm/bgm_square.mp3",
+      "description": "研习九宫格阵型与精灵战术克制的经典教室。",
+      "spawnX": 0.0,
+      "spawnY": -1.8,
+      "portals": [
+        { "targetMapId": "academy", "label": "返回奥奇学院", "x": 6.8, "y": -3.4, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": -4.6, "targetSpawnY": -1.8 }
+      ]
+    },
+    {
+      "id": "library",
+      "name": "图书馆",
+      "region": "奥奇城",
+      "category": "city_sub",
+      "parentMapId": "aoqi_square",
+      "unlocked": true,
+      "bgAsset": "maps/library.png",
+      "obsAsset": "maps/library_obs.png",
+      "bgmAsset": "audio/bgm/bgm_square.mp3",
+      "description": "典藏奥奇世界历史与精灵百科知识的安静殿堂。",
+      "spawnX": -1.6,
+      "spawnY": -2.2,
+      "portals": [
+        { "targetMapId": "academy", "label": "返回奥奇学院", "x": -6.8, "y": -3.4, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": 5.6, "targetSpawnY": -2.0 }
+      ]
+    },
+    {
+      "id": "bazaar",
+      "name": "妙妙集市",
+      "region": "奥奇城",
+      "category": "city_sub",
+      "parentMapId": "commercial_street",
+      "unlocked": true,
+      "bgAsset": "maps/bazaar.png",
+      "obsAsset": "maps/bazaar_obs.png",
+      "bgmAsset": "audio/bgm/bgm_business.mp3",
+      "description": "热闹非凡的奥奇交易集市，深处坐落着神秘的炼金工坊。",
+      "spawnX": 0.0,
+      "spawnY": -2.0,
+      "portals": [
+        { "targetMapId": "materialhouse", "label": "炼金工坊", "x": -0.4, "y": 1.2, "direction": "up", "hasTargetSpawn": true, "targetSpawnX": -5.2, "targetSpawnY": -2.6 },
+        { "targetMapId": "center", "label": "中心大道", "x": -6.6, "y": -3.5, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": 2.8, "targetSpawnY": -2.6 },
+        { "targetMapId": "commercial_street", "label": "商业街", "x": 7.6, "y": -2.0, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": -6.4, "targetSpawnY": -1.8 }
+      ]
+    },
+    {
+      "id": "materialhouse",
+      "name": "炼金工坊",
+      "region": "奥奇城",
+      "category": "city_sub",
+      "parentMapId": "commercial_street",
+      "unlocked": true,
+      "bgAsset": "maps/materialhouse.png",
+      "obsAsset": "maps/materialhouse_obs.png",
+      "bgmAsset": "audio/bgm/bgm_business.mp3",
+      "description": "充满奇异器皿的炼金工坊，用于提炼与合成冒险材料。",
+      "spawnX": -0.6,
+      "spawnY": -1.8,
+      "portals": [
+        { "targetMapId": "bazaar", "label": "返回妙妙集市", "x": -6.6, "y": -3.4, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": -0.4, "targetSpawnY": -0.2 }
+      ]
+    },
+    {
+      "id": "mijing",
+      "name": "星神秘境",
+      "region": "奥奇城",
+      "category": "city_sub",
+      "parentMapId": "stargod_hall",
+      "unlocked": true,
+      "bgAsset": "maps/mijing.png",
+      "obsAsset": "maps/mijing_obs.png",
+      "bgmAsset": "audio/bgm/bgm_mijing.mp3",
+      "description": "星神馆深处的静谧秘境，星辉流转于穹顶之下。",
+      "spawnX": -1.6,
+      "spawnY": -2.4,
+      "portals": [
+        { "targetMapId": "stargod_hall", "label": "返回星神馆", "x": -7.0, "y": -3.2, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 5.6, "targetSpawnY": 0.4 }
+      ]
     },
     { "id": "area_destinystreet", "name": "命运长街", "region": "命运长街", "category": "island", "unlocked": false, "description": "命运长街片区（已拉取官方区域地图资源，子场景即将接入）。" },
     { "id": "area_galaxy", "name": "星神系", "region": "星神系", "category": "island", "unlocked": false, "description": "星神系片区（已拉取官方区域子图，子场景即将接入）。" },
