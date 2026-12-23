@@ -65,6 +65,9 @@ namespace Aoqi.Runtime.UI
         const string MiniMapRelDir = "ui/world_minimap";
         const string MiniMapManifestName = "world_minimap_manifest.json";
         const float MiniMapAnimDuration = 0.12f; // Official AreaModuleSp tween: floor(25fps * 0.15) = 3 frames
+        const float MiniMapStartScale = 0.4f;
+        const float MiniMapCurtainAlpha = 0.55f;
+        static readonly Color MiniMapCurtainColor = new Color(0.08f, 0.10f, 0.14f, MiniMapCurtainAlpha);
 
         static readonly Dictionary<string, string> SceneToMapId = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -108,12 +111,16 @@ namespace Aoqi.Runtime.UI
         bool miniMapSharedLoaded;
 
         GameObject miniMapLayer;
+        Image miniMapCurtainImage;
         RectTransform miniMapAnimRoot;
+        CanvasGroup miniMapAnimCanvasGroup;
         GameObject miniMapLabelsLayer;
         Image miniMapMarkerImage;
         Texture2D miniMapAreaTexture;
         Sprite miniMapAreaSprite;
         Coroutine miniMapOpenRoutine;
+        Coroutine miniMapCloseRoutine;
+        Vector2 miniMapRestoreOffset;
 
         public bool IsOpen => overlayRoot != null && overlayRoot.activeSelf;
 
@@ -479,18 +486,16 @@ namespace Aoqi.Runtime.UI
             miniMapLayer = new GameObject("WM_MiniMapLayer", typeof(RectTransform));
             miniMapLayer.transform.SetParent(overlayRoot.transform, false);
             StretchFull((RectTransform)miniMapLayer.transform);
+            // Modal layer above the whole world map (frame, islands, buttons) so the gray curtain covers and blocks everything behind.
+            miniMapLayer.transform.SetAsLastSibling();
 
-            // Official depth: above the world map islands/area names, below the world frame & close/toggle buttons.
-            var frame = overlayRoot.transform.Find("WM_Frame");
-            if (frame != null) miniMapLayer.transform.SetSiblingIndex(frame.GetSiblingIndex());
-
-            // Full-stage raycast blocker so world-map islands underneath cannot be clicked while an area map is open.
-            var blockerGo = new GameObject("WM_MiniMapBlocker", typeof(RectTransform), typeof(Image));
+            // Gray curtain: dims the unclickable world map behind the area map and absorbs all pointer input.
+            var blockerGo = new GameObject("WM_MiniMapCurtain", typeof(RectTransform), typeof(Image));
             blockerGo.transform.SetParent(miniMapLayer.transform, false);
             StretchFull((RectTransform)blockerGo.transform);
-            var blockerImg = blockerGo.GetComponent<Image>();
-            blockerImg.color = new Color(0f, 0f, 0f, 0.001f);
-            blockerImg.raycastTarget = true;
+            miniMapCurtainImage = blockerGo.GetComponent<Image>();
+            miniMapCurtainImage.color = new Color(MiniMapCurtainColor.r, MiniMapCurtainColor.g, MiniMapCurtainColor.b, 0f);
+            miniMapCurtainImage.raycastTarget = true;
 
             miniMapLayer.SetActive(false);
         }
@@ -508,8 +513,10 @@ namespace Aoqi.Runtime.UI
                 new Rect(0, 0, miniMapAreaTexture.width, miniMapAreaTexture.height),
                 new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
 
-            var animGo = new GameObject("WM_MiniMapAnim", typeof(RectTransform));
+            var animGo = new GameObject("WM_MiniMapAnim", typeof(RectTransform), typeof(CanvasGroup));
             miniMapAnimRoot = animGo.GetComponent<RectTransform>();
+            miniMapAnimCanvasGroup = animGo.GetComponent<CanvasGroup>();
+            miniMapAnimCanvasGroup.blocksRaycasts = true;
             miniMapAnimRoot.SetParent(miniMapLayer.transform, false);
             miniMapAnimRoot.anchorMin = new Vector2(0.5f, 0.5f);
             miniMapAnimRoot.anchorMax = new Vector2(0.5f, 0.5f);
@@ -662,11 +669,15 @@ namespace Aoqi.Runtime.UI
             miniMapLabelsLayer.SetActive(namesVisible);
 
             if (markerImage != null) markerImage.gameObject.SetActive(false);
+            miniMapLayer.transform.SetAsLastSibling();
             miniMapLayer.SetActive(true);
+            if (miniMapCurtainImage != null)
+                miniMapCurtainImage.color = new Color(MiniMapCurtainColor.r, MiniMapCurtainColor.g, MiniMapCurtainColor.b, 0f);
 
             Vector2 islandCenter = GetIslandStageCenter(def.AreaKey);
             Vector2 startOffset = new Vector2(islandCenter.x - 960f, 560f - islandCenter.y);
-            miniMapAnimRoot.localScale = new Vector3(0.4f, 0.4f, 1f);
+            miniMapRestoreOffset = startOffset;
+            miniMapAnimRoot.localScale = new Vector3(MiniMapStartScale, MiniMapStartScale, 1f);
             miniMapAnimRoot.anchoredPosition = startOffset;
             if (miniMapOpenRoutine != null) StopCoroutine(miniMapOpenRoutine);
             miniMapOpenRoutine = StartCoroutine(PlayMiniMapOpenAnim());
@@ -696,8 +707,14 @@ namespace Aoqi.Runtime.UI
             {
                 t += Time.unscaledDeltaTime;
                 float k = Mathf.Clamp01(t / MiniMapAnimDuration);
-                miniMapAnimRoot.localScale = Vector3.one * Mathf.Lerp(0.4f, 1f, k);
+                miniMapAnimRoot.localScale = Vector3.one * Mathf.Lerp(MiniMapStartScale, 1f, k);
                 miniMapAnimRoot.anchoredPosition = Vector2.Lerp(startOffset, Vector2.zero, k);
+                if (miniMapCurtainImage != null)
+                {
+                    Color c = MiniMapCurtainColor;
+                    c.a = MiniMapCurtainAlpha * k;
+                    miniMapCurtainImage.color = c;
+                }
                 yield return null;
             }
             if (miniMapAnimRoot != null)
@@ -705,7 +722,34 @@ namespace Aoqi.Runtime.UI
                 miniMapAnimRoot.localScale = Vector3.one;
                 miniMapAnimRoot.anchoredPosition = Vector2.zero;
             }
+            if (miniMapCurtainImage != null)
+                miniMapCurtainImage.color = MiniMapCurtainColor;
             miniMapOpenRoutine = null;
+        }
+
+        IEnumerator PlayMiniMapCloseAnim()
+        {
+            Vector2 startOffset = miniMapAnimRoot != null ? miniMapAnimRoot.anchoredPosition : Vector2.zero;
+            Vector3 startScale = miniMapAnimRoot != null ? miniMapAnimRoot.localScale : Vector3.one;
+            float startAlpha = miniMapCurtainImage != null ? miniMapCurtainImage.color.a : MiniMapCurtainAlpha;
+            float t = 0f;
+            while (t < MiniMapAnimDuration && miniMapAnimRoot != null)
+            {
+                t += Time.unscaledDeltaTime;
+                float k = Mathf.Clamp01(t / MiniMapAnimDuration);
+                miniMapAnimRoot.localScale = Vector3.Lerp(startScale, new Vector3(MiniMapStartScale, MiniMapStartScale, 1f), k);
+                miniMapAnimRoot.anchoredPosition = Vector2.Lerp(startOffset, miniMapRestoreOffset, k);
+                if (miniMapCurtainImage != null)
+                {
+                    Color c = MiniMapCurtainColor;
+                    c.a = Mathf.Lerp(startAlpha, 0f, k);
+                    miniMapCurtainImage.color = c;
+                }
+                yield return null;
+            }
+            miniMapCloseRoutine = null;
+            CloseMiniMapContent();
+            if (IsOpen) RefreshMarker();
         }
 
         void OnMiniMapSceneClicked(string sceneId, string sceneName)
@@ -724,8 +768,21 @@ namespace Aoqi.Runtime.UI
 
         void HideMiniMap()
         {
-            CloseMiniMapContent();
-            if (IsOpen) RefreshMarker();
+            if (miniMapAnimRoot == null || miniMapLayer == null || !miniMapLayer.activeSelf)
+            {
+                CloseMiniMapContent();
+                if (IsOpen) RefreshMarker();
+                return;
+            }
+            if (miniMapCloseRoutine != null) return;
+            if (miniMapOpenRoutine != null)
+            {
+                StopCoroutine(miniMapOpenRoutine);
+                miniMapOpenRoutine = null;
+            }
+            if (miniMapAnimCanvasGroup != null)
+                miniMapAnimCanvasGroup.blocksRaycasts = false;
+            miniMapCloseRoutine = StartCoroutine(PlayMiniMapCloseAnim());
         }
 
         void CloseMiniMapContent()
@@ -735,11 +792,17 @@ namespace Aoqi.Runtime.UI
                 StopCoroutine(miniMapOpenRoutine);
                 miniMapOpenRoutine = null;
             }
+            if (miniMapCloseRoutine != null)
+            {
+                StopCoroutine(miniMapCloseRoutine);
+                miniMapCloseRoutine = null;
+            }
             if (miniMapAnimRoot != null)
             {
                 Destroy(miniMapAnimRoot.gameObject);
                 miniMapAnimRoot = null;
             }
+            miniMapAnimCanvasGroup = null;
             miniMapLabelsLayer = null;
             miniMapMarkerImage = null;
             if (miniMapAreaSprite != null)
