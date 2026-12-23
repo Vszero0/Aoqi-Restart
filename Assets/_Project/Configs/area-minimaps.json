@@ -5,9 +5,9 @@
     "aoqi_city": {
       "id": "aoqi_city",
       "name": "奥奇城",
-      "image": "aoqicity_minimap_notext.png",
-      "width": 1600,
-      "height": 920,
+      "image": "aoqicity_terrain_base.png",
+      "width": 1720,
+      "height": 980,
       "isCustom": true,
       "nodes": [
         {
@@ -15,144 +15,162 @@
           "name": "奥奇广场",
           "tier": "hub",
           "nx": 0.49,
-          "ny": 0.72,
-          "desc": "奥奇城繁华中心广场"
+          "ny": 0.68,
+          "desc": "奥奇城繁华中心广场",
+          "icon": "nodes/node_aoqi_square.png"
         },
         {
           "id": "center",
           "name": "中心大道",
           "tier": "main",
-          "nx": 0.45,
-          "ny": 0.49,
-          "desc": "连通广场、银行、医院与集市的主干道"
+          "nx": 0.48,
+          "ny": 0.42,
+          "desc": "连通广场、银行、医院与集市的主干道",
+          "icon": "nodes/node_center.png"
         },
         {
           "id": "bank",
           "name": "奥奇银行",
           "tier": "sub",
-          "nx": 0.35,
-          "ny": 0.32,
-          "desc": "奥奇财富银行"
+          "nx": 0.32,
+          "ny": 0.31,
+          "desc": "奥奇财富银行",
+          "icon": "nodes/node_bank.png"
         },
         {
           "id": "commercial_street",
           "name": "商业街",
           "tier": "core",
           "nx": 0.29,
-          "ny": 0.72,
-          "desc": "道具店与服装店汇聚的商业大道"
+          "ny": 0.74,
+          "desc": "道具店与服装店汇聚的商业大道",
+          "icon": "nodes/node_commercial_street.png"
         },
         {
           "id": "itemshop",
           "name": "道具店",
           "tier": "sub",
-          "nx": 0.23,
-          "ny": 0.48,
-          "desc": "出售精灵球与冒险补给"
+          "nx": 0.24,
+          "ny": 0.51,
+          "desc": "出售精灵球与冒险补给",
+          "icon": "nodes/node_itemshop.png"
         },
         {
           "id": "clothesshop",
           "name": "服装店",
           "tier": "sub",
           "nx": 0.36,
-          "ny": 0.59,
-          "desc": "小奥奇时尚装扮商店"
+          "ny": 0.55,
+          "desc": "小奥奇时尚装扮商店",
+          "icon": "nodes/node_clothesshop.png"
         },
         {
           "id": "bazaar",
           "name": "妙妙集市",
           "tier": "main",
-          "nx": 0.14,
-          "ny": 0.63,
-          "desc": "热闹的奥奇交易集市"
+          "nx": 0.13,
+          "ny": 0.67,
+          "desc": "热闹的奥奇交易集市",
+          "icon": "nodes/node_bazaar.png"
         },
         {
           "id": "materialhouse",
           "name": "炼金工坊",
           "tier": "sub",
-          "nx": 0.12,
+          "nx": 0.1,
           "ny": 0.43,
-          "desc": "提炼与合成冒险材料"
+          "desc": "提炼与合成冒险材料",
+          "icon": "nodes/node_materialhouse.png"
         },
         {
           "id": "pet_hospital",
           "name": "精灵医院",
           "tier": "core",
-          "nx": 0.6,
-          "ny": 0.43,
-          "desc": "精灵疗养与进化服务中心"
+          "nx": 0.63,
+          "ny": 0.37,
+          "desc": "精灵疗养与进化服务中心",
+          "icon": "nodes/node_pet_hospital.png"
         },
         {
           "id": "pet_center",
           "name": "精灵中心",
           "tier": "core",
-          "nx": 0.74,
-          "ny": 0.46,
-          "desc": "精灵天赋改造与训练中心"
+          "nx": 0.79,
+          "ny": 0.44,
+          "desc": "精灵天赋改造与训练中心",
+          "icon": "nodes/node_pet_center.png"
         },
         {
           "id": "academy",
           "name": "奥奇学院",
           "tier": "main",
-          "nx": 0.69,
-          "ny": 0.7,
-          "desc": "奥奇学院主广场"
+          "nx": 0.74,
+          "ny": 0.74,
+          "desc": "奥奇学院主广场",
+          "icon": "nodes/node_academy.png"
         },
         {
           "id": "formationcenter",
           "name": "战术教室",
           "tier": "sub",
-          "nx": 0.6,
+          "nx": 0.64,
           "ny": 0.58,
-          "desc": "九宫格阵型与克制教室"
+          "desc": "九宫格阵型与克制教室",
+          "icon": "nodes/node_formationcenter.png"
         },
         {
           "id": "library",
           "name": "图书馆",
           "tier": "sub",
-          "nx": 0.82,
-          "ny": 0.64,
-          "desc": "奥奇历史与精灵百科典藏"
+          "nx": 0.89,
+          "ny": 0.66,
+          "desc": "奥奇历史与精灵百科典藏",
+          "icon": "nodes/node_library.png"
         },
         {
           "id": "ares_hall",
           "name": "战神圣殿",
           "tier": "core",
-          "nx": 0.51,
-          "ny": 0.16,
-          "desc": "五王试炼与强者对决殿堂"
+          "nx": 0.5,
+          "ny": 0.13,
+          "desc": "五王试炼与强者对决殿堂",
+          "icon": "nodes/node_ares_hall.png"
         },
         {
           "id": "summon_sanctuary",
           "name": "召唤圣地",
           "tier": "core",
-          "nx": 0.19,
+          "nx": 0.14,
           "ny": 0.2,
-          "desc": "神秘的精灵召唤圣地"
+          "desc": "神秘的精灵召唤圣地",
+          "icon": "nodes/node_summon_sanctuary.png"
         },
         {
           "id": "stargod_hall",
           "name": "星神馆",
           "tier": "core",
-          "nx": 0.79,
-          "ny": 0.22,
-          "desc": "消耗金币猎星、唤醒星神"
+          "nx": 0.77,
+          "ny": 0.18,
+          "desc": "消耗金币猎星、唤醒星神",
+          "icon": "nodes/node_stargod_hall.png"
         },
         {
           "id": "mijing",
           "name": "星神秘境",
           "tier": "sub",
           "nx": 0.91,
-          "ny": 0.3,
-          "desc": "星神馆深处的静谧秘境"
+          "ny": 0.27,
+          "desc": "星神馆深处的静谧秘境",
+          "icon": "nodes/node_mijing.png"
         },
         {
           "id": "starlight_avenue",
           "name": "星光大道",
           "tier": "core",
-          "nx": 0.51,
+          "nx": 0.5,
           "ny": 0.89,
-          "desc": "星光璀璨的奥奇长廊"
+          "desc": "星光璀璨的奥奇长廊",
+          "icon": "nodes/node_starlight_avenue.png"
         }
       ],
       "edges": [
@@ -398,5 +416,11 @@
       "nodes": [],
       "edges": []
     }
+  },
+  "officialUi": {
+    "touxiang": "ui/official_touxiang.png",
+    "pillNormal": "ui/official_pill_normal.png",
+    "btnBackUp": "ui/official_btn_back_up.png",
+    "btnBackOver": "ui/official_btn_back_over.png"
   }
 }
