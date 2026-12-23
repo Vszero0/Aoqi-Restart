@@ -6,8 +6,8 @@ namespace Aoqi.Runtime.Quest
 {
     /// <summary>
     /// Standalone preview host for QuestPreview.unity (1920x1120 = 2x official 960x560 Flash stage).
-    /// Displays the official Aoqi Square map backdrop and the official TaskPanelV2 trigger button.
-    /// First click into the Task UI plays the official 「五王守护世界」 movie, then opens 「我的冒险之旅」.
+    /// Hosts the interactive QuestPreviewWorldStage (starting at Aoqi Square with official NPC sprites & ! / ? marks)
+    /// alongside the official TaskPanelV2 trigger button, completely isolated from WorldScene's HUD entry.
     /// </summary>
     public sealed class QuestPreviewHost : MonoBehaviour
     {
@@ -15,6 +15,7 @@ namespace Aoqi.Runtime.Quest
 
         PlayerSaveProfile previewSave;
         RectTransform stage;
+        QuestPreviewWorldStage worldStage;
 
         void Awake()
         {
@@ -50,17 +51,22 @@ namespace Aoqi.Runtime.Quest
             bgImg.raycastTarget = false;
             bgRt.SetAsFirstSibling();
 
+            // Attach interactive preview world stage (Task 395 square -> lostland -> secretforest loop)
+            worldStage = new QuestPreviewWorldStage(stage, bgImg, panelController, previewSave);
+            panelController.BindWorldHost(worldStage, worldStage.RefreshWorldNpcs);
+
             // Official TaskPanelV2 entry icon button (task/taskpanel_icon.swf -> trigger.png)
             var triggerImg = store.PlaceSprite(stage, "trigger", raycast: true);
             if (triggerImg != null)
             {
                 store.BindClick(triggerImg, () => panelController.OpenTaskUi());
-                triggerImg.transform.SetSiblingIndex(1);
+                triggerImg.transform.SetSiblingIndex(3);
             }
         }
 
         void Update()
         {
+            worldStage?.Tick(Time.unscaledDeltaTime);
             if (Input.GetKeyDown(KeyCode.J) && panelController != null)
             {
                 if (panelController.IsOpen) panelController.CloseAll();

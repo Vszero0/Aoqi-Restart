@@ -66,6 +66,9 @@ namespace Aoqi.Tests.EditMode
 
         [TestCase(250,7)]
         [TestCase(253,5)]
+        [TestCase(310,7)]
+        [TestCase(341,5)]
+        [TestCase(424,5)]
         [TestCase(470,5)]
         [TestCase(395,1)]
         [TestCase(4,4)]
@@ -91,6 +94,78 @@ namespace Aoqi.Tests.EditMode
                 key = next;
             }
             Assert.Fail("Unexpected loop");
+        }
+
+        [TestCase(5, 1, "Task5_2onStartFight", "fight")]
+        [TestCase(49, 3, "fightwithlinger", "fight")]
+        [TestCase(54, 0, "vsLuoEn", "fight")]
+        [TestCase(123, 2, "showMovieMingDaoCome", "fight")]
+        [TestCase(130, 3, "", "fight")]
+        [TestCase(149, 2, "showPanelSupport", "minigame")]
+        [TestCase(153, 5, "fightKarls", "fight")]
+        [TestCase(155, 4, "hitkaersi", "fight")]
+        [TestCase(189, 3, "fillininfo", "minigame")]
+        [TestCase(281, 0, "281fight", "fight")]
+        [TestCase(289, 1, "playMovie2", "fight")]
+        [TestCase(292, 3, "enterFight", "fight")]
+        [TestCase(371, 2, "371_2start", "minigame")]
+        [TestCase(465, 2, "task465Fight", "fight")]
+        public void BlockedMainQuestsAdvanceToExactOfficialBattleOrMinigameGate(int id, int expectedDone, string expectedAction, string expectedGateKind)
+        {
+            var story = Load(id);
+            int done = 0;
+            var key = story.Entry;
+            for (int i = 0; i < 400; i++)
+            {
+                var node = story.Nodes[key];
+                if (node.Children.Count > 0 && story.Nodes[node.Children[0]].Kind == "choice")
+                    node = story.Nodes[node.Children[0]];
+                var next = story.Next(node, done, out var advanced);
+                if (next == QuestStory.Wait)
+                {
+                    string action = node.Get("action");
+                    var gate = QuestStory.DescribeGate(id, action);
+                    Assert.AreEqual(expectedDone, advanced, $"Quest {id} stopped at {key} action={action}");
+                    Assert.AreEqual(expectedAction, action, $"Quest {id} stopped at {key}");
+                    Assert.AreEqual(expectedGateKind, gate.Kind, $"Quest {id} gate mismatch");
+                    Assert.IsNotEmpty(gate.Summary);
+                    return;
+                }
+                if (next == QuestStory.End)
+                    Assert.Fail($"Quest {id} unexpectedly completed before gate {expectedAction}");
+                done = advanced;
+                key = next;
+            }
+            Assert.Fail($"Quest {id} loop");
+        }
+
+        [Test]
+        public void SideQuestCompletionDoesNotAffectMainlineProgressAndGrantsRewardOnce()
+        {
+            var catalog = QuestService.ParseCatalog(File.ReadAllText("Assets/_Project/Configs/official-main-quests.json"));
+            QuestStory.LimitEra(catalog, 470);
+            var save = PlayerSaveProfile.CreateNew(1, "小奥奇");
+            long startGold = save.GetCurrency(CurrencyIds.Gold);
+            var beforeMain = QuestService.GetGlobalStats(save, catalog);
+
+            var sideItem = new StoryIndexItem { Id = 6, Title = "不败传说（上）", Kind = "candidate", SubCategory = "classic_side" };
+            Assert.AreEqual(QuestStatus.Available, QuestService.GetSideQuestStatus(save, catalog, sideItem));
+
+            var r1 = QuestService.CompleteSideQuest(save, sideItem);
+            Assert.IsFalse(r1.AlreadyClaimed);
+            Assert.IsTrue(QuestService.IsSideQuestCompleted(save, 6));
+            Assert.IsFalse(QuestService.IsQuestCompleted(save, 6));
+            Assert.AreEqual(QuestStatus.Completed, QuestService.GetSideQuestStatus(save, catalog, sideItem));
+            Assert.AreEqual(startGold + 1500, save.GetCurrency(CurrencyIds.Gold));
+
+            var afterMain = QuestService.GetGlobalStats(save, catalog);
+            Assert.AreEqual(beforeMain.Completed, afterMain.Completed);
+            Assert.AreEqual(beforeMain.Total, afterMain.Total);
+
+            // Replaying completed side quest must not grant rewards again
+            var r2 = QuestService.CompleteSideQuest(save, sideItem);
+            Assert.IsTrue(r2.AlreadyClaimed);
+            Assert.AreEqual(startGold + 1500, save.GetCurrency(CurrencyIds.Gold));
         }
 
         [Test]

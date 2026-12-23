@@ -85,6 +85,12 @@ namespace Aoqi.Runtime.Quest
             EnsureBound();
         }
 
+        public void BindWorldHost(IWorldQuestHost host, Action saveChanged = null)
+        {
+            worldHost = host;
+            if (saveChanged != null) onSaveChanged = saveChanged;
+        }
+
         void Awake()
         {
             if (stageRoot != null && activeSave != null) EnsureBound();
@@ -216,9 +222,11 @@ namespace Aoqi.Runtime.Quest
             EnsureBound();
             hoverTooltip.gameObject.SetActive(false);
             currentRegion = null;
+            sidePanelOpen = false;
             panelRoot.SetAsLastSibling();
             panelRoot.gameObject.SetActive(true);
             regionRoot.gameObject.SetActive(false);
+            if (sideRoot != null) sideRoot.gameObject.SetActive(false);
             overviewRoot.gameObject.SetActive(true);
             RebuildOverview();
         }
@@ -228,6 +236,8 @@ namespace Aoqi.Runtime.Quest
             var region = Catalog.Regions.Find(r => r.Id == regionId);
             if (region == null) return;
             hoverTooltip.gameObject.SetActive(false);
+            sidePanelOpen = false;
+            if (sideRoot != null) sideRoot.gameObject.SetActive(false);
             currentRegion = region;
             savedMenuScrollY = 0f;
             regionScrollRect = null;
@@ -257,9 +267,11 @@ namespace Aoqi.Runtime.Quest
             if (rewardPopup != null && rewardPopup.IsOpen) rewardPopup.Close();
             closing = false;
             currentRegion = null;
+            sidePanelOpen = false;
             hoverTooltip?.gameObject.SetActive(false);
             if (panelRoot != null) panelRoot.gameObject.SetActive(false);
             if (regionRoot != null) regionRoot.gameObject.SetActive(false);
+            if (sideRoot != null) sideRoot.gameObject.SetActive(false);
             worldHost?.SetMovementLocked(false);
             if (wasOpen) OnClosed?.Invoke();
         }
@@ -269,7 +281,8 @@ namespace Aoqi.Runtime.Quest
             activeSave = save;
             if (IsOpen)
             {
-                if (currentRegion != null) RebuildRegionPanel();
+                if (sidePanelOpen) RebuildSideQuestPanel();
+                else if (currentRegion != null) RebuildRegionPanel();
                 else RebuildOverview();
             }
         }
@@ -301,6 +314,7 @@ namespace Aoqi.Runtime.Quest
             if (moviePlayer != null && moviePlayer.IsPlaying) { moviePlayer.Finish(); return true; }
             if (rewardPopup != null && rewardPopup.IsOpen) { rewardPopup.Close(); return true; }
             if (talkView != null && talkView.IsOpen) { talkView.Cancel(); return true; }
+            if (sidePanelOpen) { ShowOverview(); return true; }
             if (currentRegion != null) { ShowOverview(); return true; }
             if (IsOpen) { CloseAll(); return true; }
             return false;
@@ -332,7 +346,7 @@ namespace Aoqi.Runtime.Quest
             var closeImg = store.PlaceSprite(overviewCore, "close", raycast: true);
             if (closeImg != null) store.BindClick(closeImg, CloseAll);
 
-            AddStoryBrowser();
+            AddSideQuestOverviewTabButton();
             var replayImg = store.PlaceSprite(overviewCore, "replay", raycast: true);
             if (replayImg != null) store.BindClick(replayImg, () => PlayHeadMovie(firstTime: false));
 

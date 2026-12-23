@@ -25,6 +25,32 @@ namespace Aoqi.Data
     {
         public int Id;
         public string Title, Kind;
+        public string OfficialType = "";
+        public int OfficialState;
+        public string SubCategory = "";
+        public string EntryScene = "";
+        public int EntryNpc;
+        public string EntryNpcName = "";
+        public bool HasPoster;
+        public int Count;
+        public List<int> Prerequisites = new();
+    }
+
+    public readonly struct StoryGateInfo
+    {
+        public string Kind { get; }
+        public int MonsterId { get; }
+        public string Scene { get; }
+        public string Summary { get; }
+        public bool IsBattle => Kind == "fight";
+
+        public StoryGateInfo(string kind, string summary, int monsterId = 0, string scene = "")
+        {
+            Kind = kind ?? "event";
+            Summary = summary ?? "";
+            MonsterId = monsterId;
+            Scene = scene ?? "";
+        }
     }
 
     public sealed class QuestStory
@@ -64,11 +90,10 @@ namespace Aoqi.Data
             catalog.Regions.RemoveAll(r => r.Scenes.Count == 0);
         }
 
-        // Only bind action callbacks whose destinations are known from the task scripts.
+        // AS3-verified pure dialogue/cutscene/step action transitions (never skips real battles or interactive minigames).
         static readonly Dictionary<string,string> Actions = new()
         {
-            ["279:jump"] = "55#279_2#shadowcliff",
-            ["395:changeScene395_1"] = "188#395_1#xiaoNuoTalk",
+            // Task 4: 乔乔村的宝藏（上）
             ["4:task2step1"] = "13#4_2#qiqi",
             ["4:task2step2"] = "14#4_3#library",
             ["4:task3step1"] = "14#4_3#aftermovie",
@@ -81,8 +106,149 @@ namespace Aoqi.Data
             ["4:findlele"] = "13#4_4#qiqitips",
             ["4:tipsover"] = "3#4_5#hospital",
             ["4:gotofind"] = "13#4_5#qiqitalk",
-            ["4:qiqiend"] = "8#4_6#windbellcrossing"
+            ["4:qiqiend"] = "8#4_6#windbellcrossing",
+            // Task 5: 乔乔村的宝藏（下） (up to first battle gate 5_2)
+            ["5:onTask5_2Start"] = "32#5_2#childhood",
+            // Task 14: 气势与超杀技 (up to BaBu training panel/bag check)
+            ["14:showLeLeTalk"] = "4#14_1#petcenter",
+            ["14:showMovieBaBu"] = "4#14_1#endMovieBaBu",
+            ["14:showGotoAcademy"] = "39#14_2#academy",
+            ["14:showMovieMiJi"] = "39#14_2#endMovieMiji",
+            ["14:showMovieBaBuBianShen"] = "39#14_3#academy",
+            ["14:showMovieQiShi"] = "13#14_3#endMovieQiShi",
+            // Task 49: 仰望星空（上） (up to Linger fight #25)
+            ["49:task49begin"] = "7#49_2#square",
+            ["49:weekly"] = "7#49_2#afterweekly",
+            ["49:findJL"] = "9#49_3#arena",
+            ["49:playswordqueen"] = "13#49_3#afterswordqueen",
+            ["49:gotofallingstargrass"] = "50#49_4#lingertalk",
+            // Task 51: 仰望星空（下） (up to ShiYiShou fight #26)
+            ["51:showMovieShiShiLeave"] = "13#51_1#endMovieShiShiLeave",
+            ["51:showClickTips"] = "13#51_1#endMovieShiShiGoToGrass",
+            ["51:showGoTips"] = "13#51_2#endMovieShiShiGotoGrassMaze",
+            ["51:showGotoGrassMazeTips"] = "57#51_3#endMovieShiShiTalkToXingChen",
+            // Task 54: 新生罗恩 (up to LuoEn fight #28)
+            ["54:talkToLuoEn"] = "56#54_1#formationcenter",
+            // Task 123: 传说中的精灵(一) (up to MingDao fight #42 in step 3)
+            ["123:taskBegin"] = "55#123_1#center",
+            ["123:showMovieTheFighting"] = "9#123_1#endMovieTheFighting",
+            ["123:showMovieHearTheNews"] = "99#123_1#endMovieHearTheNews",
+            ["123:showMovieGetTheBook"] = "55#123_2#endMovieGetTheBook",
+            ["123:showComicLuoSa"] = "99#123_2#endComicLuoSa",
+            ["123:showMovieXinGe"] = "55#123_2#endMovieXinGe",
+            // Task 130: 传说中的精灵(二) (up to ThunderRoad battles #43-#46 in step 4)
+            ["130:taskBegin"] = "106#130_1#cryingcliff",
+            ["130:showComicThunderTower"] = "106#130_1#endComicThunderTower",
+            ["130:showMovieThunderRoad"] = "55#130_2#thunderroad",
+            ["130:showMovieBossComeOut"] = "106#130_3#cryingcliff",
+            ["130:showComicXinGeTraining"] = "55#130_3#endComicXinGeTraining",
+            ["130:showMovieMagicBox"] = "106#130_3#endMovieMagicBox",
+            // Task 149: 传说中的精灵(三) (up to support interactive panel in step 3)
+            ["149:talk149_1"] = "55#149_1#thundergodroom",
+            ["149:showMovieXingGePractice"] = "55#149_1#endMovieXingGePractise",
+            ["149:showMovieXingGeSigh"] = "55#149_1#endMovieXingGeSigh",
+            ["149:showMovieMingDaoAndAnSha"] = "13#149_1#endMovieMingDaoAndAnSha",
+            ["149:finishTask149_1"] = "106#149_2#endMovieMingDaoVSAnSha",
+            ["149:showMovieLuoSaCome"] = "55#149_2#endMovieLuoSaCome",
+            ["149:finishTask149_2"] = "55#149_3#endMovieConfrontation",
+            // Task 153: 雷神之匣（上） (up to Karls fight #49 in step 6)
+            ["153:talk153_1"] = "114#153_1#square",
+            ["153:showMovieThunderBoxDisappear"] = "13#153_2#endMovieThunderBoxDisappear",
+            ["153:showMovieDingDingIsThinking"] = "7#153_3#endMovieDingDingIsThinking",
+            ["153:showMovieXingGeIsStuck"] = "123#153_4#endMovieXingGeIsStuck",
+            ["153:showMovieKarlsAppear"] = "123#153_4#endMovieKarlsAppear",
+            ["153:finishTask153_4"] = "124#153_5#endMovieMemoryOfXingGe",
+            ["153:finishTask153_5"] = "123#153_6#shenshe",
+            // Task 155: 雷神之匣（下） (up to Karls fight #50 in step 5)
+            ["155:comebask"] = "107#155_2#sandcity",
+            ["155:playcomebaskmovie"] = "13#155_2#aftercomebackmovie",
+            ["155:savexingge"] = "124#155_3#shenshe",
+            ["155:playhitlineupmovie"] = "123#155_3#afterhitlineupmovie",
+            ["155:playdragonkingmovie"] = "123#155_3#afterdragonkingmovie",
+            ["155:playkaersileavemovie"] = "114#155_3#afterkaersileavemovie",
+            ["155:resistdragon"] = "48#155_4#shenshe",
+            ["155:playdragonfiremovie"] = "13#155_4#afterdragonfiremovie",
+            ["155:playbeatbackmovie"] = "9#155_4#afterbeatbackmovie",
+            ["155:anyingdadi"] = "13#155_5#afterkaersidialogmovie",
+            // Task 189: 密码保护大行动 (up to fillininfo password protection form in step 4)
+            ["189:gotoacademy"] = "13#189_3#library",
+            ["189:playaoqimovie"] = "53#189_3#afteraiqimovie",
+            ["189:playstealmovie"] = "54#189_3#afterstealmovie",
+            ["189:gotolibrary"] = "14#189_4#library",
+            ["189:playpasswordmovie"] = "13#189_4#afterpasswordmovie",
+            // Task 279 / 341 / 371 / 395
+            ["279:jump"] = "55#279_2#shadowcliff",
+            ["341:task341Dialog"] = "247#341_3#taoyuanyabi",
+            ["371:371start"] = "261#371_1#lostland",
+            ["395:changeScene395_1"] = "188#395_1#xiaoNuoTalk",
         };
+
+        // AS3-verified finishTask(...) side effects embedded inside action handlers.
+        static readonly Dictionary<string, string> ActionStepFinishes = new()
+        {
+            ["4:task2step2"] = "4_2",
+            ["4:task3step3"] = "4_3",
+            ["4:tipsover"] = "4_4",
+            ["4:qiqiend"] = "4_5",
+            ["5:onTask5_2Start"] = "5_1",
+            ["14:showGotoAcademy"] = "14_1",
+            ["14:showMovieBaBuBianShen"] = "14_2",
+            ["49:task49begin"] = "49_1",
+            ["49:findJL"] = "49_2",
+            ["49:gotofallingstargrass"] = "49_3",
+            ["51:showGoTips"] = "51_1",
+            ["51:showGotoGrassMazeTips"] = "51_2",
+            ["130:showMovieThunderRoad"] = "130_1",
+            ["130:showMovieBossComeOut"] = "130_2",
+            ["149:finishTask149_1"] = "149_1",
+            ["149:finishTask149_2"] = "149_2",
+            ["153:finishTask153_4"] = "153_4",
+            ["153:finishTask153_5"] = "153_5",
+            ["155:comebask"] = "155_1",
+            ["155:savexingge"] = "155_2",
+            ["155:resistdragon"] = "155_3",
+            ["155:anyingdadi"] = "155_4",
+            ["189:gotoacademy"] = "189_2",
+            ["189:gotolibrary"] = "189_3",
+        };
+
+        // Exact official AS3 gate metadata for battle & interactive minigame stops.
+        static readonly Dictionary<string, StoryGateInfo> KnownGates = new()
+        {
+            ["4:fight"] = new("fight", "接下来需要进入原版任务战斗（风铃渡口 · 怪物组 #4）。战斗桥接尚未接入，已保存进度。", 4, "windbellcrossing"),
+            ["5:Task5_2onStartFight"] = new("fight", "接下来需要进入原版任务战斗（童年乔乔村 · 怪物组 #5）。战斗桥接尚未接入，已保存进度。", 5, "childhood"),
+            ["5:Task5_5onStartFight"] = new("fight", "接下来需要进入原版任务战斗（童年乔乔村 · 怪物组 #6）。战斗桥接尚未接入，已保存进度。", 6, "childhood"),
+            ["14:showGotoTacticalzone"] = new("minigame", "接下来需要前往阵型教学/检查背包中的巴布（原版引导步骤）。教学桥接尚未接入，已保存进度。"),
+            ["49:fightwithlinger"] = new("fight", "接下来需要进入原版任务战斗（落星草地 · 挑战灵儿 #25）。战斗桥接尚未接入，已保存进度。", 25, "fallingstargrass"),
+            ["51:challengeShiYiShou"] = new("fight", "接下来需要进入原版任务战斗（草之迷宫 · 挑战失忆兽 #26）。战斗桥接尚未接入，已保存进度。", 26, "grassmaze"),
+            ["51:challengeTangLang"] = new("fight", "接下来需要进入原版任务战斗（草之迷宫 · 挑战螳螂 #27）。战斗桥接尚未接入，已保存进度。", 27, "grassmaze"),
+            ["54:vsLuoEn"] = new("fight", "接下来需要进入原版任务战斗（阵型中心 · 挑战罗恩 #28）。战斗桥接尚未接入，已保存进度。", 28, "formationcenter"),
+            ["123:showMovieMingDaoCome"] = new("fight", "接下来需要播放冥刀登场动画并进入原版任务战斗（泣风崖 · 怪物组 #42）。战斗桥接尚未接入，已保存进度。", 42, "cryingcliff"),
+            ["130:"] = new("fight", "接下来需要进入雷霆之路原版任务连战（怪物组 #43~#46）。战斗桥接尚未接入，已保存进度。", 43, "thunderroad"),
+            ["149:showPanelSupport"] = new("minigame", "接下来需要完成原版互动玩法「为星格加油」面板。互动小游戏尚未接入，已保存进度。"),
+            ["153:fightKarls"] = new("fight", "接下来需要进入原版任务战斗（神社 · 挑战卡尔斯 #49）。战斗桥接尚未接入，已保存进度。", 49, "shenshe"),
+            ["155:hitkaersi"] = new("fight", "接下来需要进入原版任务战斗（暗影之崖 · 挑战卡尔斯 #50）。战斗桥接尚未接入，已保存进度。", 50, "shadowcliff"),
+            ["189:fillininfo"] = new("minigame", "接下来需要完成原版「密码保护设置」引导面板（单机重制版待适配）。已保存进度。"),
+            ["281:281fight"] = new("fight", "接下来需要进入原版任务战斗（暗影之崖 · 终极之战 #69）。战斗桥接尚未接入，已保存进度。", 69, "shadowcliff"),
+            ["289:playMovie2"] = new("fight", "接下来需要播放动画并进入原版任务战斗（潜龙湾 · 怪物组 #74）。战斗桥接尚未接入，已保存进度。", 74, "divingdragonbay"),
+            ["292:enterFight"] = new("fight", "接下来需要进入原版任务战斗（星神界 · 怪物组 #75）。战斗桥接尚未接入，已保存进度。", 75, "stargodspace"),
+            ["350:dialog1"] = new("minigame", "接下来需要完成原版《绝境！神秘少年！》互动对话翻页与结局触发。互动面板尚未接入，已保存进度。"),
+            ["354:showGetFlowerPanel"] = new("minigame", "接下来需要完成原版「凝聚六灵之力」采花与射击小游戏。互动小游戏尚未接入，已保存进度。"),
+            ["370:finStep370_2"] = new("minigame", "接下来需要完成原版「接星星」小游戏与挑战宵夜（怪物组 #79）。互动与战斗尚未接入，已保存进度。", 79, ""),
+            ["371:371_2start"] = new("minigame", "接下来需要完成原版光之空间「ClickRight」按键互动及挑战（怪物组 #80）。互动与战斗尚未接入，已保存进度。", 80, "lightspace"),
+            ["371:371_6fight"] = new("fight", "接下来需要进入原版任务战斗（光之空间 · 怪物组 #80）。战斗桥接尚未接入，已保存进度。", 80, "lightspace"),
+            ["459:showAnswerQuestion"] = new("minigame", "接下来需要完成原版「小空战气三题问答」互动面板。答题面板尚未接入，已保存进度。"),
+            ["465:task465Fight"] = new("fight", "接下来需要进入原版任务战斗（混乱圣城 · 怪物组 #94）。战斗桥接尚未接入，已保存进度。", 94, "disorderholycity"),
+        };
+
+        public static StoryGateInfo DescribeGate(int questId, string action)
+        {
+            string key = questId + ":" + (action ?? "");
+            if (KnownGates.TryGetValue(key, out var exact)) return exact;
+            if (!string.IsNullOrEmpty(action) && action.IndexOf("fight", StringComparison.OrdinalIgnoreCase) >= 0)
+                return new StoryGateInfo("fight", "接下来需要进行原版任务战斗。战斗桥接尚未接入，已保留进度。");
+            return new StoryGateInfo("event", "下一步需要尚未接入的场景或原版互动事件。当前进度已保存。");
+        }
 
         public string Media(StoryNode node) =>
             node.Get("movie") != "" ? "movie@" + node.Get("movie") :
@@ -95,9 +261,16 @@ namespace Aoqi.Data
         {
             advanced = done;
             if (node.Children.Count > 0)
-                return node.Children.Count == 1 && Nodes[node.Children[0]].Kind == "context"
-                    ? node.Children[0] : Wait;
+            {
+                if (node.Children.Count == 1 && Nodes[node.Children[0]].Kind == "context")
+                    return node.Children[0];
+                // Official XML typo (e.g. task 371): unclosed <choice> wraps a sibling <choice>; execute own attrs if present.
+                bool hasOwnTransition = node.Kind == "choice" && node.Children.All(k => Nodes[k].Kind == "choice")
+                    && (!string.IsNullOrEmpty(node.Get("action")) || !string.IsNullOrEmpty(node.Get("starterId")) || !string.IsNullOrEmpty(node.Get("taskKey")));
+                if (!hasOwnTransition) return Wait;
+            }
             var talk = node.Get("talk");
+            var fallbackTalk = talk;
             var action = node.Get("action");
             var task = node.Get("taskKey");
             var scene = node.Get("loadScene");
@@ -127,7 +300,12 @@ namespace Aoqi.Data
                     }
                 }
             }
-            // NPC visibility changes have no world-side effect in the dialogue overlay.
+            // If an event's after="talk@..." targets a missing legacy key (e.g. 341mov6 -> afterMov6), fall back to the node's own talk.
+            if (!string.IsNullOrEmpty(talk) && !Nodes.ContainsKey(talk)
+                && !string.IsNullOrEmpty(fallbackTalk) && Nodes.ContainsKey(fallbackTalk))
+                talk = fallbackTalk;
+
+            // NPC visibility changes & post-completion promo popups have no blocking effect in the story overlay.
             if (action.StartsWith("killNpc", StringComparison.OrdinalIgnoreCase)
                 || action.StartsWith("removeNpc", StringComparison.OrdinalIgnoreCase)
                 || action == "removeAllNpc") action = "";
@@ -137,20 +315,26 @@ namespace Aoqi.Data
                 case "322:kill188": case "322:kill223": case "322:kill224":
                 case "279:removeLuoenAndXiaonuo": case "279:removeXiaonuo":
                 case "281:removeLuoen": case "281:removeXiaonuo":
+                case "310:showStarTask": case "341:killall":
                 case "311:kill123": case "312:kill8":
                 case "322:kill222": case "322:kill123": case "322:kill220":
                 case "328:killall328": case "372:killall":
+                case "273:kill191_6": case "313:kill55": case "342:killall":
                 case "377:dis": case "377:end": case "378:end":
                 case "404:killTask404": case "405:killTask405":
                 case "406:killTask406": case "407:killTask407":
                     action = "";
                     break;
             }
-            if (action != "" && !Actions.TryGetValue(Id + ":" + action, out talk)) return Wait;
-            if (Id == 4 && action != "")
+            string actionKey = Id + ":" + action;
+            if (action != "" && !Actions.TryGetValue(actionKey, out talk)) return Wait;
+            if (action != "" && ActionStepFinishes.TryGetValue(actionKey, out var finishedStep))
+                task = finishedStep;
+            if (Id == 189 && node.Get("starterId") == "189" && done == 0)
             {
-                int step = Array.IndexOf(new[] {"task2step2","task3step3","tipsover","qiqiend"}, action);
-                if (step >= 0) task = "4_" + (step + 2);
+                // Official Task189Initialler.onThisTaskAdd immediately finishes 189_1 and opens 14#189_2#library.
+                task = "189_1";
+                talk = "14#189_2#library";
             }
             if (task != "")
             {
@@ -169,7 +353,10 @@ namespace Aoqi.Data
             if (Id == 432 && talk == Entry && node.Get("starterId") == "432") talk = "340#432_1#jianfengzhidi";
             if (talk != "") return Nodes.ContainsKey(talk) ? talk : Wait;
             if (node.Get("starterId") == "" && task == "")
+            {
+                if (Id == 130 && done == 3 && node.Kind == "choice") return Wait;
                 return node.Kind == "choice" && node.Attrs.Keys.All(k => k == "str") ? Exit : Wait;
+            }
             if (node.Get("starterId") != "" && node.Get("starterId") != Id.ToString()) return Wait;
             if (Id == 250 && task == "250_1") return "194#250_2#wondericeberg";
             if (advanced >= Steps.Count) return Wait;

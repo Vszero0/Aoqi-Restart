@@ -13,6 +13,18 @@ namespace Aoqi.Runtime.Quest
         event Action<string> OnMapEntered;
     }
 
+    /// <summary>
+    /// Optional extension implemented by hosts that support official scene-based quest navigation,
+    /// in-scene NPC head markers (! / ?), and automatic scene transitions during quest playback.
+    /// </summary>
+    public interface IQuestSceneStageHost : IWorldQuestHost
+    {
+        bool SupportsQuestWorldLoop(int questId);
+        void FocusQuestInWorld(int questId, string targetScene, int targetNpcId, bool isAccepted, bool autoStartDialogue);
+        void TransitionQuestScene(int questId, string targetScene, Action onSceneReady);
+        void RefreshWorldNpcs();
+    }
+
     internal sealed class WorldSceneQuestAutoAdapter : IWorldQuestHost, IDisposable
     {
         WorldMapController maps;

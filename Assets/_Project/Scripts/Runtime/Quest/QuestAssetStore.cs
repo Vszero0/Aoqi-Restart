@@ -168,6 +168,8 @@ namespace Aoqi.Runtime.Quest
             "menu" => new Vector4(0, 42, 0, 42),
             "menu_thumb" => new Vector4(6, 14, 6, 14),
             "map_phase_badge" => new Vector4(36, 16, 36, 16),
+            "ui_npc_name" => new Vector4(34, 10, 34, 10),
+            "ui_btn_blue_hex" => new Vector4(42, 14, 42, 14),
             _ => Vector4.zero
         };
 

@@ -27,11 +27,68 @@ namespace Aoqi.Data
         }
 
         public static string QuestKey(int questId) => "tpv2_q_" + questId.ToString(CultureInfo.InvariantCulture);
+        public static string SideQuestKey(int questId) => "side_q_" + questId.ToString(CultureInfo.InvariantCulture);
         public static string GlobalMilestoneFlag(int index) => "tpv2_gm_" + index.ToString(CultureInfo.InvariantCulture);
         public static string RegionMilestoneFlag(int regionId, int index) => $"tpv2_rm_{regionId}_{index}";
 
         public static bool IsQuestCompleted(PlayerSaveProfile save, int questId) =>
             save.MainQuest.CompletedQuestIds.Contains(QuestKey(questId));
+
+        public static bool IsSideQuestCompleted(PlayerSaveProfile save, int questId) =>
+            save.MainQuest.CompletedQuestIds.Contains(SideQuestKey(questId));
+
+        public static int GetBlockingSidePrerequisiteId(PlayerSaveProfile save, OfficialQuestCatalog catalog, StoryIndexItem item)
+        {
+            if (item == null) return -1;
+            if (IsSideQuestCompleted(save, item.Id)) return 0;
+            if (item.Prerequisites == null) return 0;
+            foreach (int req in item.Prerequisites)
+            {
+                if (req <= 1) continue;
+                bool isMainReq = catalog != null && catalog.Quests.Any(q => q.Id == req);
+                bool done = isMainReq ? IsQuestCompleted(save, req) : IsSideQuestCompleted(save, req);
+                if (!done) return req;
+            }
+            return 0;
+        }
+
+        public static QuestStatus GetSideQuestStatus(PlayerSaveProfile save, OfficialQuestCatalog catalog, StoryIndexItem item)
+        {
+            if (item == null) return QuestStatus.Locked;
+            if (IsSideQuestCompleted(save, item.Id)) return QuestStatus.Completed;
+            return GetBlockingSidePrerequisiteId(save, catalog, item) > 0 ? QuestStatus.Locked : QuestStatus.Available;
+        }
+
+        public static List<OfficialRewardItem> BuildSideRewardDisplay() => new()
+        {
+            new() { Icon = "coin", Name = "金币", Amount = 1500, Quality = 4 },
+            new() { Icon = "exp", Name = "经验果", Amount = 6, Quality = 1 }
+        };
+
+        public static List<RewardEntry> BuildSideRewardEntries() => new()
+        {
+            RewardEntry.Currency(CurrencyIds.Gold, 1500, "金币"),
+            RewardEntry.Item("exp", 6, "经验果")
+        };
+
+        /// <summary>
+        /// Completes a side/archive quest independently using `side_q_{id}` and `side_clear_{id}` flags,
+        /// leaving mainline completion counters and milestones completely untouched.
+        /// </summary>
+        public static RewardGrantResult CompleteSideQuest(PlayerSaveProfile save, StoryIndexItem item,
+            Func<int, int> resolvePetMaxHp = null,
+            Func<IReadOnlyList<RewardEntry>, string, RewardGrantResult> grantRewards = null)
+        {
+            if (save == null || item == null) return new RewardGrantResult { AlreadyClaimed = true };
+            string key = SideQuestKey(item.Id);
+            if (!save.MainQuest.CompletedQuestIds.Contains(key))
+                save.MainQuest.CompletedQuestIds.Add(key);
+            var entries = BuildSideRewardEntries();
+            string flag = "side_clear_" + item.Id.ToString(CultureInfo.InvariantCulture);
+            return grantRewards != null
+                ? grantRewards(entries, flag)
+                : RewardService.GrantRewards(save, entries, resolvePetMaxHp, flag);
+        }
 
         public static int GetBlockingPrerequisiteId(PlayerSaveProfile save, OfficialQuestCatalog catalog, int questId)
         {
