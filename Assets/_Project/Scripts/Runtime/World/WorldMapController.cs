@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Aoqi.Data;
 using Aoqi.Runtime.Flow;
 using Newtonsoft.Json;
@@ -78,6 +79,7 @@ namespace Aoqi.Runtime.World
             [JsonProperty("blendMode")] public string BlendMode { get; set; }
             [JsonProperty("offsetX")] public float OffsetX { get; set; }
             [JsonProperty("offsetY")] public float OffsetY { get; set; }
+            [JsonProperty("hoverRect")] public float[] HoverRect { get; set; }
             [JsonProperty("frames")] public SceneFxFrameDef[] Frames { get; set; }
         }
 
@@ -115,6 +117,9 @@ namespace Aoqi.Runtime.World
             public bool loop;
             public float start;
             public int lastIndex = -1;
+            public bool isHoverDoor;
+            public Rect hoverWorldRect;
+            public float hoverFrame;
         }
 
         // 官方场景由 sceneservice(DocClass) 以 25fps 宿主舞台播放，子 MC 不按各自 SWF 头帧率走。
@@ -137,6 +142,23 @@ namespace Aoqi.Runtime.World
         }
 
         readonly List<WorldNpcAnim> worldNpcAnims = new();
+
+        const long MaxCachedTextureBytes = 260L * 1024L * 1024L;
+
+        sealed class CachedTexEntry
+        {
+            public Texture2D tex;
+            public long bytes;
+            public int lastUsed;
+        }
+
+        readonly Dictionary<string, CachedTexEntry> texCache = new(StringComparer.OrdinalIgnoreCase);
+        readonly Dictionary<string, SceneFxManifest> fxManifestCache = new(StringComparer.OrdinalIgnoreCase);
+        readonly HashSet<string> activeTexKeys = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, byte[]> activePreloadedBytes;
+        long cachedTextureBytes;
+        int texCacheClock;
+        bool lastLoadDecodedNewTexture;
 
         public void Configure(TextAsset catalogAsset, SpriteRenderer bgRenderer, WorldPlayerController playerCtrl)
         {
@@ -174,6 +196,7 @@ namespace Aoqi.Runtime.World
                 fadeOverlay = null;
             }
             ReleaseRuntimeAssets();
+            ClearTextureCache();
         }
 
         public bool TransitionToMap(string mapId, Vector2? spawnOverride = null, Action onBeforeSwap = null)
@@ -200,14 +223,30 @@ namespace Aoqi.Runtime.World
             EnsureFadeOverlay();
             if (player != null) player.SetMovementLocked(true);
 
-            // Smooth fade-out to dark
+            var map = Catalog?.FindById(mapId);
+            string basePackDir = GameFlowManager.ResolveExternalBasePackDir();
+            var preloadTask = map != null
+                ? StartDiskPreloadTask(map, basePackDir)
+                : null;
+
+            // Smooth fade-out to dark while disk bytes are read on a worker thread
             yield return AnimateFade(0f, 1f, 0.16f);
 
-            onBeforeSwap?.Invoke();
-            LoadMap(mapId, spawnOverride);
+            if (preloadTask != null)
+            {
+                while (!preloadTask.IsCompleted) yield return null;
+                activePreloadedBytes = preloadTask.Status == TaskStatus.RanToCompletion
+                    ? preloadTask.Result
+                    : null;
+            }
 
-            // Absorb the frame spike caused by synchronous PNG texture decode before starting fade-in
-            yield return null;
+            onBeforeSwap?.Invoke();
+            if (map != null)
+                yield return StartCoroutine(LoadMapSliced(map, spawnOverride));
+
+            activePreloadedBytes = null;
+
+            // Let one clean frame settle before starting fade-in
             yield return null;
 
             // Smooth fade-in to the newly loaded scene
@@ -313,7 +352,7 @@ namespace Aoqi.Runtime.World
                     StartSceneEffects(map.Id);
                     StartWorldNpcAtlas("npcLeFei", "maps/center_lefei", 10);
                 }
-                else if (map.Id is "starlight_avenue" or "commercial_street" or "ares_hall" or "summon_sanctuary")
+                else if (map.Id is "starlight_avenue" or "commercial_street" or "ares_hall" or "summon_sanctuary" or "center")
                 {
                     StartSceneEffects(map.Id);
                 }
@@ -329,7 +368,142 @@ namespace Aoqi.Runtime.World
             WorldBgmPlayer.EnsureInstance().PlayBgm(map.BgmAsset);
             GameFlowManager.EnsureInstance().SetCurrentMap(map.Id);
             OnMapChanged?.Invoke(map);
+            EvictTextureCacheIfNeeded();
             return true;
+        }
+
+        IEnumerator LoadMapSliced(WorldMapDef map, Vector2? spawnOverride)
+        {
+            CurrentMap = map;
+            ReleaseRuntimeAssets();
+
+            Texture2D bgTex = TryLoadExternalTexture(map.BgAsset, false);
+            if (backgroundRenderer != null && bgTex != null)
+            {
+                var sp = Sprite.Create(bgTex, new Rect(0, 0, bgTex.width, bgTex.height), new Vector2(0.5f, 0.5f), 100f);
+                runtimeOwned.Add(sp);
+                backgroundRenderer.sprite = sp;
+                backgroundRenderer.color = Color.white;
+                backgroundRenderer.transform.localScale = Vector3.one;
+            }
+            if (lastLoadDecodedNewTexture) yield return null;
+
+            Texture2D obsTex = TryLoadExternalTexture(map.ObsAsset, true);
+            if (player != null)
+            {
+                Vector2 spawn = spawnOverride ?? new Vector2(map.SpawnX, map.SpawnY);
+                player.PlaceInScene(spawn, obsTex);
+            }
+
+            WorldBgmPlayer.EnsureInstance().PlayBgm(map.BgmAsset);
+            GameFlowManager.EnsureInstance().SetCurrentMap(map.Id);
+            OnMapChanged?.Invoke(map);
+            if (lastLoadDecodedNewTexture) yield return null;
+
+            if (backgroundRenderer != null && bgTex != null)
+            {
+                if (map.Id == "stargod_hall")
+                {
+                    StartHallStar();
+                    if (lastLoadDecodedNewTexture) yield return null;
+                    StartWorldNpcAtlas("npcLongDi", "maps/stargod_longdi", 2);
+                }
+                else if (map.Id == "aoqi_square")
+                {
+                    yield return StartCoroutine(StartSceneEffectsSliced("aoqi_square"));
+                    StartWorldNpcAtlas("npcDingDing", "maps/square_dingding", 10);
+                }
+                else if (map.Id == "pet_hospital")
+                {
+                    yield return StartCoroutine(StartSceneEffectsSliced(map.Id));
+                    StartWorldNpcAtlas("npcLeLe", "maps/hospital_lele", 10);
+                }
+                else if (map.Id == "pet_center")
+                {
+                    yield return StartCoroutine(StartSceneEffectsSliced(map.Id));
+                    StartWorldNpcAtlas("npcLeFei", "maps/center_lefei", 10);
+                }
+                else if (map.Id is "starlight_avenue" or "commercial_street" or "ares_hall" or "summon_sanctuary" or "center")
+                {
+                    yield return StartCoroutine(StartSceneEffectsSliced(map.Id));
+                }
+            }
+
+            EvictTextureCacheIfNeeded();
+        }
+
+        static bool HasSceneFx(string mapId) => mapId is "aoqi_square" or "pet_hospital" or "pet_center"
+            or "starlight_avenue" or "commercial_street" or "ares_hall" or "summon_sanctuary" or "center";
+
+        Task<Dictionary<string, byte[]>> StartDiskPreloadTask(WorldMapDef map, string basePackDir)
+        {
+            var pending = new List<string>();
+            void Queue(string relPath, bool readable)
+            {
+                if (string.IsNullOrWhiteSpace(relPath)) return;
+                string norm = relPath.Replace('\\', '/');
+                string cacheKey = $"{norm}|{(readable ? 1 : 0)}";
+                if (texCache.ContainsKey(cacheKey) || pending.Contains(norm)) return;
+                pending.Add(norm);
+            }
+
+            Queue(map.BgAsset, false);
+            Queue(map.ObsAsset, true);
+            if (map.Id == "stargod_hall")
+            {
+                Queue("maps/stargod_star.png", false);
+                Queue("maps/stargod_longdi.png", false);
+            }
+            else if (map.Id == "aoqi_square") Queue("maps/square_dingding.png", false);
+            else if (map.Id == "pet_hospital") Queue("maps/hospital_lele.png", false);
+            else if (map.Id == "pet_center") Queue("maps/center_lefei.png", false);
+
+            if (HasSceneFx(map.Id))
+            {
+                var manifest = LoadFxManifest(map.Id, basePackDir);
+                if (manifest?.Effects != null)
+                {
+                    string fxRoot = $"maps/fx/{map.Id}";
+                    foreach (var e in manifest.Effects)
+                    {
+                        if (e != null && !string.IsNullOrEmpty(e.Atlas))
+                            Queue($"{fxRoot}/{e.Atlas}", false);
+                    }
+                }
+            }
+
+            if (pending.Count == 0) return null;
+            return Task.Run(() =>
+            {
+                var result = new Dictionary<string, byte[]>(pending.Count, StringComparer.OrdinalIgnoreCase);
+                for (int i = 0; i < pending.Count; i++)
+                {
+                    string norm = pending[i];
+                    string full = Path.Combine(basePackDir, norm.Replace('/', Path.DirectorySeparatorChar));
+                    if (!File.Exists(full)) continue;
+                    try { result[norm] = File.ReadAllBytes(full); } catch { }
+                }
+                return result;
+            });
+        }
+
+        SceneFxManifest LoadFxManifest(string mapId, string basePackDir = null)
+        {
+            if (fxManifestCache.TryGetValue(mapId, out var cached)) return cached;
+            string root = basePackDir ?? GameFlowManager.ResolveExternalBasePackDir();
+            string manifestPath = Path.Combine(root, "maps", "fx", mapId, "manifest.json");
+            if (!File.Exists(manifestPath)) return null;
+            try
+            {
+                var manifest = JsonConvert.DeserializeObject<SceneFxManifest>(File.ReadAllText(manifestPath));
+                if (manifest != null) fxManifestCache[mapId] = manifest;
+                return manifest;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[WorldMap] Failed reading scene fx manifest: {e.Message}");
+                return null;
+            }
         }
 
         void StartHallStar()
@@ -420,27 +594,10 @@ namespace Aoqi.Runtime.World
 
         void StartSceneEffects(string mapId)
         {
-            string fxRoot = $"maps/fx/{mapId}";
-            string manifestPath = Path.Combine(
-                GameFlowManager.ResolveExternalBasePackDir(),
-                "maps", "fx", mapId, "manifest.json");
-            if (!File.Exists(manifestPath))
-            {
-                Debug.LogWarning($"[WorldMap] Missing scene fx manifest: {manifestPath}");
-                return;
-            }
-            SceneFxManifest manifest;
-            try
-            {
-                manifest = JsonConvert.DeserializeObject<SceneFxManifest>(File.ReadAllText(manifestPath));
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning($"[WorldMap] Failed reading scene fx manifest: {e.Message}");
-                return;
-            }
+            var manifest = LoadFxManifest(mapId);
             if (manifest == null || manifest.Effects == null || manifest.Effects.Length == 0) return;
 
+            string fxRoot = $"maps/fx/{mapId}";
             var effects = manifest.Effects
                 .Where(e => e != null && !string.IsNullOrEmpty(e.Atlas)
                     && (e.Kind == "placements" || (e.Frames != null && e.Frames.Length > 0)))
@@ -455,6 +612,36 @@ namespace Aoqi.Runtime.World
             int overlapBase = Mathf.Max(20, backgroundRenderer.sortingOrder) + 1;
             for (int i = 0; i < overlapEffects.Count; i++)
                 SpawnSceneFx(mapId, fxRoot, overlapEffects[i], overlapBase + i, fxStart);
+        }
+
+        IEnumerator StartSceneEffectsSliced(string mapId)
+        {
+            var manifest = LoadFxManifest(mapId);
+            if (manifest == null || manifest.Effects == null || manifest.Effects.Length == 0) yield break;
+
+            string fxRoot = $"maps/fx/{mapId}";
+            var effects = manifest.Effects
+                .Where(e => e != null && !string.IsNullOrEmpty(e.Atlas)
+                    && (e.Kind == "placements" || (e.Frames != null && e.Frames.Length > 0)))
+                .ToList();
+            var bgEffects = effects.Where(e => e.Layer != "overlap").OrderBy(e => e.Depth).ToList();
+            var overlapEffects = effects.Where(e => e.Layer == "overlap").OrderBy(e => e.Depth).ToList();
+
+            float fxStart = Time.time;
+            int bgBase = backgroundRenderer.sortingOrder + 1;
+            for (int i = 0; i < bgEffects.Count; i++)
+            {
+                lastLoadDecodedNewTexture = false;
+                SpawnSceneFx(mapId, fxRoot, bgEffects[i], bgBase + i, fxStart);
+                if (lastLoadDecodedNewTexture) yield return null;
+            }
+            int overlapBase = Mathf.Max(20, backgroundRenderer.sortingOrder) + 1;
+            for (int i = 0; i < overlapEffects.Count; i++)
+            {
+                lastLoadDecodedNewTexture = false;
+                SpawnSceneFx(mapId, fxRoot, overlapEffects[i], overlapBase + i, fxStart);
+                if (lastLoadDecodedNewTexture) yield return null;
+            }
         }
 
         void SpawnSceneFx(string mapId, string fxRoot, SceneFxEffectDef def, int sortingOrder, float startTime)
@@ -506,6 +693,13 @@ namespace Aoqi.Runtime.World
                 var mat = GetAdditiveFxMaterial();
                 if (mat != null) sr.sharedMaterial = mat;
             }
+            bool isHoverDoor = string.Equals(def.Mode, "hover_door", StringComparison.OrdinalIgnoreCase);
+            Rect hoverRect = default;
+            if (isHoverDoor && def.HoverRect != null && def.HoverRect.Length >= 4)
+            {
+                hoverRect = Rect.MinMaxRect(def.HoverRect[0], def.HoverRect[1], def.HoverRect[2], def.HoverRect[3]);
+            }
+
             float stride = def.Stride > 0.01f ? def.Stride : 1f;
             var anim = new SceneFxAnim
             {
@@ -514,7 +708,10 @@ namespace Aoqi.Runtime.World
                 positions = positions,
                 fps = SceneFxHostFps / stride,
                 loop = def.Loop,
-                start = startTime
+                start = startTime,
+                isHoverDoor = isHoverDoor,
+                hoverWorldRect = hoverRect,
+                hoverFrame = 0f
             };
             // Button states default to the up frame until an interaction selects another state.
             if (def.Mode != "states") sceneFxAnims.Add(anim);
@@ -639,11 +836,34 @@ namespace Aoqi.Runtime.World
                 var frame = npc.frames[npc.sequence[index]];
                 if (npc.renderer.sprite != frame) npc.renderer.sprite = frame;
             }
+            Vector2 mouseWorld = default;
+            bool hasMouseWorld = false;
             for (int i = 0; i < sceneFxAnims.Count; i++)
             {
                 var anim = sceneFxAnims[i];
                 int count = anim.frames.Length;
                 if (count == 0) continue;
+
+                if (anim.isHoverDoor)
+                {
+                    if (!hasMouseWorld)
+                    {
+                        var cam = Camera.main;
+                        if (cam != null)
+                        {
+                            Vector3 w = cam.ScreenToWorldPoint(Input.mousePosition);
+                            mouseWorld = new Vector2(w.x, w.y);
+                            hasMouseWorld = true;
+                        }
+                    }
+                    bool hovered = hasMouseWorld && anim.hoverWorldRect.Contains(mouseWorld);
+                    float target = hovered ? (count - 1) : 0f;
+                    anim.hoverFrame = Mathf.MoveTowards(anim.hoverFrame, target, Time.deltaTime * anim.fps);
+                    int doorIdx = Mathf.Clamp(Mathf.RoundToInt(anim.hoverFrame), 0, count - 1);
+                    if (doorIdx != anim.lastIndex) ApplySceneFxFrame(anim, doorIdx);
+                    continue;
+                }
+
                 int idx = Mathf.FloorToInt((Time.time - anim.start) * anim.fps);
                 idx = anim.loop ? ((idx % count) + count) % count : Mathf.Clamp(idx, 0, count - 1);
                 if (idx != anim.lastIndex) ApplySceneFxFrame(anim, idx);
@@ -660,19 +880,33 @@ namespace Aoqi.Runtime.World
 
         Texture2D TryLoadExternalTexture(string relativePath, bool readable)
         {
+            lastLoadDecodedNewTexture = false;
             if (string.IsNullOrWhiteSpace(relativePath)) return null;
+            string normPath = relativePath.Replace('\\', '/');
+            string cacheKey = $"{normPath}|{(readable ? 1 : 0)}";
+            if (texCache.TryGetValue(cacheKey, out var cached) && cached.tex != null)
+            {
+                cached.lastUsed = ++texCacheClock;
+                activeTexKeys.Add(cacheKey);
+                return cached.tex;
+            }
+
             string fullPath = Path.Combine(
                 GameFlowManager.ResolveExternalBasePackDir(),
-                relativePath.Replace('/', Path.DirectorySeparatorChar));
-            if (!File.Exists(fullPath))
+                normPath.Replace('/', Path.DirectorySeparatorChar));
+            byte[] bytes = null;
+            if (activePreloadedBytes == null || !activePreloadedBytes.TryGetValue(normPath, out bytes))
             {
-                Debug.LogWarning($"[WorldMap] Missing external scene file: {fullPath}");
-                return null;
+                if (!File.Exists(fullPath))
+                {
+                    Debug.LogWarning($"[WorldMap] Missing external scene file: {fullPath}");
+                    return null;
+                }
             }
 
             try
             {
-                byte[] bytes = File.ReadAllBytes(fullPath);
+                if (bytes == null) bytes = File.ReadAllBytes(fullPath);
                 var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
                 if (!tex.LoadImage(bytes, !readable))
                 {
@@ -681,7 +915,16 @@ namespace Aoqi.Runtime.World
                 }
                 tex.wrapMode = TextureWrapMode.Clamp;
                 tex.filterMode = readable ? FilterMode.Point : FilterMode.Bilinear;
-                runtimeOwned.Add(tex);
+                long byteSize = (long)tex.width * tex.height * 4L;
+                texCache[cacheKey] = new CachedTexEntry
+                {
+                    tex = tex,
+                    bytes = byteSize,
+                    lastUsed = ++texCacheClock
+                };
+                cachedTextureBytes += byteSize;
+                activeTexKeys.Add(cacheKey);
+                lastLoadDecodedNewTexture = true;
                 return tex;
             }
             catch (Exception e)
@@ -691,8 +934,42 @@ namespace Aoqi.Runtime.World
             }
         }
 
+        void EvictTextureCacheIfNeeded()
+        {
+            while (cachedTextureBytes > MaxCachedTextureBytes)
+            {
+                string victimKey = null;
+                int oldest = int.MaxValue;
+                foreach (var kv in texCache)
+                {
+                    if (activeTexKeys.Contains(kv.Key)) continue;
+                    if (kv.Value.lastUsed < oldest)
+                    {
+                        oldest = kv.Value.lastUsed;
+                        victimKey = kv.Key;
+                    }
+                }
+                if (victimKey == null) break;
+                var victim = texCache[victimKey];
+                texCache.Remove(victimKey);
+                cachedTextureBytes -= victim.bytes;
+                if (victim.tex != null) Destroy(victim.tex);
+            }
+        }
+
+        void ClearTextureCache()
+        {
+            foreach (var kv in texCache)
+                if (kv.Value.tex != null) Destroy(kv.Value.tex);
+            texCache.Clear();
+            fxManifestCache.Clear();
+            activeTexKeys.Clear();
+            cachedTextureBytes = 0;
+        }
+
         void ReleaseRuntimeAssets()
         {
+            activeTexKeys.Clear();
             if (hallStar != null) hallStar.enabled = false;
             hallStar = null;
             starFrames = null;

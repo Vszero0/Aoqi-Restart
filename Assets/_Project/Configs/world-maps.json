@@ -86,8 +86,8 @@
       "spawnX": -0.8,
       "spawnY": -1.8,
       "portals": [
-        { "targetMapId": "pet_hospital", "label": "精灵医院", "x": 5.2, "y": 1.2, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": 5.6, "targetSpawnY": 0.2 },
-        { "targetMapId": "academy", "label": "奥奇学院", "x": -7.0, "y": -3.2, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 1.2, "targetSpawnY": -1.8 }
+        { "targetMapId": "pet_hospital", "label": "精灵医院", "x": -7.6, "y": 2.5, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 5.6, "targetSpawnY": 0.2 },
+        { "targetMapId": "academy", "label": "奥奇学院", "x": 0.1, "y": -3.9, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": 1.2, "targetSpawnY": -1.8 }
       ]
     },
     {
@@ -136,7 +136,7 @@
       "category": "city_sub",
       "parentMapId": "aoqi_square",
       "unlocked": true,
-      "bgAsset": "maps/center.png",
+      "bgAsset": "maps/fx/center/plate.png",
       "obsAsset": "maps/center_obs.png",
       "bgmAsset": "audio/bgm/bgm_business.mp3",
       "description": "连通奥奇广场、奥奇银行、精灵医院与妙妙集市的中心主干道。",
@@ -144,9 +144,9 @@
       "spawnY": -1.8,
       "portals": [
         { "targetMapId": "bank", "label": "奥奇银行", "x": -4.8, "y": 1.8, "direction": "up", "hasTargetSpawn": true, "targetSpawnX": 4.2, "targetSpawnY": -2.8 },
-        { "targetMapId": "pet_hospital", "label": "精灵医院", "x": 5.2, "y": 0.8, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": -5.8, "targetSpawnY": -1.8 },
-        { "targetMapId": "aoqi_square", "label": "奥奇广场", "x": -2.8, "y": -3.4, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": 0.0, "targetSpawnY": 0.2 },
-        { "targetMapId": "bazaar", "label": "妙妙集市", "x": 3.6, "y": -3.4, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": -5.4, "targetSpawnY": -2.8 }
+        { "targetMapId": "pet_hospital", "label": "精灵医院", "x": 3.8, "y": -0.3, "direction": "up", "hasTargetSpawn": true, "targetSpawnX": -5.8, "targetSpawnY": -1.8 },
+        { "targetMapId": "aoqi_square", "label": "奥奇广场", "x": -1.4, "y": 1.4, "direction": "up", "hasTargetSpawn": true, "targetSpawnX": 0.0, "targetSpawnY": 0.2 },
+        { "targetMapId": "bazaar", "label": "妙妙集市", "x": 7.6, "y": -3.8, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": -5.4, "targetSpawnY": -2.8 }
       ]
     },
     {
