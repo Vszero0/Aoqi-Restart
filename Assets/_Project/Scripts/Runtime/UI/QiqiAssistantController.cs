@@ -96,7 +96,7 @@ namespace Aoqi.Runtime.UI
             if (bubbleRoot != null)
                 bubbleRoot.SetActive(false);
 
-            SetupAssistantBadge();
+            SetupAssistantNameLabel();
 
             if (worldMapController != null)
             {
@@ -202,8 +202,9 @@ namespace Aoqi.Runtime.UI
             Say(line, clip, 6.0f);
         }
 
-        // Replaces the legacy official VIP slot with a Qiqi assistant identity badge (baked nameplate + click-to-talk).
-        void SetupAssistantBadge()
+        // Replaces the legacy official VIP slot with a static Qiqi name label (official sign plate + baked text).
+        // Purely decorative: no Button / hover / click, Qiqi herself stays the only interactive target.
+        void SetupAssistantNameLabel()
         {
             if (qiqiButton == null) return;
             var parent = qiqiButton.transform.parent as RectTransform;
@@ -216,19 +217,19 @@ namespace Aoqi.Runtime.UI
                 Destroy(legacyVip.gameObject);
             }
 
-            if (parent.Find("QiqiAssistantBadge") != null) return;
+            if (parent.Find("QiqiNameLabel") != null) return;
 
-            var badgeRt = CollectionAssetStore.Node(parent, "QiqiAssistantBadge", 120f, 1058f, 126f, 40f);
-            badgeRt.SetSiblingIndex(qiqiButton.transform.GetSiblingIndex() + 1);
+            // Fixed under Qiqi: centered on her 188px slot, sitting on the dock strip below her body.
+            var labelRt = CollectionAssetStore.Node(parent, "QiqiNameLabel", 19f, 1073f, 146f, 42f);
+            labelRt.SetSiblingIndex(qiqiButton.transform.GetSiblingIndex() + 1);
 
-            var img = badgeRt.gameObject.AddComponent<Image>();
+            var img = labelRt.gameObject.AddComponent<Image>();
             img.sprite = LoadHudSprite("ui/world_hud/qiqi_nameplate.png");
             img.preserveAspect = true;
-            img.raycastTarget = true;
+            img.raycastTarget = false;
             if (img.sprite == null)
             {
-                img.color = new Color32(17, 44, 108, 235);
-                var fallback = CollectionAssetStore.Node(badgeRt, "Label", 0f, 0f, 126f, 40f);
+                var fallback = CollectionAssetStore.Node(labelRt, "Label", 0f, 0f, 146f, 42f);
                 fallback.anchorMin = Vector2.zero;
                 fallback.anchorMax = Vector2.one;
                 fallback.offsetMin = Vector2.zero;
@@ -238,17 +239,11 @@ namespace Aoqi.Runtime.UI
                 label.text = "奇奇助手";
                 label.fontSize = 22;
                 label.alignment = TextAlignmentOptions.Center;
-                label.color = new Color(1f, 0.97f, 0.86f, 1f);
+                label.color = new Color(1f, 1f, 1f, 1f);
+                label.outlineWidth = 0.25f;
+                label.outlineColor = new Color32(10, 42, 102, 255);
                 label.raycastTarget = false;
             }
-
-            var btn = badgeRt.gameObject.AddComponent<Button>();
-            btn.targetGraphic = img;
-            btn.transition = Selectable.Transition.None;
-            btn.navigation = new Navigation { mode = Navigation.Mode.None };
-            btn.onClick.AddListener(OnQiqiClicked);
-            OfficialUiHoverManager.AttachJuicyButton(btn, 1.06f, 0.96f, 0f, null,
-                centerPivot: true, brightOnHover: true, preserveAspect: true);
         }
 
         Sprite LoadHudSprite(string relativePath)

@@ -43,11 +43,11 @@ namespace Aoqi.Runtime.Quest
             int pages = (items.Count + size - 1) / size;
             if (pages == 0) { Notice("暂无可预览的支线剧情。"); return; }
             var rows = items.Skip(page * size).Take(size).ToList();
-            var choices = rows.Select(x => x.Kind == "fragment" ? x.Title + "????" : x.Title).ToList();
+            var choices = rows.Select(x => x.Kind == "fragment" ? x.Title + "（片段）" : x.Title).ToList();
             choices.Add("上一页");
             choices.Add("下一页");
             choices.Add("返回");
-            Prompt("支线剧情预览", $"第 {page+1} / {pages} 页　仅预览接取对白与分支，不计入主线进度。", choices, i =>
+            Prompt($"支线剧情预览　{page+1}/{pages}", "", choices, i =>
             {
                 if (i < rows.Count) StartQuestPlaythrough(new OfficialQuestDef { Id = rows[i].Id, Name = rows[i].Title }, true);
                 else if (i < rows.Count + 2) Browse(items, (page + pages + (i == rows.Count ? -1 : 1)) % pages);
@@ -98,14 +98,19 @@ namespace Aoqi.Runtime.Quest
             var choices = node.Children.Select(k => story.Nodes[k]).Where(n => n.Kind == "choice").ToList();
             foreach (var option in choices)
                 line.Choices.Add(new OfficialDialogueChoice { Text = Expand(option.Get("str")) });
-            talkView.Open(new[] { line }, () => Follow(node), select: i => Follow(choices[i]));
+            int.TryParse(node.Get("iconId"), out var icon);
+            string scene = null;
+            if (quest.Id == 395 && key.Contains("#395_1#"))
+                scene = key.Contains("#xiaoNuoTalk") || key.Contains("#after395Mv2") ? "secretforest" : "lostland";
+            talkView.Open(new[] { line }, () => Follow(node), select: i => Follow(choices[i]),
+                icon: Math.Max(1, icon), scene: scene);
 
             void Follow(StoryNode selected)
             {
                 var media = story.Media(selected);
                 if (media != "" && !story.Events.ContainsKey(media))
                 {
-                    Notice("???????????????????");
+                    Notice("本段媒体事件缺失，任务进度已保留。");
                     return;
                 }
                 if (media != "" || (quest.Id == 4 && selected.Get("action") == "task3step1"))

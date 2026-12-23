@@ -11,7 +11,10 @@ namespace Aoqi.Runtime.Quest
         readonly QuestAssetStore store;
         readonly QuestMoviePlayer moviePlayer;
         readonly RectTransform root;
+        readonly CanvasGroup questPanel;
+        readonly Image backdrop;
         readonly Image portrait;
+        int expression;
         readonly Image nextArrow;
         readonly Text speakerLabel;
         readonly Text bodyLabel;
@@ -27,12 +30,16 @@ namespace Aoqi.Runtime.Quest
 
         public bool IsOpen => open;
 
-        public QuestTalkView(Transform stageParent, QuestAssetStore store, QuestMoviePlayer moviePlayer)
+        public QuestTalkView(Transform stageParent, QuestAssetStore store, QuestMoviePlayer moviePlayer, CanvasGroup panel)
         {
+            questPanel = panel;
             this.store = store;
             this.moviePlayer = moviePlayer;
 
             root = QuestAssetStore.Node(stageParent, "OfficialTalkOverlay", 0, 0, QuestAssetStore.StageWidth, QuestAssetStore.StageHeight);
+            backdrop = QuestAssetStore.Node(root, "StoryMap", 0, 0, QuestAssetStore.StageWidth,
+                QuestAssetStore.StageHeight).gameObject.AddComponent<Image>();
+            backdrop.raycastTarget = false;
             var dimmer = store.PlaceDimmer(root, "TalkDimmer", new Color(0, 0, 0, 0.25f), true);
             store.BindClick(dimmer, Advance, false);
 
@@ -43,14 +50,14 @@ namespace Aoqi.Runtime.Quest
 
             // 02_Core_Classic: official npc1381 旁白之书, speaker text, body text, next arrow, choices, skip
             var coreGroup = QuestAssetStore.Node(root, "02_Core_Classic", 0, 0, QuestAssetStore.StageWidth, QuestAssetStore.StageHeight);
-            portrait = store.PlaceSprite(coreGroup, "book");
+            portrait = QuestAssetStore.Node(coreGroup, "NpcIcon", 0, 0, 800, 1120).gameObject.AddComponent<Image>();
+            portrait.raycastTarget = false;
             var tm = store.Layout.Talk;
             speakerLabel = store.Label(coreGroup, "", tm.NameX, tm.NameY, 520, 44, 32, QuestAssetStore.Hex(0xffb000), TextAnchor.MiddleLeft, true);
             bodyLabel = store.Label(coreGroup, "", tm.TextX, tm.TextY, tm.Width, 160, 31, QuestAssetStore.Hex(0xf5e9cd), TextAnchor.UpperLeft, false);
-            bodyLabel.lineSpacing = 1.22f;
-            bodyLabel.resizeTextForBestFit = true;
-            bodyLabel.resizeTextMinSize = 21;
-            bodyLabel.resizeTextMaxSize = 31;
+            bodyLabel.lineSpacing = 1f;
+            bodyLabel.supportRichText = false;
+            bodyLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             nextArrow = store.PlaceSprite(coreGroup, "next", raycast: true);
             if (nextArrow != null) store.BindClick(nextArrow, Advance);
@@ -66,9 +73,16 @@ namespace Aoqi.Runtime.Quest
             root.gameObject.SetActive(false);
         }
 
-        public void Open(IReadOnlyList<OfficialDialogueLine> dialogue, Action finished, Action cancelled = null, Action<int> select = null)
+        public void Open(IReadOnlyList<OfficialDialogueLine> dialogue, Action finished, Action cancelled = null, Action<int> select = null,
+            int icon = 1, string scene = null)
         {
-            lines = new List<OfficialDialogueLine>(dialogue);
+            expression = icon;
+            backdrop.sprite = store.StoryBackdrop(scene);
+            backdrop.enabled = backdrop.sprite != null;
+            questPanel.alpha = 0f;
+            questPanel.blocksRaycasts = false;
+            lines.Clear();
+            foreach (var line in dialogue) Paginate(line);
             onFinished = finished;
             onCancelled = cancelled;
             onSelect = select;
@@ -91,11 +105,9 @@ namespace Aoqi.Runtime.Quest
             speakerLabel.text = string.IsNullOrEmpty(line.Speaker) ? "旁白之书" : line.Speaker;
             bodyLabel.text = "";
 
-            if (portrait != null)
-            {
-                portrait.sprite = store.GetSprite("book");
-                portrait.enabled = (line.Npc == 0 || line.Npc == 1381) && portrait.sprite != null;
-            }
+            portrait.sprite = store.Portrait(line.Npc, expression);
+            portrait.enabled = portrait.sprite != null;
+            bodyLabel.rectTransform.sizeDelta = new Vector2(store.Layout.Talk.Width, BodyHeight(line.Choices));
 
             ClearChoices();
             bool hasChoices = line.Choices != null && line.Choices.Count > 0;
@@ -114,24 +126,92 @@ namespace Aoqi.Runtime.Quest
             }
         }
 
+        // All coordinates are in the 1920 x 1120 Flash stage. Keep the bottom of
+        // the last choice inside the dialogue frame and paginate the text above it.
+        const float ChoiceBottom = 1084;
+        const float RowHeight = 52;
+        const float IconSpace = 54;
+
+        float Measure(string text, float width, int size)
+        {
+            var settings = bodyLabel.GetGenerationSettings(new Vector2(width, 0));
+            settings.fontSize = size;
+            return Mathf.Ceil(bodyLabel.cachedTextGeneratorForLayout.GetPreferredHeight(text, settings)
+                / bodyLabel.pixelsPerUnit);
+        }
+
+        float OptionHeight(string text) =>
+            Mathf.Max(RowHeight, Measure(text, store.Layout.Talk.Width - IconSpace - 12, 28) + 6);
+
+        float BodyHeight(List<OfficialDialogueChoice> choices)
+        {
+            float available = ChoiceBottom - store.Layout.Talk.TextY;
+            if (choices.Count > 3) return 0; // side-story directory uses a grid
+            foreach (var option in choices) available -= OptionHeight(option.Text);
+            return Mathf.Max(0, available - 6);
+        }
+
+        void Paginate(OfficialDialogueLine line)
+        {
+            string remaining = line.Text ?? "";
+            float finalHeight = BodyHeight(line.Choices);
+            float pageHeight = ChoiceBottom - store.Layout.Talk.TextY - 12;
+            float width = store.Layout.Talk.Width;
+            while (remaining.Length > 0 && Measure(remaining, width, 31) > finalHeight)
+            {
+                int lo = 1, hi = remaining.Length;
+                while (lo < hi)
+                {
+                    int mid = (lo + hi + 1) / 2;
+                    if (Measure(remaining.Substring(0, mid), width, 31) <= pageHeight) lo = mid;
+                    else hi = mid - 1;
+                }
+                // Preserve the end of the sentence alongside the choices when possible.
+                if (lo == remaining.Length && line.Choices.Count > 0)
+                {
+                    for (int i = lo - 1; i > 0; i--)
+                    {
+                        if (Measure(remaining.Substring(i), width, 31) > finalHeight) break;
+                        lo = i;
+                        if ("，。！？；、".IndexOf(remaining[i-1]) >= 0) break;
+                    }
+                }
+                if (lo < remaining.Length && char.IsHighSurrogate(remaining[lo-1])) lo++;
+                lines.Add(new OfficialDialogueLine { Speaker = line.Speaker, Npc = line.Npc,
+                    Text = remaining.Substring(0, lo) });
+                remaining = remaining.Substring(lo);
+            }
+            lines.Add(new OfficialDialogueLine { Speaker = line.Speaker, Npc = line.Npc,
+                Text = remaining, Choices = line.Choices, Comic = line.Comic });
+        }
+
         void BuildChoices(List<OfficialDialogueChoice> options)
         {
             var tm = store.Layout.Talk;
+            bool grid = options.Count > 3;
+            float y = ChoiceBottom;
+            if (!grid) foreach (var option in options) y -= OptionHeight(option.Text);
             for (int i = 0; i < options.Count; i++)
             {
-                var opt = options[i];
                 int index = i;
-                float y = tm.ChoiceY - 155 - (options.Count - i) * tm.ChoiceStep;
-                var rowHit = store.PlaceHitbox(choicesRoot, "Choice_" + i, tm.ChoiceX, y - 4, 860, 52,
+                float x = tm.ChoiceX;
+                float w = tm.Width;
+                float h = grid ? RowHeight : OptionHeight(options[i].Text);
+                if (grid)
+                {
+                    bool nav = i >= options.Count - 3;
+                    w /= nav ? 3 : 2;
+                    x += w * (nav ? i - (options.Count - 3) : i % 2);
+                    y = ChoiceBottom - RowHeight * (nav ? 1 : 4 - i / 2);
+                }
+                var row = store.PlaceHitbox(choicesRoot, "Choice_" + i, x, y, w, h,
                     () => OnChoicePicked(index));
-                rowHit.image.color = new Color(.09f,.06f,.04f,.92f);
-                store.PlaceSpriteAt(rowHit.transform, "choice", 0, 4, 48, 47, true, false);
-                // Warm official orange #ff820c (Visual QA minor polish!)
-                var label = store.Label(rowHit.transform, opt.Text, 56, 2, 790, 48, 28,
-                    QuestAssetStore.Hex(0xffb457), TextAnchor.MiddleLeft, true);
-                label.resizeTextForBestFit = true;
-                label.resizeTextMinSize = 16;
-                label.resizeTextMaxSize = 28;
+                store.PlaceSpriteAt(row.transform, "choice", 0, (h - 46) / 2, 46, 46, true, false);
+                var label = store.Label(row.transform, options[i].Text, IconSpace, 0, w - IconSpace - 12,
+                    h, 28, QuestAssetStore.Hex(0xffb457), TextAnchor.MiddleLeft, true);
+                label.supportRichText = false;
+                label.horizontalOverflow = HorizontalWrapMode.Wrap;
+                y += h;
             }
         }
 
@@ -146,6 +226,8 @@ namespace Aoqi.Runtime.Quest
 
         void Hide()
         {
+            questPanel.alpha = 1f;
+            questPanel.blocksRaycasts = true;
             open = false;
             root.gameObject.SetActive(false);
             onFinished = onCancelled = null;

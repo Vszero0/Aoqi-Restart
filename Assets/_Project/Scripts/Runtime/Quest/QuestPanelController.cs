@@ -129,7 +129,7 @@ namespace Aoqi.Runtime.Quest
             BuildHoverTooltip(panelRoot);
 
             moviePlayer = new QuestMoviePlayer(stageRoot, store);
-            talkView = new QuestTalkView(stageRoot, store, moviePlayer);
+            talkView = new QuestTalkView(stageRoot, store, moviePlayer, panelRoot.gameObject.AddComponent<CanvasGroup>());
             rewardPopup = new QuestRewardPopupView(stageRoot, store);
 
             panelRoot.gameObject.SetActive(false);

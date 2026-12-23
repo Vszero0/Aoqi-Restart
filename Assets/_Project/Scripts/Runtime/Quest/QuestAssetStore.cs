@@ -126,6 +126,42 @@ namespace Aoqi.Runtime.Quest
             return sp;
         }
 
+        readonly Queue<string> castCache = new();
+
+        public Sprite StoryBackdrop(string scene)
+        {
+            if (scene != "lostland" && scene != "secretforest") return null;
+            if (!sprites.TryGetValue(scene, out var sp))
+                sprites[scene] = sp = LoadSpriteFromFile(Path.Combine(questExternalDir, scene + ".png"), Vector4.zero);
+            return sp;
+        }
+
+        public Sprite Portrait(int npc, int icon)
+        {
+            if (npc <= 0) return null;
+            string key = $"npc{npc}_{icon}_0";
+            if (!sprites.TryGetValue(key, out var sp))
+            {
+                sp = LoadSpriteFromFile(Path.Combine(questExternalDir, "portraits", key + ".png"), Vector4.zero);
+                if (sp == null) return icon == 1 ? null : Portrait(npc, 1);
+                sprites[key] = sp;
+                castCache.Enqueue(key);
+                // A full set of expression textures would exhaust GPU memory.
+                if (castCache.Count > 8)
+                {
+                    var oldest = castCache.Dequeue();
+                    var old = sprites[oldest];
+                    sprites.Remove(oldest);
+                    var texture = old.texture;
+                    owned.Remove(old);
+                    owned.Remove(texture);
+                    Object.Destroy(old);
+                    Object.Destroy(texture);
+                }
+            }
+            return sp;
+        }
+
         static Vector4 ResolveBorder(string key) => key switch
         {
             "tooltip" => new Vector4(18, 18, 18, 18),
