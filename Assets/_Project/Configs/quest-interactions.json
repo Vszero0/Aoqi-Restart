@@ -1,0 +1,273 @@
+{
+  "interactions": [
+    {
+      "questId": 5,
+      "action": "MendRobot",
+      "mode": "guide",
+      "title": "拼装林林奇机器人",
+      "steps": [
+        { "prompt": "林林奇的设计图上有九个位置。先把三块底座零件拼好，机器人才能站稳。", "choices": ["拼好底座"], "correctIndex": -1 },
+        { "prompt": "中间三块装好后，两边各露出一个圆形接口。哪一头该朝外？", "choices": ["有接口的一头", "平整的一头"], "correctIndex": 0, "wrongHint": "手臂得接在圆形接口上，再看看图纸。" },
+        { "prompt": "还剩两条手臂和一个脑袋。把它们装上，看看机器人能不能动！", "choices": ["接好最后三件"], "correctIndex": -1 }
+      ],
+      "successNode": "33#5_3#afterMendRobotSucc",
+      "failNode": "33#5_3#afterMendRobotFail",
+      "finishSteps": []
+    },
+    {
+      "questId": 5,
+      "action": "RemendRobot",
+      "mode": "guide",
+      "title": "拼装林林奇机器人",
+      "steps": [
+        { "prompt": "这次对着林林奇的图纸再来一次。找出底座的三块零件，把缺口对齐。", "choices": ["拼好底座"], "correctIndex": -1 },
+        { "prompt": "中间三块装好后，两边各露出一个圆形接口。哪一头该朝外？", "choices": ["有接口的一头", "平整的一头"], "correctIndex": 0, "wrongHint": "手臂得接在圆形接口上，再看看图纸。" },
+        { "prompt": "还剩两条手臂和一个脑袋。把它们装上，看看机器人能不能动！", "choices": ["接好最后三件"], "correctIndex": -1 }
+      ],
+      "successNode": "33#5_3#afterMendRobotSucc",
+      "failNode": "33#5_3#afterMendRobotFail",
+      "finishSteps": []
+    },
+    {
+      "questId": 14,
+      "action": "showGotoTacticalzone",
+      "mode": "guide",
+      "title": "战术空间·收服八卟",
+      "steps": [
+        { "prompt": "八卟藏进战术空间了！先排好阵型，谁更适合站在前排挡住攻击？", "choices": ["防御高的精灵", "防御低的精灵"], "correctIndex": 0, "wrongHint": "把耐打的伙伴放在前排，保护后排。" },
+        { "prompt": "八卟捧着秘籍问你，发动超杀技要先积攒什么？", "choices": ["精灵球", "气势"], "correctIndex": 1, "wrongHint": "想想刚才八卟学会超杀技的诀窍。" },
+        { "prompt": "看，八卟就在那儿！按照约定，装备好精灵球，瞄准它！", "choices": ["投出精灵球"], "correctIndex": -1 }
+      ],
+      "successNode": "13#14_5#hasBaBu",
+      "finishSteps": ["14_3", "14_4"]
+    },
+    {
+      "questId": 49,
+      "action": "foreverday",
+      "mode": "quiz",
+      "title": "练剑石·永昼",
+      "steps": [
+        { "prompt": "练剑石的指针缓缓转动。要让白昼永远停留，该选哪个图案？", "choices": ["星月", "太阳"], "correctIndex": 1, "wrongHint": "想想“昼”代表的是什么时候。" }
+      ],
+      "successNode": "13#49_6#afterforeverday",
+      "finishSteps": []
+    },
+    {
+      "questId": 49,
+      "action": "forevernight",
+      "mode": "quiz",
+      "title": "巨石阵·永夜",
+      "steps": [
+        { "prompt": "这块石头也有封印。诗诗和星辰一起仰望星空时，天上是什么景象？", "choices": ["繁星满天", "烈日当空"], "correctIndex": 0, "wrongHint": "这次的提示是“夜”。" }
+      ],
+      "successNode": "13#49_7#afterforevernight",
+      "finishSteps": []
+    },
+    {
+      "questId": 51,
+      "action": "playTugOfWar",
+      "mode": "tap",
+      "title": "草原迷宫·拔河",
+      "steps": [
+        { "prompt": "绳子一下子绷紧了！快，双脚蹬地，别让对手把我们拖过去！", "choices": ["稳住脚跟"], "correctIndex": -1 },
+        { "prompt": "奇奇喊起了口号。跟着它的节奏，一、二……", "choices": ["用力拉！"], "correctIndex": -1 },
+        { "prompt": "绳上的标记就快过线了。大家一起，再加把劲！", "choices": ["一鼓作气拉过线"], "correctIndex": -1 }
+      ],
+      "successNode": "58#51_4#playTugOfWarWin",
+      "failNode": "13#51_4#playTugOfWarLose",
+      "finishSteps": []
+    },
+    {
+      "questId": 51,
+      "action": "showMovieHuaShenGuangMang",
+      "mode": "tap",
+      "title": "星空石阵·捕捉光芒",
+      "steps": [
+        { "prompt": "星辰化作漫天光芒。一点星光正从手边飞过，快接住它！", "choices": ["捧住星光"], "correctIndex": -1 },
+        { "prompt": "光点渐渐聚拢。照星辰说的，把光芒送到巨石阵的最后一根石柱上。", "choices": ["注入光芒"], "correctIndex": -1 },
+        { "prompt": "连接奥奇世界与星星的桥梁亮了起来。诗诗还有话想对星辰说……", "choices": ["和诗诗一起呼唤星辰"], "correctIndex": -1 }
+      ],
+      "successNode": "52#51_7#endMovieCallXingChen",
+      "finishSteps": []
+    },
+    {
+      "questId": 130,
+      "action": "playUiTips",
+      "mode": "tap",
+      "title": "携手登上雷神台",
+      "steps": [
+        { "prompt": "雷神台上电光四射，罗恩已经向你伸出了手。说好了，有困难一起承担！", "choices": ["握住罗恩的手"], "correctIndex": -1 },
+        { "prompt": "脚下又传来一阵强烈的电流。就差最后一步了！", "choices": ["一起踏上雷神台"], "correctIndex": -1 }
+      ],
+      "successNode": "13#130_8#thundergodroom",
+      "finishSteps": ["130_7"]
+    },
+    {
+      "questId": 149,
+      "action": "showPanelSupport",
+      "mode": "choice",
+      "title": "最强精灵之战",
+      "steps": [
+        { "prompt": "两位传说中的精灵终于能堂堂正正地比一场了！你想为谁加油？", "choices": ["星格，加油！", "洛萨，加油！"], "correctIndex": -1 }
+      ],
+      "successNode": "55#149_3#endPanelSupport",
+      "finishSteps": []
+    },
+    {
+      "questId": 149,
+      "action": "showPanelThunderBox",
+      "mode": "quiz",
+      "title": "雷神之匣的考验",
+      "steps": [
+        { "prompt": "连星格都没能独自打开雷神之匣。你为什么要借用雷神家族的力量？", "choices": ["证明我是最强的", "帮助星格对抗冒牌货"], "correctIndex": 1, "wrongHint": "想想那三只假星格，谁正等着我们去帮忙？" },
+        { "prompt": "匣盖轻轻震动。这一次，要和谁一同面对考验？", "choices": ["和伙伴们一起", "推开伙伴，独自上前"], "correctIndex": 0, "wrongHint": "试试让精灵与奥奇的力量汇聚在一起。" }
+      ],
+      "successNode": "55#149_8#thunderbossroom",
+      "finishSteps": ["149_7"]
+    },
+    {
+      "questId": 149,
+      "action": "showTouchThunderBox",
+      "mode": "tap",
+      "title": "触碰雷神之匣",
+      "steps": [
+        { "prompt": "把手放在雷神之匣上。掌心传来的震动，正和伙伴们的心跳合在一起。", "choices": ["触碰匣盖"], "correctIndex": -1 },
+        { "prompt": "星格，接住我们大家的力量！", "choices": ["注入能量"], "correctIndex": -1 }
+      ],
+      "successNode": "114#149_9#thunderbossroom",
+      "finishSteps": ["149_8"]
+    },
+    {
+      "questId": 155,
+      "action": "aftertouchbox",
+      "mode": "tap",
+      "title": "雷神之匣·封印的秘密",
+      "steps": [
+        { "prompt": "卡尔斯掉落的雷神之匣上，封印的纹路隐约可见。", "choices": ["和星格、洛萨一起触碰封印"], "correctIndex": -1 },
+        { "prompt": "顺着纹路一点点描过去，看看连成一片的文字里藏着什么线索。", "choices": ["拼合封印，读出文字"], "correctIndex": -1 }
+      ],
+      "successNode": "13#155_9#afterseallegendmovie",
+      "finishSteps": ["155_8"]
+    },
+    {
+      "questId": 189,
+      "action": "fillininfo",
+      "mode": "quiz",
+      "title": "密码保护大行动",
+      "steps": [
+        { "prompt": "小静姐姐的安全小测开始啦！有人自称能送你精灵，先要你告诉他密码。怎么办？", "choices": ["拒绝并告诉可信的大人", "只告诉他一次"], "correctIndex": 0, "wrongHint": "卡尔斯也会用礼物骗人。密码要自己保管。" },
+        { "prompt": "有人发来一个“找回账号”的陌生链接，你会怎么做？", "choices": ["点开链接填写资料", "自己打开官方找回入口"], "correctIndex": 1, "wrongHint": "陌生链接里的页面也能伪装成官网。" },
+        { "prompt": "小静姐姐提醒过你，设置好密保问题后该怎么做？", "choices": ["把答案发给朋友", "牢记答案并妥善保管"], "correctIndex": 1, "wrongHint": "密保答案和密码一样，不能随便告诉别人。" }
+      ],
+      "successNode": "",
+      "finishSteps": ["189_4"]
+    },
+    {
+      "questId": 281,
+      "action": "281interact",
+      "mode": "tap",
+      "title": "唤醒小诺与阿修",
+      "steps": [
+        { "prompt": "暗影大帝想让他们忘记从前。小诺，还记得你说过要尽全力保护我吗？", "choices": ["呼唤小诺"], "correctIndex": -1 },
+        { "prompt": "阿修，你说过这点攻击还撑得住。我们还在等你一起战斗啊！", "choices": ["呼唤阿修"], "correctIndex": -1 },
+        { "prompt": "两道微弱的回应渐渐合在一起。小诺、阿修，这一次换我来保护你们！", "choices": ["让心声产生共鸣"], "correctIndex": -1 }
+      ],
+      "successNode": "188#281_3#afterMov7",
+      "finishSteps": []
+    },
+    {
+      "questId": 350,
+      "action": "dialog1",
+      "mode": "pages",
+      "title": "绝境！神秘少年！",
+      "steps": [
+        { "prompt": "火焰越窜越高。隔着晃动的热浪，桃源崖壁上空那道屏障依旧纹丝不动。", "correctIndex": -1 },
+        { "prompt": "神秘少年说，只有他能破除屏障。再耽搁下去，龙城尽头的力量就要落到他手里了！", "correctIndex": -1 },
+        { "prompt": "“小天，你先走吧！”话音还没落，小天已经回过身，朝被火焰隔开的伙伴们伸出了手。", "correctIndex": -1 },
+        { "prompt": "“说好一起去龙城尽头的，少了谁都不行！”大家紧紧拉住彼此，迎着火光冲了出去。", "correctIndex": -1 }
+      ],
+      "successNode": "",
+      "finishSteps": ["350_3", "350_4"]
+    },
+    {
+      "questId": 354,
+      "action": "showGetFlowerPanel",
+      "mode": "tap",
+      "title": "凝聚六灵之力",
+      "steps": [
+        { "prompt": "从龙城之门出发。钢岩的石之力量，正好用来稳住阵脚。", "choices": ["接住钢岩的力量"], "correctIndex": -1 },
+        { "prompt": "花香忽然淡了下来。趁花瓣还没散开，快把暗香的力量聚在一起！", "choices": ["收集花之力量"], "correctIndex": -1 },
+        { "prompt": "火云中掠过一道红影。等火翼展开翅膀，就能看清它了！", "choices": ["瞄准火翼"], "correctIndex": -1 },
+        { "prompt": "巨灵神殿前翻起浪花，冰鳞跃出了水面！", "choices": ["瞄准冰鳞"], "correctIndex": -1 },
+        { "prompt": "桃源崖壁上，断竹和狂蟒一左一右。就差它们两个了！", "choices": ["依次瞄准断竹和狂蟒"], "correctIndex": -1 }
+      ],
+      "successNode": "260#354_6#talk1",
+      "finishSteps": ["354_1", "354_2", "354_3", "354_4", "354_5"]
+    },
+    {
+      "questId": 370,
+      "action": "finStep370_2",
+      "mode": "tap",
+      "title": "接星星·守住保护圈",
+      "steps": [
+        { "prompt": "龙城精灵的力量正在流失！看，那些星星正从保护圈边缘滑落。", "choices": ["接住落下的星星"], "correctIndex": -1 },
+        { "prompt": "又有几颗星星从另一边飞了出去。", "choices": ["追上去接住它们"], "correctIndex": -1 },
+        { "prompt": "保护圈的光越来越弱，快把接到的力量送回去！", "choices": ["注入保护圈"], "correctIndex": -1 }
+      ],
+      "successNode": "261#370_3#afterMv3_1",
+      "finishSteps": ["370_2"]
+    },
+    {
+      "questId": 370,
+      "action": "",
+      "nodeKey": "261#370_4#afterCom4_1/0/0/0/0/0",
+      "mode": "tap",
+      "title": "注入五王之力",
+      "steps": [
+        { "prompt": "“与其让它夺走，不如把剩下的力量交给那个少年！”快把大家的力量聚到小天身边。", "choices": ["汇聚剩下的力量"], "correctIndex": -1 },
+        { "prompt": "小天，这一次，让我们看看你的决心。你能接住五王的力量吗？", "choices": ["注入五王之力"], "correctIndex": -1 },
+        { "prompt": "小天，带着大家的力量，打败那个神秘少年！", "choices": ["为帝释天加油"], "correctIndex": -1 }
+      ],
+      "successNode": "",
+      "finishSteps": ["370_4", "370_5"]
+    },
+    {
+      "questId": 371,
+      "action": "371_2start",
+      "mode": "choice",
+      "title": "光之空间·抵抗黑暗诱惑",
+      "steps": [
+        { "prompt": "圣光羽说，只有光明的世界才值得留下。小诺，你愿意为了它舍弃现在的世界吗？", "choices": ["舍弃旧世界", "守住现在的世界"], "correctIndex": 1, "wrongHint": "想想我们一路走来遇到的伙伴。" },
+        { "prompt": "“这个世界有那么多不美好的地方，为什么还要守护它？”", "choices": ["因为还有想保护的伙伴", "也许毁掉就好了"], "correctIndex": 0, "wrongHint": "毁灭世界也会夺走大家共同的回忆。" },
+        { "prompt": "耀眼的光挡住了去路。小诺，别让黑暗的念头藏在光里！", "choices": ["听从圣光羽", "坚定地走自己的路"], "correctIndex": 1, "wrongHint": "相信自己的选择，别被圣光羽动摇。" }
+      ],
+      "successNode": "265#371_6#lightspace",
+      "finishSteps": ["371_3", "371_4", "371_5"]
+    },
+    {
+      "questId": 371,
+      "action": "371_7Dialog",
+      "mode": "tap",
+      "title": "唤醒诺亚·拒绝黑暗宣言",
+      "steps": [
+        { "prompt": "“让这个不完美的世界在神光中毁灭吧！”小诺，你的回答是……", "choices": ["我拒绝！"], "correctIndex": -1 },
+        { "prompt": "就算黑暗还在，也总有人愿意为伙伴点亮一束光。诺亚，醒来吧！", "choices": ["我要用光守护这个世界！"], "correctIndex": -1 }
+      ],
+      "successNode": "200#371_7#fin",
+      "finishSteps": []
+    },
+    {
+      "questId": 459,
+      "action": "showAnswerQuestion",
+      "mode": "quiz",
+      "title": "小空！战气初显！",
+      "steps": [
+        { "prompt": "石碑第一题。小空刚才挖开的这片土地，沉睡着哪颗心？", "choices": ["知识之心", "纯真之心", "勇气之心"], "correctIndex": 0, "wrongHint": "想想小心带我们来的地方，叫知识圣域。" },
+        { "prompt": "石碑第二题。挖出了刻着难题的石碑，下一步该怎么办？", "choices": ["继续往下挖", "试着解开难题", "把石碑埋回去"], "correctIndex": 1, "wrongHint": "小空，先放下铲子，看看石碑上写了什么。" },
+        { "prompt": "石碑最后一题。真正能让知识之心产生共鸣的，是怎样的一颗心？", "choices": ["争胜的心", "急于求成的心", "不断求知的心"], "correctIndex": 2, "wrongHint": "遇到不明白的事情，多问一句为什么。" }
+      ],
+      "successNode": "340#459_2#afterAnswerQuestion",
+      "finishSteps": []
+    }
+  ]
+}

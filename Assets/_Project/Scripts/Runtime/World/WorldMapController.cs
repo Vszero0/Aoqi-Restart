@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Aoqi.Data;
 using Aoqi.Runtime.Flow;
 using Newtonsoft.Json;
@@ -47,7 +48,44 @@ namespace Aoqi.Runtime.World
             [JsonProperty("oy")] public int Oy { get; set; }
         }
 
+        sealed class SceneFxManifest
+        {
+            [JsonProperty("effects")] public SceneFxEffectDef[] Effects { get; set; }
+        }
+
+        sealed class SceneFxEffectDef
+        {
+            [JsonProperty("id")] public string Id { get; set; }
+            [JsonProperty("atlas")] public string Atlas { get; set; }
+            [JsonProperty("atlasWidth")] public int AtlasWidth { get; set; }
+            [JsonProperty("atlasHeight")] public int AtlasHeight { get; set; }
+            [JsonProperty("fps")] public float Fps { get; set; }
+            [JsonProperty("layer")] public string Layer { get; set; }
+            [JsonProperty("depth")] public int Depth { get; set; }
+            [JsonProperty("loop")] public bool Loop { get; set; }
+            [JsonProperty("frames")] public SceneFxFrameDef[] Frames { get; set; }
+        }
+
+        sealed class SceneFxFrameDef
+        {
+            [JsonProperty("rect")] public int[] Rect { get; set; }
+            [JsonProperty("stage")] public float[] Stage { get; set; }
+            [JsonProperty("empty")] public bool Empty { get; set; }
+        }
+
+        sealed class SceneFxAnim
+        {
+            public SpriteRenderer renderer;
+            public Sprite[] frames;
+            public Vector3[] positions;
+            public float fps;
+            public bool loop;
+            public float start;
+            public int lastIndex = -1;
+        }
+
         readonly List<UnityEngine.Object> runtimeOwned = new();
+        readonly List<SceneFxAnim> sceneFxAnims = new();
         SpriteRenderer hallStar;
         Sprite[] starFrames;
         float starStart;
@@ -118,6 +156,10 @@ namespace Aoqi.Runtime.World
                 {
                     StartHallStar();
                     StartHallLongDi();
+                }
+                else if (map.Id == "starlight_avenue")
+                {
+                    StartSceneEffects("starlight_avenue");
                 }
             }
 
@@ -211,6 +253,110 @@ namespace Aoqi.Runtime.World
             longDiStart = Time.time;
         }
 
+        void StartSceneEffects(string mapId)
+        {
+            string fxRoot = $"maps/fx/{mapId}";
+            string manifestPath = Path.Combine(
+                GameFlowManager.ResolveExternalBasePackDir(),
+                "maps", "fx", mapId, "manifest.json");
+            if (!File.Exists(manifestPath))
+            {
+                Debug.LogWarning($"[WorldMap] Missing scene fx manifest: {manifestPath}");
+                return;
+            }
+            SceneFxManifest manifest;
+            try
+            {
+                manifest = JsonConvert.DeserializeObject<SceneFxManifest>(File.ReadAllText(manifestPath));
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[WorldMap] Failed reading scene fx manifest: {e.Message}");
+                return;
+            }
+            if (manifest == null || manifest.Effects == null || manifest.Effects.Length == 0) return;
+
+            var effects = manifest.Effects
+                .Where(e => e != null && e.Frames != null && e.Frames.Length > 0 && !string.IsNullOrEmpty(e.Atlas))
+                .ToList();
+            var bgEffects = effects.Where(e => e.Layer != "overlap").OrderBy(e => e.Depth).ToList();
+            var overlapEffects = effects.Where(e => e.Layer == "overlap").OrderBy(e => e.Depth).ToList();
+
+            float fxStart = Time.time;
+            int bgBase = backgroundRenderer.sortingOrder + 1;
+            for (int i = 0; i < bgEffects.Count; i++)
+                SpawnSceneFx(mapId, fxRoot, bgEffects[i], bgBase + i, fxStart);
+            int overlapBase = Mathf.Max(20, backgroundRenderer.sortingOrder) + 1;
+            for (int i = 0; i < overlapEffects.Count; i++)
+                SpawnSceneFx(mapId, fxRoot, overlapEffects[i], overlapBase + i, fxStart);
+        }
+
+        void SpawnSceneFx(string mapId, string fxRoot, SceneFxEffectDef def, int sortingOrder, float startTime)
+        {
+            var tex = TryLoadExternalTexture($"{fxRoot}/{def.Atlas}", false);
+            if (tex == null) return;
+            if (tex.width != def.AtlasWidth || tex.height != def.AtlasHeight)
+            {
+                Debug.LogWarning($"[WorldMap] Scene fx atlas size mismatch ({mapId}/{def.Id}): {tex.width}x{tex.height} vs {def.AtlasWidth}x{def.AtlasHeight}");
+                return;
+            }
+
+            var frames = new Sprite[def.Frames.Length];
+            var positions = new Vector3[def.Frames.Length];
+            var spriteCache = new Dictionary<string, Sprite>();
+            for (int i = 0; i < def.Frames.Length; i++)
+            {
+                var f = def.Frames[i];
+                if (f == null || f.Empty || f.Rect == null || f.Rect.Length < 4
+                    || f.Stage == null || f.Stage.Length < 2) continue;
+                int x = f.Rect[0], yTop = f.Rect[1], w = f.Rect[2], h = f.Rect[3];
+                if (w <= 0 || h <= 0) continue;
+                string key = $"{x},{yTop},{w},{h}";
+                if (!spriteCache.TryGetValue(key, out var sprite))
+                {
+                    sprite = Sprite.Create(tex, new Rect(x, tex.height - yTop - h, w, h),
+                        new Vector2(.5f, .5f), 100f, 0, SpriteMeshType.FullRect);
+                    runtimeOwned.Add(sprite);
+                    spriteCache[key] = sprite;
+                }
+                frames[i] = sprite;
+                positions[i] = new Vector3(
+                    (f.Stage[0] + w * 0.5f - 960f) / 100f,
+                    (560f - f.Stage[1] - h * 0.5f) / 100f);
+            }
+
+            var sr = new GameObject($"fx_{def.Id}").AddComponent<SpriteRenderer>();
+            runtimeOwned.Add(sr.gameObject);
+            sr.transform.SetParent(backgroundRenderer.transform, false);
+            sr.sortingLayerID = backgroundRenderer.sortingLayerID;
+            sr.sortingOrder = sortingOrder;
+            var anim = new SceneFxAnim
+            {
+                renderer = sr,
+                frames = frames,
+                positions = positions,
+                fps = def.Fps > 0f ? def.Fps : 30f,
+                loop = def.Loop,
+                start = startTime
+            };
+            sceneFxAnims.Add(anim);
+            ApplySceneFxFrame(anim, 0);
+        }
+
+        void ApplySceneFxFrame(SceneFxAnim anim, int index)
+        {
+            anim.lastIndex = index;
+            var sprite = anim.frames[index];
+            if (sprite == null)
+            {
+                anim.renderer.enabled = false;
+                return;
+            }
+            anim.renderer.enabled = true;
+            anim.renderer.sprite = sprite;
+            anim.renderer.transform.localPosition = anim.positions[index];
+        }
+
         void Update()
         {
             if (hallStar != null)
@@ -228,6 +374,15 @@ namespace Aoqi.Runtime.World
                     var frame = longDiFrames[cell];
                     if (hallLongDi.sprite != frame) hallLongDi.sprite = frame;
                 }
+            }
+            for (int i = 0; i < sceneFxAnims.Count; i++)
+            {
+                var anim = sceneFxAnims[i];
+                int count = anim.frames.Length;
+                if (count == 0) continue;
+                int idx = Mathf.FloorToInt((Time.time - anim.start) * anim.fps);
+                idx = anim.loop ? ((idx % count) + count) % count : Mathf.Clamp(idx, 0, count - 1);
+                if (idx != anim.lastIndex) ApplySceneFxFrame(anim, idx);
             }
         }
 
@@ -273,6 +428,9 @@ namespace Aoqi.Runtime.World
             hallLongDi = null;
             longDiFrames = null;
             longDiSequence = null;
+            foreach (var anim in sceneFxAnims)
+                if (anim.renderer != null) anim.renderer.enabled = false;
+            sceneFxAnims.Clear();
             for (int i = runtimeOwned.Count - 1; i >= 0; i--)
                 if (runtimeOwned[i] != null) Destroy(runtimeOwned[i]);
             runtimeOwned.Clear();

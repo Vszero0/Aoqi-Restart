@@ -99,7 +99,7 @@
       "region": "主城核心",
       "category": "core",
       "unlocked": true,
-      "bgAsset": "maps/starlight_avenue.png",
+      "bgAsset": "maps/fx/starlight_avenue/plate.png",
       "obsAsset": "maps/starlight_avenue_obs.png",
       "bgmAsset": "audio/bgm/bgm_home.mp3",
       "description": "通往星神馆的星光长廊，后续将开放沿途交互与事件。",

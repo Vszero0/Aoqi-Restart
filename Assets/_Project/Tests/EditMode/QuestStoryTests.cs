@@ -1,4 +1,5 @@
 ﻿using System.IO;
+using System.Collections.Generic;
 using System.Linq;
 using Aoqi.Data;
 using NUnit.Framework;
@@ -172,7 +173,7 @@ namespace Aoqi.Tests.EditMode
         public void QuestBattleCatalogEntriesAllReferenceValidStoryNodesAndWinLoseBranches()
         {
             var battles = QuestBattleCatalog.Parse(File.ReadAllText("Assets/_Project/Configs/quest-battles.json"));
-            Assert.AreEqual(16, battles.Battles.Count);
+            Assert.AreEqual(17, battles.Battles.Count);
             foreach (var b in battles.Battles)
             {
                 var story = Load(b.QuestId);
@@ -181,6 +182,101 @@ namespace Aoqi.Tests.EditMode
                 Assert.IsTrue(story.Nodes.ContainsKey(b.WinNode), $"Quest {b.QuestId} missing winNode {b.WinNode}");
                 Assert.IsTrue(story.Nodes.ContainsKey(b.LoseNode), $"Quest {b.QuestId} missing loseNode {b.LoseNode}");
             }
+        }
+
+        static QuestInteractionCatalog LoadInteractions() =>
+            QuestInteractionCatalog.Parse(File.ReadAllText("Assets/_Project/Configs/quest-interactions.json"));
+
+        [Test]
+        public void QuestInteractionCatalogEntriesAllReferenceValidStoryNodesAndSteps()
+        {
+            var catalog = LoadInteractions();
+            Assert.AreEqual(21, catalog.Interactions.Count);
+            foreach (var def in catalog.Interactions)
+            {
+                var story = Load(def.QuestId);
+                string label = $"Quest {def.QuestId} {def.Action} {def.NodeKey}";
+                Assert.AreSame(def, catalog.Find(def.QuestId, def.Action, def.NodeKey), label);
+                if (!string.IsNullOrEmpty(def.NodeKey))
+                    Assert.IsTrue(story.Nodes.ContainsKey(def.NodeKey), label);
+                else
+                    Assert.IsTrue(story.Nodes.Values.Any(n => n.Get("action") == def.Action)
+                        || story.Events.Values.Any(e => e.TryGetValue("after", out var after)
+                            && after.Split('|').Contains("action@" + def.Action)), label);
+                foreach (string target in new[] { def.SuccessNode, def.FailNode })
+                    if (!string.IsNullOrEmpty(target)) Assert.IsTrue(story.Nodes.ContainsKey(target), label + " " + target);
+                CollectionAssert.IsSubsetOf(def.FinishSteps, story.Steps.Select(step => story.Id + "_" + step), label);
+                foreach (var step in def.Steps)
+                {
+                    Assert.IsNotEmpty(step.Prompt, label);
+                    if (step.CorrectIndex >= 0) Assert.IsNotEmpty(step.WrongHint, label);
+                }
+            }
+        }
+
+        [Test]
+        public void All65PreMiracleMainQuestsCompleteEndToEndWithBattleAndInteractionBridges()
+        {
+            var catalog = QuestService.ParseCatalog(File.ReadAllText("Assets/_Project/Configs/official-main-quests.json"));
+            QuestStory.LimitEra(catalog, 470);
+            Assert.AreEqual(65, catalog.Quests.Select(q => q.Id).Distinct().Count());
+            var battles = QuestBattleCatalog.Parse(File.ReadAllText("Assets/_Project/Configs/quest-battles.json"));
+            var interactions = LoadInteractions();
+            var seenInteractions = new HashSet<QuestInteractionDef>();
+            var seenBattles = new HashSet<QuestBattleDef>();
+            foreach (var quest in catalog.Quests)
+            {
+                var story = Load(quest.Id);
+                int done = 0;
+                string key = story.Entry;
+                for (int i = 0; i < 400 && key != QuestStory.End; i++)
+                {
+                    var options = story.Nodes[key].Children.Where(k => story.Nodes[k].Kind == "choice").ToList();
+                    string selected = options.Count == 0 ? key : options[quest.Id == 4 && options.Count == 3 ? 2 : 0];
+                    string next = story.Next(story.Nodes[selected], done, out int advanced, out string action);
+                    string label = $"Quest {quest.Id} at {selected}, done={done}, action={action}";
+                    if (next == QuestStory.Wait)
+                    {
+                        var battle = battles.Find(quest.Id, action);
+                        if (battle != null)
+                        {
+                            // Exercise Q5's distinct retry action and Q49's inverted XML labels.
+                            bool firstAttempt = seenBattles.Add(battle);
+                            bool loseOnce = firstAttempt && (action == "Task5_5onStartFight" || action == "fightwithlinger");
+                            next = QuestBattleCatalog.ResolvePostBattle(story, battle, done, !loseOnce, out advanced);
+                        }
+                        else
+                        {
+                            var interaction = interactions.Find(quest.Id, action, selected);
+                            Assert.IsNotNull(interaction, label);
+                            bool firstAttempt = seenInteractions.Add(interaction);
+                            bool succeed = !firstAttempt || string.IsNullOrEmpty(interaction.FailNode);
+                            next = QuestInteractionCatalog.ResolvePostInteraction(story, interaction, done, succeed, out advanced);
+                        }
+                    }
+                    Assert.IsTrue(next == QuestStory.End || story.Nodes.ContainsKey(next), label + " -> " + next);
+                    done = advanced;
+                    key = next;
+                }
+                Assert.AreEqual(QuestStory.End, key, $"Quest {quest.Id} loop at {key}");
+                Assert.AreEqual(story.Steps.Count, done, $"Quest {quest.Id} incomplete steps");
+            }
+            CollectionAssert.AreEquivalent(interactions.Interactions, seenInteractions);
+            CollectionAssert.AreEquivalent(battles.Battles, seenBattles);
+        }
+
+        [Test]
+        public void InteractionFailureRoutesToFailNodeWithoutAdvancingStep()
+        {
+            var interactions = LoadInteractions();
+            var repair = interactions.Find(5, "MendRobot");
+            Assert.AreEqual("33#5_3#afterMendRobotFail",
+                QuestInteractionCatalog.ResolvePostInteraction(Load(5), repair, 2, false, out int done));
+            Assert.AreEqual(2, done);
+            var quiz = interactions.Find(189, "fillininfo");
+            Assert.AreEqual(QuestStory.Wait,
+                QuestInteractionCatalog.ResolvePostInteraction(Load(189), quiz, 3, false, out done));
+            Assert.AreEqual(3, done);
         }
 
         [TestCase(4, true, 6)]

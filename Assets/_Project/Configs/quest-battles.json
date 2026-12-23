@@ -41,6 +41,19 @@
       "allowLoseAdvance": false
     },
     {
+      "questId": 5,
+      "action": "onStartFight",
+      "monsterId": 6,
+      "title": "守护乔乔村宝藏",
+      "scene": "childhood",
+      "formationB": "M",
+      "enemyUnitIds": [2, 5, 8, 0, 0],
+      "enemyLevels": [12, 12, 12, 0, 0],
+      "winNode": "31#5_5#afterfightwin",
+      "loseNode": "20#5_5#afterFightFail20",
+      "allowLoseAdvance": false
+    },
+    {
       "questId": 49,
       "action": "fightwithlinger",
       "monsterId": 25,
@@ -49,9 +62,9 @@
       "formationB": "P",
       "enemyUnitIds": [1006, 8, 0, 0, 0],
       "enemyLevels": [14, 12, 0, 0, 0],
-      "winNode": "13#49_4#lingerwin",
-      "loseNode": "13#49_4#lingerlose",
-      "finishStepOnWin": "49_4",
+      "winNode": "13#49_4#lingerlose",
+      "loseNode": "13#49_4#lingerwin",
+      "finishStepOnWin": "",
       "allowLoseAdvance": false
     },
     {
@@ -115,7 +128,7 @@
       "formationB": "M",
       "enemyUnitIds": [1009, 1010, 0, 0, 0],
       "enemyLevels": [24, 24, 0, 0, 0],
-      "winNode": "55#130_4#winSaGuTe",
+      "winNode": "55#130_5#thundergodroom",
       "loseNode": "13#130_4#loseTheFighting",
       "finishStepOnWin": "130_4",
       "allowLoseAdvance": false

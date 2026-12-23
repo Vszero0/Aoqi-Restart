@@ -15,25 +15,22 @@ namespace Aoqi.Runtime.Quest
             Path.Combine(GameFlowManager.ResolveExternalBasePackDir(), "quest", "stories", name + ".json");
 
         QuestBattleCatalog battleCatalog;
+        QuestInteractionCatalog interactionCatalog;
+        IQuestInteractionHandler interactionHandler;
 
-        QuestBattleCatalog Battles
+        QuestBattleCatalog Battles => battleCatalog ??= LoadConfig("quest-battles.json", QuestBattleCatalog.Parse);
+        QuestInteractionCatalog Interactions => interactionCatalog ??= LoadConfig("quest-interactions.json", QuestInteractionCatalog.Parse);
+
+        static T LoadConfig<T>(string name, Func<string, T> parse) where T : new()
         {
-            get
+            try
             {
-                if (battleCatalog != null) return battleCatalog;
-                string path = Path.Combine(Application.dataPath, "_Project", "Configs", "quest-battles.json");
-                try
-                {
-                    battleCatalog = File.Exists(path)
-                        ? QuestBattleCatalog.Parse(File.ReadAllText(path))
-                        : new QuestBattleCatalog();
-                }
-                catch (Exception e)
-                {
-                    Debug.LogWarning($"Failed loading quest-battles.json: {e.Message}");
-                    battleCatalog = new QuestBattleCatalog();
-                }
-                return battleCatalog;
+                return parse(File.ReadAllText(Path.Combine(Application.dataPath, "_Project", "Configs", name)));
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"Failed loading {name}: {e.Message}");
+                return new T();
             }
         }
 
@@ -157,7 +154,8 @@ namespace Aoqi.Runtime.Quest
                 return;
             }
 
-            var bookmarks = activeSave.MainQuest.StoryBookmarks ??= new();
+            var bookmarks = activeSave.MainQuest.StoryBookmarks;
+            if (!replayOnly && bookmarks == null) bookmarks = activeSave.MainQuest.StoryBookmarks = new();
             if (!replayOnly && bookmarks.TryGetValue(quest.Id, out var mark) && mark != null
                 && mark.Node != null && story.Nodes.ContainsKey(mark.Node))
             {
@@ -186,7 +184,7 @@ namespace Aoqi.Runtime.Quest
         {
             if (closing) return;
             var node = story.Nodes[key];
-            if (node.Kind == "media") { Follow(node); return; }
+            if (node.Kind == "media") { Follow(key); return; }
             string Expand(string text) => text.Replace("#username#", activeSave.PlayerName ?? "小奥奇");
             var line = new OfficialDialogueLine
             {
@@ -194,9 +192,9 @@ namespace Aoqi.Runtime.Quest
                 Npc = node.Npc,
                 Text = Expand(node.Get("str"))
             };
-            var choices = node.Children.Select(k => story.Nodes[k]).Where(n => n.Kind == "choice").ToList();
+            var choices = node.Children.Where(k => story.Nodes[k].Kind == "choice").ToList();
             foreach (var option in choices)
-                line.Choices.Add(new OfficialDialogueChoice { Text = Expand(option.Get("str")) });
+                line.Choices.Add(new OfficialDialogueChoice { Text = Expand(story.Nodes[option].Get("str")) });
             int.TryParse(node.Get("iconId"), out var icon);
 
             // When running inside the live world stage, let the real stage map & standing NPC show behind the dialogue box.
@@ -204,11 +202,12 @@ namespace Aoqi.Runtime.Quest
             if (!inWorldLoop && quest.Id == 395 && key.Contains("#395_1#"))
                 overlayScene = key.Contains("#xiaoNuoTalk") || key.Contains("#after395Mv2") ? "secretforest" : "lostland";
 
-            talkView.Open(new[] { line }, () => Follow(node), select: i => Follow(choices[i]),
+            talkView.Open(new[] { line }, () => Follow(key), select: i => Follow(choices[i]),
                 icon: Math.Max(1, icon), scene: overlayScene);
 
-            void Follow(StoryNode selected)
+            void Follow(string selectedKey)
             {
+                var selected = story.Nodes[selectedKey];
                 var media = story.Media(selected);
                 if (media != "" && !story.Events.ContainsKey(media))
                 {
@@ -221,20 +220,61 @@ namespace Aoqi.Runtime.Quest
                     if (media != "" && store.HasMovie(video))
                     {
                         moviePlayer.Play(video, media.StartsWith("comic@") ? "comicClose" : "skipHead",
-                            () => Continue(selected));
+                            () => Continue(selectedKey));
                         return;
                     }
                     var kind = media.StartsWith("comic@") ? "漫画" : "动画";
                     Prompt(quest.Name, $"这段{kind}尚未转换为可播放格式。可以跳过本段继续对白，或返回。",
-                        new[] { "跳过本段", "返回" }, i => { if (i == 0) Continue(selected); });
+                        new[] { "跳过本段", "返回" }, i => { if (i == 0) Continue(selectedKey); });
                 }
-                else Continue(selected);
+                else Continue(selectedKey);
             }
 
-            void Continue(StoryNode selected)
+            void SaveBookmark(string bookmarkKey, int stepsDone)
+            {
+                if (replay) return;
+                activeSave.MainQuest.StoryBookmarks[quest.Id] = new StoryBookmark { Node = bookmarkKey, StepsDone = stepsDone };
+                onSaveChanged?.Invoke();
+            }
+
+            void Continue(string selectedKey)
             {
                 if (closing) return;
-                var next = story.Next(selected, done, out int advanced);
+                var selected = story.Nodes[selectedKey];
+                var next = story.Next(selected, done, out int advanced, out string act);
+                if (next != QuestStory.Wait)
+                {
+                    Resume(selected, next, advanced);
+                    return;
+                }
+                if (replay) { Notice("本段剧情预览到此结束。"); return; }
+
+                // Resume from the visible line so cancelling can present the same choices again.
+                var battle = Battles.Find(quest.Id, act);
+                if (battle != null)
+                {
+                    SaveBookmark(key, done);
+                    PromptBattleTransition(quest, battle, inWorldLoop);
+                    return;
+                }
+                var interaction = Interactions.Find(quest.Id, act, selectedKey);
+                if (interaction != null)
+                {
+                    SaveBookmark(key, done);
+                    interactionHandler ??= new TalkViewQuestInteractionHandler(talkView);
+                    if (interactionHandler.TryRunInteraction(quest, interaction, succeeded =>
+                    {
+                        if (closing) return;
+                        var target = QuestInteractionCatalog.ResolvePostInteraction(story, interaction, done, succeeded, out int nextDone);
+                        Resume(selected, target, nextDone);
+                    })) return;
+                }
+                Debug.LogWarning($"Quest {quest.Id} awaiting event at {selectedKey}: {act}");
+                Notice(QuestStory.DescribeGate(quest.Id, act).Summary);
+            }
+
+            void Resume(StoryNode selected, string next, int advanced)
+            {
                 if (next == QuestStory.Exit)
                 {
                     if (!replay && done == 0 && activeSave.MainQuest.StoryBookmarks.Remove(quest.Id))
@@ -273,33 +313,12 @@ namespace Aoqi.Runtime.Quest
                     });
                     return;
                 }
-                if (next == QuestStory.Wait || !story.Nodes.ContainsKey(next))
+                if (next == QuestStory.Wait)
                 {
-                    string act = selected.Get("action");
-                    if (replay)
-                    {
-                        Notice("本段剧情预览到此结束。");
-                        return;
-                    }
-                    var battle = Battles.Find(quest.Id, act);
-                    if (battle != null)
-                    {
-                        activeSave.MainQuest.StoryBookmarks[quest.Id] = new StoryBookmark { Node = key, StepsDone = done };
-                        onSaveChanged?.Invoke();
-                        PromptBattleTransition(quest, battle, inWorldLoop);
-                        return;
-                    }
-                    Debug.LogWarning($"Quest {quest.Id} awaiting event at {key}: {act}");
-                    var gate = QuestStory.DescribeGate(quest.Id, act);
-                    Notice(gate.Summary);
+                    Notice("互动尚未完成，可以从上次的剧情继续。");
                     return;
                 }
-
-                if (!replay)
-                {
-                    activeSave.MainQuest.StoryBookmarks[quest.Id] = new StoryBookmark { Node = next, StepsDone = advanced };
-                    onSaveChanged?.Invoke();
-                }
+                SaveBookmark(next, advanced);
 
                 // Official scene transition inside live world loop (e.g. Task 395: square -> lostland -> secretforest)
                 if (inWorldLoop && worldHost is IQuestSceneStageHost stageHost)
