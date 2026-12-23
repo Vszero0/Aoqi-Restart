@@ -39,10 +39,10 @@ namespace Aoqi.Runtime.Quest
             foreach (var npc in catalog.GetNpcsForMap(mapId))
             {
                 var state = WorldQuestNpcCatalog.ResolveNpcQuestState(npc, save, panel.Catalog);
-                if (!state.HasActiveQuest && string.IsNullOrEmpty(npc.BodyKey)) continue;
+                if (!state.HasQuest && string.IsNullOrEmpty(npc.BodyKey)) continue;
                 Spawn(npc, state, () =>
                 {
-                    int id = state.HasActiveQuest ? state.QuestId : LatestCompleted(npc, save);
+                    int id = state.HasQuest ? state.QuestId : LatestCompleted(npc, save);
                     if (id > 0) panel.InteractWithWorldNpc(id, mapId, npc.NpcId);
                     else panel.GreetWorldNpc(npc.Name);
                     onInteractionOpened?.Invoke();
@@ -91,7 +91,7 @@ namespace Aoqi.Runtime.Quest
             }
             else store.PlaceHitbox(root, "NpcHitbox", 0, 0, w, h, click);
 
-            if (!state.HasActiveQuest) return;
+            if (!state.HasMarker) return;
             string key = state.Marker == WorldNpcMarkerKind.Question ? "ui_mark_question" : "ui_mark_exclaim";
             var entry = store.Entry(key);
             if (entry == null) return;

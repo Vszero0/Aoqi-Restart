@@ -38,33 +38,42 @@ namespace Aoqi.Tests.EditMode
         }
 
         [Test]
-        public void NpcMarkerPriorityPrefersInProgressQuestionOverAvailableExclaim()
+        public void NpcShowsQuestionMarkerOnlyAfterAcceptingQuest()
         {
             var save = PlayerSaveProfile.CreateNew(1, "小奥奇");
             var quests = Quests();
             var npc = Npcs().FindNpcForQuest(395);
+            var idle = WorldQuestNpcCatalog.ResolveNpcQuestState(npc, save, quests);
+            Assert.AreEqual(4, idle.QuestId);
+            Assert.AreEqual(WorldNpcMarkerKind.None, idle.Marker);
+            Assert.IsFalse(idle.HasMarker);
+
             save.MainQuest.StoryBookmarks[4] = new StoryBookmark();
             save.MainQuest.StoryBookmarks[395] = new StoryBookmark { Node = "188#xiaoNuoTalk" };
-            var state = WorldQuestNpcCatalog.ResolveNpcQuestState(npc, save, quests);
-            Assert.AreEqual(395, state.QuestId);
-            Assert.AreEqual(WorldNpcMarkerKind.Question, state.Marker);
+            var active = WorldQuestNpcCatalog.ResolveNpcQuestState(npc, save, quests);
+            Assert.AreEqual(395, active.QuestId);
+            Assert.AreEqual(WorldNpcMarkerKind.Question, active.Marker);
+            Assert.IsTrue(active.HasMarker);
         }
 
         [Test]
-        public void CompletingHostedQuestAdvancesNpcMarkerToNextAvailableQuest()
+        public void CompletingHostedQuestAdvancesNpcToNextAvailableQuestWithoutIdleMarker()
         {
             var save = PlayerSaveProfile.CreateNew(1, "小奥奇");
             var quests = Quests();
             var npc = Npcs().FindNpcForQuest(4);
             WorldNpcQuestState Resolve() => WorldQuestNpcCatalog.ResolveNpcQuestState(npc, save, quests);
             Assert.AreEqual(4, Resolve().QuestId);
+            Assert.IsFalse(Resolve().HasMarker);
             QuestService.CompleteQuest(save, quests, 4);
             var next = Resolve();
             Assert.AreEqual(49, next.QuestId);
-            Assert.AreEqual(WorldNpcMarkerKind.Exclaim, next.Marker);
+            Assert.AreEqual(WorldNpcMarkerKind.None, next.Marker);
+            Assert.IsFalse(next.HasMarker);
             foreach (int id in npc.QuestIds)
                 if (id != 4) QuestService.CompleteQuest(save, quests, id);
-            Assert.IsFalse(Resolve().HasActiveQuest);
+            Assert.IsFalse(Resolve().HasQuest);
+            Assert.IsFalse(Resolve().HasMarker);
         }
     }
 }

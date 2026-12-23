@@ -36,16 +36,16 @@
 | 模块目录 | 所属程序集 | 核心类与职责 |
 |---|---|---|
 | `Core/` | `Aoqi.Core` | `BattleEngine`、`BattleState`、`EffectResolver`、`BattleEvents`、`Models`、`Rules`（纯 C# 确定性战斗引擎，零 Unity 依赖） |
-| `Data/` | `Aoqi.Data` | `CatalogReader`、`RuleSetFactory`、`SaveProfileModels`、`PetProgressionService`、`BattleSaveBridge`、`RewardService`、`QuestModels`、`QuestService`、`CollectionModels`、`CollectionService`、`WorldConfigModels`、`AtlasReader`、`FrameEventsReader`、`ManifestReader`、`StrictJson` |
+| `Data/` | `Aoqi.Data` | `CatalogReader`、`RuleSetFactory`、`SaveProfileModels`、`PetProgressionService`、`BattleSaveBridge`、`RewardService`、`QuestModels`、`QuestService`、`QuestStory`、`QuestBattleCatalog`、`QuestInteractionCatalog`、`WorldQuestNpcCatalog`、`CollectionModels`、`CollectionService`、`WorldConfigModels`、`AtlasReader`、`FrameEventsReader`、`ManifestReader`、`StrictJson` |
 | `Runtime/Flow/` | `Aoqi.Runtime` | `GameFlowManager`（跨场景会话/存档/名册/战斗过渡与返回路由总控）、`WorldBgmPlayer`（BGM 播放与静音事件） |
 | `Runtime/Collection/` | `Aoqi.Runtime` | `PetCollectionPanelController`（1:1 官方 V1 精灵图鉴统一入口）、`WildCapturePanelController`（官方野外栖息地 A\* 寻路/硬件拳头光标/遇怪进战）、`BattleCaptureOverlayController`（2A 真实战后捕捉透明加成/50 帧捕捉动画/5 格拾取结算）、`PetChallengePanelController`（9 大经典 Boss 独立官方挑战面板与实战往返）、`CollectionAssetStore`、`CollectionPreviewHost` |
-| `Runtime/Quest/` | `Aoqi.Runtime` | `QuestPanelController`（1:1 官方主线任务总览与片区详情、24片区悬停发光与软引导）、`QuestAssetStore`、`QuestMoviePlayer`（H.264 MP4 原生 `VideoPlayer` 播片）、`QuestTalkView`、`QuestRewardPopupView`、`IWorldQuestHost`、`QuestPreviewHost` |
+| `Runtime/Quest/` | `Aoqi.Runtime` | `QuestPanelController`（含 `.Story` / `.SideQuests`：1:1 官方主线总览、65/65 主线全通、111 条支线独立页签、战斗/交互桥接）、`IQuestInteractionHandler`（通用问答/翻页/轻交互槽位）、`WorldQuestNpcLayer`（大世界 NPC 立绘与已接任务头顶 `?` 标）、`QuestAssetStore`、`QuestMoviePlayer`（H.264 MP4 原生 `VideoPlayer` 播片）、`QuestTalkView`（支持 Flash HTML 富文本打字机）、`QuestRewardPopupView`、`IWorldQuestHost` / `IQuestSceneStageHost`、`QuestPreviewHost`、`QuestPreviewWorldStage` |
 | `Runtime/World/` | `Aoqi.Runtime` | `WorldMapController`（7 大主城底图/碰撞遮罩/传送点与场景切换）、`WorldPlayerController`（点击 A* 寻路与移动锁） |
 | `Runtime/UI/` | `Aoqi.Runtime` | `MainHudController`（底栏、弹窗、跨面板跳转、移动锁与事件中心）、`WorldLoopHost`、`StageAspectLock`、`TalentReformPanelController`、`StarHuntPanelController`、`TitleScreenController`、`WorldMapOverlayController`、`PetBagPanelController`、`PetWarehousePanelController`、`TacticsPanelController`、`RewardModalController`、`QiqiAssistantController`、`OfficialUiHoverEffects`、`PetAssetCache`、`RuntimeChineseFont`、战斗 HUD/布阵/结算/调试/Tooltip Presenter & View |
 | `Runtime/Session/` | `Aoqi.Runtime` | `BattleSession`（沙盒/战役会话状态、10 阵型映射、MVP 统计）、`BattleLaunchConfig` |
 | `Runtime/`（根） | `Aoqi.Runtime` | `BattleSandboxBootstrap`、`BattleAppCoordinator`、`BattleStageView`、`BattlePlaybackController`、`UnitActorView`、`BattleAudio`、`ExternalAssetProvider` |
 | `Editor/` | `Aoqi.Editor` | `PanelPrefabWorkflow`、`Phase2WorldPanelBuilder`（单面板非破坏性构建）、`QuestPanelBuilder`（`QuestPreview.unity` 独立预览场景构建）、`CollectionPanelBuilder`（`CollectionPreview.unity` 独立预览场景构建）、`WorldFlowSceneBuilder`、`SandboxSceneTool` |
-| `Tests/EditMode/` | `Aoqi.Tests.EditMode` | `BattleRulesTests`、`DataTests`、`RosterSmokeTests`、`SaveProfileTests`、`QuestSystemTests`、`CollectionSystemTests`、`CultivationTests`、`StageAspectLockTests`、`WorldLoopIntegrationTests` |
+| `Tests/EditMode/` | `Aoqi.Tests.EditMode` | `BattleRulesTests`、`DataTests`、`RosterSmokeTests`、`SaveProfileTests`、`QuestSystemTests`、`QuestStoryTests`、`WorldQuestNpcTests`、`CollectionSystemTests`、`CultivationTests`、`StageAspectLockTests`、`WorldLoopIntegrationTests` |
 
 ---
 
@@ -65,7 +65,10 @@
 | `Assets/_Project/Configs/phase2-ui-layout.json` | `Phase2WorldPanelBuilder` | Phase 2 面板（背包、奖励弹窗、医院横幅等）坐标配置 |
 | `Assets/_Project/Configs/tactics-1to1-layout.json` | `Phase2WorldPanelBuilder` | 阵型面板（10 经典阵型）1:1 Stage-Space 坐标配置 |
 | `Assets/_Project/Configs/warehouse-v1-layout.json` | `Phase2WorldPanelBuilder` | 精灵仓库面板 V1 Classic 1:1 Stage-Space 坐标配置 |
-| `Assets/_Project/Configs/official-main-quests.json` | `QuestService` / `QuestPanelController` | 官方 24 片区 / 127 章节 / 651 主线任务、小五王 13 话前置主线与对话奖励表 |
+| `Assets/_Project/Configs/official-main-quests.json` | `QuestService` / `QuestPanelController` | 官方 24 片区 / 127 章节 / 651 主线任务（当前锁定神迹时代前 65 条可完整通关主线）与对话奖励表 |
+| `Assets/_Project/Configs/quest-battles.json` | `QuestBattleCatalog` / `QuestPanelController.Story` | 17 场官方主线任务战斗配置（敌方阵容/等级/阵型、胜负剧情分支与步骤结算） |
+| `Assets/_Project/Configs/quest-interactions.json` | `QuestInteractionCatalog` / `IQuestInteractionHandler` | 21 处主线问答/翻页/选择/教学轻交互节点配置（含错题提示、失败分支与多步结算） |
+| `Assets/_Project/Configs/world-quest-npcs.json` | `WorldQuestNpcCatalog` / `WorldQuestNpcLayer` / `WorldLoopHost` | 大世界官方 `NpcConfig` 任务 NPC 坐标、关联主线与头顶标记驱动配置（奥奇广场叮叮、星神馆龙帝等） |
 | `Assets/_Project/Configs/quest-ui-1to1-layout.json` | `QuestAssetStore` / `QuestPanelController` | 1:1 官方主线任务面板、24 片区悬停发光图、播片与对话弹窗坐标配置 |
 | `Assets/_Project/Configs/pet-collection-catalog.json` | `CollectionService` / `PetCollectionPanelController` | 24 宠精灵图鉴条目、4 种官方精灵球参数与「去获得」路由映射 |
 | `Assets/_Project/Configs/wild-encounters.json` | `CollectionService` / `WildCapturePanelController` | 3 大官方野外栖息地（清润森林 `habitat_forest`（背景 `wild_fallingstargrass.png`）/宝石山/雷霆塔外围）与 9 只野怪刷怪点/基础捕捉率配置 |
@@ -117,4 +120,4 @@
 
 ## 5. 待补文档占位（里程碑触发后补齐）
 
-- `docs/design/world-and-quest.md`：待 `feat/quest-core` 分支合并回 `master` 时补充，记录任务状态机、NPC 交互入口、剧情触发与奖励钩子。
+- 任务系统 1.0 底座（65/65 神迹前主线全通、支线页签、任务战斗/轻交互桥接、`WorldScene` 动态 NPC 层）已落地 `master` 并在本页完成索引收口；后续如需扩展细粒度状态机说明，可按需补充 `docs/design/world-and-quest.md`。

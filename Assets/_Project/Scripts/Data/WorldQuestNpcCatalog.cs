@@ -9,7 +9,8 @@ namespace Aoqi.Data
     {
         public int QuestId { get; }
         public WorldNpcMarkerKind Marker { get; }
-        public bool HasActiveQuest => QuestId > 0 && Marker != WorldNpcMarkerKind.None;
+        public bool HasQuest => QuestId > 0;
+        public bool HasMarker => QuestId > 0 && Marker != WorldNpcMarkerKind.None;
 
         public WorldNpcQuestState(int questId, WorldNpcMarkerKind marker)
         {
@@ -80,8 +81,8 @@ namespace Aoqi.Data
                 if (QuestService.GetQuestStatus(save, catalog, id) != QuestStatus.Available) continue;
                 if (bookmarks != null && bookmarks.TryGetValue(id, out var mark) && !string.IsNullOrEmpty(mark?.Node))
                     return new WorldNpcQuestState(id, WorldNpcMarkerKind.Question);
-                if (!firstAvailable.HasActiveQuest)
-                    firstAvailable = new WorldNpcQuestState(id, WorldNpcMarkerKind.Exclaim);
+                if (!firstAvailable.HasQuest)
+                    firstAvailable = new WorldNpcQuestState(id, WorldNpcMarkerKind.None);
             }
             return firstAvailable;
         }
