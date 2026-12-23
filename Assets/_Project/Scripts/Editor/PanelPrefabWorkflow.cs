@@ -367,6 +367,33 @@ namespace Aoqi.Editor
             else Debug.LogError(string.Join("\n", errors));
         }
 
+        [MenuItem("Aoqi/Prefabs/3. Repair Rebuilt World (Keep Existing Panels)", priority = 20)]
+        public static void RepairRebuiltWorldInteractive() => WithWorld((hud, stage, cache) =>
+        {
+            int kept = 0, added = 0;
+            foreach (var panel in Panels)
+            {
+                var root = stage.Find(panel.Name);
+                if (!root)
+                {
+                    var prefab = Required<GameObject>(panel.Path);
+                    if (!prefab.GetComponent(panel.Controller))
+                        throw new MissingComponentException(panel.Path + " 缺少控制器");
+                    root = ((GameObject)PrefabUtility.InstantiatePrefab(prefab, stage)).transform;
+                    added++;
+                }
+                else kept++;
+                var controller = root.GetComponent(panel.Controller);
+                if (!controller) throw new MissingComponentException(panel.Name + " 缺少控制器，请检查场景对象。");
+                Matches(hud, panel.HudField, controller, true);
+                Matches(controller, panel.CacheField, cache, true);
+            }
+            var font = Required<TMP_FontAsset>("Assets/_Project/ArtUI/Fonts/SourceHanSansCN_SDF.asset");
+            Phase2WorldPanelBuilder.RepairStage2BInteractions((RectTransform)stage, font, hud);
+            Install(hud, stage);
+            EditorUtility.DisplayDialog("世界修复完成", $"保留已有面板 {kept} 个，补入缺失面板 {added} 个。世界入口和面板引用已恢复。", "好的");
+        });
+
         [MenuItem(RebuildMenu + "Pet Bag V1", priority = 100)]
         static void RebuildBag() => Rebuild(Bag);
         [MenuItem(RebuildMenu + "Warehouse V1", priority = 101)]

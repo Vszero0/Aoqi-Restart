@@ -105,6 +105,59 @@ namespace Aoqi.Editor
             }
         }
 
+        internal static void RepairStage2BInteractions(RectTransform stage, TMP_FontAsset font, MainHudController hud)
+        {
+            var overlay = stage.Find("OfficialWorldMapOverlay");
+            using var bindings = new SerializedObject(hud);
+            var hall = stage.Find("StarGodHallInteractLayer") as RectTransform;
+            if (!hall)
+            {
+                hall = CreateLayerGroup("StarGodHallInteractLayer", stage);
+                hall.gameObject.SetActive(false);
+                if (overlay) hall.SetSiblingIndex(overlay.GetSiblingIndex());
+                var altar = CreateImage("AltarHotspot", hall, null, Image.Type.Simple);
+                altar.color = Color.clear;
+                PlaceTopLeft(altar.rectTransform, 460, 152, 530, 540);
+                ReformButton(altar);
+            }
+            var hotspot = hall.Find("AltarHotspot")?.GetComponent<Button>();
+            if (!hotspot) throw new System.InvalidOperationException("星神馆入口缺少 AltarHotspot 按钮。");
+            bindings.FindProperty("starGodHallInteractRoot").objectReferenceValue = hall.gameObject;
+            bindings.FindProperty("starGodHallHotspotBtn").objectReferenceValue = hotspot;
+            var center = stage.Find("PetCenterInteractLayer") as RectTransform;
+            if (!center)
+            {
+                center = CreateLayerGroup("PetCenterInteractLayer", stage);
+                center.gameObject.SetActive(false);
+                if (overlay) center.SetSiblingIndex(overlay.GetSiblingIndex());
+                Button Travel(string name, string title, int x, int y, int w, int h)
+                {
+                    var face = CreamPanel(center, name, x, y, w, h);
+                    ReformLabel(face.rectTransform, "Label", title, 23, font);
+                    return ReformButton(face);
+                }
+                Travel("OpenReform", "精灵中心 · 点击开启「精灵天赋改造阵」", 700, 18, 520, 84);
+                Travel("ToHospital", "前往精灵医院", 1236, 24, 210, 72);
+                var machine = CreateImage("MachineHotspot", center, null, Image.Type.Simple);
+                machine.color = Color.clear;
+                PlaceTopLeft(machine.rectTransform, 140, 40, 480, 420);
+                ReformButton(machine);
+                var plate = CreamPanel(center, "Nameplate", 240, 86, 260, 44);
+                plate.raycastTarget = false;
+                ReformLabel(plate.rectTransform, "Label", "精灵天赋改造阵", 22, font);
+            }
+            var reform = center.Find("OpenReform")?.GetComponent<Button>();
+            var machineButton = center.Find("MachineHotspot")?.GetComponent<Button>();
+            var hospital = center.Find("ToHospital")?.GetComponent<Button>();
+            if (!reform || !machineButton || !hospital)
+                throw new System.InvalidOperationException("精灵中心入口不完整，请检查 PetCenterInteractLayer。");
+            bindings.FindProperty("petCenterInteractRoot").objectReferenceValue = center.gameObject;
+            bindings.FindProperty("petCenterOpenReformBtn").objectReferenceValue = reform;
+            bindings.FindProperty("petCenterHotspotBtn").objectReferenceValue = machineButton;
+            bindings.FindProperty("petCenterToHospitalBtn").objectReferenceValue = hospital;
+            bindings.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         static void InstallStarGodHall(RectTransform stage, JObject layout, PetAssetCache cache,
             TMP_FontAsset font, SerializedObject bindings)
         {
