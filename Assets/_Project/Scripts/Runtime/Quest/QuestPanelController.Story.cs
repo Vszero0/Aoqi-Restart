@@ -38,6 +38,10 @@ namespace Aoqi.Runtime.Quest
             new OfficialDialogueLine { Speaker = "任务提示", Text = text }
         }, null);
 
+        internal void GreetWorldNpc(string name) => talkView.Open(new[] {
+            new OfficialDialogueLine { Speaker = name, Text = "你好呀，小奥奇！" }
+        }, null);
+
         void Prompt(string title, string text, IEnumerable<string> labels, Action<int> choose)
         {
             var line = new OfficialDialogueLine { Speaker = title, Text = text };
@@ -101,17 +105,21 @@ namespace Aoqi.Runtime.Quest
                 return;
             }
 
-            ResolveWorldStartTarget(questId, out string expectedScene, out int expectedNpc, out bool accepted);
-            if (accepted && !string.Equals(expectedScene, currentScene, StringComparison.Ordinal))
+            // Only the preview stage hosts Task 395's three Flash scenes.
+            if (questId == 395 && (currentScene == "square" || currentScene == "lostland" || currentScene == "secretforest"))
             {
-                string destName = expectedScene == "lostland" ? "失落之地" : expectedScene == "secretforest" ? "神秘森林" : expectedScene;
-                Prompt(quest.Name, $"小诺已经在【{destName}】等你了，要现在赶过去吗？",
-                    new[] { $"前往{destName}", "稍后再去" }, i =>
-                    {
-                        if (i == 0 && worldHost is IQuestSceneStageHost sh)
-                            sh.FocusQuestInWorld(questId, expectedScene, expectedNpc, isAccepted: true, autoStartDialogue: true);
-                    });
-                return;
+                ResolveWorldStartTarget(questId, out string expectedScene, out int expectedNpc, out bool accepted);
+                if (accepted && !string.Equals(expectedScene, currentScene, StringComparison.Ordinal))
+                {
+                    string destName = expectedScene == "lostland" ? "失落之地" : expectedScene == "secretforest" ? "神秘森林" : expectedScene;
+                    Prompt(quest.Name, $"小诺已经在【{destName}】等你了，要现在赶过去吗？",
+                        new[] { $"前往{destName}", "稍后再去" }, i =>
+                        {
+                            if (i == 0 && worldHost is IQuestSceneStageHost sh)
+                                sh.FocusQuestInWorld(questId, expectedScene, expectedNpc, isAccepted: true, autoStartDialogue: true);
+                        });
+                    return;
+                }
             }
 
             RunQuestStory(quest, sideItem: null, replayOnly: false, inWorldLoop: true);

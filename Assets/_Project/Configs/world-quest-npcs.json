@@ -1,0 +1,30 @@
+{
+  "npcs": [
+    {
+      "npcId": 7,
+      "name": "叮叮",
+      "mapId": "aoqi_square",
+      "flashScene": "square",
+      "bodyKey": "world_npc_7_1",
+      "renderNameplate": true,
+      "x": 1400,
+      "y": 680,
+      "hitWidth": 140,
+      "hitHeight": 200,
+      "questIds": [4, 49, 328, 395, 423]
+    },
+    {
+      "npcId": 21,
+      "name": "龙帝",
+      "mapId": "stargod_hall",
+      "flashScene": "xingshen",
+      "bodyKey": "",
+      "renderNameplate": false,
+      "x": 1320,
+      "y": 510,
+      "hitWidth": 200,
+      "hitHeight": 300,
+      "questIds": [289, 292]
+    }
+  ]
+}

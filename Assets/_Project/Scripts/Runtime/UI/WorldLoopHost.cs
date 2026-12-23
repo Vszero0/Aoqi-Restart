@@ -13,9 +13,10 @@ using UnityEngine.UI;
 
 namespace Aoqi.Runtime.UI
 {
-    public sealed class WorldLoopHost : MonoBehaviour, IWorldQuestHost
+    public sealed class WorldLoopHost : MonoBehaviour, IQuestSceneStageHost
     {
         [SerializeField] TextAsset officialQuestsJson, questLayoutJson;
+        [SerializeField] TextAsset worldQuestNpcsJson = null;
         [SerializeField] QuestBoundSprite[] questBoundSprites;
         [SerializeField] TextAsset collectionCatalogJson, wildEncountersJson, petChallengesJson;
         [SerializeField] TextAsset collectionLayoutJson, bossChallengeLayoutJson;
@@ -27,6 +28,9 @@ namespace Aoqi.Runtime.UI
         WorldMapController maps;
         GameFlowManager flow;
         QuestPanelController questPanel;
+        WorldQuestNpcCatalog npcCatalog;
+        WorldQuestNpcLayer npcLayer;
+        bool questWasOpen;
         PetCollectionPanelController dictPanel;
         WildCapturePanelController wildPanel;
         PetChallengePanelController challengePanel;
@@ -75,6 +79,10 @@ namespace Aoqi.Runtime.UI
 
             static string Read(TextAsset asset, string file) => asset != null ? asset.text :
                 File.ReadAllText(Path.Combine(Application.dataPath, "_Project", "Configs", file));
+            npcCatalog = WorldQuestNpcCatalog.Parse(Read(worldQuestNpcsJson, "world-quest-npcs.json"));
+            npcLayer = new WorldQuestNpcLayer(stageRoot, npcCatalog, questPanel, hud.RefreshMovementLock);
+            RefreshWorldNpcs();
+
             var colCat = CollectionService.ParseCatalog(Read(collectionCatalogJson, "pet-collection-catalog.json"));
             var wildCat = CollectionService.ParseWildHabitats(Read(wildEncountersJson, "wild-encounters.json"));
             // The fallingstargrass background belongs to habitat_forest in the current catalog.
@@ -133,7 +141,42 @@ namespace Aoqi.Runtime.UI
 
         public string CurrentMapId => maps?.CurrentMap?.Id;
         public event Action<string> OnMapEntered;
-        void MapChanged(WorldMapDef map) => OnMapEntered?.Invoke(map.Id);
+        void MapChanged(WorldMapDef map)
+        {
+            RefreshWorldNpcs();
+            OnMapEntered?.Invoke(map.Id);
+        }
+
+        public bool SupportsQuestWorldLoop(int questId) => npcCatalog?.FindNpcForQuest(questId) != null;
+
+        public void FocusQuestInWorld(int questId, string targetScene, int targetNpcId,
+            bool isAccepted, bool autoStartDialogue)
+        {
+            questPanel.CloseAll();
+            var npc = npcCatalog?.FindNpcForQuest(questId);
+            string destMap = npc?.MapId ?? WorldQuestNpcCatalog.NormalizeToWorldMapId(targetScene);
+            if (maps != null && !string.Equals(CurrentMapId, destMap, StringComparison.Ordinal))
+                maps.LoadMap(destMap);
+            RefreshWorldNpcs();
+            hud.RefreshMovementLock();
+            if (!autoStartDialogue) return;
+            targetNpcId = npc?.NpcId ?? targetNpcId;
+            questPanel.InteractWithWorldNpc(questId, CurrentMapId, targetNpcId);
+            hud.RefreshMovementLock();
+        }
+
+        public void TransitionQuestScene(int questId, string targetScene, Action onSceneReady)
+        {
+            string destMap = WorldQuestNpcCatalog.NormalizeToWorldMapId(targetScene);
+            if (maps?.Catalog?.FindById(destMap)?.Unlocked == true
+                && !string.Equals(CurrentMapId, destMap, StringComparison.Ordinal))
+                maps.LoadMap(destMap);
+            RefreshWorldNpcs();
+            onSceneReady?.Invoke();
+        }
+
+        public void RefreshWorldNpcs() => npcLayer?.Refresh(CurrentMapId, flow?.ActiveSave);
+
         void IWorldQuestHost.SetMovementLocked(bool locked) => hud.RefreshMovementLock();
 
         public bool TryNavigateToMap(string mapId)
@@ -143,14 +186,29 @@ namespace Aoqi.Runtime.UI
             return true;
         }
 
-        void HandleSaveChanged() => flow.SaveActive();
+        void HandleSaveChanged()
+        {
+            flow.SaveActive();
+            RefreshWorldNpcs();
+        }
 
         void HandleExternalSaveUpdated(PlayerSaveProfile save)
         {
             questPanel.UpdateSave(save);
+            RefreshWorldNpcs();
             dictPanel.UpdateSave(save);
             wildPanel.UpdateSave(save);
             challengePanel.UpdateSave(save);
+            hud.RefreshMovementLock();
+        }
+
+        void Update()
+        {
+            npcLayer?.Tick();
+            // Standalone NPC dialogue can finish without closing the task panel.
+            bool open = QuestOpen;
+            if (open == questWasOpen) return;
+            questWasOpen = open;
             hud.RefreshMovementLock();
         }
 
@@ -158,6 +216,7 @@ namespace Aoqi.Runtime.UI
         {
             if (flow != null) flow.OnSaveUpdated -= HandleExternalSaveUpdated;
             if (maps != null) maps.OnMapChanged -= MapChanged;
+            npcLayer?.Dispose();
             store?.Dispose();
         }
 
