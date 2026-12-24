@@ -64,6 +64,7 @@
 
 ### 设计与契约文档 (`docs/design/`)
 - `docs/design/system-map.md` — 当前全项目模块地图、场景流转、`Assets/_Project/Configs/*.json` 总表与 Editor 菜单清单
+- `docs/design/prologue-onboarding.md` — 5–10 分钟序章新手引导与前期玩法闭环定稿（9 拍状态机、三线教学战校验与素材清单）
 - `docs/design/save-and-progression.md` — 存档 Schema v2（`PlayerSaveProfile`）、背包/仓库/阵型不变量、经验进化、战斗桥接与通用奖励契约
 - `docs/design/architecture.md` — `Aoqi.Core` 纯战斗引擎类关系、xorshift32 RNG 约定、事件头与回放指纹规范
 - `docs/design/battle-rules.md` — 3×3 九宫格、气势、攻防公式、暴击/格挡/闪避、状态与效果结算规则
