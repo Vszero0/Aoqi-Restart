@@ -11,16 +11,19 @@ namespace Aoqi.Runtime
         readonly ExternalAssetProvider assets;
         readonly SpriteRenderer statusFx, art, fullAngerBack, fullAngerGold, ring, hpBg, hpFill, shieldFill, qiBg, qiFill, elemIcon;
         readonly SpriteRenderer[] buffSlots = new SpriteRenderer[6];
-        readonly Vector3 ringBaseScale;
+        readonly BattleStageView stage;
         readonly bool officialHud;
         readonly Transform root, panel;
         readonly int template, maxHp, baseOrder;
         readonly float bodyHeightUnits, sizeRatio, barOffsetY;
         readonly ActionClip idle, flameClip, goldClip;
         ActionClip motion, lastClip;
-        int lastFrameIndex = -1, lastFlameIndex = -1, lastGoldIndex = -1;
+        int lastFrameIndex = -1, lastFlameIndex = -1;
         bool hurt, flashing, charged, dying;
-        float elapsed, auraTime, deathFade, ringTime;
+        float elapsed, auraTime, deathFade, slideTime, blinkAlpha = 1f;
+        int overlayHideCount;
+        bool spendingQi;
+        internal BattleVisualEntry VisualConfig => assets.VisualConfig(template);
         int hp, qi, shield;
         ActionClip statusClip;
         float statusTime;
@@ -53,6 +56,7 @@ namespace Aoqi.Runtime
             InitialUnit unit, Side side, UnitTemplate model, Vector2 feet, int row)
         {
             this.assets = assets;
+            this.stage = stage;
             Template = model;
             Opening = unit;
             baseOrder = 100 + row * 20;
@@ -67,18 +71,18 @@ namespace Aoqi.Runtime
             qi = unit.Qi;
             idle = Action("idle");
             // 2x HD Flash sprites on 5.4-unit (540p, 100 PPU) camera: 0.50 is exact 1:1 native Flash pixel size.
-            float nativeScale = .52f + row * .04f;
+            float nativeScale = row == 0 ? .48f : row == 1 ? .54f : .60f;
             bodyHeightUnits = idle.RefHeight / 100f * nativeScale;
             sizeRatio = Mathf.Clamp(bodyHeightUnits / 1.55f, .52f, 1.15f);
             root = BattleStageView.Node(board, Name, feet);
             var targetRing = assets.Hud("target_ring");
-            ringBaseScale = targetRing ? new Vector3(.74f, .64f, 1) : new Vector3(.88f, .68f, 1);
+            var ringBaseScale = targetRing ? new Vector3(.74f, .64f, 1) : new Vector3(.88f, .68f, 1);
             ring = stage.Draw(root, "Highlight", targetRing ?? assets.Ring, 15, Vector2.zero, ringBaseScale, Color.white);
             ring.enabled = false;
             art = stage.Draw(root, "Art", null, 0, Vector2.zero, Vector2.one, Color.white);
             statusFx = stage.Draw(root, "Status", null, 0, Vector2.zero, Vector2.one, Color.white);
             statusFx.enabled = false;
-            // Classic 2012-2013 golden-yellow full-anger aura (buffer10000) layered behind AND in front of pet!
+            // Classic 2012-2013 golden-yellow full-anger aura (buffer10000) behind the pet.
             flameClip = goldClip = assets.Effect("full_anger_gold") ?? assets.Effect("full_anger");
             SpriteRenderer Aura(string key, ActionClip clip, float up, float size, Color tint) =>
                 stage.Draw(root, key, null, 0, Vector2.up * up, Vector2.one * (clip == null ? 1 : size * 100 / clip.SourceMaxSide), tint);
@@ -86,7 +90,7 @@ namespace Aoqi.Runtime
             fullAngerGold = Aura("FlameFront", goldClip, .64f * sizeRatio, 1.58f * sizeRatio, new Color(1f, .96f, .44f, .90f));
 
             // Overhead HP + Qi capsule bars positioned cleanly ABOVE pet's actual head!
-            barOffsetY = Mathf.Min(bodyHeightUnits + .12f, 2.04f - feet.y);
+            barOffsetY = Mathf.Min(bodyHeightUnits + .10f, 2.28f - feet.y);
             panel = BattleStageView.Node(root, "OverheadBar", Vector2.up * barOffsetY);
 
             var hpBgSpr = assets.Hud("flash_hp_bg");
@@ -142,9 +146,11 @@ namespace Aoqi.Runtime
             for (int i = 0; i < buffSlots.Length; i++) buffSlots[i].sortingOrder = order + 16;
         }
 
+        Color ArtTint => flashing ? new Color(1, .52f, .52f, blinkAlpha) : new Color(1, 1, 1, blinkAlpha);
+
         void Refresh()
         {
-            art.color = dying ? Color.white : (flashing ? new Color(1,.52f,.52f) : Color.white);
+            if (!dying) art.color = ArtTint;
             float hpRatio = Mathf.Clamp01((float)hp / maxHp);
             float shieldRatio = Mathf.Clamp01((float)shield / maxHp);
             float qiRatio = Mathf.Clamp01(qi / 100f);
@@ -167,9 +173,9 @@ namespace Aoqi.Runtime
             }
             RefreshChips(hasShield ? .265f : .205f);
             RefreshStatusVfx();
-            charged = hp > 0 && qi >= 100;
+            charged = Alive && qi >= 100 && !spendingQi;
             fullAngerBack.enabled = charged && flameClip != null;
-            fullAngerGold.enabled = charged && goldClip != null;
+            fullAngerGold.enabled = false;
             if (!charged) auraTime = 0;
             else UpdateAura();
         }
@@ -234,22 +240,21 @@ namespace Aoqi.Runtime
 
         void UpdateAura()
         {
-            void SetFrame(SpriteRenderer renderer, ActionClip clip, float time, ref int last)
-            {
-                if (clip == null) return;
-                int index = clip.FrameIndex(time);
-                if (index != last) renderer.sprite = clip.FrameAt(last = index);
-            }
-            SetFrame(fullAngerBack, flameClip, auraTime, ref lastFlameIndex);
-            SetFrame(fullAngerGold, goldClip, auraTime + .35f, ref lastGoldIndex);
+            if (flameClip == null) return;
+            int index = flameClip.FrameIndex(auraTime);
+            if (index != lastFlameIndex) fullAngerBack.sprite = flameClip.FrameAt(lastFlameIndex = index);
+        }
+
+        internal void ExtinguishFullAnger()
+        {
+            spendingQi = true;
+            charged = fullAngerBack.enabled = false;
+            auraTime = 0;
         }
 
         internal void Highlight(bool caster)
         {
-            ring.color = caster ? new Color(1f, .86f, .24f, 1f) : new Color(1f, .22f, .14f, 1f);
-            ring.transform.localScale = ringBaseScale;
-            ringTime = 0;
-            ring.enabled = true;
+            ring.enabled = false;
             if (caster) Sort(260);
         }
 
@@ -265,13 +270,49 @@ namespace Aoqi.Runtime
         {
             ring.enabled = false;
             if (!caster) return;
+            spendingQi = false;
+            SetBlinkAlpha(1f);
             Move(Vector2.zero);
             Sort(baseOrder);
         }
 
+        void UpdatePanel() => panel.gameObject.SetActive(Alive && overlayHideCount == 0 && blinkAlpha >= .95f);
+
+        internal void PushOverlayHide()
+        {
+            overlayHideCount++;
+            UpdatePanel();
+        }
+
+        internal void PopOverlayHide()
+        {
+            if (overlayHideCount == 0) return;
+            overlayHideCount--;
+            UpdatePanel();
+        }
+
+        internal void SetBlinkAlpha(float alpha)
+        {
+            blinkAlpha = alpha;
+            if (!dying)
+            {
+                var color = art.color;
+                color.a = alpha;
+                art.color = color;
+            }
+            UpdatePanel();
+        }
+
+        internal void SlideBackward()
+        {
+            slideTime = .60f;
+            art.transform.localPosition = Vector3.zero;
+        }
+
         internal void Play(string action)
         {
-            if (hurt) art.transform.localPosition = Vector3.zero;
+            if (action == "hurt") slideTime = 0;
+            if (hurt || action == "hurt") art.transform.localPosition = Vector3.zero;
             elapsed = 0;
             hurt = action == "hurt";
             motion = Action(action);
@@ -291,7 +332,7 @@ namespace Aoqi.Runtime
                     hp = entry.Payload is Change survival ? survival.After : (int)entry.Payload;
                     dying = false;
                     root.gameObject.SetActive(true);
-                    panel.gameObject.SetActive(true);
+                    UpdatePanel();
                     break;
                 case EventKind.DamageResolved:
                     hp = ((Damage)entry.Payload).After;
@@ -308,7 +349,7 @@ namespace Aoqi.Runtime
                     hurt = flashing = false;
                     art.transform.localPosition = Vector3.zero;
                     root.gameObject.SetActive(true);
-                    panel.gameObject.SetActive(true);
+                    UpdatePanel();
                     break;
                 case EventKind.QiChanged: qi = ((Change)entry.Payload).After; break;
                 case EventKind.ShieldChanged: shield = ((Change)entry.Payload).After; break;
@@ -324,7 +365,11 @@ namespace Aoqi.Runtime
                     panel.gameObject.SetActive(false);
                     dying = animate;
                     if (!animate) root.gameObject.SetActive(false);
-                    deathFade = .28f;
+                    overlayHideCount = 0;
+                    slideTime = 0;
+                    deathFade = .80f;
+                    if (animate)
+                        stage.Effect(assets.Effect("death_wing"), Home + Vector2.up * barOffsetY, 1.15f, 1f);
                     break;
                 case EventKind.StatusDispelled:
                     statuses.Remove(((Status)entry.Payload).Key);
@@ -349,13 +394,18 @@ namespace Aoqi.Runtime
             hurt = flashing = dying = false;
             art.transform.localPosition = Vector3.zero;
             root.gameObject.SetActive(hp > 0);
-            panel.gameObject.SetActive(hp > 0);
+            overlayHideCount = 0;
+            slideTime = 0;
+            spendingQi = false;
+            SetBlinkAlpha(1f);
             Refresh();
             Tick(0);
         }
 
         internal void ShowForCapture()
         {
+            overlayHideCount = 0;
+            slideTime = 0;
             motion = statusClip = null;
             hurt = flashing = dying = charged = false;
             deathFade = 0f;
@@ -387,15 +437,9 @@ namespace Aoqi.Runtime
                     root.gameObject.SetActive(false);
                     return;
                 }
-                float alpha = Mathf.Clamp01(deathFade / .28f);
+                float alpha = Mathf.Clamp01(deathFade / .80f);
                 art.color = new Color(1, 1, 1, alpha);
                 return;
-            }
-            if (ring.enabled)
-            {
-                ringTime += delta;
-                float pulse = 1f + .055f * Mathf.Sin(ringTime * 11f);
-                ring.transform.localScale = ringBaseScale * pulse;
             }
             if (statusClip != null)
             {
@@ -416,12 +460,18 @@ namespace Aoqi.Runtime
                 if (hurt) art.transform.localPosition = Vector3.zero;
                 hurt = false;
             }
-            if (hurt) art.transform.localPosition = Vector3.right * (Mathf.Sin(elapsed * 85) * .06f);
+            if (slideTime > 0)
+            {
+                slideTime = Mathf.Max(0, slideTime - delta);
+                float ease = 1f - Mathf.Pow(slideTime / .60f, 3f);
+                art.transform.localPosition = slideTime > 0 ? Vector3.left * (Facing * .30f * ease) : Vector3.zero;
+            }
+            else if (hurt) art.transform.localPosition = Vector3.right * (Mathf.Sin(elapsed * 85) * .06f);
             bool flash = hurt && elapsed < .11f;
             if (flash != flashing)
             {
                 flashing = flash;
-                art.color = flash ? new Color(1,.52f,.52f) : Color.white;
+                art.color = ArtTint;
             }
             var clip = motion ?? idle;
             int index = clip.FrameIndex(elapsed);

@@ -20,6 +20,7 @@ namespace Aoqi.Runtime
         UnitActorView actor;
         ActionClip clip, skill;
         int cursor, nextFrame;
+        const float ReturnTime = .10f;
         float elapsed, hold, windup;
         bool single, healing, dash, super;
         Vector2 travel;
@@ -120,6 +121,7 @@ namespace Aoqi.Runtime
                 log($"<color=#5CE1FF>[{actor.Name}]</color> 触发 <color=#FFB84D>【反击】</color>");
             }
             super = cast.SkillKey == "super";
+            if (super) actor.ExtinguishFullAnger();
             var info = (Cast)cast.Payload;
             targets.Clear();
             foreach (var group in info.TargetsByEffect)
@@ -131,8 +133,8 @@ namespace Aoqi.Runtime
                 if (target != actor) target.Highlight(false);
             actor.Highlight(true);
             dash = actor.Melee && targets.Count > 0 && targets[0].Team != actor.Team;
-            travel = dash ? targets[0].Home - actor.Home - Vector2.right * (.75f * actor.Facing) : Vector2.right * (.12f * actor.Facing);
-            windup = dash ? .21f : .13f;
+            travel = dash ? targets[0].Home - actor.Home - Vector2.right * (.75f * actor.Facing) : Vector2.zero;
+            windup = dash ? .10f : 0f;
             if (super) stage.Announce(info.Name, actor);
             elapsed = -windup - (super ? BattleStageView.SuperDuration : 0);
             nextFrame = 0;
@@ -173,7 +175,7 @@ namespace Aoqi.Runtime
             if (clip == null) Begin();
             var timing = clip.Timing;
             int hit = timing.HitFrame ?? timing.FrameCount / 2;
-            float endTime = clip.Duration + .22f;
+            float endTime = clip.Duration + (dash ? ReturnTime : 0f);
             float until = Mathf.Min(endTime, elapsed + delta);
             while (nextFrame < timing.FrameCount && (float)nextFrame / timing.Fps <= until)
             {
@@ -214,15 +216,26 @@ namespace Aoqi.Runtime
         {
             stage.Tick(time - elapsed);
             elapsed = time;
-            float amount = time < 0 ? 1 + time / windup : 1 - (time - clip.Duration) / .22f;
-            actor.Move(travel * Mathf.SmoothStep(0, 1, amount));
+            if (dash && (time < 0 || time > clip.Duration))
+            {
+                float p = Mathf.Clamp01(time < 0 ? 1f + time / windup : (time - clip.Duration) / ReturnTime);
+                actor.Move(travel * (time < 0 ? p : 1f - p));
+                actor.SetBlinkAlpha(Mathf.Abs(1f - 2f * p));
+            }
+            else
+            {
+                actor.Move(travel);
+                actor.SetBlinkAlpha(1f);
+            }
         }
 
         void Impact()
         {
+            var vc = actor.VisualConfig;
+            bool atFeet = (super ? vc.SuperPos : vc.NormalPos) == 10;
             bool connected = false, critical = false, blocked = false;
             foreach (var target in targets)
-                stage.Effect(skill, target.Center, super ? 2.72f : 1.64f, actor.Facing);
+                stage.Effect(skill, atFeet ? target.Home : target.Center, super ? 2.72f : 1.64f, actor.Facing);
             int end = impacts.Count > 0 ? impacts.Dequeue() : events.Count;
             while (cursor < end && events[cursor].Kind != EventKind.ActionEnded)
             {
@@ -238,7 +251,7 @@ namespace Aoqi.Runtime
             }
             if (blocked) sound("block");
             else if (critical) sound("crit");
-            if (critical || super && connected)
+            if (critical || (connected && (super ? vc.SuperShock : vc.NormalShock)))
             {
                 hold = .045f;
                 stage.Shake(super ? .09f : .05f);
@@ -279,6 +292,7 @@ namespace Aoqi.Runtime
                     log($"<color=#5CE1FF>[{target.Name}]</color> 陷入 <color=#C59CFF>{StatName(control)}</color>，无法行动");
                     break;
                 case EventKind.StatusBlocked:
+                    target.SlideBackward();
                     stage.Word(target, "immune", "免疫", lane: 1);
                     log($"<color=#5CE1FF>[{target.Name}]</color> <color=#FFE88A>免疫</color> 了负面状态");
                     break;
@@ -301,6 +315,7 @@ namespace Aoqi.Runtime
                     rolls[entry.TargetId] = (roll.Critical ? "暴击 " : "") + (roll.Blocked ? "格挡 " : "");
                     if (!roll.Hit)
                     {
+                        target.SlideBackward();
                         stage.Word(target, "dodge", "闪避");
                         log($"<color=#5CE1FF>[{target.Name}]</color> <color=#A6D4FF>闪避</color>");
                     }
@@ -311,8 +326,13 @@ namespace Aoqi.Runtime
                     var damage = (Damage)entry.Payload;
                     string prefix = rolls.TryGetValue(entry.TargetId, out string p) ? p : "";
                     bool isCrit = prefix.Contains("暴击");
-                    stage.Number(target, isCrit ? "yellow" : "red", "-" + damage.Loss,
-                        isCrit ? SandboxWidgets.Gold : new Color(1, .44f, .36f), isCrit ? .78f : .62f, 0);
+                    var (palette, tint) = damage.ElementBP switch
+                    {
+                        < 10000 => ("gray", new Color(.76f, .80f, .86f)),
+                        > 10000 => ("red", new Color(1f, .36f, .28f)),
+                        _ => ("yellow", SandboxWidgets.Gold)
+                    };
+                    stage.Number(target, palette, "-" + damage.Loss, tint, isCrit ? .78f : .62f, 0);
                     string element = "";
                     if (damage.ElementBP > 10000)
                     {

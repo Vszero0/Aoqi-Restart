@@ -132,6 +132,21 @@ namespace Aoqi.Runtime
             change = null;
         }
 
+        // SingalLocator_default, indexed by side, row and depth.
+        static readonly Vector2[,,] FlashFeet =
+        {
+            {
+                { new(302.4f, 299.5f), new(202.4f, 299.5f), new(102.4f, 299.5f) },
+                { new(341.2f, 377f), new(239.7f, 377f), new(135f, 377f) },
+                { new(372.1f, 460.7f), new(270.5f, 460.7f), new(165.7f, 460.7f) }
+            },
+            {
+                { new(592f, 300.2f), new(696f, 299.4f), new(797.6f, 299.4f) },
+                { new(625.3f, 376.9f), new(730f, 376.9f), new(831.5f, 376.9f) },
+                { new(656.7f, 460.4f), new(759.8f, 460.4f), new(862.2f, 460.4f) }
+            }
+        };
+
         internal void Show(Opening opening, RuleSet rules, UnitCatalog catalog, Action<Side,int> change)
         {
             Clear();
@@ -151,14 +166,14 @@ namespace Aoqi.Runtime
                 {
                     var (row, depth) = Aoqi.Core.Grid.Position(cell);
                     int slot = formation.IndexOf(cell) + 1;
-                    float center = (side == Side.A ? -1 : 1) * (1.18f + depth * 1.30f + (row - 1) * .08f);
-                    var feet = new Vector2(center, .48f - row * 1.12f);
+                    var flash = FlashFeet[side == Side.A ? 0 : 1, row, depth];
+                    var feet = new Vector2((flash.x - 480f) * .01f, (280f - flash.y) / 560f * 5.4f);
                     Color tint = TeamColor(side);
                     if (editing)
                     {
-                        tint.a = slot == 0 ? .28f : .95f;
+                        tint.a = slot == 0 ? .14f : .42f;
                         var cellRing = assets.Hud("target_ring");
-                        Draw(board, "Cell", cellRing ?? assets.Ring, 10, feet, cellRing ? new Vector2(.68f, .54f) : new Vector2(.78f, .58f), tint);
+                        Draw(board, "Cell", cellRing ?? assets.Ring, 10, feet, new Vector2(.56f, .34f), tint);
                         cells.Add((feet, side, slot));
                     }
                     if (slot == 0) continue;
@@ -244,8 +259,9 @@ namespace Aoqi.Runtime
             banner.rectTransform.anchoredPosition = new Vector2(-460 * bannerFacing, 12);
         }
 
-        void Animate(Transform node, float duration, Action<float> draw)
+        void Animate(Transform node, float duration, Action<float> draw, UnitActorView overlay = null)
         {
+            overlay?.PushOverlayHide();
             float age = 0;
             draw(0);
             animations.Add(delta =>
@@ -256,6 +272,7 @@ namespace Aoqi.Runtime
                     draw(age / duration);
                     return true;
                 }
+                overlay?.PopOverlayHide();
                 node.gameObject.SetActive(false);
                 UnityEngine.Object.Destroy(node.gameObject);
                 return false;
@@ -290,16 +307,24 @@ namespace Aoqi.Runtime
 
         internal void Word(UnitActorView target, string kind, string fallback, int lane = 0)
         {
+            Vector2? anchor = kind switch
+            {
+                "strong" or "weak" => target.Home + Vector2.up * .22f,
+                "crit" => target.Center + new Vector2(target.Facing * .26f, .34f),
+                "dodge" or "block" => target.Center + Vector2.right * (target.Facing * .34f),
+                "counter" => target.Center - Vector2.right * (target.Facing * .30f),
+                _ => null
+            };
             var sprite = assets.Word(kind);
             if (kind == "block") Effect(assets.Effect("block_shield"), target.Center + Vector2.right * (target.Facing * .35f), 1.7f, target.Facing);
             if (!sprite)
             {
-                Float(target, fallback, SandboxWidgets.Gold, 1 + lane);
+                Float(target, fallback, SandboxWidgets.Gold, 1 + lane, anchor);
                 return;
             }
             float scale = Mathf.Min(1.58f / sprite.bounds.size.x, .72f / sprite.bounds.size.y);
             var word = Draw(board, kind, sprite, 385, Vector2.zero, Vector2.one, Color.white);
-            Pop(word.transform, target, 1 + lane, scale, alpha => word.color = new Color(1,1,1,alpha));
+            Pop(word.transform, target, 1 + lane, scale, alpha => word.color = new Color(1,1,1,alpha), anchor);
         }
 
         internal void Number(UnitActorView target, string palette, string text, Color fallbackColor, float scale = .62f, int lane = 0, bool shieldHead = false)
@@ -355,10 +380,13 @@ namespace Aoqi.Runtime
                 node.transform.localPosition = origin + Vector2.up * (travelY * Mathf.SmoothStep(0, 1, progress));
                 float alpha = progress < .70f ? 1f : Mathf.Clamp01((1f - progress) / .30f);
                 node.color = new Color(1, 1, 1, alpha);
-            });
+            }, target);
         }
 
-        internal void Float(UnitActorView target, string value, Color color, int lane = 0)
+        internal void Float(UnitActorView target, string value, Color color, int lane = 0) =>
+            Float(target, value, color, lane, null);
+
+        void Float(UnitActorView target, string value, Color color, int lane, Vector2? anchor)
         {
             var node = Node(board, "Feedback", Vector2.zero);
             int size = lane == 0 ? 34 : 25;
@@ -370,14 +398,15 @@ namespace Aoqi.Runtime
                 color.a = alpha;
                 label.color = color;
                 shadow.color = new Color(.08f,.025f,.05f,.95f * alpha);
-            });
+            }, anchor);
         }
 
-        void Pop(Transform node, UnitActorView target, int lane, float size, Action<float> fade)
+        void Pop(Transform node, UnitActorView target, int lane, float size, Action<float> fade, Vector2? anchor = null)
         {
             Vector2 origin = target.Center;
             // Reserve room for all three word lanes and the upward drift on the back row.
-            origin.y = Mathf.Min(origin.y + .42f, .93f) + lane * .36f;
+            if (anchor.HasValue) origin = anchor.Value;
+            else origin.y = Mathf.Min(origin.y + .42f, .93f) + lane * .36f;
             Animate(node, 1.38f, progress =>
             {
                 float scale = progress < .11f ? Mathf.Lerp(.48f, 1.28f, progress / .11f)
@@ -387,7 +416,7 @@ namespace Aoqi.Runtime
                 node.localPosition = origin + Vector2.up * lift;
                 float alpha = progress < .72f ? 1f : Mathf.Clamp01((1f - progress) / .28f);
                 fade(alpha);
-            });
+            }, target);
         }
 
         internal void Shake(float amplitude)

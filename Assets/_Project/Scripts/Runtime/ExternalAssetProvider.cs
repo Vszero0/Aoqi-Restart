@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using Aoqi.Core;
 using Aoqi.Data;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.Networking;
 using Object = UnityEngine.Object;
@@ -46,6 +47,20 @@ namespace Aoqi.Runtime
 
         internal Sprite FrameAt(int index) => Frames[index];
         internal Sprite Frame(float time) => FrameAt(FrameIndex(time));
+    }
+
+    internal readonly struct BattleVisualEntry
+    {
+        internal readonly int NormalPos, SuperPos;
+        internal readonly bool NormalShock, SuperShock;
+
+        internal BattleVisualEntry(JToken unit)
+        {
+            NormalPos = (int?)unit?["normalPos"] ?? 5;
+            SuperPos = (int?)unit?["superPos"] ?? 5;
+            NormalShock = (bool?)unit?["normalShock"] ?? false;
+            SuperShock = (bool?)unit?["superShock"] ?? false;
+        }
     }
 
     internal sealed class ExternalAssetProvider : IDisposable
@@ -106,6 +121,23 @@ namespace Aoqi.Runtime
             }
             return Path.Combine(directory, "ExternalData");
         }
+
+        readonly Dictionary<int, BattleVisualEntry> visuals = LoadVisuals();
+
+        static Dictionary<int, BattleVisualEntry> LoadVisuals()
+        {
+            const string file = "battle-visual-config.json";
+            string path = Path.Combine(Application.dataPath, "_Project", "Configs", file);
+            if (!File.Exists(path)) path = Path.Combine(Application.streamingAssetsPath, file);
+            var entries = new Dictionary<int, BattleVisualEntry>();
+            if (File.Exists(path))
+                foreach (var unit in JObject.Parse(File.ReadAllText(path))["units"])
+                    entries[(int)unit["unitId"]] = new BattleVisualEntry(unit);
+            return entries;
+        }
+
+        internal BattleVisualEntry VisualConfig(int unitId) =>
+            visuals.TryGetValue(unitId, out var entry) ? entry : new BattleVisualEntry(null);
 
         internal ExternalAssetProvider()
         {
