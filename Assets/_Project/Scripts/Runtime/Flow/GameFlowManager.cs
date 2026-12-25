@@ -263,6 +263,7 @@ namespace Aoqi.Runtime.Flow
             Directory.CreateDirectory(SaveDir);
             ActiveSave.LastPlayedUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm");
             File.WriteAllText(SlotPath(ActiveSave.SlotIndex), ActiveSave.ToJson(indented: true));
+            File.WriteAllText(Path.Combine(SaveDir, "last_slot.txt"), ActiveSave.SlotIndex.ToString());
             OnSaveUpdated?.Invoke(ActiveSave);
         }
 
@@ -352,10 +353,30 @@ namespace Aoqi.Runtime.Flow
             SceneManager.LoadScene(TitleSceneName);
         }
 
+        public int GetLastPlayedSlotIndex()
+        {
+            string marker = Path.Combine(SaveDir, "last_slot.txt");
+            if (File.Exists(marker) && int.TryParse(File.ReadAllText(marker).Trim(), out int saved)
+                && saved >= 1 && saved <= MaxSaveSlots && File.Exists(SlotPath(saved)))
+                return saved;
+
+            int bestSlot = 1;
+            DateTime bestTime = DateTime.MinValue;
+            for (int i = 1; i <= MaxSaveSlots; i++)
+            {
+                string path = SlotPath(i);
+                if (!File.Exists(path)) continue;
+                var t = File.GetLastWriteTimeUtc(path);
+                if (t > bestTime) { bestTime = t; bestSlot = i; }
+            }
+            return bestSlot;
+        }
+
         public void EnsureDefaultDevSave()
         {
             if (ActiveSave != null) return;
-            ActiveSave = LoadSlot(1) ?? CreateSlot(1, "小奥奇", 0, ClassicStarterIds.XiaoBao);
+            int slot = GetLastPlayedSlotIndex();
+            ActiveSave = LoadSlot(slot) ?? LoadSlot(1) ?? CreateSlot(1, "小奥奇", 0, ClassicStarterIds.XiaoBao);
         }
 
         public void SetCurrentMap(string mapId)

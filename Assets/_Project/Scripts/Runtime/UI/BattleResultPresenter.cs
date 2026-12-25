@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Aoqi.Core;
 using Aoqi.Data;
@@ -23,41 +24,91 @@ namespace Aoqi.Runtime
             view.Replay += replay;
         }
 
-        static string Progression(BattleTransitionResult result)
+        static string FormatRewards(BattleTransitionResult result)
         {
-            var lines = result.ExpChanges.Select(change =>
+            if (result?.GrantedRewards?.Granted == null || result.GrantedRewards.Granted.Count == 0)
+                return "";
+            var parts = result.GrantedRewards.Granted.Select(record => record.Source).Distinct().Select(entry =>
             {
-                string level = $"Lv.{change.LevelBefore}";
-                if (change.LevelAfter != change.LevelBefore) level += $"→Lv.{change.LevelAfter}";
-                string evolution = change.Evolved ? $"  ★进化为{change.AfterName}" : "";
-                return $"{change.BeforeName}  +{change.ExpGained} EXP  {level}{evolution}";
-            }).ToList();
-            if (result.GrantedRewards?.Granted.Count > 0)
+                string label = entry.AssetId == CurrencyIds.Gold ? "金币" : entry.AssetId;
+                if (!string.IsNullOrEmpty(entry.DisplayName)) label = entry.DisplayName;
+                return $"{label} ×{entry.Amount}";
+            });
+            return "获得物品：" + string.Join("  ·  ", parts);
+        }
+
+        List<BattleExpCardData> BuildExpCards(BattleTransitionResult transition, out bool hasUnderMaxLevel)
+        {
+            hasUnderMaxLevel = false;
+            var flow = GameFlowManager.Instance;
+            var save = flow?.ActiveSave;
+            var cfg = flow?.ProgressionConfig;
+            int maxLevel = Math.Max(1, cfg?.MaxLevel ?? 100);
+            var list = new List<BattleExpCardData>();
+            if (transition?.ExpChanges == null || transition.ExpChanges.Count == 0) return list;
+
+            foreach (var ch in transition.ExpChanges)
             {
-                var rewards = result.GrantedRewards.Granted.Select(record => record.Source).Distinct().Select(entry =>
+                if (ch.LevelBefore < maxLevel) hasUnderMaxLevel = true;
+                var pet = save?.FindPet(ch.InstanceId);
+                int curLevel = pet?.Level ?? ch.LevelAfter;
+                long nextNeed = 0;
+                if (cfg != null && curLevel < maxLevel && pet != null)
                 {
-                    string label = entry.AssetId == CurrencyIds.Gold ? "金币" : entry.AssetId;
-                    if (!string.IsNullOrEmpty(entry.DisplayName)) label = entry.DisplayName;
-                    return $"{label}×{entry.Amount}";
+                    long reqNext = PetProgressionService.GetRequiredTotalExp(cfg, pet.UnitId, curLevel + 1);
+                    nextNeed = Math.Max(0L, reqNext - pet.Exp);
+                }
+
+                bool leveledUp = ch.LevelAfter > ch.LevelBefore;
+                string lvText = leveledUp ? $"Lv.{ch.LevelBefore}→{ch.LevelAfter}" : $"Lv.{curLevel}";
+                if (ch.Evolved) lvText += " 进化!";
+
+                list.Add(new BattleExpCardData
+                {
+                    Avatar = assets.Avatar(ch.AfterUnitId, Side.A),
+                    Name = ch.AfterName,
+                    LevelText = lvText,
+                    ExpGainedText = ch.ExpGained > 0 ? ch.ExpGained.ToString() : "0",
+                    NextLevelExpText = curLevel >= maxLevel ? "已满级" : nextNeed.ToString(),
+                    HighlightLevelUp = leveledUp || ch.Evolved
                 });
-                lines.Add("奖励  " + string.Join(" · ", rewards));
             }
-            return string.Join("\n", lines);
+            return list;
         }
 
         internal void Show(BattleResultSummary result, BattleTransitionResult transition = null, bool canReturnToMap = false)
         {
             bool victory = result.Winner == Winner.A;
             bool campaign = transition != null;
+
+            // Mode 1: Campaign victory where at least one active pet is under max level -> Official GainExpPanel!
+            if (victory && campaign)
+            {
+                var expCards = BuildExpCards(transition, out bool hasUnderMaxLevel);
+                if (hasUnderMaxLevel && expCards.Count > 0)
+                {
+                    view.RenderExpPanel(expCards, FormatRewards(transition));
+                    audio.Play("victory");
+                    return;
+                }
+            }
+
+            // Mode 2 & 3: Max-level victory / Prologue vision victory / Defeat / Free Sandbox
             string subtitle = result.Winner == Winner.Draw ? "回合上限 · 平局" : "";
-            if (campaign && subtitle.Length == 0) subtitle = result.PresetName;
             var portrait = assets.Portrait(result.MvpTemplateId, result.MvpSide);
-            view.Render(victory, subtitle, portrait, $"MVP: {result.MvpUnitName}", $"贡献: {result.MvpDamage}",
+            bool showMvpCard = !campaign;
+            view.RenderBanner(
+                victory,
+                subtitle,
+                showMvpCard,
+                portrait,
+                $"MVP: {result.MvpUnitName}",
+                $"贡献: {result.MvpDamage}",
                 $"回合数: {result.Rounds}\n我方存活: {result.TeamAAlive}/{result.TeamATotal} · 敌方存活: {result.TeamBAlive}/{result.TeamBTotal}\n" +
                 $"我方总输出: {result.TeamATotalDamage} · 敌方总输出: {result.TeamBTotalDamage}",
-                campaign ? Progression(transition) : "",
                 !campaign ? "再来一局" : victory ? "" : "再战一次",
-                !campaign ? "返回布阵" : canReturnToMap ? "返回地图" : "返回沙盒");
+                !campaign ? "返回布阵" : canReturnToMap ? "知道了" : "返回沙盒",
+                showReplay: !campaign);
             audio.Play(victory ? "victory" : "defeat");
         }
     }

@@ -99,7 +99,7 @@ namespace Aoqi.Runtime.UI
 
         void Start()
         {
-            GameFlowManager.EnsureInstance();
+            selectedSlot = GameFlowManager.EnsureInstance().GetLastPlayedSlotIndex();
             WorldBgmPlayer.EnsureInstance().PlayBgm("audio/bgm/bgm_home.mp3");
             if (createModalRoot != null) createModalRoot.SetActive(false);
 
@@ -141,7 +141,7 @@ namespace Aoqi.Runtime.UI
             RefreshAll();
             var existing = GameFlowManager.EnsureInstance().LoadSlot(slotIndex);
             if (existing == null)
-                OpenCreateForSelectedSlot();
+                StartNewPrologueSlot(slotIndex);
         }
 
         void OnLoginClicked()
@@ -150,18 +150,19 @@ namespace Aoqi.Runtime.UI
             if (flow.LoadSlot(selectedSlot) != null)
                 flow.EnterWorldWithSlot(selectedSlot);
             else
-                OpenCreateForSelectedSlot();
+                StartNewPrologueSlot(selectedSlot);
         }
 
         void OpenCreateForSelectedSlot()
         {
-            if (createModalTitle != null)
-                createModalTitle.text = $"创建新小奥奇（存档 {selectedSlot}）";
-            if (nameInputField != null)
-                nameInputField.text = $"小奥奇{selectedSlot}";
-            SetGender(0);
-            SetStarter(ClassicStarterIds.XiaoBao);
-            SetCreateModal(true);
+            StartNewPrologueSlot(selectedSlot);
+        }
+
+        void StartNewPrologueSlot(int slotIndex)
+        {
+            SetCreateModal(false);
+            GameFlowManager.EnsureInstance().EnterWorldWithNewSave(
+                slotIndex, $"小奥奇{slotIndex}", 0, ClassicStarterIds.XiaoBao);
         }
 
         void OnDeleteSelectedSlot()

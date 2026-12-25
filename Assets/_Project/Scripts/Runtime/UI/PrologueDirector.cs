@@ -78,12 +78,22 @@ namespace Aoqi.Runtime.UI
         TextMeshProUGUI bannerActionLabel;
         Image guideFrameImg;
         GameObject captionCurtain;
+        GameObject roleCreatePanel;
+        GameObject starterPickPanel;
         bool busy;
         bool initialized;
         readonly List<UnityEngine.Object> ownedAssets = new();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        RectTransform debugToggleBtn;
+        RectTransform debugPanel;
+        TextMeshProUGUI debugStatusText;
+#endif
 
         public bool IsActive => flow?.ActiveSave != null && flow.ActiveSave.PrologueStep != PrologueStep.Completed;
-        public bool HasBlockingOverlay => captionCurtain != null && captionCurtain.activeSelf;
+        public bool HasBlockingOverlay =>
+            (captionCurtain != null && captionCurtain.activeSelf)
+            || (roleCreatePanel != null && roleCreatePanel.activeSelf)
+            || (starterPickPanel != null && starterPickPanel.activeSelf);
 
         public void Initialize(
             RectTransform stage,
@@ -111,6 +121,9 @@ namespace Aoqi.Runtime.UI
             if (maps != null) maps.OnMapChanged += HandleMapChanged;
 
             BuildOverlay();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            BuildDebugToggleButton();
+#endif
             RefreshUiAndResume(flow.LastBattleResult);
         }
 
@@ -139,6 +152,304 @@ namespace Aoqi.Runtime.UI
                 if (ownedAssets[i] != null) Destroy(ownedAssets[i]);
             ownedAssets.Clear();
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        void BuildDebugToggleButton()
+        {
+            if (debugToggleBtn != null || stageRoot == null) return;
+            debugToggleBtn = CollectionAssetStore.Node(stageRoot, "PrologueDebugToggleBtn", 1756, 14, 150, 42);
+            var img = debugToggleBtn.gameObject.AddComponent<Image>();
+            img.color = new Color32(28, 52, 98, 224);
+            var btn = debugToggleBtn.gameObject.AddComponent<Button>();
+            btn.targetGraphic = img;
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+            btn.onClick.AddListener(ToggleDebugPanel);
+
+            var lrt = CollectionAssetStore.Node(debugToggleBtn, "Lbl", 0, 0, 150, 42);
+            var txt = lrt.gameObject.AddComponent<TextMeshProUGUI>();
+            txt.font = cnFont;
+            txt.fontSize = 20;
+            txt.fontStyle = FontStyles.Bold;
+            txt.color = new Color32(255, 220, 110, 255);
+            txt.alignment = TextAlignmentOptions.Center;
+            txt.text = "序章调试 ▾";
+            txt.raycastTarget = false;
+            debugToggleBtn.SetAsLastSibling();
+        }
+
+        void ToggleDebugPanel()
+        {
+            if (debugPanel == null) BuildDebugPanel();
+            bool next = !debugPanel.gameObject.activeSelf;
+            debugPanel.gameObject.SetActive(next);
+            if (next)
+            {
+                debugPanel.SetAsLastSibling();
+                if (debugToggleBtn != null) debugToggleBtn.SetAsLastSibling();
+                RefreshDebugStatus();
+            }
+        }
+
+        void RefreshDebugStatus()
+        {
+            if (debugStatusText == null || flow?.ActiveSave == null) return;
+            var s = flow.ActiveSave;
+            string starter = ClassicStarterIds.GetDisplayName(s.StarterUnitId);
+            string sex = s.Gender == 1 ? "女" : "男";
+            debugStatusText.text = $"状态：{s.PrologueStep} | 地图：{maps?.CurrentMap?.Id ?? s.CurrentMapId} | {s.PlayerName}({sex}) | {starter}";
+        }
+
+        void BuildDebugPanel()
+        {
+            debugPanel = CollectionAssetStore.Node(stageRoot, "PrologueDebugPanel", 1360, 66, 546, 860);
+            var bg = debugPanel.gameObject.AddComponent<Image>();
+            bg.color = new Color32(14, 22, 42, 242);
+
+            var titleRt = CollectionAssetStore.Node(debugPanel, "Title", 18, 12, 420, 38);
+            var title = titleRt.gameObject.AddComponent<TextMeshProUGUI>();
+            title.font = cnFont;
+            title.fontSize = 24;
+            title.fontStyle = FontStyles.Bold;
+            title.color = new Color32(255, 214, 102, 255);
+            title.text = "序章单步调试台（纯鼠标点击）";
+
+            AddDebugBtn(debugPanel, "×", 492, 10, 40, 36, new Color32(150, 48, 48, 255), () => debugPanel.gameObject.SetActive(false));
+
+            var stRt = CollectionAssetStore.Node(debugPanel, "Status", 18, 52, 510, 46);
+            debugStatusText = stRt.gameObject.AddComponent<TextMeshProUGUI>();
+            debugStatusText.font = cnFont;
+            debugStatusText.fontSize = 18;
+            debugStatusText.color = new Color32(200, 225, 255, 255);
+            debugStatusText.enableWordWrapping = true;
+
+            AddDebugBtn(debugPanel, "热重载文案 JSON", 18, 108, 248, 42, new Color32(46, 126, 86, 255), () =>
+            {
+                script = LoadScript();
+                if (captionCurtain != null) { Destroy(captionCurtain); captionCurtain = null; }
+                RefreshBannerAndHud();
+                RefreshDebugStatus();
+                qiqi?.Say("已热重载 prologue-script.json！新文案立刻生效～", "happy", 4f);
+            });
+            AddDebugBtn(debugPanel, "退出序章(自由态)", 280, 108, 248, 42, new Color32(118, 66, 150, 255), () => DebugJump("completed"));
+
+            AddDebugBtn(debugPanel, "主宠:小爆", 18, 160, 162, 38, new Color32(168, 68, 46, 255), () => DebugSwitchStarter(ClassicStarterIds.XiaoBao));
+            AddDebugBtn(debugPanel, "主宠:小酷", 192, 160, 162, 38, new Color32(52, 134, 68, 255), () => DebugSwitchStarter(ClassicStarterIds.XiaoKu));
+            AddDebugBtn(debugPanel, "主宠:小蓝", 366, 160, 162, 38, new Color32(46, 108, 174, 255), () => DebugSwitchStarter(ClassicStarterIds.XiaoLan));
+
+            var items = new (string label, string key)[]
+            {
+                ("Beat 0 · 黑屏字幕 → 幻象战", "beat0_caption"),
+                ("Beat 0 · 直进神属五王幻象战", "beat0_battle"),
+                ("Beat 0b · 蓝色光柱落地", "beat0_comeout"),
+                ("Beat 1a · 官方选性别+昵称", "beat1_role"),
+                ("Beat 1b · 乐飞欢迎+选三主宠", "beat1"),
+                ("Beat 1c · 直开三主宠展示", "beat1_starter_only"),
+                ("Beat 2 · 乐飞热身首战(赢)", "beat2"),
+                ("Beat 3 · 逆属性次战(输)", "beat3"),
+                ("Beat 3b · 乐飞抱小土猪复盘", "beat3_debrief"),
+                ("Beat 4 · 领奇奇解锁底栏", "beat4"),
+                ("Beat 5 · 精灵医院免费回血", "beat5"),
+                ("Beat 6 · 道具店林林奇领球", "beat6"),
+                ("Beat 7a · 风铃路口抓小土猪", "beat7_catch"),
+                ("Beat 7b · 战术面板布阵指引", "beat7_arrange"),
+                ("Beat 8 · 精灵中心再战乐飞", "beat8_rematch"),
+                ("Beat 8b · 毕业发奖与寄语", "beat8_graduate"),
+            };
+
+            float y = 212f;
+            for (int i = 0; i < items.Length; i++)
+            {
+                int col = i % 2;
+                int row = i / 2;
+                string key = items[i].key;
+                AddDebugBtn(debugPanel, items[i].label, 18 + col * 260, y + row * 50, 250, 42,
+                    new Color32(42, 66, 110, 255), () => DebugJump(key));
+            }
+            debugPanel.gameObject.SetActive(false);
+        }
+
+        void AddDebugBtn(RectTransform parent, string label, float x, float y, float w, float h, Color32 bgCol, Action onClick)
+        {
+            var rt = CollectionAssetStore.Node(parent, "Btn_" + label, x, y, w, h);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.color = bgCol;
+            var btn = rt.gameObject.AddComponent<Button>();
+            btn.targetGraphic = img;
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+            btn.onClick.AddListener(() => onClick?.Invoke());
+
+            var lrt = CollectionAssetStore.Node(rt, "Lbl", 4, 0, w - 8, h);
+            var txt = lrt.gameObject.AddComponent<TextMeshProUGUI>();
+            txt.font = cnFont;
+            txt.fontSize = 19;
+            txt.color = Color.white;
+            txt.alignment = TextAlignmentOptions.Center;
+            txt.text = label;
+            txt.raycastTarget = false;
+        }
+
+        void DebugSwitchStarter(int starterId)
+        {
+            flow.SwitchPrologueStarter(starterId);
+            RefreshDebugStatus();
+            qiqi?.Say($"已切换序章主宠为【{ClassicStarterIds.GetDisplayName(starterId)}】(Lv.10)！", "happy", 3.5f);
+        }
+
+        void DebugJump(string key)
+        {
+            StopAllCoroutines();
+            busy = false;
+            script = LoadScript();
+            if (captionCurtain != null) captionCurtain.SetActive(false);
+            if (roleCreatePanel != null) roleCreatePanel.SetActive(false);
+            if (starterPickPanel != null) starterPickPanel.SetActive(false);
+            if (overlayRoot != null) overlayRoot.gameObject.SetActive(true);
+            if (debugPanel != null) debugPanel.gameObject.SetActive(false);
+            var save = flow.ActiveSave;
+            if (save == null) return;
+
+            var starter = FindStarter(save);
+            if (starter == null)
+            {
+                int hp = flow.ResolvePetMaxHp(save.StarterUnitId, 10);
+                starter = save.AddPet(save.StarterUnitId, 10, hp);
+            }
+
+            switch (key)
+            {
+                case "completed":
+                    SetStep(PrologueStep.Completed);
+                    SetHudChromeVisible(true);
+                    if (overlayRoot != null) overlayRoot.gameObject.SetActive(false);
+                    break;
+
+                case "beat0_caption":
+                    SetStep(PrologueStep.IntroVision);
+                    StartCoroutine(PlayBeat0IntroCaption());
+                    break;
+
+                case "beat0_battle":
+                    SetStep(PrologueStep.IntroVision);
+                    LaunchPrologueVisionBattle();
+                    break;
+
+                case "beat0_comeout":
+                    SetStep(PrologueStep.IntroVision);
+                    StartCoroutine(PlayComeOutThenBeat1());
+                    break;
+
+                case "beat1_role":
+                    if (maps != null && maps.CurrentMap?.Id != "pet_center") maps.LoadMap("pet_center");
+                    SetStep(PrologueStep.PickStarter);
+                    OpenRoleCreationPanel(() => RunBeat1PickStarter());
+                    break;
+
+                case "beat1":
+                    if (maps != null && maps.CurrentMap?.Id != "pet_center") maps.LoadMap("pet_center");
+                    SetStep(PrologueStep.PickStarter);
+                    RunBeat1PickStarter();
+                    break;
+
+                case "beat1_starter_only":
+                    if (maps != null && maps.CurrentMap?.Id != "pet_center") maps.LoadMap("pet_center");
+                    SetStep(PrologueStep.PickStarter);
+                    OpenStarterSelectionPanel(() =>
+                    {
+                        SetStep(PrologueStep.FirstBattleWin);
+                        RunBeat2FirstBattle();
+                    });
+                    break;
+
+                case "beat2":
+                    if (maps != null && maps.CurrentMap?.Id != "pet_center") maps.LoadMap("pet_center");
+                    starter.CurrentHp = starter.MaxHp;
+                    save.Gold = 0;
+                    SetStep(PrologueStep.FirstBattleWin);
+                    RunBeat2FirstBattle();
+                    break;
+
+                case "beat3":
+                    if (maps != null && maps.CurrentMap?.Id != "pet_center") maps.LoadMap("pet_center");
+                    starter.CurrentHp = starter.MaxHp;
+                    save.Gold = 0;
+                    SetStep(PrologueStep.SecondBattleLose);
+                    RunBeat3SecondBattle();
+                    break;
+
+                case "beat3_debrief":
+                    if (maps != null && maps.CurrentMap?.Id != "pet_center") maps.LoadMap("pet_center");
+                    starter.CurrentHp = 0;
+                    save.Gold = 0;
+                    SetStep(PrologueStep.SecondBattleLose);
+                    RunBeat3DebriefAndBeat4Qiqi();
+                    break;
+
+                case "beat4":
+                    if (maps != null && maps.CurrentMap?.Id != "pet_center") maps.LoadMap("pet_center");
+                    starter.CurrentHp = 0;
+                    save.Gold = 0;
+                    SetStep(PrologueStep.ReceiveQiqi);
+                    RunBeat4ReceiveQiqi();
+                    break;
+
+                case "beat5":
+                    starter.CurrentHp = 0;
+                    save.Gold = 0;
+                    SetStep(PrologueStep.HospitalHeal);
+                    if (maps != null && maps.CurrentMap?.Id != "pet_hospital") maps.LoadMap("pet_hospital");
+                    RefreshBannerAndHud();
+                    break;
+
+                case "beat6":
+                    starter.CurrentHp = starter.MaxHp;
+                    save.ClaimedRewardFlags.Remove(ItemShopService.PrologueNoviceBallsFlag);
+                    SetStep(PrologueStep.ItemshopClaimBalls);
+                    if (maps != null && maps.CurrentMap?.Id != "itemshop") maps.LoadMap("itemshop");
+                    RefreshBannerAndHud();
+                    break;
+
+                case "beat7_catch":
+                    starter.CurrentHp = starter.MaxHp;
+                    save.OwnedPets.RemoveAll(p => p.UnitId == 28);
+                    if (save.GetItemCount("ball_1") < 5) save.AddItem("ball_1", 5);
+                    SetStep(PrologueStep.CatchPigAndArrange);
+                    if (maps != null && maps.CurrentMap?.Id != "windbellcrossing") maps.LoadMap("windbellcrossing");
+                    RefreshBannerAndHud();
+                    break;
+
+                case "beat7_arrange":
+                    starter.CurrentHp = starter.MaxHp;
+                    if (!save.OwnedPets.Exists(p => p.UnitId == 28))
+                        save.AddPet(28, 10, flow.ResolvePetMaxHp(28, 10));
+                    EnsureStarterDeployedOnly(save);
+                    SetStep(PrologueStep.CatchPigAndArrange);
+                    RefreshBannerAndHud();
+                    break;
+
+                case "beat8_rematch":
+                    starter.CurrentHp = starter.MaxHp;
+                    var pig = save.OwnedPets.Find(p => p.UnitId == 28)
+                        ?? save.AddPet(28, 10, flow.ResolvePetMaxHp(28, 10));
+                    pig.CurrentHp = pig.MaxHp;
+                    save.SetFormation("P");
+                    Array.Clear(save.Tactics.SlotPetInstanceIds, 0, save.Tactics.SlotPetInstanceIds.Length);
+                    save.DeployPetToSlot(pig.InstanceId, 0, "P");
+                    save.DeployPetToSlot(starter.InstanceId, 3, "P");
+                    SetStep(PrologueStep.RematchAndGraduate);
+                    if (maps != null && maps.CurrentMap?.Id != "pet_center") maps.LoadMap("pet_center");
+                    RefreshBannerAndHud();
+                    break;
+
+                case "beat8_graduate":
+                    save.ClaimedRewardFlags.Remove(GraduationClaimFlag);
+                    SetStep(PrologueStep.RematchAndGraduate);
+                    if (maps != null && maps.CurrentMap?.Id != "pet_center") maps.LoadMap("pet_center");
+                    RunBeat8Graduate();
+                    break;
+            }
+            RefreshDebugStatus();
+        }
+#endif
 
         public bool TryHandleLeFeiClick()
         {
@@ -318,7 +629,7 @@ namespace Aoqi.Runtime.UI
 
             SetStep(PrologueStep.PickStarter);
             busy = false;
-            RunBeat1PickStarter();
+            OpenRoleCreationPanel(() => RunBeat1PickStarter());
         }
 
         IEnumerator PlayComeOutFx()
@@ -385,12 +696,262 @@ namespace Aoqi.Runtime.UI
             ShowBeat("beat1PickStarter", () =>
             {
                 busy = false;
-                SetStep(PrologueStep.FirstBattleWin);
-                RunBeat2FirstBattle();
-            }, select: idx =>
+                OpenStarterSelectionPanel(() =>
+                {
+                    SetStep(PrologueStep.FirstBattleWin);
+                    RunBeat2FirstBattle();
+                });
+            });
+        }
+
+        static readonly string[] RandomNicknames =
+        {
+            "星光小奥奇", "烈焰追风者", "清涧游侠", "神宠大师", "奇迹少年",
+            "奥奇学院新生", "时空旅人", "银河训练师", "五王见证者", "风铃守护者"
+        };
+
+        void OpenRoleCreationPanel(Action onDone)
+        {
+            if (roleCreatePanel != null) Destroy(roleCreatePanel);
+            SetHudChromeVisible(false);
+            if (overlayRoot != null) overlayRoot.gameObject.SetActive(true);
+
+            var root = CollectionAssetStore.Node(overlayRoot, "OfficialRoleCreatePanel", 0, 0,
+                CollectionAssetStore.StageWidth, CollectionAssetStore.StageHeight);
+            roleCreatePanel = root.gameObject;
+            root.SetAsLastSibling();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (debugToggleBtn != null) debugToggleBtn.SetAsLastSibling();
+#endif
+
+            // Official blue sci-fi magic-circle stage backdrop from login/activate_res.swf
+            var bgImg = CollectionAssetStore.Node(root, "Bg", 0, 0, 1920, 1120).gameObject.AddComponent<Image>();
+            bgImg.sprite = assetCache?.LoadExternalSprite("prologue/create_role/bg.png");
+            if (bgImg.sprite == null) bgImg.color = new Color32(14, 34, 76, 255);
+
+            var hdr = CollectionAssetStore.Node(root, "Header", 560, 34, 800, 68).gameObject.AddComponent<TextMeshProUGUI>();
+            hdr.font = cnFont;
+            hdr.fontSize = 42;
+            hdr.fontStyle = FontStyles.Bold;
+            hdr.color = new Color32(255, 224, 110, 255);
+            hdr.outlineWidth = 0.25f;
+            hdr.outlineColor = new Color32(12, 28, 66, 255);
+            hdr.alignment = TextAlignmentOptions.Center;
+            hdr.text = "选择你的小奥奇形象与昵称";
+            hdr.raycastTarget = false;
+
+            int chosenGender = flow?.ActiveSave?.Gender ?? 0;
+
+            var boyRt = CollectionAssetStore.Node(root, "BoyBtn", 260, 130, 620, 680);
+            var boyImg = boyRt.gameObject.AddComponent<Image>();
+            boyImg.sprite = assetCache?.LoadExternalSprite("prologue/create_role/boy.png");
+            boyImg.preserveAspect = true;
+            var boyBtn = boyRt.gameObject.AddComponent<Button>();
+            boyBtn.targetGraphic = boyImg;
+
+            var girlRt = CollectionAssetStore.Node(root, "GirlBtn", 1040, 130, 620, 680);
+            var girlImg = girlRt.gameObject.AddComponent<Image>();
+            girlImg.sprite = assetCache?.LoadExternalSprite("prologue/create_role/girl.png");
+            girlImg.preserveAspect = true;
+            var girlBtn = girlRt.gameObject.AddComponent<Button>();
+            girlBtn.targetGraphic = girlImg;
+
+            var boyLbl = CollectionAssetStore.Node(root, "BoyLabel", 440, 816, 260, 48).gameObject.AddComponent<TextMeshProUGUI>();
+            boyLbl.font = cnFont; boyLbl.fontSize = 32; boyLbl.fontStyle = FontStyles.Bold;
+            boyLbl.alignment = TextAlignmentOptions.Center; boyLbl.text = "♂ 男小奥奇"; boyLbl.raycastTarget = false;
+
+            var girlLbl = CollectionAssetStore.Node(root, "GirlLabel", 1220, 816, 260, 48).gameObject.AddComponent<TextMeshProUGUI>();
+            girlLbl.font = cnFont; girlLbl.fontSize = 32; girlLbl.fontStyle = FontStyles.Bold;
+            girlLbl.alignment = TextAlignmentOptions.Center; girlLbl.text = "♀ 女小奥奇"; girlLbl.raycastTarget = false;
+
+            void RefreshGenderVisual()
             {
-                int picked = idx == 1 ? ClassicStarterIds.XiaoKu : idx == 2 ? ClassicStarterIds.XiaoLan : ClassicStarterIds.XiaoBao;
-                flow.SwitchPrologueStarter(picked);
+                bool isBoy = chosenGender == 0;
+                boyImg.color = isBoy ? Color.white : new Color(0.55f, 0.62f, 0.78f, 0.78f);
+                boyRt.localScale = isBoy ? Vector3.one : Vector3.one * 0.90f;
+                boyLbl.color = isBoy ? new Color32(110, 232, 255, 255) : new Color32(150, 170, 200, 200);
+
+                girlImg.color = !isBoy ? Color.white : new Color(0.55f, 0.62f, 0.78f, 0.78f);
+                girlRt.localScale = !isBoy ? Vector3.one : Vector3.one * 0.90f;
+                girlLbl.color = !isBoy ? new Color32(255, 160, 218, 255) : new Color32(150, 170, 200, 200);
+            }
+            boyBtn.onClick.AddListener(() => { chosenGender = 0; RefreshGenderVisual(); });
+            girlBtn.onClick.AddListener(() => { chosenGender = 1; RefreshGenderVisual(); });
+            RefreshGenderVisual();
+
+            // Nickname input + official dice button
+            var nameBox = CollectionAssetStore.Node(root, "NameBox", 660, 884, 510, 64);
+            var nameBg = nameBox.gameObject.AddComponent<Image>();
+            nameBg.color = new Color32(250, 248, 238, 248);
+
+            var textArea = CollectionAssetStore.Node(nameBox, "TextArea", 18, 6, 474, 52);
+            textArea.gameObject.AddComponent<RectMask2D>();
+            var inputText = CollectionAssetStore.Node(textArea, "Text", 0, 0, 474, 52).gameObject.AddComponent<TextMeshProUGUI>();
+            inputText.font = cnFont; inputText.fontSize = 28; inputText.color = new Color32(36, 24, 14, 255);
+            inputText.alignment = TextAlignmentOptions.MidlineLeft;
+            var phText = CollectionAssetStore.Node(textArea, "Placeholder", 0, 0, 474, 52).gameObject.AddComponent<TextMeshProUGUI>();
+            phText.font = cnFont; phText.fontSize = 26; phText.color = new Color32(140, 130, 118, 200);
+            phText.alignment = TextAlignmentOptions.MidlineLeft; phText.text = "请输入你的奥奇名";
+
+            var inputField = nameBox.gameObject.AddComponent<TMP_InputField>();
+            inputField.textViewport = textArea;
+            inputField.textComponent = inputText;
+            inputField.placeholder = phText;
+            inputField.characterLimit = 12;
+            inputField.text = string.IsNullOrWhiteSpace(flow?.ActiveSave?.PlayerName) ? "小奥奇" : flow.ActiveSave.PlayerName;
+
+            var diceRt = CollectionAssetStore.Node(root, "DiceBtn", 1184, 880, 72, 72);
+            var diceImg = diceRt.gameObject.AddComponent<Image>();
+            diceImg.sprite = assetCache?.LoadExternalSprite("prologue/create_role/btn_dice.png");
+            if (diceImg.sprite == null) diceImg.color = new Color32(240, 184, 54, 255);
+            diceImg.preserveAspect = true;
+            var diceBtn = diceRt.gameObject.AddComponent<Button>();
+            diceBtn.targetGraphic = diceImg;
+            diceBtn.onClick.AddListener(() =>
+            {
+                inputField.text = RandomNicknames[UnityEngine.Random.Range(0, RandomNicknames.Length)];
+            });
+
+            // Official 「完成」 button
+            var okRt = CollectionAssetStore.Node(root, "OkBtn", 810, 974, 300, 112);
+            var okImg = okRt.gameObject.AddComponent<Image>();
+            okImg.sprite = assetCache?.LoadExternalSprite("prologue/create_role/btn_ok.png");
+            okImg.preserveAspect = true;
+            if (okImg.sprite == null) okImg.color = new Color32(242, 174, 46, 255);
+            var okBtn = okRt.gameObject.AddComponent<Button>();
+            okBtn.targetGraphic = okImg;
+            okBtn.onClick.AddListener(() =>
+            {
+                if (flow?.ActiveSave != null)
+                {
+                    flow.ActiveSave.Gender = chosenGender;
+                    string nick = (inputField.text ?? "").Trim();
+                    flow.ActiveSave.PlayerName = string.IsNullOrEmpty(nick) ? "小奥奇" : nick;
+                    flow.SaveActive();
+                }
+                Destroy(roleCreatePanel);
+                roleCreatePanel = null;
+                onDone?.Invoke();
+            });
+        }
+
+        void OpenStarterSelectionPanel(Action onDone)
+        {
+            if (starterPickPanel != null) Destroy(starterPickPanel);
+            SetHudChromeVisible(false);
+            if (overlayRoot != null) overlayRoot.gameObject.SetActive(true);
+
+            var root = CollectionAssetStore.Node(overlayRoot, "OfficialStarterPickPanel", 0, 0,
+                CollectionAssetStore.StageWidth, CollectionAssetStore.StageHeight);
+            starterPickPanel = root.gameObject;
+            root.SetAsLastSibling();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (debugToggleBtn != null) debugToggleBtn.SetAsLastSibling();
+#endif
+
+            var bgImg = CollectionAssetStore.Node(root, "Bg", 0, 0, 1920, 1120).gameObject.AddComponent<Image>();
+            bgImg.sprite = assetCache?.LoadExternalSprite("prologue/create_role/bg.png");
+            if (bgImg.sprite == null) bgImg.color = new Color32(14, 34, 76, 255);
+
+            var hdr = CollectionAssetStore.Node(root, "Header", 460, 42, 1000, 70).gameObject.AddComponent<TextMeshProUGUI>();
+            hdr.font = cnFont; hdr.fontSize = 44; hdr.fontStyle = FontStyles.Bold;
+            hdr.color = new Color32(255, 224, 110, 255);
+            hdr.outlineWidth = 0.25f; hdr.outlineColor = new Color32(12, 28, 66, 255);
+            hdr.alignment = TextAlignmentOptions.Center;
+            hdr.text = "挑选你的初代初始伙伴";
+            hdr.raycastTarget = false;
+
+            var starters = new (int id, string name, string desc, Color32 accent)[]
+            {
+                (ClassicStarterIds.XiaoBao, "小爆", "火系 · 利爪\n高爆发物理输出，超杀附带灼烧！", new Color32(255, 116, 66, 255)),
+                (ClassicStarterIds.XiaoKu,  "小酷", "草系 · 平衡\n攻守兼备稳健全能，超杀附带中毒！", new Color32(82, 220, 110, 255)),
+                (ClassicStarterIds.XiaoLan, "小蓝", "水系 · 射击\n精准暴击远程射手，超杀附带冻伤！", new Color32(76, 178, 255, 255)),
+            };
+
+            int pickedId = flow?.ActiveSave != null ? ClassicStarterIds.Normalize(flow.ActiveSave.StarterUnitId) : ClassicStarterIds.XiaoBao;
+            var borders = new Image[3];
+            var cards = new RectTransform[3];
+
+            for (int i = 0; i < 3; i++)
+            {
+                int idx = i;
+                var st = starters[i];
+                float cx = 180 + i * 540;
+
+                var borderRt = CollectionAssetStore.Node(root, $"StarterBorder_{st.id}", cx - 6, 154, 492, 742);
+                var borderImg = borderRt.gameObject.AddComponent<Image>();
+                borderImg.color = st.accent;
+                borders[i] = borderImg;
+
+                var cardRt = CollectionAssetStore.Node(root, $"StarterCard_{st.id}", cx, 160, 480, 730);
+                cards[i] = cardRt;
+                var cardImg = cardRt.gameObject.AddComponent<Image>();
+                cardImg.color = new Color32(18, 34, 68, 232);
+                var btn = cardRt.gameObject.AddComponent<Button>();
+                btn.targetGraphic = cardImg;
+                btn.onClick.AddListener(() =>
+                {
+                    pickedId = st.id;
+                    RefreshStarterCards();
+                });
+
+                // Live 2x MSAA animated pet_large showcase!
+                var petRt = CollectionAssetStore.Node(cardRt, "PetAnim", 240, 420, 320, 320);
+                var petImg = petRt.gameObject.AddComponent<Image>();
+                petImg.raycastTarget = false;
+                var anim = petRt.gameObject.AddComponent<PetIdleAnimator>();
+                anim.Play(petImg, assetCache, st.id, new Vector2(240f, -450f), 2.1f, 380f, 360f);
+
+                // Official element + role icons
+                var tpl = PetAssetCache.GetTemplate(st.id);
+                if (tpl != null && assetCache != null)
+                {
+                    var elemRt = CollectionAssetStore.Node(cardRt, "ElemIcon", 24, 22, 54, 54);
+                    var eImg = elemRt.gameObject.AddComponent<Image>();
+                    eImg.sprite = assetCache.GetElementIcon(tpl.Element);
+                    eImg.preserveAspect = true; eImg.raycastTarget = false;
+
+                    var roleRt = CollectionAssetStore.Node(cardRt, "RoleIcon", 88, 22, 54, 54);
+                    var rImg = roleRt.gameObject.AddComponent<Image>();
+                    rImg.sprite = assetCache.GetRoleIcon(tpl.Role);
+                    rImg.preserveAspect = true; rImg.raycastTarget = false;
+                }
+
+                var nameLbl = CollectionAssetStore.Node(cardRt, "Name", 20, 476, 440, 56).gameObject.AddComponent<TextMeshProUGUI>();
+                nameLbl.font = cnFont; nameLbl.fontSize = 38; nameLbl.fontStyle = FontStyles.Bold;
+                nameLbl.color = Color.white; nameLbl.alignment = TextAlignmentOptions.Center;
+                nameLbl.text = st.name; nameLbl.raycastTarget = false;
+
+                var descLbl = CollectionAssetStore.Node(cardRt, "Desc", 28, 544, 424, 150).gameObject.AddComponent<TextMeshProUGUI>();
+                descLbl.font = cnFont; descLbl.fontSize = 24;
+                descLbl.color = new Color32(226, 238, 255, 255); descLbl.alignment = TextAlignmentOptions.Top;
+                descLbl.text = st.desc; descLbl.raycastTarget = false;
+            }
+
+            void RefreshStarterCards()
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    bool sel = starters[i].id == pickedId;
+                    borders[i].color = sel ? new Color32(255, 222, 92, 255) : new Color32(68, 96, 146, 140);
+                    cards[i].localScale = sel ? Vector3.one * 1.03f : Vector3.one * 0.96f;
+                }
+            }
+            RefreshStarterCards();
+
+            var okRt = CollectionAssetStore.Node(root, "OkBtn", 810, 948, 300, 112);
+            var okImg = okRt.gameObject.AddComponent<Image>();
+            okImg.sprite = assetCache?.LoadExternalSprite("prologue/create_role/btn_ok.png");
+            okImg.preserveAspect = true;
+            if (okImg.sprite == null) okImg.color = new Color32(242, 174, 46, 255);
+            var okBtn = okRt.gameObject.AddComponent<Button>();
+            okBtn.targetGraphic = okImg;
+            okBtn.onClick.AddListener(() =>
+            {
+                flow.SwitchPrologueStarter(pickedId);
+                Destroy(starterPickPanel);
+                starterPickPanel = null;
+                onDone?.Invoke();
             });
         }
 

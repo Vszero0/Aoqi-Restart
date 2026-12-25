@@ -8,10 +8,11 @@
     "role": "魔法",
     "isBoss": false,
     "basicPower": 8500,
+    "loreSummary": "神光超进化五王·诺亚（序章星光试炼表演单位）。",
     "baseStats": { "hp": 11800, "pAtk": 4800, "mAtk": 13800, "pDef": 4200, "mDef": 5800, "sAtk": 19500, "sDef": 6200, "speed": 420 },
     "innateRatesBP": { "hit": 2000, "dodge": 800, "break": 2000, "block": 0, "crit": 3500, "antiCrit": 500 },
-    "normalSkill": { "name": "圣光审判", "effects": [{ "type": "damage", "target": "enemy", "channel": "magic", "powerBP": 12000 }] },
-    "superSkill": { "name": "时空神罚·星辰破晓", "effects": [{ "type": "damage", "target": "enemy", "channel": "super", "powerBP": 19000 }] },
+    "normalSkill": { "name": "圣光审判", "loreDescription": "释放神圣光刃打击敌方目标。", "effects": [{ "type": "damage", "target": "enemy", "channel": "magic", "powerBP": 12000 }] },
+    "superSkill": { "name": "时空神罚·星辰破晓", "loreDescription": "召唤时空星辰之力降下终极神罚。", "effects": [{ "type": "damage", "target": "enemy", "channel": "super", "powerBP": 19000 }] },
     "passive": []
   },
   {
@@ -23,10 +24,11 @@
     "role": "利爪",
     "isBoss": false,
     "basicPower": 8500,
+    "loreSummary": "神暗超进化五王·修尔（序章星光试炼表演单位）。",
     "baseStats": { "hp": 11600, "pAtk": 13600, "mAtk": 4200, "pDef": 4400, "mDef": 4600, "sAtk": 19800, "sDef": 5800, "speed": 440 },
     "innateRatesBP": { "hit": 2000, "dodge": 1200, "break": 2500, "block": 0, "crit": 4000, "antiCrit": 500 },
-    "normalSkill": { "name": "魔神噬影斩", "effects": [{ "type": "damage", "target": "enemy", "channel": "physical", "powerBP": 12000 }] },
-    "superSkill": { "name": "暗黑魔神·永夜裁决", "effects": [{ "type": "damage", "target": "enemy", "channel": "super", "powerBP": 19500 }] },
+    "normalSkill": { "name": "魔神噬影斩", "loreDescription": "以暗黑魔刃撕裂敌阵。", "effects": [{ "type": "damage", "target": "enemy", "channel": "physical", "powerBP": 12000 }] },
+    "superSkill": { "name": "暗黑魔神·永夜裁决", "loreDescription": "解放暗黑魔神之力斩断永夜。", "effects": [{ "type": "damage", "target": "enemy", "channel": "super", "powerBP": 19500 }] },
     "passive": []
   },
   {
@@ -38,10 +40,11 @@
     "role": "射击",
     "isBoss": false,
     "basicPower": 8500,
+    "loreSummary": "神水超进化五王·帝释天（序章星光试炼表演单位）。",
     "baseStats": { "hp": 11500, "pAtk": 13400, "mAtk": 4000, "pDef": 4300, "mDef": 4500, "sAtk": 19600, "sDef": 5900, "speed": 430 },
     "innateRatesBP": { "hit": 2500, "dodge": 1000, "break": 2500, "block": 0, "crit": 3500, "antiCrit": 500 },
-    "normalSkill": { "name": "苍穹天箭", "effects": [{ "type": "damage", "target": "enemy", "channel": "physical", "powerBP": 12000 }] },
-    "superSkill": { "name": "圣王穿云·苍穹破界", "effects": [{ "type": "damage", "target": "enemy", "channel": "super", "powerBP": 19200 }] },
+    "normalSkill": { "name": "苍穹天箭", "loreDescription": "疾射苍穹圣箭贯穿透骨。", "effects": [{ "type": "damage", "target": "enemy", "channel": "physical", "powerBP": 12000 }] },
+    "superSkill": { "name": "圣王穿云·苍穹破界", "loreDescription": "凝聚苍穹神水箭雨洞穿天地。", "effects": [{ "type": "damage", "target": "enemy", "channel": "super", "powerBP": 19200 }] },
     "passive": []
   },
   {
@@ -53,10 +56,11 @@
     "role": "肉盾",
     "isBoss": false,
     "basicPower": 8500,
+    "loreSummary": "神草超进化五王·阿瑞斯（序章星光试炼表演单位）。",
     "baseStats": { "hp": 16500, "pAtk": 11800, "mAtk": 3800, "pDef": 7200, "mDef": 6800, "sAtk": 17600, "sDef": 7400, "speed": 450 },
     "innateRatesBP": { "hit": 2000, "dodge": 500, "break": 2000, "block": 3500, "crit": 2500, "antiCrit": 1500 },
-    "normalSkill": { "name": "森罗圣盾击", "effects": [{ "type": "damage", "target": "enemy", "channel": "physical", "powerBP": 11500 }] },
-    "superSkill": { "name": "生命圣域·森罗万象", "effects": [{ "type": "damage", "target": "enemy", "channel": "super", "powerBP": 17500 }, { "type": "shield", "target": "self", "amountBP": 2500 }] },
+    "normalSkill": { "name": "森罗圣盾击", "loreDescription": "挥舞生命圣盾重击对手。", "effects": [{ "type": "damage", "target": "enemy", "channel": "physical", "powerBP": 11500 }] },
+    "superSkill": { "name": "生命圣域·森罗万象", "loreDescription": "展开森罗生命圣域重击对手。", "effects": [{ "type": "damage", "target": "enemy", "channel": "super", "powerBP": 17500 }] },
     "passive": []
   },
   {
@@ -68,10 +72,11 @@
     "role": "平衡",
     "isBoss": false,
     "basicPower": 8500,
+    "loreSummary": "神火超进化五王·龙炎（序章星光试炼表演单位）。",
     "baseStats": { "hp": 13200, "pAtk": 13800, "mAtk": 4000, "pDef": 5800, "mDef": 5200, "sAtk": 19800, "sDef": 6400, "speed": 435 },
     "innateRatesBP": { "hit": 2000, "dodge": 800, "break": 2500, "block": 1500, "crit": 3500, "antiCrit": 800 },
-    "normalSkill": { "name": "焚天烈焰斩", "effects": [{ "type": "damage", "target": "enemy", "channel": "physical", "powerBP": 12000 }] },
-    "superSkill": { "name": "焚天灭世·战神龙焰", "effects": [{ "type": "damage", "target": "enemy", "channel": "super", "powerBP": 19500 }] },
+    "normalSkill": { "name": "焚天烈焰斩", "loreDescription": "烈焰龙刃横扫强敌。", "effects": [{ "type": "damage", "target": "enemy", "channel": "physical", "powerBP": 12000 }] },
+    "superSkill": { "name": "焚天灭世·战神龙焰", "loreDescription": "释放焚天灭世之龙炎终结对手。", "effects": [{ "type": "damage", "target": "enemy", "channel": "super", "powerBP": 19500 }] },
     "passive": []
   },
   {
@@ -83,10 +88,11 @@
     "role": "魔法",
     "isBoss": true,
     "basicPower": 9999,
+    "loreSummary": "统御暗影军团的系统专属巨型 BOSS（玩家不可获取）。",
     "baseStats": { "hp": 22000, "pAtk": 4000, "mAtk": 6800, "pDef": 2400, "mDef": 2400, "sAtk": 9200, "sDef": 2400, "speed": 120 },
     "innateRatesBP": { "hit": 500, "dodge": 0, "break": 0, "block": 0, "crit": 0, "antiCrit": 0 },
-    "normalSkill": { "name": "暗影侵蚀", "effects": [{ "type": "damage", "target": "enemy", "channel": "magic", "powerBP": 9000 }] },
-    "superSkill": { "name": "暗影吞噬", "effects": [{ "type": "damage", "target": "enemy", "channel": "super", "powerBP": 12000 }] },
+    "normalSkill": { "name": "暗影侵蚀", "loreDescription": "释放暗影能量侵蚀敌方。", "effects": [{ "type": "damage", "target": "enemy", "channel": "magic", "powerBP": 9000 }] },
+    "superSkill": { "name": "暗影吞噬", "loreDescription": "掀起暗影风暴吞噬全场。", "effects": [{ "type": "damage", "target": "enemy", "channel": "super", "powerBP": 12000 }] },
     "passive": []
   }
 ]
