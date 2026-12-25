@@ -378,6 +378,12 @@ namespace Aoqi.Runtime.Quest
 
             if (isPreview)
                 activeSave.HealAllBagPets();
+            else if (!flow.TryValidateActiveFormationForBattle(out var qiqiTip))
+            {
+                GameFlowManager.NotifyQiqi(qiqiTip);
+                Notice(qiqiTip);
+                return;
+            }
 
             BattleTransitionRequest req;
             try
@@ -416,7 +422,7 @@ namespace Aoqi.Runtime.Quest
             Array.Copy(battle.EnemyLevels, req.TeamBLevels, Math.Min(battle.EnemyLevels.Length, req.TeamBLevels.Length));
 
             var pets = save.GetDeployedPets();
-            if (pets.Count == 0 && save.BagOrder.Count > 0)
+            if (isPreview && pets.Count == 0 && save.BagOrder.Count > 0)
             {
                 var first = save.FindPet(save.BagOrder[0]);
                 if (first != null) pets.Add((0, first));
@@ -429,7 +435,12 @@ namespace Aoqi.Runtime.Quest
                 req.TeamAInitialHp[slot] = pet.CurrentHp;
             }
             if (!Array.Exists(req.TeamAUnitIds, id => id != 0))
-                throw new InvalidOperationException("当前没有可出战的健康精灵，请先回精灵医院恢复体力或调整布阵。");
+            {
+                string formName = Aoqi.Runtime.UI.PetAssetCache.GetFormationName(save.Tactics.ActiveFormationId);
+                throw new InvalidOperationException(pets.Count == 0
+                    ? $"当前出战阵型【{formName}】里还没有放入精灵哦！先点击右下角【战术】放入精灵并设为出战阵型再来战斗吧～"
+                    : $"当前出战阵型【{formName}】里的精灵体力都已经耗尽啦！快去【精灵医院】免费恢复体力，或在【战术】里换上健康精灵再来挑战吧～");
+            }
             return req;
         }
 

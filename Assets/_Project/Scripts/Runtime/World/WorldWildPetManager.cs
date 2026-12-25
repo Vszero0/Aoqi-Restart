@@ -797,47 +797,10 @@ namespace Aoqi.Runtime.World
 
         static bool HasHealthyBattlePet(out string qiqiTip)
         {
-            qiqiTip = null;
-            var flow = GameFlowManager.EnsureInstance();
-            var save = flow.ActiveSave;
-            if (save == null) return true;
-
-            var pets = save.GetDeployedPets();
-            if (pets.Count == 0 && save.BagOrder.Count > 0)
-            {
-                var first = save.FindPet(save.BagOrder[0]);
-                if (first != null) pets.Add((0, first));
-            }
-
-            if (pets.Count == 0)
-            {
-                qiqiTip = "出战阵容里还没有精灵哦！先点击右下角【布阵】派上精灵再来挑战吧～";
-                return false;
-            }
-
-            for (int i = 0; i < pets.Count; i++)
-            {
-                if (pets[i].Pet != null && pets[i].Pet.CurrentHp != 0)
-                    return true;
-            }
-
-            qiqiTip = "出战阵容里的精灵体力都已经耗尽啦！快去【精灵医院】免费恢复体力，或在【布阵】里换上健康精灵再来挑战吧～";
-            return false;
+            return GameFlowManager.EnsureInstance().TryValidateActiveFormationForBattle(out qiqiTip);
         }
 
-        void NotifyViaQiqi(string message)
-        {
-            if (string.IsNullOrEmpty(message)) return;
-            var qiqi = FindObjectOfType<Aoqi.Runtime.UI.QiqiAssistantController>(true);
-            if (qiqi != null)
-            {
-                qiqi.Say(message, "wink", 6.5f);
-                return;
-            }
-            var hud = FindObjectOfType<Aoqi.Runtime.UI.MainHudController>(true);
-            if (hud != null)
-                hud.ShowModal("奇奇提示", message);
-        }
+        void NotifyViaQiqi(string message) => GameFlowManager.NotifyQiqi(message);
 
         void LaunchWildBattle(WildPetActor actor)
         {

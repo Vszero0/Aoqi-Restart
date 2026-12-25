@@ -117,12 +117,19 @@ namespace Aoqi.Runtime.UI
         public event Action OnOpenBagRequested;
 #pragma warning restore CS0067
 
+        string viewingFormationId; // formation currently viewed/edited in this panel (distinct from ActiveFormationId until confirmed)
         int selectedSlotOrder = -1; // 0..4 active order slot
         string selectedCandidateInstanceId; // right-side pet selected for click-to-place
         int currentPage;
         int candidateSortMode; // 0=默认, 1=战力, 2=等级
         float toastExpireTime;
         readonly List<OwnedPetInstance> bagCandidates = new();
+        Button setActiveFormationButton;
+        Image setActiveFormationBg;
+        TMP_Text setActiveFormationText;
+        Sprite setActiveOnSprite;
+        Sprite setActiveCurSprite;
+        readonly Dictionary<string, GameObject> activeBarBadges = new(StringComparer.Ordinal);
 
         public void Configure1To1(
             GameObject root,
@@ -232,6 +239,129 @@ namespace Aoqi.Runtime.UI
                     opt.Button.onClick.AddListener(() => ShowToast(msg));
                 }
             }
+
+            EnsureSetActiveFormationUi();
+        }
+
+        void EnsureSetActiveFormationUi()
+        {
+            if (autoDeployButton == null) return;
+            var parent = autoDeployButton.transform.parent as RectTransform;
+            if (parent == null) return;
+
+            // Place "一键布阵" and "设为出战" side-by-side cleanly on the top bezel of the 3x3 grid (x=481..970)
+            var autoRt = autoDeployButton.GetComponent<RectTransform>();
+            if (autoRt != null)
+            {
+                autoRt.anchoredPosition = new Vector2(476f, -240f);
+                autoRt.sizeDelta = new Vector2(246f, 60f);
+            }
+
+            if (setActiveFormationButton == null)
+            {
+                setActiveOnSprite = assetCache != null ? assetCache.LoadExternalSprite("ui/tactics/btn_set_active_on.png") : null;
+                setActiveCurSprite = assetCache != null ? assetCache.LoadExternalSprite("ui/tactics/btn_set_active_cur.png") : null;
+
+                var existing = parent.Find("Btn_SetActiveFormation");
+                if (existing != null)
+                {
+                    setActiveFormationButton = existing.GetComponent<Button>();
+                    setActiveFormationBg = existing.GetComponent<Image>();
+                    setActiveFormationText = existing.GetComponentInChildren<TMP_Text>(true);
+                }
+                else
+                {
+                    var go = new GameObject("Btn_SetActiveFormation", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+                    go.transform.SetParent(parent, false);
+                    var rt = go.GetComponent<RectTransform>();
+                    rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+                    rt.pivot = new Vector2(0f, 1f);
+                    rt.anchoredPosition = new Vector2(730f, -240f);
+                    rt.sizeDelta = new Vector2(246f, 60f);
+
+                    setActiveFormationBg = go.GetComponent<Image>();
+                    setActiveFormationBg.sprite = setActiveOnSprite != null ? setActiveOnSprite : barOnSprite;
+                    setActiveFormationBg.type = Image.Type.Simple;
+                    setActiveFormationBg.preserveAspect = true;
+
+                    setActiveFormationButton = go.GetComponent<Button>();
+                    setActiveFormationButton.targetGraphic = setActiveFormationBg;
+
+                    var txtGo = new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+                    txtGo.transform.SetParent(go.transform, false);
+                    var txtRt = txtGo.GetComponent<RectTransform>();
+                    txtRt.anchorMin = Vector2.zero;
+                    txtRt.anchorMax = Vector2.one;
+                    txtRt.offsetMin = new Vector2(8f, 4f);
+                    txtRt.offsetMax = new Vector2(-8f, -4f);
+
+                    var label = txtGo.GetComponent<TextMeshProUGUI>();
+                    label.font = toastText != null ? toastText.font : (formationButtons != null && formationButtons.Length > 0 ? formationButtons[0]?.TitleText?.font : null);
+                    label.text = "设为出战";
+                    label.fontSize = 26;
+                    label.fontStyle = FontStyles.Bold;
+                    label.alignment = TextAlignmentOptions.Center;
+                    label.color = Color.white;
+                    label.outlineWidth = 0.25f;
+                    label.outlineColor = new Color32(10, 52, 36, 255);
+                    label.raycastTarget = false;
+                    setActiveFormationText = label;
+                    if (setActiveOnSprite != null)
+                        txtGo.SetActive(false);
+                }
+
+                if (setActiveFormationButton != null)
+                    setActiveFormationButton.onClick.AddListener(OnSetActiveFormationClicked);
+            }
+
+            // Clone official "出战" badge onto each left formation bar to clearly mark the active battle formation
+            Sprite fightBadgeSprite = null;
+            if (candidateSlots != null)
+            {
+                for (int i = 0; i < candidateSlots.Length; i++)
+                {
+                    var badgeObj = candidateSlots[i]?.DeployedBadge;
+                    if (badgeObj == null) continue;
+                    var badgeImg = badgeObj.GetComponent<Image>();
+                    if (badgeImg != null && badgeImg.sprite != null)
+                    {
+                        fightBadgeSprite = badgeImg.sprite;
+                        break;
+                    }
+                }
+            }
+
+            if (formationButtons != null && fightBadgeSprite != null)
+            {
+                foreach (var fb in formationButtons)
+                {
+                    if (fb?.BgImage == null || string.IsNullOrEmpty(fb.FormationId) || activeBarBadges.ContainsKey(fb.FormationId))
+                        continue;
+                    var barRt = fb.BgImage.rectTransform;
+                    var badgeTf = barRt.Find("ActiveBattleBadge");
+                    GameObject badgeGo;
+                    if (badgeTf != null)
+                    {
+                        badgeGo = badgeTf.gameObject;
+                    }
+                    else
+                    {
+                        badgeGo = new GameObject("ActiveBattleBadge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                        badgeGo.transform.SetParent(barRt, false);
+                        var brt = badgeGo.GetComponent<RectTransform>();
+                        brt.anchorMin = brt.anchorMax = new Vector2(1f, 1f);
+                        brt.pivot = new Vector2(1f, 1f);
+                        brt.anchoredPosition = new Vector2(-4f, 4f);
+                        brt.sizeDelta = new Vector2(56f, 40f);
+                        var img = badgeGo.GetComponent<Image>();
+                        img.sprite = fightBadgeSprite;
+                        img.preserveAspect = true;
+                        img.raycastTarget = false;
+                    }
+                    badgeGo.SetActive(false);
+                    activeBarBadges[fb.FormationId] = badgeGo;
+                }
+            }
         }
 
         GameObject ToastContainer => (toastText != null && toastText.transform.parent != null && toastText.transform.parent.name == "ToastBanner")
@@ -249,6 +379,9 @@ namespace Aoqi.Runtime.UI
         {
             if (panelRoot == null) return;
             EnsureBound();
+            var flow = GameFlowManager.EnsureInstance();
+            flow.EnsureDefaultDevSave();
+            viewingFormationId = flow.ActiveSave?.Tactics?.ActiveFormationId ?? "P";
             selectedSlotOrder = -1;
             selectedCandidateInstanceId = null;
             currentPage = 0;
@@ -275,24 +408,58 @@ namespace Aoqi.Runtime.UI
             Refresh();
         }
 
+        string CurrentViewingFormationId(PlayerSaveProfile save)
+        {
+            if (string.IsNullOrWhiteSpace(viewingFormationId))
+                viewingFormationId = save?.Tactics?.ActiveFormationId ?? "P";
+            return viewingFormationId;
+        }
+
+        string GetFormationDisplayName(string fid)
+        {
+            if (formationButtons != null)
+            {
+                foreach (var fb in formationButtons)
+                    if (fb != null && string.Equals(fb.FormationId, fid, StringComparison.Ordinal))
+                        return fb.DisplayName;
+            }
+            return PetAssetCache.GetFormationName(fid);
+        }
+
         void OnSelectFormation(FormationOptionRefs fb)
+        {
+            if (fb == null || string.IsNullOrEmpty(fb.FormationId)) return;
+            var flow = GameFlowManager.EnsureInstance();
+            var save = flow.ActiveSave;
+            if (save == null) return;
+            // Ensure all 10 standard formations are unlocked; clicking a bar only switches the viewed/edited formation.
+            save.UnlockFormation(fb.FormationId);
+            viewingFormationId = fb.FormationId;
+            selectedSlotOrder = -1;
+            selectedCandidateInstanceId = null;
+            Refresh();
+            bool isBattleActive = string.Equals(save.Tactics.ActiveFormationId, fb.FormationId, StringComparison.Ordinal);
+            ShowToast(isBattleActive
+                ? $"正在查看当前出战阵型【{fb.DisplayName}】（{fb.BonusText}）"
+                : $"已切换到【{fb.DisplayName}】（{fb.BonusText}），可自由布阵保存；点击「设为出战阵型」即可用于战斗。");
+        }
+
+        void OnSetActiveFormationClicked()
         {
             var flow = GameFlowManager.EnsureInstance();
             var save = flow.ActiveSave;
             if (save == null) return;
-            // Ensure all 10 standard formations are unlocked for the player
-            save.UnlockFormation(fb.FormationId);
-            if (save.SetFormation(fb.FormationId))
+            string fid = CurrentViewingFormationId(save);
+            save.UnlockFormation(fid);
+            if (save.SetFormation(fid))
             {
                 flow.SaveActive();
-                selectedSlotOrder = -1;
-                selectedCandidateInstanceId = null;
                 Refresh();
-                ShowToast($"已切换为【{fb.DisplayName}】（{fb.BonusText}）");
-            }
-            else
-            {
-                ShowToast($"阵型【{fb.DisplayName}】切换失败。");
+                string name = GetFormationDisplayName(fid);
+                int count = save.GetDeployedPets(fid).Count;
+                ShowToast(count > 0
+                    ? $"已将【{name}】设为当前出战阵型（已上阵 {count} 只精灵）！"
+                    : $"已将【{name}】设为当前出战阵型（当前尚未放入精灵，请布阵后再进入战斗）。");
             }
         }
 
@@ -317,10 +484,12 @@ namespace Aoqi.Runtime.UI
             var save = flow.ActiveSave;
             if (save == null) return;
 
-            int order = FindSlotOrderForScreenPos(save.Tactics.ActiveFormationId, row, screenCol);
+            string viewFid = CurrentViewingFormationId(save);
+            int order = FindSlotOrderForScreenPos(viewFid, row, screenCol);
             if (order < 0) return;
 
-            string occupant = save.Tactics.SlotPetInstanceIds[order];
+            var slots = save.GetFormationSlots(viewFid);
+            string occupant = slots[order];
 
             // Case 1: User already picked a candidate pet on the right -> place/replace/swap into this grid cell!
             if (!string.IsNullOrEmpty(selectedCandidateInstanceId))
@@ -337,7 +506,7 @@ namespace Aoqi.Runtime.UI
                 // Clicking the exact same cell where this chosen pet already stands -> undeploy it cleanly
                 if (string.Equals(occupant, selectedCandidateInstanceId, StringComparison.Ordinal))
                 {
-                    save.UndeploySlot(order);
+                    save.UndeploySlot(order, viewFid);
                     flow.SaveActive();
                     selectedCandidateInstanceId = null;
                     selectedSlotOrder = -1;
@@ -348,7 +517,7 @@ namespace Aoqi.Runtime.UI
 
                 bool hadOccupant = !string.IsNullOrEmpty(occupant);
                 string prevName = hadOccupant ? PetAssetCache.GetPetName(save.FindPet(occupant)) : "";
-                if (save.DeployPetToSlot(selectedCandidateInstanceId, order))
+                if (save.DeployPetToSlot(selectedCandidateInstanceId, order, viewFid))
                 {
                     flow.SaveActive();
                     selectedCandidateInstanceId = null;
@@ -364,11 +533,10 @@ namespace Aoqi.Runtime.UI
             // Case 2: User already selected another active grid cell -> swap them!
             if (selectedSlotOrder >= 0 && selectedSlotOrder != order)
             {
-                string prevOccupant = save.Tactics.SlotPetInstanceIds[selectedSlotOrder];
+                string prevOccupant = slots[selectedSlotOrder];
                 if (!string.IsNullOrEmpty(prevOccupant) || !string.IsNullOrEmpty(occupant))
                 {
-                    save.Tactics.SlotPetInstanceIds[selectedSlotOrder] = occupant;
-                    save.Tactics.SlotPetInstanceIds[order] = prevOccupant;
+                    save.SwapFormationSlots(selectedSlotOrder, order, viewFid);
                     flow.SaveActive();
                     selectedSlotOrder = -1;
                     Refresh();
@@ -383,7 +551,7 @@ namespace Aoqi.Runtime.UI
                 if (!string.IsNullOrEmpty(occupant))
                 {
                     var pet = save.FindPet(occupant);
-                    save.UndeploySlot(order);
+                    save.UndeploySlot(order, viewFid);
                     flow.SaveActive();
                     selectedSlotOrder = -1;
                     Refresh();
@@ -419,6 +587,8 @@ namespace Aoqi.Runtime.UI
 
             var flow = GameFlowManager.EnsureInstance();
             var save = flow.ActiveSave;
+            string viewFid = CurrentViewingFormationId(save);
+            var slots = save.GetFormationSlots(viewFid);
             var pet = bagCandidates[idx];
             string name = PetAssetCache.GetPetName(pet);
 
@@ -426,10 +596,10 @@ namespace Aoqi.Runtime.UI
             if (selectedSlotOrder >= 0)
             {
                 int targetSlot = selectedSlotOrder;
-                string existingId = save.Tactics.SlotPetInstanceIds[targetSlot];
+                string existingId = slots[targetSlot];
                 if (string.Equals(existingId, pet.InstanceId, StringComparison.Ordinal))
                 {
-                    save.UndeploySlot(targetSlot);
+                    save.UndeploySlot(targetSlot, viewFid);
                     flow.SaveActive();
                     selectedSlotOrder = -1;
                     selectedCandidateInstanceId = null;
@@ -438,7 +608,7 @@ namespace Aoqi.Runtime.UI
                     return;
                 }
 
-                if (save.DeployPetToSlot(pet.InstanceId, targetSlot))
+                if (save.DeployPetToSlot(pet.InstanceId, targetSlot, viewFid))
                 {
                     flow.SaveActive();
                     selectedSlotOrder = -1;
@@ -462,7 +632,7 @@ namespace Aoqi.Runtime.UI
             selectedCandidateInstanceId = pet.InstanceId;
             selectedSlotOrder = -1;
             Refresh();
-            int curSlot = save.GetDeployedSlotIndex(pet.InstanceId);
+            int curSlot = save.GetDeployedSlotIndex(pet.InstanceId, viewFid);
             ShowToast(curSlot >= 0
                 ? $"已选中【{name}】（当前在 {curSlot + 1} 号位）：点击阵内任意格可换位，点它自己所在格可下阵。"
                 : $"已选中【{name}】：请点击左侧 3×3 阵型中的任意位置（空格或已有精灵）放上去！");
@@ -489,8 +659,8 @@ namespace Aoqi.Runtime.UI
                 return;
             }
 
-            for (int i = 0; i < PlayerSaveProfile.FormationSlotCount; i++)
-                save.Tactics.SlotPetInstanceIds[i] = null;
+            string viewFid = CurrentViewingFormationId(save);
+            save.ClearFormationSlots(viewFid);
 
             var ranked = bag
                 .OrderByDescending(p => p.CurrentHp > 0 ? 1 : 0)
@@ -499,13 +669,13 @@ namespace Aoqi.Runtime.UI
                 .ToList();
 
             for (int i = 0; i < ranked.Count; i++)
-                save.DeployPetToSlot(ranked[i].InstanceId, i);
+                save.DeployPetToSlot(ranked[i].InstanceId, i, viewFid);
 
             flow.SaveActive();
             selectedSlotOrder = -1;
             selectedCandidateInstanceId = null;
             Refresh();
-            ShowToast($"一键布阵完成！已按战力上阵 {ranked.Count} 只背包精灵。");
+            ShowToast($"【{GetFormationDisplayName(viewFid)}】一键布阵完成！已按战力上阵 {ranked.Count} 只背包精灵。");
         }
 
         public void Refresh()
@@ -514,9 +684,11 @@ namespace Aoqi.Runtime.UI
             flow.EnsureDefaultDevSave();
             var save = flow.ActiveSave;
             string activeFid = save.Tactics.ActiveFormationId;
+            string viewFid = CurrentViewingFormationId(save);
+            var viewSlots = save.GetFormationSlots(viewFid);
 
-            // 1. Official Fiery/Green Bitmap Digits for Total Combat Power & First-Strike Speed
-            var deployed = save.GetDeployedPets();
+            // 1. Official Fiery/Green Bitmap Digits for Total Combat Power & First-Strike Speed (of the viewed formation)
+            var deployed = save.GetDeployedPets(viewFid);
             int totalPower = 0;
             int totalSpeed = 0;
             foreach (var (_, pet) in deployed)
@@ -527,13 +699,40 @@ namespace Aoqi.Runtime.UI
             RenderBitmapNumber(powerDigitImages, powerDigitSprites, totalPower);
             RenderBitmapNumber(speedDigitImages, speedDigitSprites, totalSpeed);
 
-            // 2. Left 10 Official Formation Bars (ALL 10 unlocked & playable!)
+            // 1b. Update explicit "设为出战" / "当前出战" official trapezoid tab button state
+            bool viewingIsActive = string.Equals(viewFid, activeFid, StringComparison.Ordinal);
+            if (setActiveFormationButton != null)
+            {
+                setActiveFormationButton.interactable = !viewingIsActive;
+                bool hasBakedArt = setActiveOnSprite != null && setActiveCurSprite != null;
+                if (setActiveFormationBg != null)
+                {
+                    if (hasBakedArt)
+                    {
+                        setActiveFormationBg.sprite = viewingIsActive ? setActiveCurSprite : setActiveOnSprite;
+                        setActiveFormationBg.color = Color.white;
+                    }
+                    else
+                    {
+                        setActiveFormationBg.color = viewingIsActive ? new Color(0.76f, 0.84f, 0.90f, 0.92f) : Color.white;
+                    }
+                }
+                if (setActiveFormationText != null)
+                {
+                    setActiveFormationText.gameObject.SetActive(!hasBakedArt);
+                    if (!hasBakedArt)
+                        setActiveFormationText.text = viewingIsActive ? "当前出战" : "设为出战";
+                }
+            }
+
+            // 2. Left 10 Official Formation Bars (highlight viewed formation, show "出战" badge on ActiveFormationId)
             if (formationButtons != null)
             {
                 foreach (var fb in formationButtons)
                 {
                     if (fb == null) continue;
-                    bool isCur = string.Equals(fb.FormationId, activeFid, StringComparison.Ordinal);
+                    bool isCur = string.Equals(fb.FormationId, viewFid, StringComparison.Ordinal);
+                    bool isBattleActive = string.Equals(fb.FormationId, activeFid, StringComparison.Ordinal);
                     if (fb.BgImage != null)
                     {
                         if (barOnSprite != null && barOffSprite != null)
@@ -558,16 +757,20 @@ namespace Aoqi.Runtime.UI
                     {
                         fb.SubtitleRoot.SetActive(isCur);
                     }
+                    if (!string.IsNullOrEmpty(fb.FormationId) && activeBarBadges.TryGetValue(fb.FormationId, out var badgeGo) && badgeGo != null)
+                    {
+                        badgeGo.SetActive(isBattleActive);
+                    }
                 }
             }
 
-            // 3. Center 3x3 right-facing tactical grid
+            // 3. Center 3x3 right-facing tactical grid (shows viewed formation's saved slots)
             if (gridCells != null)
             {
                 foreach (var cell in gridCells)
                 {
                     if (cell == null) continue;
-                    int order = FindSlotOrderForScreenPos(activeFid, cell.Row, cell.ScreenCol);
+                    int order = FindSlotOrderForScreenPos(viewFid, cell.Row, cell.ScreenCol);
                     bool active = order >= 0;
 
                     if (cell.Button != null) cell.Button.interactable = active;
@@ -585,7 +788,7 @@ namespace Aoqi.Runtime.UI
                         continue;
                     }
 
-                    string occupantId = save.Tactics.SlotPetInstanceIds[order];
+                    string occupantId = viewSlots[order];
                     var pet = save.FindPet(occupantId);
                     bool hasPet = pet != null && pet.StorageZone == PetStorageZone.Bag;
 
@@ -597,10 +800,12 @@ namespace Aoqi.Runtime.UI
                         if (cell.PetOccupiedRoot != null) cell.PetOccupiedRoot.SetActive(true);
                         if (cell.AvatarImage != null)
                         {
-                            var av = assetCache != null ? assetCache.GetAvatar(pet.UnitId) : null;
+                            var av = assetCache != null
+                                ? (pet.CurrentHp <= 0 ? assetCache.GetGrayAvatar(pet.UnitId) : assetCache.GetAvatar(pet.UnitId))
+                                : null;
                             cell.AvatarImage.sprite = av;
                             cell.AvatarImage.enabled = av != null;
-                            cell.AvatarImage.color = pet.CurrentHp <= 0 ? new Color(1f, 0.55f, 0.55f, 1f) : Color.white;
+                            cell.AvatarImage.color = Color.white;
                         }
                         if (cell.ElementIconImage != null)
                         {
@@ -655,9 +860,12 @@ namespace Aoqi.Runtime.UI
                         var pet = bagCandidates[idx];
                         if (s.AvatarImage != null)
                         {
-                            var av = assetCache != null ? assetCache.GetAvatar(pet.UnitId) : null;
+                            var av = assetCache != null
+                                ? (pet.CurrentHp <= 0 ? assetCache.GetGrayAvatar(pet.UnitId) : assetCache.GetAvatar(pet.UnitId))
+                                : null;
                             s.AvatarImage.sprite = av;
                             s.AvatarImage.enabled = av != null;
+                            s.AvatarImage.color = Color.white;
                         }
                         if (s.ElementIconImage != null)
                         {
@@ -667,7 +875,7 @@ namespace Aoqi.Runtime.UI
                             if (s.AttrRingImage != null) s.AttrRingImage.enabled = elSp != null;
                         }
                         if (s.LevelText != null) s.LevelText.text = $"lv{pet.Level}";
-                        if (s.DeployedBadge != null) s.DeployedBadge.SetActive(save.IsPetDeployed(pet.InstanceId));
+                        if (s.DeployedBadge != null) s.DeployedBadge.SetActive(save.IsPetDeployed(pet.InstanceId, viewFid));
                         if (s.SelectionBorder != null)
                             s.SelectionBorder.enabled = string.Equals(selectedCandidateInstanceId, pet.InstanceId, StringComparison.Ordinal);
                         if (s.VipPlaceholderObject != null) s.VipPlaceholderObject.SetActive(false);

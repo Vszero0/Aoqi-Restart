@@ -417,13 +417,46 @@ namespace Aoqi.Runtime.Flow
 
         internal List<(int SlotIndex, OwnedPetInstance Pet)> GetBattlePets()
         {
-            var pets = ActiveSave.GetDeployedPets();
-            if (pets.Count == 0 && ActiveSave.BagOrder.Count > 0)
+            if (ActiveSave == null) return new List<(int, OwnedPetInstance)>();
+            return ActiveSave.GetDeployedPets();
+        }
+
+        public bool TryValidateActiveFormationForBattle(out string qiqiMessage)
+        {
+            qiqiMessage = null;
+            EnsureDefaultDevSave();
+            if (ActiveSave == null) return true;
+
+            string formName = Aoqi.Runtime.UI.PetAssetCache.GetFormationName(ActiveSave.Tactics.ActiveFormationId);
+            var pets = GetBattlePets();
+            if (pets.Count == 0)
             {
-                var first = ActiveSave.FindPet(ActiveSave.BagOrder[0]);
-                if (first != null) pets.Add((0, first));
+                qiqiMessage = $"当前出战阵型【{formName}】里还没有放入精灵哦！先点击右下角【战术】放入精灵并设为出战阵型再来战斗吧～";
+                return false;
             }
-            return pets;
+
+            for (int i = 0; i < pets.Count; i++)
+            {
+                if (pets[i].Pet != null && pets[i].Pet.CurrentHp > 0)
+                    return true;
+            }
+
+            qiqiMessage = $"当前出战阵型【{formName}】里的精灵体力都已经耗尽啦！快去【精灵医院】免费恢复体力，或在【战术】里换上健康精灵再来挑战吧～";
+            return false;
+        }
+
+        public static void NotifyQiqi(string message)
+        {
+            if (string.IsNullOrEmpty(message)) return;
+            var qiqi = UnityEngine.Object.FindObjectOfType<Aoqi.Runtime.UI.QiqiAssistantController>(true);
+            if (qiqi != null)
+            {
+                qiqi.Say(message, "wink", 6.5f);
+                return;
+            }
+            var hud = UnityEngine.Object.FindObjectOfType<Aoqi.Runtime.UI.MainHudController>(true);
+            if (hud != null)
+                hud.ShowModal("奇奇提示", message);
         }
 
         public BattleTransitionRequest CreateBattleRequestFromSave(string challengeId, string title, string returnMapId,
@@ -431,6 +464,8 @@ namespace Aoqi.Runtime.Flow
             List<RewardEntry> rewardsOnWin = null, bool simulatedInSandbox = false)
         {
             EnsureDefaultDevSave();
+            if (!TryValidateActiveFormationForBattle(out string errorMessage))
+                throw new InvalidOperationException(errorMessage);
             var request = new BattleTransitionRequest
             {
                 ChallengeId = challengeId, Title = title, ReturnMapId = returnMapId,
@@ -448,7 +483,7 @@ namespace Aoqi.Runtime.Flow
                 request.TeamAInitialHp[slot] = pet.CurrentHp;
             }
             if (!Array.Exists(request.TeamAUnitIds, id => id != 0))
-                throw new InvalidOperationException("没有可出战的精灵，请先布阵或恢复体力。");
+                throw new InvalidOperationException("当前出战阵型没有可出战的健康精灵，请先布阵或恢复体力。");
             return request;
         }
 

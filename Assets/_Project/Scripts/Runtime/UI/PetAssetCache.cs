@@ -15,6 +15,7 @@ namespace Aoqi.Runtime.UI
     public sealed class PetAssetCache : MonoBehaviour
     {
         readonly Dictionary<int, Sprite> avatarCache = new();
+        readonly Dictionary<int, Sprite> grayAvatarCache = new();
         readonly Dictionary<int, Sprite> portraitCache = new();
         readonly Dictionary<int, IdleAnimClip> idleCache = new();
         readonly List<UnityEngine.Object> runtimeOwned = new();
@@ -60,6 +61,7 @@ namespace Aoqi.Runtime.UI
                 if (runtimeOwned[i] != null) Destroy(runtimeOwned[i]);
             runtimeOwned.Clear();
             avatarCache.Clear();
+            grayAvatarCache.Clear();
             portraitCache.Clear();
             idleCache.Clear();
         }
@@ -71,6 +73,57 @@ namespace Aoqi.Runtime.UI
             var sp = LoadExternalSprite($"units/{unitId}/avatar.png") ?? LoadExternalSprite($"units/{unitId}/portrait.png");
             avatarCache[unitId] = sp;
             return sp;
+        }
+
+        public Sprite GetGrayAvatar(int unitId)
+        {
+            if (unitId <= 0) return null;
+            if (grayAvatarCache.TryGetValue(unitId, out var cached)) return cached;
+            var sp = LoadExternalGrayscaleSprite($"units/{unitId}/avatar.png")
+                ?? LoadExternalGrayscaleSprite($"units/{unitId}/portrait.png")
+                ?? GetAvatar(unitId);
+            grayAvatarCache[unitId] = sp;
+            return sp;
+        }
+
+        Sprite LoadExternalGrayscaleSprite(string relativePath)
+        {
+            string fullPath = Path.Combine(
+                GameFlowManager.ResolveExternalBasePackDir(),
+                relativePath.Replace('/', Path.DirectorySeparatorChar));
+            if (!File.Exists(fullPath)) return null;
+            try
+            {
+                byte[] bytes = File.ReadAllBytes(fullPath);
+                var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                if (!tex.LoadImage(bytes, false))
+                {
+                    Destroy(tex);
+                    return null;
+                }
+                runtimeOwned.Add(tex);
+                var pixels = tex.GetPixels32();
+                for (int i = 0; i < pixels.Length; i++)
+                {
+                    var c = pixels[i];
+                    if (c.a == 0) continue;
+                    byte g = (byte)Mathf.Clamp(Mathf.RoundToInt((0.299f * c.r + 0.587f * c.g + 0.114f * c.b) * 0.80f), 0, 255);
+                    pixels[i] = new Color32(g, g, g, c.a);
+                }
+                tex.SetPixels32(pixels);
+                tex.Apply(false, true);
+                tex.wrapMode = TextureWrapMode.Clamp;
+                tex.filterMode = FilterMode.Bilinear;
+                var sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height),
+                    new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+                runtimeOwned.Add(sp);
+                return sp;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[PetAssetCache] Failed to load grayscale '{fullPath}': {e.Message}");
+                return null;
+            }
         }
 
         public Sprite GetPortrait(int unitId)

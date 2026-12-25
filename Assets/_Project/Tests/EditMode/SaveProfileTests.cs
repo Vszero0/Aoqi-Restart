@@ -316,5 +316,41 @@ namespace Aoqi.Tests.EditMode
             PetProgressionService.ApplyBattleExpAndEvolution(save, Progression(), input.Catalog, ids, 1000);
             Assert.AreEqual(0, pet.CurrentHp);
         }
+
+        [Test]
+        public void PerFormationSlotsPersistIndependentlyAndCleanUpOnWarehouseMove()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "训练师");
+            var starter = save.OwnedPets[0];
+            var second = save.AddPet(1001, level: 5);
+
+            // Default active formation is "P" with starter in slot 0.
+            Assert.AreEqual("P", save.Tactics.ActiveFormationId);
+            Assert.AreEqual(starter.InstanceId, save.GetFormationSlots("P")[0]);
+
+            // Edit "G" without changing ActiveFormationId.
+            Assert.IsTrue(save.DeployPetToSlot(second.InstanceId, 2, "G"));
+            Assert.AreEqual("P", save.Tactics.ActiveFormationId);
+            Assert.AreEqual(starter.InstanceId, save.GetFormationSlots("P")[0]);
+            Assert.IsNull(save.GetFormationSlots("P")[2]);
+            Assert.AreEqual(second.InstanceId, save.GetFormationSlots("G")[2]);
+
+            // Switch active formation to "G" -> "P" remains preserved, "G" becomes active.
+            Assert.IsTrue(save.SetFormation("G"));
+            Assert.AreEqual("G", save.Tactics.ActiveFormationId);
+            Assert.AreEqual(second.InstanceId, save.Tactics.SlotPetInstanceIds[2]);
+            Assert.AreEqual(starter.InstanceId, save.GetFormationSlots("P")[0]);
+
+            // JSON round-trip preserves both formations.
+            var reloaded = PlayerSaveProfile.FromJson(save.ToJson());
+            Assert.AreEqual("G", reloaded.Tactics.ActiveFormationId);
+            Assert.AreEqual(second.InstanceId, reloaded.GetFormationSlots("G")[2]);
+            Assert.AreEqual(starter.InstanceId, reloaded.GetFormationSlots("P")[0]);
+
+            // Moving starter to warehouse removes it from saved non-active formation "P" too.
+            Assert.IsTrue(reloaded.MovePetToWarehouse(starter.InstanceId));
+            Assert.IsNull(reloaded.GetFormationSlots("P")[0]);
+            Assert.AreEqual(second.InstanceId, reloaded.GetFormationSlots("G")[2]);
+        }
     }
 }

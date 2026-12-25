@@ -337,6 +337,13 @@ namespace Aoqi.Runtime.Collection
                 return;
             }
 
+            if (!flow.TryValidateActiveFormationForBattle(out var qiqiTip))
+            {
+                GameFlowManager.NotifyQiqi(qiqiTip);
+                ShowToast(qiqiTip);
+                return;
+            }
+
             launching = true;
             HideStageTooltip();
 

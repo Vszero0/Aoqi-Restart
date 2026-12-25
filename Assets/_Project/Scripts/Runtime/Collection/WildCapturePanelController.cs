@@ -437,13 +437,24 @@ namespace Aoqi.Runtime.Collection
 
         void Launch(WildEncounterEntry pet)
         {
+            var flow = GameFlowManager.Instance;
+            if (flow != null && !flow.TryValidateActiveFormationForBattle(out var qiqiTip))
+            {
+                RestoreCursor();
+                path.Clear();
+                target = null;
+                GameFlowManager.NotifyQiqi(qiqiTip);
+                var error = store.Tip(core, qiqiTip, 460, 104, 1000, 64);
+                if (error != null) Destroy(error.gameObject, 4);
+                return;
+            }
+
             launching = true;
             RestoreCursor();
             path.Clear();
             target = null;
             try
             {
-                var flow = GameFlowManager.Instance;
                 int level = Level(pet);
                 var team = new int[PlayerSaveProfile.FormationSlotCount];
                 var levels = new int[team.Length];

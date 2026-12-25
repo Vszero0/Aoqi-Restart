@@ -321,9 +321,8 @@
       "spawnX": 0.0,
       "spawnY": -2.4,
       "portals": [
-        { "targetMapId": "aoqi_square", "label": "返回奥奇广场", "x": -7.6, "y": -2.2, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 0.0, "targetSpawnY": -1.8 },
-        { "targetMapId": "shengshouforest", "label": "圣兽森林", "x": 6.2, "y": -0.6, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": -5.6, "targetSpawnY": -1.8 },
-        { "targetMapId": "fallingstargrass", "label": "流星草原", "x": 6.8, "y": -3.0, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": 3.8, "targetSpawnY": -1.2 }
+        { "targetMapId": "fallingstargrass", "label": "流星草原", "x": -7.6, "y": -2.2, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 3.8, "targetSpawnY": -1.2 },
+        { "targetMapId": "shengshouforest", "label": "圣兽森林", "x": 6.2, "y": -0.6, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": -5.6, "targetSpawnY": -1.8 }
       ]
     },
     {
@@ -359,7 +358,7 @@
       "spawnY": -3.4,
       "portals": [
         { "targetMapId": "shengshouforest", "label": "圣兽森林", "x": -6.0, "y": -1.4, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 4.4, "targetSpawnY": -2.8 },
-        { "targetMapId": "windbellcrossing", "label": "风铃路口", "x": 4.8, "y": -0.4, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": 5.2, "targetSpawnY": -2.8 }
+        { "targetMapId": "windbellcrossing", "label": "风铃路口", "x": 4.8, "y": -0.4, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": -6.0, "targetSpawnY": -2.2 }
       ]
     },
     { "id": "area_destinystreet", "name": "命运长街", "region": "命运长街", "category": "island", "unlocked": false, "description": "命运长街片区（已拉取官方区域地图资源，子场景即将接入）。" },
