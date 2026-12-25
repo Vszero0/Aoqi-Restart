@@ -38,7 +38,7 @@ namespace Aoqi.Tests.EditMode
         public void GridAndFormations()
         {
             var rules = RuleSetFactory.CreateFiveKingsV1();
-            int cell = rules.Formations["P"].Cells[1];
+            int cell = rules.Formations["P"].Cells[0];
             Assert.AreEqual(1, cell);
             Assert.AreEqual((2, 0), Grid.Screen(Side.A, cell));
             Assert.AreEqual((3, 0), Grid.Screen(Side.B, cell));
@@ -48,8 +48,9 @@ namespace Aoqi.Tests.EditMode
                 Assert.AreEqual(number, Grid.Cell(row, depth));
                 Assert.AreEqual(5, Grid.Screen(Side.A, number).x + Grid.Screen(Side.B, number).x);
             }
-            CollectionAssert.AreEqual(new[] { "41756", "42839", "41739", "17539", "24865", "45286" },
-                "PMGCEH".Select(key => string.Concat(rules.Formations[key.ToString()].Cells)));
+            CollectionAssert.AreEqual(
+                new[] { "12569", "12589", "42586", "47283", "42839", "17539", "17286", "14756", "72539", "72836" },
+                "PMGCEHDSWQ".Select(key => string.Concat(rules.Formations[key.ToString()].Cells)));
             Assert.Throws<ArgumentOutOfRangeException>(() => Grid.Position(10));
             Assert.Throws<ArgumentOutOfRangeException>(() => Grid.Cell(-1, 0));
         }
@@ -147,7 +148,7 @@ namespace Aoqi.Tests.EditMode
         public void RevivingBeforeQueueHeadReachedDoesNotRestoreTurn()
         {
             var revive = Fixtures.Skill(new Effect(Primitive.Revive, Target.AllyDead, 5000));
-            var engine = Fixtures.Start(Fixtures.Match(Fixtures.Team("H", 1), TeamWithBackSlot(),
+            var engine = Fixtures.Start(Fixtures.Match(Fixtures.Team("G", 1), TeamWithBackSlot(),
                 Fixtures.Unit(1, Fixtures.Strike, attack: 500, speed: 500), Fixtures.Unit(2, revive), Fixtures.Unit(3, hp: 10)));
             Assert.AreEqual("B4", engine.Step().Single(item => item.Kind == EventKind.Died).TargetId);
             var events = engine.Step();
@@ -171,7 +172,7 @@ namespace Aoqi.Tests.EditMode
             var catalog = new UnitCatalog(new[] { Fixtures.Unit(1, Fixtures.Strike, speed: 500), Fixtures.Unit(2),
                 Fixtures.Unit(3, passive: taunt ? passive : null) });
             var enemies = Fixtures.Team("fixture", sameRow ? new[] { 2, 3, 2 } : new[] { 2, 3 });
-            var engine = Fixtures.Start(new BattleInput(Fixtures.Team("P", 1), enemies, rules, catalog, 1));
+            var engine = Fixtures.Start(new BattleInput(Fixtures.Team("G", 1), enemies, rules, catalog, 1));
             Assert.AreEqual(expected, engine.Step().Single(item => item.Kind == EventKind.HitRolled).TargetId);
         }
 
@@ -307,13 +308,13 @@ namespace Aoqi.Tests.EditMode
             var heal = Fixtures.Skill(new Effect(Primitive.Heal, Target.AllyLow, 9500, stat: Stat.MAtk),
                 new Effect(Primitive.Heal, Target.AllyAll, 9500, stat: Stat.MAtk));
             var area = Fixtures.Skill(new Effect(Primitive.Damage, Target.EnemyRow, 10000));
-            var input = Fixtures.Match(new TeamSpec("P", new UnitSpec(1, 1), new UnitSpec(4, 2)), Fixtures.Team("H", 3),
+            var input = Fixtures.Match(new TeamSpec("P", new UnitSpec(1, 1), new UnitSpec(2, 2)), Fixtures.Team("H", 3),
                 Fixtures.Unit(1, heal, hp: 5000, attack: 101), Fixtures.Unit(2, hp: 2000),
                 Fixtures.Unit(3, area, attack: 600, speed: 500));
             var engine = Fixtures.Start(input);
             engine.Step();
             var heals = engine.Step().Where(item => item.Kind == EventKind.HealResolved).ToArray();
-            CollectionAssert.AreEqual(new[] { "A4", "A1", "A4" }, heals.Select(item => item.TargetId));
+            CollectionAssert.AreEqual(new[] { "A2", "A1", "A2" }, heals.Select(item => item.TargetId));
             foreach (var item in heals)
             {
                 var change = (Change)item.Payload;

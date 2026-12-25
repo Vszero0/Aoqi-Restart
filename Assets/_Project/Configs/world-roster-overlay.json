@@ -571,5 +571,199 @@
       ]
     },
     "passive": []
+  },
+  {
+    "id": 13,
+    "officialPetId": 13,
+    "name": "蟹小星",
+    "era": "初代野生精灵 (2012)",
+    "element": "水",
+    "role": "肉盾",
+    "isBoss": false,
+    "loreSummary": "蟹小星出生头上就顶着一颗闪闪发亮的星星，于是它觉得自己将来长大了一定是个大明星，就从小苦练唱歌跳舞，要当一个文艺明星。",
+    "baseStats": {
+      "hp": 2160,
+      "pAtk": 960,
+      "mAtk": 480,
+      "pDef": 1240,
+      "mDef": 920,
+      "sAtk": 1780,
+      "sDef": 1120,
+      "speed": 152
+    },
+    "normalSkill": {
+      "name": "硬钳",
+      "loreDescription": "用硬硬的钳子来威慑敌人。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "横行",
+      "loreDescription": "蟹小星发怒横着走，攻击对手并提升自身格挡率30%，持续2回合。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 13500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "block",
+          "amountBP": 3000,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 16,
+    "officialPetId": 16,
+    "name": "小豌豆",
+    "era": "初代野生精灵 (2012)",
+    "element": "草",
+    "role": "平衡",
+    "isBoss": false,
+    "loreSummary": "小豌豆从小就喜欢捉迷藏，可是它的身体太圆滚了，总是很容易就被发现。",
+    "baseStats": {
+      "hp": 1820,
+      "pAtk": 1080,
+      "mAtk": 500,
+      "pDef": 880,
+      "mDef": 760,
+      "sAtk": 1860,
+      "sDef": 880,
+      "speed": 180
+    },
+    "normalSkill": {
+      "name": "头击",
+      "loreDescription": "使用需谨慎的招数，不信你自己用头试试就知道了。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "小豌豆拳",
+      "loreDescription": "小豌豆可爱的超杀技能。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14000
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 110,
+    "officialPetId": 110,
+    "name": "小绕蛇",
+    "era": "初代野生精灵 (2012)",
+    "element": "风",
+    "role": "平衡",
+    "isBoss": false,
+    "loreSummary": "小绕蛇是个喜欢搞怪的孩子，机灵的它不知道从哪里学到那么多的绕口令，时不时就绕几个给你听。",
+    "baseStats": {
+      "hp": 1820,
+      "pAtk": 1120,
+      "mAtk": 520,
+      "pDef": 760,
+      "mDef": 960,
+      "sAtk": 1820,
+      "sDef": 780,
+      "speed": 184
+    },
+    "normalSkill": {
+      "name": "绕口令",
+      "loreDescription": "小绕蛇七绕八绕就把你绕糊涂了。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "尾击",
+      "loreDescription": "小绕蛇天生就会的技能。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14000
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 116,
+    "officialPetId": 116,
+    "name": "铃儿",
+    "era": "初代野生精灵 (2012)",
+    "element": "风",
+    "role": "射击",
+    "isBoss": false,
+    "loreSummary": "对于铃儿来说，奥奇城的生活是那么的美好，所以小小的它总是喜欢伴着自己好听的铃声翩翩起舞。",
+    "baseStats": {
+      "hp": 1520,
+      "pAtk": 1280,
+      "mAtk": 560,
+      "pDef": 650,
+      "mDef": 650,
+      "sAtk": 2220,
+      "sDef": 800,
+      "speed": 202
+    },
+    "normalSkill": {
+      "name": "冲击",
+      "loreDescription": "可爱的铃儿翩翩起舞似的冲向你。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "铃动",
+      "loreDescription": "释放超杀攻击对手，同时提升自身40%物防，持续2回合。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pDef",
+          "amountBP": 4000,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
   }
 ]

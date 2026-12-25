@@ -28,15 +28,15 @@ namespace Aoqi.Tests.EditMode
         [Test]
         public void RosterProgressionAndBiosCoverSameUnits()
         {
-            Assert.AreEqual(42, catalog.Count);
+            Assert.AreEqual(54, catalog.Count);
             CollectionAssert.AreEquivalent(catalog.Keys, progression.Units.Keys);
             var bios = JObject.Parse(Config("pet-dictionary-bio"))["entries"];
             CollectionAssert.AreEquivalent(catalog.Keys, bios.Select(b => (int)b["unitId"]));
-            foreach (var id in new[] { 10, 11, 25, 26, 28, 29, 119, 120, 137, 138 })
+            foreach (var id in new[] { 10, 11, 13, 14, 16, 17, 25, 26, 28, 29, 110, 111, 116, 117, 119, 120, 137, 138 })
             {
                 var edge = progression.Evolutions.Single(e => e.FromUnitId == id);
                 Assert.AreEqual(id + 1, edge.ToUnitId);
-                Assert.AreEqual(id is 10 or 25 or 28 or 119 or 137 ? 20 : 50, edge.RequiredLevel);
+                Assert.AreEqual(id is 10 or 13 or 16 or 25 or 28 or 110 or 116 or 119 or 137 ? 20 : 50, edge.RequiredLevel);
             }
         }
 
@@ -66,8 +66,8 @@ namespace Aoqi.Tests.EditMode
                     progression, "P", formation, slots, save.GetTeamUnitIds(), new[] { enemy }, new[] { level }, seed);
                 var engine = new BattleEngine(input);
                 engine.Start();
-                Assert.AreEqual(4, engine.State.TeamA.Units[0].Cell);
-                if (save.OwnedPets.Count == 2) Assert.AreEqual(5, engine.State.TeamA.Units[1].Cell);
+                Assert.AreEqual(1, engine.State.TeamA.Units[0].Cell);
+                if (save.OwnedPets.Count == 2) Assert.AreEqual(6, engine.State.TeamA.Units[1].Cell);
                 while (!engine.Finished) engine.Step();
                 Assert.AreEqual(winner, engine.Result.Winner, $"enemy {enemy}");
                 Assert.AreEqual(2, engine.State.Round, $"enemy {enemy}");

@@ -1017,5 +1017,466 @@
       ]
     },
     "passive": []
+  },
+  {
+    "id": 14,
+    "officialPetId": 14,
+    "name": "蟹星星",
+    "era": "初代野生精灵·一进 (2012)",
+    "element": "水",
+    "role": "肉盾",
+    "isBoss": false,
+    "loreSummary": "从小就努力练习唱歌跳舞的蟹星星果然很有天赋，它独特的只能横着跳的舞步和好听的嗓音让它更璀璨。",
+    "baseStats": {
+      "hp": 2920,
+      "pAtk": 1300,
+      "mAtk": 640,
+      "pDef": 1680,
+      "mDef": 1240,
+      "sAtk": 2420,
+      "sDef": 1510,
+      "speed": 178
+    },
+    "normalSkill": {
+      "name": "铁钳",
+      "loreDescription": "经过不断磨练，蟹星星练出了铁一般坚硬的钳子，提升自身物防。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10300
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pDef",
+          "amountBP": 1000,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "霸道",
+      "loreDescription": "蟹星星霸气护体，攻击对手并提升自身格挡率30%，持续2回合。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14200
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "block",
+          "amountBP": 3000,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 15,
+    "officialPetId": 15,
+    "name": "巨星蟹",
+    "era": "初代野生精灵·终进 (2012)",
+    "element": "水",
+    "role": "肉盾",
+    "isBoss": false,
+    "loreSummary": "长大后的巨星蟹已经成为蓝龙湾人人知晓的大明星，大家都争相模仿它横行的舞步，还有它那帅气的拉风的发型。",
+    "baseStats": {
+      "hp": 3920,
+      "pAtk": 1820,
+      "mAtk": 820,
+      "pDef": 2240,
+      "mDef": 1660,
+      "sAtk": 3320,
+      "sDef": 1980,
+      "speed": 204
+    },
+    "normalSkill": {
+      "name": "钢钳",
+      "loreDescription": "谁说恨铁不成钢，你看，这不成了，攻击对手并提升自身物防。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pDef",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "横行霸道",
+      "loreDescription": "巨星蟹将潜能释放，横行霸道，提升自身格挡率30%并获得护盾。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 15000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "block",
+          "amountBP": 3000,
+          "turns": 2
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "powerBP": 1200
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 17,
+    "officialPetId": 17,
+    "name": "豌豆宝宝",
+    "era": "初代野生精灵·一进 (2012)",
+    "element": "草",
+    "role": "平衡",
+    "isBoss": false,
+    "loreSummary": "豌豆宝宝有着可爱的大帽子和美丽的绿叶长发，每当和小伙伴捉迷藏时，它就用帽子和长发来掩饰自己。",
+    "baseStats": {
+      "hp": 2440,
+      "pAtk": 1450,
+      "mAtk": 680,
+      "pDef": 1180,
+      "mDef": 1020,
+      "sAtk": 2500,
+      "sDef": 1180,
+      "speed": 216
+    },
+    "normalSkill": {
+      "name": "拍打",
+      "loreDescription": "头撞痛了，还是用拍的比较好，攻击对手并提升自身物防。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10300
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pDef",
+          "amountBP": 1000,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "豌豆拳",
+      "loreDescription": "豌豆宝宝可爱的超杀技能。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14800
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 18,
+    "officialPetId": 18,
+    "name": "豌豆小妹",
+    "era": "初代野生精灵·终进 (2012)",
+    "element": "草",
+    "role": "平衡",
+    "isBoss": false,
+    "loreSummary": "豌豆小妹不仅喜欢捉迷藏，还十分乐于助人，因此大家觉得豌豆小妹越发可爱美丽了。",
+    "baseStats": {
+      "hp": 3220,
+      "pAtk": 1960,
+      "mAtk": 900,
+      "pDef": 1560,
+      "mDef": 1360,
+      "sAtk": 3420,
+      "sDef": 1560,
+      "speed": 252
+    },
+    "normalSkill": {
+      "name": "拍击",
+      "loreDescription": "再平凡的技能，使用得多了，都会变得厉害，提升自身物防。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pDef",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "大豌豆拳",
+      "loreDescription": "大大的豌豆打到你身上也不是盖的，攻击对手并为自身添加护盾。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 15500
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "powerBP": 1200
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 111,
+    "officialPetId": 111,
+    "name": "绕蛇",
+    "era": "初代野生精灵·一进 (2012)",
+    "element": "风",
+    "role": "平衡",
+    "isBoss": false,
+    "loreSummary": "搞怪的绕蛇总是用自己的形体告诉人们，其实传说中的四脚蛇是真的存在的，说别人画蛇添足只能说明自己见识短浅而已。",
+    "baseStats": {
+      "hp": 2440,
+      "pAtk": 1510,
+      "mAtk": 700,
+      "pDef": 1020,
+      "mDef": 1290,
+      "sAtk": 2460,
+      "sDef": 1050,
+      "speed": 220
+    },
+    "normalSkill": {
+      "name": "吓阻",
+      "loreDescription": "绕蛇想用吓阻来吓跑对手，同时提升自身魔防。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10300
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "mDef",
+          "amountBP": 1000,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "甩尾击",
+      "loreDescription": "尾巴甩起来还真的很痛呢。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14800
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 112,
+    "officialPetId": 112,
+    "name": "绕绕蛇",
+    "era": "初代野生精灵·终进 (2012)",
+    "element": "风",
+    "role": "平衡",
+    "isBoss": false,
+    "loreSummary": "绕绕蛇有个很自傲的事：在整个精灵世界里，就属它的身材最好，自信的它有自己的凡人凡言：身材好才是真的好。",
+    "baseStats": {
+      "hp": 3220,
+      "pAtk": 2040,
+      "mAtk": 920,
+      "pDef": 1360,
+      "mDef": 1720,
+      "sAtk": 3360,
+      "sDef": 1400,
+      "speed": 256
+    },
+    "normalSkill": {
+      "name": "缠绕",
+      "loreDescription": "想想绕绕蛇紧紧裹着你的滋味吧，同时提升自身魔防。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "mDef",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "甩尾连击",
+      "loreDescription": "绕绕蛇连续甩起尾巴来，挡都挡不住啊，攻击对手并提升自身物攻。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 15500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 117,
+    "officialPetId": 117,
+    "name": "白铃",
+    "era": "初代野生精灵·一进 (2012)",
+    "element": "风",
+    "role": "射击",
+    "isBoss": false,
+    "loreSummary": "从小就带在身边的宝贝铃铛是白铃最为珍视的东西，所以它每天紧紧的把它抱在怀中，据说睡觉也不放开呢。",
+    "baseStats": {
+      "hp": 2060,
+      "pAtk": 1740,
+      "mAtk": 760,
+      "pDef": 880,
+      "mDef": 880,
+      "sAtk": 3020,
+      "sDef": 1080,
+      "speed": 244
+    },
+    "normalSkill": {
+      "name": "发舞斩",
+      "loreDescription": "发丝舞动，如剑斩击，个性飘逸，提升自身暴击率。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10300
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 1000,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "悦之铃",
+      "loreDescription": "释放超杀攻击对手，同时提升自身40%物防，持续2回合。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 15200
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pDef",
+          "amountBP": 4000,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 118,
+    "officialPetId": 118,
+    "name": "银铃",
+    "era": "初代野生精灵·终进 (2012)",
+    "element": "风",
+    "role": "射击",
+    "isBoss": false,
+    "loreSummary": "长大的银铃还是那么的可爱神秘，虽拥有极强的力量，但外形却像一个较弱的LOLI，真是十分的惹人爱怜。",
+    "baseStats": {
+      "hp": 2820,
+      "pAtk": 2380,
+      "mAtk": 1020,
+      "pDef": 1160,
+      "mDef": 1160,
+      "sAtk": 4220,
+      "sDef": 1420,
+      "speed": 286
+    },
+    "normalSkill": {
+      "name": "霜发临空",
+      "loreDescription": "白发自由变幻，一如万剑临空，提升自身暴击率。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "雅铃天祥",
+      "loreDescription": "释放超杀攻击对手，同时提升自身40%物防，持续2回合。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 16200
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pDef",
+          "amountBP": 4000,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
   }
 ]

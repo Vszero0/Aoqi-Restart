@@ -47,7 +47,8 @@ namespace Aoqi.Tests.EditMode
             Assert.IsNull(result.FirstDifference(streamed));
             Assert.AreEqual(result.DrawCount, engine.DrawCount);
             Assert.IsTrue(streamed.Select((item, index) => item.Seq == index).All(valid => valid));
-            Assert.AreEqual(1 + 3 * streamed.Count(item => item.Kind == EventKind.HitRolled), result.DrawCount);
+            int randomTargetDraws = streamed.Count(item => item.Kind == EventKind.ActionStarted && item.SourceId == "A5" && item.SkillKey == "super");
+            Assert.AreEqual(randomTargetDraws + 3 * streamed.Count(item => item.Kind == EventKind.HitRolled), result.DrawCount);
             for (int iteration = 0; iteration < 100; iteration++)
                 Assert.IsNull(result.FirstDifference(BattleEngine.Run(input).Events), "run " + iteration);
             Assert.IsNull(RuleSetFactory.VerifyReplay(result, catalog, RuleSetFactory.CreateFiveKingsV1()));
@@ -106,12 +107,12 @@ namespace Aoqi.Tests.EditMode
             Assert.IsTrue(events.Where(item => item.Kind == EventKind.DamageResolved).All(item => ((Damage)item.Payload).Loss == 0));
         }
 
-        [TestCase(1009, "P", "B1,B4,B5")]
-        [TestCase(1010, "P", "B2,B1,B3")]
+        [TestCase(1009, "G", "B1,B3,B5")]
+        [TestCase(1010, "S", "B1,B2,B3")]
         public void AreaOrderAndPerTargetHitCondition(int id, string formation, string order)
         {
             var dodge = Skill(new Effect(Primitive.AddBuff, Target.Self, 10000, stat: Stat.Dodge, turns: 3));
-            var engine = Start(Match(Team("H", id), Team(formation, 1, 1, 1, 2, 1), catalog[id],
+            var engine = Start(Match(Team("G", id), Team(formation, 1, 1, 2, 1, 1), catalog[id],
                 Unit(1, hp: 50000, speed: 1), Unit(2, passive: dodge, hp: 50000, speed: 1)));
             for (int action = 0; action < 6; action++) engine.Step();
             var events = engine.Step();
@@ -120,7 +121,7 @@ namespace Aoqi.Tests.EditMode
             if (id != 1009) return;
             CollectionAssert.AreEqual(new[] { "B1", "B5" }, events.Where(item => item.Kind == EventKind.QiChanged && item.EffectIndex == 1)
                 .Select(item => item.TargetId));
-            CollectionAssert.AreEqual(new[] { (1, "B4", SkipReason.ConditionFailed), (2, "B4", SkipReason.ConditionFailed) },
+            CollectionAssert.AreEqual(new[] { (1, "B3", SkipReason.ConditionFailed), (2, "B3", SkipReason.ConditionFailed) },
                 events.Where(item => item.Kind == EventKind.EffectSkipped)
                     .Select(item => (item.EffectIndex.Value, item.TargetId, (SkipReason)item.Payload)));
         }
@@ -146,7 +147,7 @@ namespace Aoqi.Tests.EditMode
         public void RevivalDoesNotRetargetHealOrReplayPassive()
         {
             var passive = Skill(new Effect(Primitive.Shield, Target.Self, 1000));
-            var engine = Start(Match(Team("M", 1006, 1), Team("E", 2, 2), catalog[1006],
+            var engine = Start(Match(Team("G", 1006, 1), Team("P", 2, 2), catalog[1006],
                 Unit(1, passive: passive, hp: 100, speed: 500), Unit(2, Strike, attack: 2000, speed: 1, role: Role.射击)));
             for (int action = 0; action < 3; action++) engine.Step();
             var events = engine.Step();

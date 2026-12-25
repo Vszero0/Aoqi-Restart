@@ -16,12 +16,13 @@ namespace Aoqi.Data
         {
             var formations = new Dictionary<string, Formation>
             {
-                ["P"] = new Formation(Stat.PAtk, 2000, 4, 1, 7, 5, 6),
-                ["M"] = new Formation(Stat.MAtk, 2000, 4, 2, 8, 3, 9),
-                ["G"] = new Formation(Stat.Block, 1000, 4, 1, 7, 3, 9),
-                ["C"] = new Formation(Stat.Crit, 2000, 1, 7, 5, 3, 9),
-                ["E"] = new Formation(Stat.Dodge, 1500, 2, 4, 8, 6, 5),
-                ["H"] = new Formation(Stat.Hit, 2000, 4, 5, 2, 8, 6),
+                // Official Flash FormationImageConfig (0..8 front-to-back col-major -> Grid.Cell 1..9)
+                ["P"] = new Formation(Stat.PAtk, 2000, 1, 2, 5, 6, 9),
+                ["M"] = new Formation(Stat.MAtk, 2000, 1, 2, 5, 8, 9),
+                ["G"] = new Formation(Stat.Block, 1000, 4, 2, 5, 8, 6),
+                ["C"] = new Formation(Stat.Crit, 2000, 4, 7, 2, 8, 3),
+                ["E"] = new Formation(Stat.Dodge, 1500, 4, 2, 8, 3, 9),
+                ["H"] = new Formation(Stat.Hit, 2000, 1, 7, 5, 3, 9),
                 ["D"] = new Formation(Stat.PDef, 2000, 1, 7, 2, 8, 6),
                 ["S"] = new Formation(Stat.SAtk, 1000, 1, 4, 7, 5, 6),
                 ["W"] = new Formation(Stat.Crit, 1000, 7, 2, 5, 3, 9),

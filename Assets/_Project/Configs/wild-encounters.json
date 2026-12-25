@@ -17,6 +17,32 @@
       ]
     },
     {
+      "id": "habitat_shengshouforest",
+      "name": "清涧森林 · 圣兽森林",
+      "region": "清润森林片区",
+      "mapBgAsset": "maps/fx/shengshouforest/plate.png",
+      "description": "灵气葱郁的圣兽森林，出没官方初代野生精灵（蟹小星、小豌豆、粉嘟嘟）。",
+      "encounters": [
+        { "id": "wild_ssf_xiexiaoxing", "unitId": 13, "name": "蟹小星", "element": "水", "role": "肉盾", "spawnX": 378, "spawnY": 752, "minLevel": 8, "maxLevel": 8, "baseCaptureRatePct": 60, "isRare": false, "formationId": "G", "escortUnitIds": [13, 0, 0, 0, 0] },
+        { "id": "wild_ssf_xiaowandou", "unitId": 16, "name": "小豌豆", "element": "草", "role": "平衡", "spawnX": 610, "spawnY": 810, "minLevel": 8, "maxLevel": 8, "baseCaptureRatePct": 65, "isRare": false, "formationId": "P", "escortUnitIds": [16, 0, 0, 0, 0] },
+        { "id": "wild_ssf_fendudu", "unitId": 25, "name": "粉嘟嘟", "element": "草", "role": "平衡", "spawnX": 858, "spawnY": 952, "minLevel": 8, "maxLevel": 8, "baseCaptureRatePct": 60, "isRare": false, "formationId": "M", "escortUnitIds": [25, 0, 0, 0, 0] },
+        { "id": "wild_ssf_xiexiaoxing2", "unitId": 13, "name": "蟹小星", "element": "水", "role": "肉盾", "spawnX": 1200, "spawnY": 852, "minLevel": 10, "maxLevel": 10, "baseCaptureRatePct": 60, "isRare": false, "formationId": "G", "escortUnitIds": [13, 0, 0, 0, 0] }
+      ]
+    },
+    {
+      "id": "habitat_fallingstargrass",
+      "name": "清涧森林 · 流星草原",
+      "region": "清润森林片区",
+      "mapBgAsset": "maps/fx/fallingstargrass/plate.png",
+      "description": "广阔明媚的流星草原与古老石阵遗迹，出没官方风系野生精灵（小绕蛇、铃儿）。",
+      "encounters": [
+        { "id": "wild_fsg_xiaoraoshe", "unitId": 110, "name": "小绕蛇", "element": "风", "role": "平衡", "spawnX": 726, "spawnY": 934, "minLevel": 10, "maxLevel": 10, "baseCaptureRatePct": 60, "isRare": false, "formationId": "P", "escortUnitIds": [110, 0, 0, 0, 0] },
+        { "id": "wild_fsg_linger", "unitId": 116, "name": "铃儿", "element": "风", "role": "射击", "spawnX": 858, "spawnY": 702, "minLevel": 12, "maxLevel": 12, "baseCaptureRatePct": 55, "isRare": false, "formationId": "C", "escortUnitIds": [116, 0, 0, 0, 0] },
+        { "id": "wild_fsg_xiaoraoshe2", "unitId": 110, "name": "小绕蛇", "element": "风", "role": "平衡", "spawnX": 1006, "spawnY": 978, "minLevel": 13, "maxLevel": 13, "baseCaptureRatePct": 60, "isRare": false, "formationId": "P", "escortUnitIds": [110, 0, 0, 0, 0] },
+        { "id": "wild_fsg_linger2", "unitId": 116, "name": "铃儿", "element": "风", "role": "射击", "spawnX": 1108, "spawnY": 738, "minLevel": 15, "maxLevel": 15, "baseCaptureRatePct": 55, "isRare": false, "formationId": "C", "escortUnitIds": [116, 0, 0, 0, 0] }
+      ]
+    },
+    {
       "id": "habitat_stonehill",
       "name": "宝石山",
       "region": "宝石群岛片区",

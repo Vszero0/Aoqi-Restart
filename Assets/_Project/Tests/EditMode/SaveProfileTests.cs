@@ -20,7 +20,7 @@ namespace Aoqi.Tests.EditMode
         public void CombinedRosterIncludesThreeClassicStartersAndBattlesDeterministically()
         {
             var catalog = WorldConfigReader.ParseCombinedRoster(RosterFile.Read(), ReadOverlayRoster());
-            Assert.AreEqual(26, catalog.Count);
+            Assert.AreEqual(30, catalog.Count);
             Assert.AreEqual("小爆", catalog[1].Name);
             Assert.AreEqual(Element.火, catalog[1].Element);
             Assert.AreEqual("小酷", catalog[4].Name);
@@ -257,7 +257,7 @@ namespace Aoqi.Tests.EditMode
         {
             var cfg = Progression();
             var catalog = CampaignCatalog();
-            Assert.AreEqual(42, catalog.Count);
+            Assert.AreEqual(54, catalog.Count);
             Assert.AreEqual(3116374, PetProgressionService.GetRequiredTotalExp(cfg, 1, 100));
             Assert.AreEqual(80, PetProgressionService.GetRequiredTotalExp(cfg, 1002, 2));
             Assert.AreEqual(95, PetProgressionService.GetRequiredTotalExp(cfg, 1001, 2));

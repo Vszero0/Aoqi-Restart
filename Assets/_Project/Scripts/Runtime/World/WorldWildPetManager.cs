@@ -333,9 +333,13 @@ namespace Aoqi.Runtime.World
                 if (string.Equals(mapId, "windbellcrossing", StringComparison.OrdinalIgnoreCase) &&
                     string.Equals(h.Id, "habitat_forest", StringComparison.OrdinalIgnoreCase))
                     return h;
+                if (!string.IsNullOrEmpty(mapId) &&
+                    string.Equals(h.Id, "habitat_" + mapId, StringComparison.OrdinalIgnoreCase))
+                    return h;
 
                 string habBgFile = Path.GetFileNameWithoutExtension(h.MapBgAsset ?? "");
                 if (!string.IsNullOrEmpty(habBgFile) &&
+                    !string.Equals(habBgFile, "plate", StringComparison.OrdinalIgnoreCase) &&
                     (string.Equals(habBgFile, mapId, StringComparison.OrdinalIgnoreCase) ||
                      string.Equals(habBgFile, mapBgFile, StringComparison.OrdinalIgnoreCase)))
                     return h;

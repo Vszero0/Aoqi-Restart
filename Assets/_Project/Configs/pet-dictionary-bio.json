@@ -421,6 +421,126 @@
       "favour": "恶作剧",
       "birthPlace": "由邪恶罐进化",
       "desc": "小小个子的它整天扛着自己的罐子却一点也不嫌累，或许它真的认为自己是传说中的大力士吧。"
+    },
+    {
+      "unitId": 13,
+      "officialPetId": 13,
+      "name": "蟹小星",
+      "height": "11CM",
+      "weight": "4KG",
+      "favour": "唱歌跳舞",
+      "birthPlace": "蓝龙湾",
+      "desc": "蟹小星出生头上就顶着一颗闪闪发亮的星星，于是它觉得自己将来长大了一定是个大明星，就从小苦练唱歌跳舞，要当一个文艺明星。"
+    },
+    {
+      "unitId": 14,
+      "officialPetId": 14,
+      "name": "蟹星星",
+      "height": "35CM",
+      "weight": "20KG",
+      "favour": "唱歌跳舞",
+      "birthPlace": "由蟹小星进化",
+      "desc": "从小就努力练习唱歌跳舞的蟹星星果然很有天赋，它独特的只能横着跳的舞步和好听的嗓音让它更璀璨。"
+    },
+    {
+      "unitId": 15,
+      "officialPetId": 15,
+      "name": "巨星蟹",
+      "height": "67CM",
+      "weight": "35KG",
+      "favour": "唱歌跳舞",
+      "birthPlace": "由蟹星星进化",
+      "desc": "长大后的巨星蟹已经成为蓝龙湾人人知晓的大明星，大家都争相模仿它横行的舞步，还有它那帅气的拉风的发型。"
+    },
+    {
+      "unitId": 16,
+      "officialPetId": 16,
+      "name": "小豌豆",
+      "height": "8CM",
+      "weight": "1KG",
+      "favour": "捉迷藏",
+      "birthPlace": "蓝龙湾",
+      "desc": "小豌豆从小就喜欢捉迷藏，可是它的身体太圆滚了，总是很容易就被发现。"
+    },
+    {
+      "unitId": 17,
+      "officialPetId": 17,
+      "name": "豌豆宝宝",
+      "height": "22CM",
+      "weight": "5KG",
+      "favour": "捉迷藏",
+      "birthPlace": "由小豌豆进化",
+      "desc": "豌豆宝宝有着可爱的大帽子和美丽的绿叶长发，每当和小伙伴捉迷藏时，它就用帽子和长发来掩饰自己。"
+    },
+    {
+      "unitId": 18,
+      "officialPetId": 18,
+      "name": "豌豆小妹",
+      "height": "48CM",
+      "weight": "15KG",
+      "favour": "捉迷藏",
+      "birthPlace": "由豌豆宝宝进化",
+      "desc": "豌豆小妹不仅喜欢捉迷藏，还十分乐于助人，因此大家觉得豌豆小妹越发可爱美丽了。"
+    },
+    {
+      "unitId": 110,
+      "officialPetId": 110,
+      "name": "小绕蛇",
+      "height": "10CM",
+      "weight": "5KG",
+      "favour": "连说10个绕口令",
+      "birthPlace": "流星草原",
+      "desc": "小绕蛇是个喜欢搞怪的孩子，机灵的它不知道从哪里学到那么多的绕口令，时不时就绕几个给你听"
+    },
+    {
+      "unitId": 111,
+      "officialPetId": 111,
+      "name": "绕蛇",
+      "height": "15CM",
+      "weight": "8KG",
+      "favour": "连说10个绕口令",
+      "birthPlace": "由小绕蛇进化",
+      "desc": "搞怪的绕蛇总是用自己的形体的告诉人们，其实传说中的四脚蛇是真的存在的，说别人画蛇添足只能说明自己见识短浅而已"
+    },
+    {
+      "unitId": 112,
+      "officialPetId": 112,
+      "name": "绕绕蛇",
+      "height": "30CM",
+      "weight": "15KG",
+      "favour": "连说10个绕口令",
+      "birthPlace": "由绕蛇进化",
+      "desc": "绕绕蛇有个很自傲的事：在整个精灵世界里，就属它的身材最好，自信的它有自己的凡人凡言：身材好才是真的好"
+    },
+    {
+      "unitId": 116,
+      "officialPetId": 116,
+      "name": "铃儿",
+      "height": "10CM",
+      "weight": "5KG",
+      "favour": "收养流浪猫",
+      "birthPlace": "流星草原",
+      "desc": "对于铃儿来说，奥奇城的生活是那么的美好，所以小小的它总是喜欢伴着自己好听的铃声翩翩起舞"
+    },
+    {
+      "unitId": 117,
+      "officialPetId": 117,
+      "name": "白铃",
+      "height": "15CM",
+      "weight": "8KG",
+      "favour": "收养流浪猫",
+      "birthPlace": "由铃儿进化",
+      "desc": "从小就带在身边的宝贝铃铛是白铃最为珍视的东西，所以它每天紧紧的把它抱在怀中，据说睡觉也不放开呢"
+    },
+    {
+      "unitId": 118,
+      "officialPetId": 118,
+      "name": "银铃",
+      "height": "35CM",
+      "weight": "15KG",
+      "favour": "收养流浪猫",
+      "birthPlace": "由白铃进化",
+      "desc": "长大的银铃还是那么的可爱神秘，虽拥有极强的力量，但外形却像一个较弱的LOLI,真是十分的惹人爱怜"
     }
   ]
 }
