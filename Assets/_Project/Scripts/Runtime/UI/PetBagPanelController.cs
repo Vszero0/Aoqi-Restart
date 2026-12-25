@@ -394,7 +394,8 @@ namespace Aoqi.Runtime.UI
             image.enabled = sprite != null;
         }
 
-        static Sprite Icon(Sprite[] icons, int index) => (uint)index < icons.Length ? icons[index] : null;
+        static Sprite Icon(Sprite[] icons, int index) =>
+            icons != null && (uint)index < icons.Length && icons[index] != null ? icons[index] : null;
 
         void Render(OwnedPetInstance pet)
         {
@@ -405,8 +406,8 @@ namespace Aoqi.Runtime.UI
                 if (idleAnimator == null) idleAnimator = ui.Portrait.gameObject.AddComponent<PetIdleAnimator>();
                 idleAnimator.Play(ui.Portrait, cache, pet.UnitId, new Vector2(590f, -708f), 2f, 640f, 500f);
             }
-            SetIcon(ui.Element, tpl == null ? null : Icon(ui.Elements, (int)tpl.Element));
-            SetIcon(ui.Role, tpl == null ? null : Icon(ui.Roles, (int)tpl.Role));
+            SetIcon(ui.Element, tpl == null ? null : Icon(ui.Elements, (int)tpl.Element) ?? cache.GetElementIcon(tpl.Element));
+            SetIcon(ui.Role, tpl == null ? null : Icon(ui.Roles, (int)tpl.Role) ?? cache.GetRoleIcon(tpl.Role));
             ui.Elite.image.sprite = pet.IsElite ? ui.EliteOn : ui.EliteOff;
             var cfg = GameFlowManager.Instance.ProgressionConfig;
             var snapshot = PetAssetCache.Snapshot(pet);

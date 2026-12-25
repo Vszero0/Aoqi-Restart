@@ -4,19 +4,28 @@
     "officialPetId": 496,
     "name": "诺亚",
     "era": "初代五王 (2012-2013)",
-    "element": "光",
+    "element": "超能",
     "role": "魔法",
     "isBoss": false,
+    "basicPower": 6430,
     "loreSummary": "初代五王之一（由小诺进化），光/超能系魔法核心。普攻锋芒破晓提升命中与魔攻，超杀创世天芒阵随机轰击敌方单体。",
     "baseStats": {
-      "hp": 3250,
-      "pAtk": 1150,
-      "mAtk": 2850,
-      "pDef": 1220,
-      "mDef": 1750,
-      "sAtk": 4650,
-      "sDef": 1680,
-      "speed": 286
+      "hp": 4934,
+      "pAtk": 2000,
+      "mAtk": 7255,
+      "pDef": 860,
+      "mDef": 2953,
+      "sAtk": 13440,
+      "sDef": 0,
+      "speed": 192
+    },
+    "innateRatesBP": {
+      "hit": 200,
+      "dodge": 0,
+      "break": 600,
+      "block": 0,
+      "crit": 200,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "锋芒破晓",
@@ -118,19 +127,28 @@
     "officialPetId": 512,
     "name": "修尔",
     "era": "初代五王 (2012-2013)",
-    "element": "暗",
+    "element": "恶魔",
     "role": "利爪",
     "isBoss": false,
+    "basicPower": 6330,
     "loreSummary": "初代五王之一（由阿修进化），暗/恶魔系高速利爪爆发。普攻暗刃破袭强化物攻，超杀末日天星落高爆发并削弱对手。",
     "baseStats": {
-      "hp": 3180,
-      "pAtk": 2790,
-      "mAtk": 1080,
-      "pDef": 1310,
-      "mDef": 1380,
-      "sAtk": 4520,
-      "sDef": 1520,
-      "speed": 312
+      "hp": 5450,
+      "pAtk": 5756,
+      "mAtk": 2000,
+      "pDef": 772,
+      "mDef": 1061,
+      "sAtk": 13164,
+      "sDef": 0,
+      "speed": 242
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 500,
+      "break": 0,
+      "block": 0,
+      "crit": 500,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "暗刃破袭",
@@ -208,16 +226,25 @@
     "element": "光",
     "role": "射击",
     "isBoss": false,
+    "basicPower": 6430,
     "loreSummary": "初代五王之一（由小天进化），光系高暴击高命中射击手。普攻天神之翼附带暴击强化，超杀惊天疾风袭高超攻爆发。",
     "baseStats": {
-      "hp": 3120,
-      "pAtk": 2740,
-      "mAtk": 1120,
-      "pDef": 1250,
-      "mDef": 1410,
-      "sAtk": 4720,
-      "sDef": 1490,
-      "speed": 324
+      "hp": 4712,
+      "pAtk": 5240,
+      "mAtk": 2000,
+      "pDef": 1100,
+      "mDef": 1133,
+      "sAtk": 13740,
+      "sDef": 3660,
+      "speed": 226
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 0,
+      "crit": 800,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "天神之翼",
@@ -289,16 +316,25 @@
     "element": "草",
     "role": "肉盾",
     "isBoss": false,
+    "basicPower": 6630,
     "loreSummary": "初代五王之一（由阿瑞进化），草系最强铁壁肉盾。普攻绿灵神盾吃鸡腿提双防，超杀森罗无极盾构筑高防与护盾。",
     "baseStats": {
-      "hp": 4680,
-      "pAtk": 2120,
-      "mAtk": 980,
-      "pDef": 2250,
-      "mDef": 1920,
-      "sAtk": 3450,
-      "sDef": 2150,
-      "speed": 205
+      "hp": 9200,
+      "pAtk": 3368,
+      "mAtk": 2000,
+      "pDef": 2284,
+      "mDef": 3580,
+      "sAtk": 8208,
+      "sDef": 7956,
+      "speed": 196
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 1000,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "绿灵神盾",
@@ -393,19 +429,28 @@
     "officialPetId": 739,
     "name": "龙炎",
     "era": "初代五王 (2012-2013)",
-    "element": "火",
+    "element": "战神",
     "role": "平衡",
     "isBoss": false,
+    "basicPower": 6630,
     "loreSummary": "初代五王之一（由小炎进化），火系攻守兼备平衡战神。普攻爆炎流星强化自身攻防，超杀战龙火炎啸进入减伤与强攻状态。",
     "baseStats": {
-      "hp": 3920,
-      "pAtk": 2560,
-      "mAtk": 1180,
-      "pDef": 1820,
-      "mDef": 1580,
-      "sAtk": 4180,
-      "sDef": 1850,
-      "speed": 258
+      "hp": 7658,
+      "pAtk": 4788,
+      "mAtk": 2000,
+      "pDef": 1780,
+      "mDef": 2293,
+      "sAtk": 12252,
+      "sDef": 5484,
+      "speed": 215
+    },
+    "innateRatesBP": {
+      "hit": 200,
+      "dodge": 200,
+      "break": 0,
+      "block": 400,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "爆炎流星",
@@ -497,16 +542,25 @@
     "element": "水",
     "role": "治疗",
     "isBoss": false,
+    "basicPower": 5830,
     "loreSummary": "梦之队核心水系治疗，早期最经典奶妈。普攻灵动水环定向回血，超杀圣水祈福兼顾复活与重伤救治。",
     "baseStats": {
-      "hp": 3520,
-      "pAtk": 1020,
-      "mAtk": 2480,
-      "pDef": 1420,
-      "mDef": 1820,
-      "sAtk": 3880,
-      "sDef": 1760,
-      "speed": 246
+      "hp": 5774,
+      "pAtk": 2000,
+      "mAtk": 5470,
+      "pDef": 1396,
+      "mDef": 2563,
+      "sAtk": 11952,
+      "sDef": 4188,
+      "speed": 172
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 200,
+      "break": 400,
+      "block": 200,
+      "crit": 0,
+      "antiCrit": 400
     },
     "normalSkill": {
       "name": "灵动水环",
@@ -578,16 +632,25 @@
     "element": "机械",
     "role": "肉盾",
     "isBoss": false,
+    "basicPower": 5830,
     "loreSummary": "梦之队机械系肉盾。普攻铁甲钢拳扎实输出，超杀变形金刚提供减伤与自我修复。",
     "baseStats": {
-      "hp": 4520,
-      "pAtk": 2050,
-      "mAtk": 920,
-      "pDef": 2340,
-      "mDef": 1710,
-      "sAtk": 3320,
-      "sDef": 2080,
-      "speed": 192
+      "hp": 8714,
+      "pAtk": 3492,
+      "mAtk": 2000,
+      "pDef": 2424,
+      "mDef": 1281,
+      "sAtk": 7188,
+      "sDef": 6996,
+      "speed": 196
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 1200,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "铁甲钢拳",
@@ -666,16 +729,25 @@
     "element": "火",
     "role": "利爪",
     "isBoss": false,
+    "basicPower": 5830,
     "loreSummary": "梦之队火系强攻利爪。普攻附带持续压制，超杀两段连斩高爆发。",
     "baseStats": {
-      "hp": 3280,
-      "pAtk": 2690,
-      "mAtk": 1020,
-      "pDef": 1320,
-      "mDef": 1280,
-      "sAtk": 4380,
-      "sDef": 1460,
-      "speed": 295
+      "hp": 6194,
+      "pAtk": 5356,
+      "mAtk": 2000,
+      "pDef": 0,
+      "mDef": 0,
+      "sAtk": 13068,
+      "sDef": 0,
+      "speed": 244
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 600,
+      "break": 0,
+      "block": 0,
+      "crit": 600,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "烈焰突袭",
@@ -752,16 +824,25 @@
     "element": "电",
     "role": "利爪",
     "isBoss": false,
+    "basicPower": 6430,
     "loreSummary": "雷神星格，早期电系超人气利爪，开创横排打击与清气势战术的元老。",
     "baseStats": {
-      "hp": 3210,
-      "pAtk": 2720,
-      "mAtk": 1140,
-      "pDef": 1290,
-      "mDef": 1350,
-      "sAtk": 4480,
-      "sDef": 1480,
-      "speed": 318
+      "hp": 5168,
+      "pAtk": 5764,
+      "mAtk": 2000,
+      "pDef": 688,
+      "mDef": 946,
+      "sAtk": 6168,
+      "sDef": 2748,
+      "speed": 241
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 500,
+      "break": 0,
+      "block": 0,
+      "crit": 500,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "霹雳碎空",
@@ -825,16 +906,25 @@
     "element": "土",
     "role": "平衡",
     "isBoss": false,
+    "basicPower": 6630,
     "loreSummary": "沙之王者洛萨，土系平衡战将，开创纵列打击与高格挡反打的经典精灵。",
     "baseStats": {
-      "hp": 3880,
-      "pAtk": 2520,
-      "mAtk": 1060,
-      "pDef": 1860,
-      "mDef": 1590,
-      "sAtk": 4120,
-      "sDef": 1820,
-      "speed": 248
+      "hp": 7142,
+      "pAtk": 4652,
+      "mAtk": 2000,
+      "pDef": 1680,
+      "mDef": 2112,
+      "sAtk": 11220,
+      "sDef": 5040,
+      "speed": 214
+    },
+    "innateRatesBP": {
+      "hit": 200,
+      "dodge": 400,
+      "break": 0,
+      "block": 600,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "沙之王者",
@@ -906,16 +996,25 @@
     "element": "风",
     "role": "利爪",
     "isBoss": false,
+    "basicPower": 6230,
     "loreSummary": "早期风系闪避流标志精灵。普攻疾风潜影提闪避，超杀疾风空我拉满闪避与命中。",
     "baseStats": {
-      "hp": 3090,
-      "pAtk": 2660,
-      "mAtk": 990,
-      "pDef": 1210,
-      "mDef": 1310,
-      "sAtk": 4360,
-      "sDef": 1410,
-      "speed": 335
+      "hp": 2690,
+      "pAtk": 6284,
+      "mAtk": 2000,
+      "pDef": 368,
+      "mDef": 0,
+      "sAtk": 13512,
+      "sDef": 1104,
+      "speed": 244
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 1000,
+      "break": 0,
+      "block": 0,
+      "crit": 400,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "疾风潜影",
@@ -985,16 +1084,25 @@
     "element": "暗",
     "role": "魔法",
     "isBoss": false,
+    "basicPower": 6030,
     "loreSummary": "早期暗系代表魔法输出。普攻幽影拳稳定法伤，超杀暗冥绝杀提升命中与魔攻后爆发。",
     "baseStats": {
-      "hp": 3190,
-      "pAtk": 1010,
-      "mAtk": 2760,
-      "pDef": 1240,
-      "mDef": 1790,
-      "sAtk": 4540,
-      "sDef": 1650,
-      "speed": 276
+      "hp": 4922,
+      "pAtk": 2000,
+      "mAtk": 7100,
+      "pDef": 692,
+      "mDef": 2546,
+      "sAtk": 13428,
+      "sDef": 2772,
+      "speed": 190
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 600,
+      "block": 0,
+      "crit": 200,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "幽影拳",
@@ -1059,16 +1167,25 @@
     "element": "武",
     "role": "肉盾",
     "isBoss": false,
+    "basicPower": 5830,
     "loreSummary": "武系刚猛肉盾代表。普攻正形拳稳扎稳打，超杀霸者横栏强力减伤与格挡守护。",
     "baseStats": {
-      "hp": 4480,
-      "pAtk": 2210,
-      "mAtk": 910,
-      "pDef": 2290,
-      "mDef": 1760,
-      "sAtk": 3510,
-      "sDef": 2050,
-      "speed": 214
+      "hp": 8852,
+      "pAtk": 3360,
+      "mAtk": 2000,
+      "pDef": 2400,
+      "mDef": 1215,
+      "sAtk": 8316,
+      "sDef": 8040,
+      "speed": 192
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 800,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "正形拳",
@@ -1147,16 +1264,25 @@
     "element": "龙",
     "role": "肉盾",
     "isBoss": true,
+    "basicPower": 6730,
     "loreSummary": "早期人气极高的龙系重盾 Boss。普攻翔龙在天破防重击，超杀神龙惊天劫大幅强化双防与护盾。",
     "baseStats": {
-      "hp": 8200,
-      "pAtk": 2650,
-      "mAtk": 1420,
-      "pDef": 2380,
-      "mDef": 2160,
-      "sAtk": 4650,
-      "sDef": 2350,
-      "speed": 225
+      "hp": 9524,
+      "pAtk": 3312,
+      "mAtk": 2000,
+      "pDef": 2736,
+      "mDef": 2882,
+      "sAtk": 8304,
+      "sDef": 7860,
+      "speed": 191
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 1100,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "翔龙在天",
@@ -1240,19 +1366,28 @@
     "officialPetId": 471,
     "name": "碎空终结者",
     "era": "经典 Boss (2012-2013)",
-    "element": "机械",
+    "element": "飞行",
     "role": "射击",
     "isBoss": true,
+    "basicPower": 6230,
     "loreSummary": "早期经典高难机械射击 Boss。普攻银河碎裂叠加攻暴命，超杀宇宙星爆双段高暴击压制。",
     "baseStats": {
-      "hp": 6800,
-      "pAtk": 2920,
-      "mAtk": 1350,
-      "pDef": 1950,
-      "mDef": 1820,
-      "sAtk": 5120,
-      "sDef": 1980,
-      "speed": 290
+      "hp": 4694,
+      "pAtk": 5184,
+      "mAtk": 2000,
+      "pDef": 920,
+      "mDef": 951,
+      "sAtk": 13788,
+      "sDef": 2760,
+      "speed": 223
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 0,
+      "crit": 1000,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "银河碎裂",

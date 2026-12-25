@@ -147,8 +147,8 @@ namespace Aoqi.Runtime.UI
         [SerializeField] TMP_Text detailDescText;
 
         [Header("Official Icons")]
-        [SerializeField] Sprite[] elementByEnum; // Aoqi.Core.Element 0..10
-        [SerializeField] Sprite[] roleByEnum;    // Aoqi.Core.Role 0..5
+        [SerializeField] Sprite[] elementByEnum; // Frozen prefab covers indices 0..10.
+        [SerializeField] Sprite[] roleByEnum;    // Frozen prefab covers indices 0..5.
 
         [Header("Bottom Capsule List (ListModule)")]
         [SerializeField] Button tabPetButton;
@@ -447,6 +447,14 @@ namespace Aoqi.Runtime.UI
             visuals.Roles.Panel.SetActive(false);
         }
 
+        Sprite ElementIcon(Element element) =>
+            elementByEnum != null && (uint)element < elementByEnum.Length && elementByEnum[(int)element] != null
+                ? elementByEnum[(int)element] : assetCache?.GetElementIcon(element);
+
+        Sprite RoleIcon(Role role) =>
+            roleByEnum != null && (uint)role < roleByEnum.Length && roleByEnum[(int)role] != null
+                ? roleByEnum[(int)role] : assetCache?.GetRoleIcon(role);
+
         void BindPicker(Picker picker, Button trigger, bool element)
         {
             trigger.onClick.AddListener(() =>
@@ -465,7 +473,7 @@ namespace Aoqi.Runtime.UI
                     else roleFilterIdx = index;
                     picker.Indicator.enabled = index > 0;
                     if (index > 0)
-                        picker.Indicator.sprite = (element ? elementByEnum : roleByEnum)[index - 1];
+                        picker.Indicator.sprite = element ? ElementIcon(AllElements[index - 1]) : RoleIcon(AllRoles[index - 1]);
                     HidePickers();
                     currentPage = 0;
                     Refresh();
@@ -746,15 +754,13 @@ namespace Aoqi.Runtime.UI
             }
             if (previewElementImage != null)
             {
-                Sprite elSp = (tpl != null && elementByEnum != null && (int)tpl.Element < elementByEnum.Length)
-                    ? elementByEnum[(int)tpl.Element] : null;
+                Sprite elSp = tpl == null ? null : ElementIcon(tpl.Element);
                 previewElementImage.sprite = elSp;
                 previewElementImage.enabled = elSp != null;
             }
             if (previewRoleImage != null)
             {
-                Sprite rSp = (tpl != null && roleByEnum != null && (int)tpl.Role < roleByEnum.Length)
-                    ? roleByEnum[(int)tpl.Role] : null;
+                Sprite rSp = tpl == null ? null : RoleIcon(tpl.Role);
                 previewRoleImage.sprite = rSp;
                 previewRoleImage.enabled = rSp != null;
             }

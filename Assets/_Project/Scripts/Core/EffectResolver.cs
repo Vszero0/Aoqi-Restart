@@ -48,25 +48,41 @@ namespace Aoqi.Core
                 var resolver = new EffectResolver(state, rules, rng, scheduler, write, owner, skillKey, true);
                 if (hook != PassiveHook.BattleStart)
                     resolver.Emit(EventKind.PassiveTriggered, owner, new PassiveActivation(hook, passive.Name));
-                if (hook == PassiveHook.OnLethal) resolver.PreventDeath(passive.Skill);
+                if (hook == PassiveHook.OnLethal && !resolver.PreventDeath(passive.Skill)) continue;
                 resolver.Execute(passive.Skill, counter ? actor : null);
                 if (hook == PassiveHook.OnLethal) break;
             }
         }
 
         // Restore HP before locking targets so companion effects can select the survivor.
-        private void PreventDeath(Skill skill)
+        private bool PreventDeath(Skill skill)
         {
             for (int i = 0; i < skill.Effects.Count; i++)
             {
                 var effect = skill.Effects[i];
                 if (effect.Type != Primitive.SurviveLethal) continue;
                 index = i;
+                if (!TryTrigger(effect))
+                {
+                    Emit(EventKind.EffectSkipped, actor, SkipReason.ConditionFailed);
+                    return false;
+                }
                 actor.Hp = Math.Max(1, (int)Scale(actor.MaxHp, effect.Value));
                 Emit(EventKind.LethalPrevented, actor, actor.Hp);
                 index = null;
-                return;
+                return true;
             }
+            return false;
+        }
+
+        // One use per eligible target, before any hit rolls. Counts survive death and revival.
+        private bool TryTrigger(Effect effect)
+        {
+            if (effect.MaxTriggers == 0) return true;
+            actor.EffectTriggers.TryGetValue(effect, out int used);
+            if (used >= effect.MaxTriggers) return false;
+            actor.EffectTriggers[effect] = used + 1;
+            return true;
         }
 
         internal bool BeginTurn()
@@ -115,8 +131,9 @@ namespace Aoqi.Core
                 {
                     if (target.Alive == (effect.Type == Primitive.Revive))
                         Emit(EventKind.EffectSkipped, target, SkipReason.Ineligible);
-                    else if (effect.Condition == Condition.OnHit &&
-                        !(target.Side == actor.Side ? hits.Count > 0 : hits.Contains(target)))
+                    else if ((effect.Condition == Condition.TargetIsBoss && !target.IsBossEncounter) ||
+                        (effect.Condition == Condition.OnHit && !(target.Side == actor.Side ? hits.Count > 0 : hits.Contains(target))) ||
+                        !TryTrigger(effect))
                         Emit(EventKind.EffectSkipped, target, SkipReason.ConditionFailed);
                     else if (current != null)
                     {

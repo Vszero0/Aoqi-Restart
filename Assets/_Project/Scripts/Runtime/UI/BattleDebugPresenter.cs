@@ -20,7 +20,7 @@ namespace Aoqi.Runtime
             this.session = session;
             this.assets = assets;
             this.audio = audio;
-            view.SetVisible(session.Current.EnableDebugTools);
+            view.SetVisible(!session.IsCampaign && session.Current.EnableDebugTools);
             view.SetExpanded(false);
             view.Toggle += Toggle;
             view.ApplySeed += text =>
@@ -37,6 +37,14 @@ namespace Aoqi.Runtime
             view.Simulate += () => { SetVisible(false); simulate(); };
         }
 
+        internal void RefreshVisibility()
+        {
+            bool showTab = !session.IsCampaign && session.Current.EnableDebugTools;
+            if (!showTab && visible) visible = false;
+            view.SetVisible(showTab || visible);
+            view.SetExpanded(visible);
+        }
+
         internal void Toggle()
         {
             if (session.Current.EnableDebugTools) SetVisible(!visible);
@@ -46,7 +54,8 @@ namespace Aoqi.Runtime
         {
             visible = value;
             refresh = value;
-            view.SetVisible(session.Current.EnableDebugTools || value);
+            bool showTab = !session.IsCampaign && session.Current.EnableDebugTools;
+            view.SetVisible(showTab || value);
             view.SetExpanded(value);
             frames = 0;
             elapsed = 0;

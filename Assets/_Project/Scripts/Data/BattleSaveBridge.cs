@@ -9,7 +9,8 @@ namespace Aoqi.Data
         public static BattleInput BuildCampaignInput(PlayerSaveProfile save, UnitCatalog catalog, RuleSet rules,
             PetProgressionConfig cfg, string formationA, string formationB, IReadOnlyList<string> teamAPetInstanceIds,
             IReadOnlyList<int> teamAUnitIds, IReadOnlyList<int> teamBUnitIds, IReadOnlyList<int> teamBLevels, uint seed,
-            CultivationConfigs cultivation = null)
+            CultivationConfigs cultivation = null, IReadOnlyList<bool> teamBIsBoss = null,
+            IReadOnlyList<int> teamBBossHpMultiplierBP = null)
         {
             // Le Fei's scripted battles use level-scaled stats so random talents cannot change the lesson.
             bool tutorial = save.PrologueStep is PrologueStep.FirstBattleWin or PrologueStep.SecondBattleLose
@@ -32,7 +33,10 @@ namespace Aoqi.Data
                 int id = teamBUnitIds[i];
                 if (id == 0) continue;
                 int level = EnemyLevel(cfg, id, teamBLevels, i);
-                enemies.Add(new UnitSpec(i + 1, id, statScaleBP: ComputeStatScaleBP(cfg, id, level)));
+                bool isBoss = i < teamBIsBoss?.Count && teamBIsBoss[i];
+                int hpMultiplier = isBoss && i < teamBBossHpMultiplierBP?.Count ? teamBBossHpMultiplierBP[i] : 10000;
+                enemies.Add(new UnitSpec(i + 1, id, statScaleBP: ComputeStatScaleBP(cfg, id, level),
+                    isBossEncounter: isBoss, bossHpMultiplierBP: hpMultiplier));
             }
             return new BattleInput(new TeamSpec(formationA, allies.ToArray()), new TeamSpec(formationB, enemies.ToArray()),
                 rules, catalog, seed);

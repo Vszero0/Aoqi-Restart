@@ -368,6 +368,15 @@ namespace Aoqi.Runtime.Collection
                     rewardClaimFlagId: "challenge_clear_" + stage.StageId,
                     rewardsOnWin: CollectionService.BuildStageFirstClearRewards(topic, stage));
 
+                if (stage.IsFinalBoss && topic.RewardUnitId > 0)
+                {
+                    int bossSlot = Array.IndexOf(teamB, topic.RewardUnitId);
+                    if (bossSlot < 0) throw new InvalidOperationException("最终关阵容缺少挑战精灵。");
+                    req.TeamBIsBoss = new bool[teamB.Length];
+                    req.TeamBBossHpMultiplierBP = new int[teamB.Length];
+                    req.TeamBIsBoss[bossSlot] = true;
+                    req.TeamBBossHpMultiplierBP[bossSlot] = stage.BossHpMultiplierBP;
+                }
                 req.AllowCapture = false;
                 string activeScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
                 req.ReturnSceneName = string.IsNullOrEmpty(activeScene) ? "CollectionPreview" : activeScene;

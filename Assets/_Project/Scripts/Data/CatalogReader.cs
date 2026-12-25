@@ -14,8 +14,15 @@ namespace Aoqi.Data
         public static UnitCatalog Merge(UnitCatalog baseCatalog, string overlayJson)
         {
             if (baseCatalog == null) throw new ArgumentNullException(nameof(baseCatalog));
+            var overlay = ReadUnits(overlayJson, 0);
+            // The original base pack shipped a duplicate starter roster with pre-L100 stats.
+            // Match only that file so edited overlays and standalone starter packs still work.
+            const string legacyStarters = "7bd00a75bcbbe0b8f319e045a325f14308d47895acdb7ba26f2cfe2e974dd95b";
+            if (overlay.Count == 3 && RuleSetFactory.Hash(overlayJson.Replace("\r\n", "\n").Trim()) == legacyStarters &&
+                overlay.All(u => baseCatalog.TryGetValue(u.Id, out var current) && current.BasicPower > 0))
+                return baseCatalog;
             var units = baseCatalog.Values.ToDictionary(unit => unit.Id);
-            foreach (var unit in ReadUnits(overlayJson, 0)) units[unit.Id] = unit;
+            foreach (var unit in overlay) units[unit.Id] = unit;
             return new UnitCatalog(units.Values.OrderBy(unit => unit.Id),
                 RuleSetFactory.Hash(baseCatalog.Fingerprint + ":" + overlayJson));
         }
@@ -28,7 +35,7 @@ namespace Aoqi.Data
             foreach (var entry in entries)
             {
                 var unit = Object(entry, "id", "officialPetId", "name", "era", "element", "role", "isBoss", "loreSummary",
-                    "baseStats", "normalSkill", "superSkill", "passive", "faction", "heroSkill");
+                    "baseStats", "basicPower", "innateRatesBP", "normalSkill", "superSkill", "passive", "faction", "heroSkill");
                 int id = Number(Field(unit, "id"), 1);
                 if (!ids.Add(id)) throw Error(unit["id"], "duplicate id");
                 var official = Field(unit, "officialPetId");
@@ -37,16 +44,26 @@ namespace Aoqi.Data
                 if (boss.Type != JTokenType.Boolean) throw Error(boss, "expected boolean");
                 string[] keys = { "hp", "pAtk", "mAtk", "pDef", "mDef", "sAtk", "sDef", "speed" };
                 var stats = Object(Field(unit, "baseStats"), keys);
-                var values = keys.Select(key => Number(Field(stats, key), 1, 100000)).ToArray();
+                var values = keys.Select(key => Number(Field(stats, key),
+                    key is "pDef" or "mDef" or "sDef" ? 0 : 1, 100000)).ToArray();
                 var passives = List(Field(unit, "passive"), 0, 4).Select(ParsePassive).ToArray();
                 units.Add(new UnitTemplate(id, Text(Field(unit, "name")), Choice<Element>(Field(unit, "element")),
                     Choice<Role>(Field(unit, "role")), values, ParseSkill(Field(unit, "normalSkill")),
                     ParseSkill(Field(unit, "superSkill")), null, officialId, Text(Field(unit, "era")),
                     Text(Field(unit, "loreSummary"), false), (bool)boss, passives,
                     unit["faction"] == null ? null : Text(unit["faction"]),
-                    unit["heroSkill"] == null ? null : ParseHero(unit["heroSkill"])));
+                    unit["heroSkill"] == null ? null : ParseHero(unit["heroSkill"]),
+                    innateRatesBP: unit["innateRatesBP"] == null ? default : ParseInnateRates(unit["innateRatesBP"]),
+                    basicPower: unit["basicPower"] == null ? 0 : Number(unit["basicPower"], 0, 100000)));
             }
             return units;
+        }
+
+        private static RateBonuses ParseInnateRates(JToken token)
+        {
+            var obj = Object(token, "hit", "dodge", "break", "block", "crit", "antiCrit");
+            int Rate(string key) => Number(Field(obj, key), 0, 10000);
+            return new RateBonuses(Rate("hit"), Rate("dodge"), Rate("crit"), Rate("antiCrit"), Rate("block"), Rate("break"));
         }
 
         private static PassiveDef ParsePassive(JToken token)
@@ -89,7 +106,8 @@ namespace Aoqi.Data
                 var target = Choice<Target>(Field(obj, "target"));
                 var condition = obj["condition"] == null ? Condition.Always : Choice<Condition>(obj["condition"]);
                 if (condition == Condition.OnHit && !hasDamage) throw Error(obj["condition"], "onHit requires preceding damage");
-                void Fields(params string[] fields) => Object(obj, new[] { "type", "target", "condition" }.Concat(fields).ToArray());
+                int limit = obj["maxTriggers"] == null ? 0 : Number(obj["maxTriggers"], 0, 99);
+                void Fields(params string[] fields) => Object(obj, new[] { "type", "target", "condition", "maxTriggers" }.Concat(fields).ToArray());
                 int value = 0, turns = 0;
                 Stat stat = Stat.Hp;
                 Channel channel = Channel.Physical;
@@ -140,7 +158,7 @@ namespace Aoqi.Data
                     default: throw Error(obj["type"], "unsupported effect");
                 }
                 Effect compiled;
-                try { compiled = new Effect(type, target, value, channel, stat, turns, condition); }
+                try { compiled = new Effect(type, target, value, channel, stat, turns, condition, maxTriggers: limit); }
                 catch (ArgumentOutOfRangeException error)
                 {
                     throw Error(obj[error.ParamName] ?? obj, "invalid " + error.ParamName + " for " + type);

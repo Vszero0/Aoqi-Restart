@@ -55,21 +55,39 @@ namespace Aoqi.Tests.EditMode
             Assert.Throws<ArgumentOutOfRangeException>(() => Grid.Cell(-1, 0));
         }
 
-        [TestCase(Element.水, "火 土", "草 电")]
-        [TestCase(Element.火, "草 机械", "水 土 龙")]
-        [TestCase(Element.草, "水 土", "火 风")]
-        [TestCase(Element.光, "暗", "")]
-        [TestCase(Element.暗, "光", "武")]
-        [TestCase(Element.武, "暗 机械 土", "风")]
-        [TestCase(Element.机械, "风 草", "火 武 电")]
-        [TestCase(Element.风, "草 武", "机械 电")]
-        [TestCase(Element.电, "水 机械 风", "土 草")]
-        [TestCase(Element.土, "火 电", "水 草 武")]
-        [TestCase(Element.龙, "火 水 草 电 龙", "光")]
+        [Test]
+        public void SerializedBadgeIndicesStayStable()
+        {
+            Assert.AreEqual("水 火 草 光 暗 武 机械 风 电 土 龙 普 冰 飞行 美食 超能 幻化 恶魔 萌 战神",
+                string.Join(" ", Enum.GetNames(typeof(Element))));
+            Assert.AreEqual("肉盾 利爪 平衡 治疗 魔法 射击 英雄物理 英雄魔法 召唤师物理 召唤师魔法",
+                string.Join(" ", Enum.GetNames(typeof(Role))));
+        }
+
+        [TestCase(Element.水, "火 电", "龙")]
+        [TestCase(Element.火, "暗 草", "龙")]
+        [TestCase(Element.草, "水", "龙")]
+        [TestCase(Element.光, "暗 冰 草", "")]
+        [TestCase(Element.暗, "机械 草 水", "")]
+        [TestCase(Element.武, "普", "")]
+        [TestCase(Element.机械, "美食", "")]
+        [TestCase(Element.风, "土", "")]
+        [TestCase(Element.电, "超能 飞行", "")]
+        [TestCase(Element.土, "水", "")]
+        [TestCase(Element.龙, "冰", "")]
+        [TestCase(Element.普, "", "")]
+        [TestCase(Element.冰, "龙", "")]
+        [TestCase(Element.飞行, "武 风", "")]
+        [TestCase(Element.美食, "幻化", "龙")]
+        [TestCase(Element.超能, "恶魔 武 暗", "龙")]
+        [TestCase(Element.幻化, "暗 光", "")]
+        [TestCase(Element.恶魔, "萌 机械 武", "龙")]
+        [TestCase(Element.萌, "美食", "")]
+        [TestCase(Element.战神, "飞行 风", "")]
         public void DirectedElementTable(Element attacker, string strong, string weak)
         {
             var row = RuleSetFactory.CreateFiveKingsV1().ElementMatrix[(int)attacker];
-            Assert.AreEqual(11, row.Count);
+            Assert.AreEqual(20, row.Count);
             foreach (Element defender in Enum.GetValues(typeof(Element)))
             {
                 string name = defender.ToString();
@@ -168,6 +186,7 @@ namespace Aoqi.Tests.EditMode
             var formations = baseline.Formations.ToDictionary(pair => pair.Key, pair => pair.Value);
             formations["fixture"] = new Formation(Stat.Hit, 0, 3, 7, 6, 1, 2);
             var rules = new RuleSet("fixture", formations, baseline.Roles.ToDictionary(pair => pair.Key, pair => pair.Value), baseline.ElementMatrix);
+            Assert.AreEqual(10000, rules.DamageScaleBP);
             var passive = Fixtures.Skill(new Effect(Primitive.Taunt, Target.Self, turns: 1));
             var catalog = new UnitCatalog(new[] { Fixtures.Unit(1, Fixtures.Strike, speed: 500), Fixtures.Unit(2),
                 Fixtures.Unit(3, passive: taunt ? passive : null) });
@@ -222,7 +241,11 @@ namespace Aoqi.Tests.EditMode
             Assert.IsFalse(DamageCalculator.Pass(9500, 9500));
             var rules = RuleSetFactory.CreateFiveKingsV1();
             Assert.AreEqual(1, DamageCalculator.Calculate(rules, 1, 800, 12000, 5000, false, true));
-            Assert.AreEqual(180, DamageCalculator.Calculate(rules, 2000, 800, 12000, 15000, true, true, 10000));
+            Assert.AreEqual(108, DamageCalculator.Calculate(rules, 2000, 800, 12000, 15000, true, true, 10000));
+            // Floor after each multiplier: 107 -> 64 -> 96 -> 144 -> 72 -> 86 -> 64.
+            Assert.AreEqual(64, DamageCalculator.Calculate(rules, 207, 100, 10000, 15000, true, true,
+                reductionBP: 2500, dealModBP: 2000));
+            Assert.AreEqual(6, DamageCalculator.Calculate(rules, 100, 0, 10000, 10000, false, false, dealModBP: -10000));
             Assert.Throws<OverflowException>(() => DamageCalculator.Scale(long.MaxValue, 2));
             var critical = Fixtures.Skill(new Effect(Primitive.AddBuff, Target.Self, 10000, stat: Stat.Crit, turns: 1));
             var shield = Fixtures.Skill(new Effect(Primitive.Shield, Target.Self, 4000),
@@ -230,28 +253,85 @@ namespace Aoqi.Tests.EditMode
             var attack = Fixtures.Skill(new Effect(Primitive.Damage, Target.Enemy, 12000));
             var engine = Fixtures.Start(Fixtures.Match(Fixtures.Team("H", 1), Fixtures.Team("H", 2),
                 Fixtures.Unit(1, attack, passive: critical, attack: 2000),
-                Fixtures.Unit(2, passive: shield, hp: 1000, defense: 800, element: Element.火)));
+                Fixtures.Unit(2, passive: shield, hp: 750, defense: 800, element: Element.火)));
             var events = engine.Step();
             var damage = (Damage)events.Single(item => item.Kind == EventKind.DamageResolved).Payload;
-            Assert.AreEqual((1800L, 400, 1000, 0), (damage.Theoretical, damage.Absorbed, damage.Loss, damage.After));
+            Assert.AreEqual((1080L, 300, 750, 0), (damage.Theoretical, damage.Absorbed, damage.Loss, damage.After));
             Assert.AreEqual(Winner.A, engine.Result.Winner);
             var dead = engine.State.TeamB.Units[0];
             Assert.AreEqual(0, dead.Shield + dead.Qi + dead.Statuses.Count);
             Assert.AreEqual(1, ((Death)events.Single(item => item.Kind == EventKind.Died).Payload).Cleared.Count);
         }
 
-        [TestCase(Role.肉盾, 9500, 500, 2000, 10000)]
-        [TestCase(Role.利爪, 9500, 1700, 500, 10000)]
-        [TestCase(Role.平衡, 9500, 1000, 1000, 10000)]
+        [TestCase(Role.肉盾, 9500, 500, 1700, 10000)]
+        [TestCase(Role.利爪, 9500, 1500, 500, 10000)]
+        [TestCase(Role.平衡, 9500, 900, 900, 10000)]
         [TestCase(Role.治疗, 9500, 500, 500, 11000)]
-        [TestCase(Role.魔法, 10000, 1000, 500, 10000)]
-        [TestCase(Role.射击, 10500, 1000, 500, 10000)]
+        [TestCase(Role.魔法, 10000, 500, 500, 10000)]
+        [TestCase(Role.射击, 10300, 500, 500, 10000)]
+        [TestCase(Role.英雄物理, 9500, 900, 900, 10000)]
+        [TestCase(Role.英雄魔法, 10000, 500, 500, 10000)]
+        [TestCase(Role.召唤师物理, 9500, 900, 900, 10000)]
+        [TestCase(Role.召唤师魔法, 10000, 500, 500, 10000)]
         public void RoleModifiersApplyOnce(Role role, int hit, int crit, int block, int healing)
         {
             var input = Fixtures.Match(Fixtures.Team("M", 1), Fixtures.Team("P", 1), Fixtures.Unit(1, role: role));
             var unit = Fixtures.Start(input).State.TeamA.Units[0];
             Assert.AreEqual((hit, crit, block, healing), (unit.Get(Stat.Hit), unit.Get(Stat.Crit), unit.Get(Stat.Block), input.Rules.Roles[role].Healing));
             Assert.AreEqual((100, 120, 120), (unit.Get(Stat.PAtk), unit.Get(Stat.MAtk), unit.Get(Stat.SAtk)));
+        }
+
+        [Test]
+        public void InnateAndEquippedRatesCombineOnceBeforeOpposingRates()
+        {
+            var template = new UnitTemplate(1, "rates", Element.普, Role.平衡, Fixtures.Unit(1).BaseStats,
+                Fixtures.Strike, Fixtures.Rest, innateRatesBP: new RateBonuses(200, 400, 500, 100, 700, 300));
+            var member = new UnitSpec(1, 1, rateBonusesBP: new RateBonuses(600, 800, 900, 200, 1000, 400));
+            var team = new TeamSpec("P", member);
+            var engine = Fixtures.Start(Fixtures.Match(team, team, template));
+            var unit = engine.State.TeamA.Units[0];
+            Assert.AreEqual((10300, 1200, 2300, 2600),
+                (unit.Get(Stat.Hit), unit.Get(Stat.Dodge), unit.Get(Stat.Crit), unit.Get(Stat.Block)));
+            var roll = (HitRoll)engine.Step().Single(e => e.Kind == EventKind.HitRolled).Payload;
+            Assert.AreEqual((9100, 2000, 1900), (roll.HitBP, roll.CritBP, roll.BlockBP));
+        }
+
+        [Test]
+        public void BossHpAndZeroDefensesApplyToInstancesOnly()
+        {
+            var template = Fixtures.Unit(1, hp: 1001, defense: 0);
+            var boss = new UnitSpec(1, 1, finalStats: template.BaseStats, isBossEncounter: true, bossHpMultiplierBP: 25000);
+            var state = Fixtures.Start(Fixtures.Match(Fixtures.Team("D", 1), new TeamSpec("D", boss), template)).State;
+            var player = state.TeamA.Units[0];
+            var enemy = state.TeamB.Units[0];
+            Assert.IsFalse(player.IsBossEncounter);
+            Assert.IsTrue(enemy.IsBossEncounter);
+            Assert.AreEqual((1001, 1001, 2502), (template.BaseStats[0], player.MaxHp, enemy.Hp));
+            foreach (var stat in new[] { Stat.PDef, Stat.MDef, Stat.SDef })
+                Assert.AreEqual((0, 0), (player.Get(stat), enemy.Get(stat)));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new UnitSpec(1, 1, bossHpMultiplierBP: 9999));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new UnitSpec(1, 1, bossHpMultiplierBP: 1000001));
+        }
+
+        [Test]
+        public void BossOnlyEffectSpendsItsLimitOnEligibleTargetsPerBattle()
+        {
+            var attack = Fixtures.Skill(new Effect(Primitive.Damage, Target.EnemyRow, 10000,
+                condition: Condition.TargetIsBoss, maxTriggers: 1));
+            var enemies = new TeamSpec("P", new UnitSpec(1, 2), new UnitSpec(2, 2, isBossEncounter: true));
+            var input = Fixtures.Match(Fixtures.Team("P", 1), enemies,
+                Fixtures.Unit(1, attack, attack, speed: 300), Fixtures.Unit(2));
+            var engine = Fixtures.Start(input);
+            var first = engine.Step();
+            Assert.AreEqual("B1", first.Single(e => e.Kind == EventKind.EffectSkipped).TargetId);
+            Assert.AreEqual("B2", first.Single(e => e.Kind == EventKind.DamageResolved).TargetId);
+            engine.Step();
+            engine.Step();
+            var second = engine.Step();
+            CollectionAssert.AreEqual(new[] { SkipReason.ConditionFailed, SkipReason.ConditionFailed },
+                second.Where(e => e.Kind == EventKind.EffectSkipped).Select(e => e.Payload));
+            Assert.AreEqual(3, engine.DrawCount);
+            Assert.AreEqual(1, Fixtures.Start(input).Step().Count(e => e.Kind == EventKind.HitRolled));
         }
 
         [Test]

@@ -6,13 +6,14 @@ using System.Linq;
 namespace Aoqi.Core
 {
     public enum Side { A, B }
-    public enum Element { 水, 火, 草, 光, 暗, 武, 机械, 风, 电, 土, 龙 }
-    public enum Role { 肉盾, 利爪, 平衡, 治疗, 魔法, 射击 }
+    // Serialized prefab indices. Flash icon IDs have a different order.
+    public enum Element { 水, 火, 草, 光, 暗, 武, 机械, 风, 电, 土, 龙, 普, 冰, 飞行, 美食, 超能, 幻化, 恶魔, 萌, 战神 }
+    public enum Role { 肉盾, 利爪, 平衡, 治疗, 魔法, 射击, 英雄物理, 英雄魔法, 召唤师物理, 召唤师魔法 }
     public enum Stat { Hp, PAtk, MAtk, PDef, MDef, SAtk, SDef, Speed, Hit, Dodge, Crit, Block, DamageReduce, Taunt, Burn, Freeze, Poison, Stun, Sleep, Immune }
     public enum Target { Enemy, EnemyRandom, EnemyRow, EnemyCol, AllyLow, AllyAll, AllyDead, Self }
     public enum Primitive { Damage, Heal, ModifyQi, Shield, Revive, AddBuff, Taunt, InflictStatus, Dispel, Counter, SurviveLethal }
     public enum Channel { Physical, Magic, Super }
-    public enum Condition { Always, OnHit }
+    public enum Condition { Always, OnHit, TargetIsBoss }
 
     public enum PassiveHook { BattleStart, OnBlock, OnKill, OnDamaged, OnLethal, OnRoundStart }
 
@@ -56,9 +57,10 @@ namespace Aoqi.Core
         public Stat Stat { get; }
         public int Turns { get; }
         public Condition Condition { get; }
+        public int MaxTriggers { get; }
 
         public Effect(Primitive type, Target target, int value = 0, Channel channel = Channel.Physical,
-            Stat stat = Stat.Hp, int turns = 0, Condition condition = Condition.Always)
+            Stat stat = Stat.Hp, int turns = 0, Condition condition = Condition.Always, int maxTriggers = 0)
         {
             Type = type;
             Target = target;
@@ -67,7 +69,10 @@ namespace Aoqi.Core
             Stat = type == Primitive.Taunt ? Stat.Taunt : stat;
             Turns = turns;
             Condition = condition;
-            if (!Enum.IsDefined(typeof(Condition), condition)) throw new ArgumentOutOfRangeException(nameof(condition));
+            if (maxTriggers < 0) throw new ArgumentOutOfRangeException(nameof(maxTriggers));
+            MaxTriggers = maxTriggers;
+            if (!Enum.IsDefined(typeof(Condition), condition) || (condition == Condition.TargetIsBoss && !IsEnemy(target)))
+                throw new ArgumentOutOfRangeException(nameof(condition));
             if (!Supports(type, target)) throw new ArgumentOutOfRangeException(nameof(target));
             if (type == Primitive.SurviveLethal && condition != Condition.Always)
                 throw new ArgumentOutOfRangeException(nameof(condition));
@@ -202,6 +207,8 @@ namespace Aoqi.Core
         public Element Element { get; }
         public Role Role { get; }
         public IReadOnlyList<int> BaseStats { get; }
+        public RateBonuses InnateRatesBP { get; }
+        public int BasicPower { get; }
         public Skill NormalSkill { get; }
         public Skill SuperSkill { get; }
         public Skill BattleStart { get; }
@@ -209,18 +216,31 @@ namespace Aoqi.Core
         public string Faction { get; }
         public HeroSkillDef HeroSkill { get; }
 
+        internal static int StatMinimum(Stat stat) => stat is Stat.PDef or Stat.MDef or Stat.SDef ? 0 : 1;
+
+        internal static bool ValidStats(IReadOnlyList<int> stats, int maximum)
+        {
+            if (stats.Count != 8) return false;
+            for (int i = 0; i < stats.Count; i++)
+                if (stats[i] < StatMinimum((Stat)i) || stats[i] > maximum) return false;
+            return true;
+        }
+
         public UnitTemplate(int id, string name, Element element, Role role, IEnumerable<int> stats,
             Skill normalSkill, Skill superSkill, Skill battleStart = null, int? officialPetId = null,
             string era = null, string loreSummary = null, bool isBoss = false,
-            IEnumerable<PassiveDef> passives = null, string faction = null, HeroSkillDef heroSkill = null)
+            IEnumerable<PassiveDef> passives = null, string faction = null, HeroSkillDef heroSkill = null,
+            RateBonuses innateRatesBP = default, int basicPower = 0)
         {
             Id = id;
             Name = name;
             Element = element;
             Role = role;
             BaseStats = Array.AsReadOnly(stats.ToArray());
-            if (id <= 0 || BaseStats.Count != 8 || BaseStats.Any(value => value < 1 || value > 100000))
-                throw new ArgumentException(nameof(stats));
+            if (id <= 0 || !ValidStats(BaseStats, 100000)) throw new ArgumentException(nameof(stats));
+            if (basicPower < 0) throw new ArgumentOutOfRangeException(nameof(basicPower));
+            InnateRatesBP = innateRatesBP;
+            BasicPower = basicPower;
             NormalSkill = normalSkill ?? throw new ArgumentNullException(nameof(normalSkill));
             SuperSkill = superSkill ?? throw new ArgumentNullException(nameof(superSkill));
             if (NormalSkill.HasPassiveEffect) throw new ArgumentException(nameof(normalSkill));
@@ -274,13 +294,20 @@ namespace Aoqi.Core
         public IReadOnlyList<int> FinalStats { get; }
         public RateBonuses RateBonusesBP { get; }
         public int StartingMomentumBonus { get; }
+        public bool IsBossEncounter { get; }
+        public int BossHpMultiplierBP { get; }
 
         public UnitSpec(int slot, int unitId, IEnumerable<int> training = null, Stat talent = Stat.Hp, int talentBP = 0,
             int statScaleBP = 10000, int? initialHp = null, IEnumerable<int> finalStats = null,
-            RateBonuses rateBonusesBP = default, int startingMomentumBonus = 0)
+            RateBonuses rateBonusesBP = default, int startingMomentumBonus = 0,
+            bool isBossEncounter = false, int bossHpMultiplierBP = 10000)
         {
             if (statScaleBP < 1000 || statScaleBP > 50000) throw new ArgumentOutOfRangeException(nameof(statScaleBP));
             if (initialHp < 1) throw new ArgumentOutOfRangeException(nameof(initialHp));
+            if (bossHpMultiplierBP < 10000 || bossHpMultiplierBP > 1000000)
+                throw new ArgumentOutOfRangeException(nameof(bossHpMultiplierBP));
+            IsBossEncounter = isBossEncounter;
+            BossHpMultiplierBP = bossHpMultiplierBP;
             Slot = slot;
             UnitId = unitId;
             Training = Array.AsReadOnly(training?.ToArray() ?? new int[8]);
@@ -291,7 +318,7 @@ namespace Aoqi.Core
             if (finalStats != null)
             {
                 FinalStats = Array.AsReadOnly(finalStats.ToArray());
-                if (FinalStats.Count != 8 || FinalStats.Any(v => v < 1)) throw new ArgumentException(nameof(finalStats));
+                if (!UnitTemplate.ValidStats(FinalStats, int.MaxValue)) throw new ArgumentException(nameof(finalStats));
             }
             RateBonusesBP = rateBonusesBP;
             StartingMomentumBonus = startingMomentumBonus;

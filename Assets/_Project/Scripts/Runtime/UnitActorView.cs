@@ -5,12 +5,13 @@ using UnityEngine;
 
 namespace Aoqi.Runtime
 {
+    // === SECTION MAP ===
+    // Construction / Sort | Refresh / status visuals | Movement / overlays | Apply / Settle | Tick / UpdateMotion
     internal sealed class UnitActorView
     {
         readonly Dictionary<Stat, Status> statuses = new();
         readonly ExternalAssetProvider assets;
         readonly SpriteRenderer statusFx, art, fullAngerBack, fullAngerGold, ring, hpBg, hpFill, shieldFill, qiBg, qiFill, elemIcon;
-        readonly SpriteRenderer[] buffSlots = new SpriteRenderer[6];
         readonly BattleStageView stage;
         readonly bool officialHud;
         readonly Transform root, panel;
@@ -37,6 +38,7 @@ namespace Aoqi.Runtime
         internal int MaxHp => maxHp;
         internal int Shield => shield;
         internal int Qi => qi;
+        internal float BarOffsetY => barOffsetY;
         internal bool Alive => hp > 0;
         internal int StatusVersion { get; private set; }
         internal IReadOnlyDictionary<Stat, Status> ActiveStatuses => statuses;
@@ -59,10 +61,10 @@ namespace Aoqi.Runtime
             this.stage = stage;
             Template = model;
             Opening = unit;
-            baseOrder = 100 + row * 20;
+            baseOrder = BattleStageLayers.UnitRowBase + row * BattleStageLayers.UnitRowStride;
             Home = feet;
             Team = side;
-            Melee = model.Role == Role.肉盾 || model.Role == Role.利爪 || model.Role == Role.平衡;
+            Melee = model.Role is Role.肉盾 or Role.利爪 or Role.平衡 or Role.英雄物理 or Role.召唤师物理;
             template = unit.TemplateId;
             IsMagicNormal = model.NormalSkill.Effects.Any(e => e.Type == Primitive.Damage && e.Channel == Channel.Magic);
             Name = side + "·" + model.Name;
@@ -122,12 +124,6 @@ namespace Aoqi.Runtime
                 qiFill = stage.Draw(panel, "Qi", assets.LeftPixel, 0, new Vector2(-.38f, -.03f), new Vector2(.76f, .048f), SandboxWidgets.Gold);
                 elemIcon = null;
             }
-            // Crisp official Flash BuffEffec art badge slots above the overhead HP bar (replaces tiny fuzzy TextMesh!)
-            for (int i = 0; i < buffSlots.Length; i++)
-            {
-                buffSlots[i] = stage.Draw(panel, "Buff" + i, null, 0, Vector2.zero, Vector2.one * .44f, Color.white);
-                buffSlots[i].enabled = false;
-            }
             Sort(baseOrder);
             Refresh();
             Tick(0);
@@ -143,12 +139,11 @@ namespace Aoqi.Runtime
             hpFill.sortingOrder = qiFill.sortingOrder = order + 13;
             shieldFill.sortingOrder = order + 14;
             if (elemIcon) elemIcon.sortingOrder = order + 15;
-            for (int i = 0; i < buffSlots.Length; i++) buffSlots[i].sortingOrder = order + 16;
         }
 
         Color ArtTint => flashing ? new Color(1, .52f, .52f, blinkAlpha) : new Color(1, 1, 1, blinkAlpha);
 
-        void Refresh()
+        void Refresh(bool refreshStatuses = true)
         {
             if (!dying) art.color = ArtTint;
             float hpRatio = Mathf.Clamp01((float)hp / maxHp);
@@ -171,8 +166,7 @@ namespace Aoqi.Runtime
                 shieldFill.transform.localScale = new Vector3(.76f * shieldRatio, .035f, 1);
                 qiFill.transform.localScale = new Vector3(.76f * qiRatio, .048f, 1);
             }
-            RefreshChips(hasShield ? .265f : .205f);
-            RefreshStatusVfx();
+            if (refreshStatuses) RefreshStatusVfx();
             charged = Alive && qi >= 100 && !spendingQi;
             fullAngerBack.enabled = charged && flameClip != null;
             fullAngerGold.enabled = false;
@@ -196,8 +190,8 @@ namespace Aoqi.Runtime
             if (selected == activeEffect) return;
             activeEffect = selected;
             var next = selected == default ? null : assets.Effect("status_" + SpecialKey(selected));
-            statusFx.enabled = next != null;
             statusClip = next;
+            RefreshOverlays();
             if (next == null) return;
             statusTime = 0;
             statusFrame = 0;
@@ -205,37 +199,6 @@ namespace Aoqi.Runtime
             statusFx.transform.localPosition = Vector2.up * (head ? bodyHeightUnits * .80f : bodyHeightUnits * .42f);
             statusFx.transform.localScale = Vector3.one * (((head ? 85f : 105f) * sizeRatio) / next.SourceMaxSide);
             statusFx.sprite = next.FrameAt(0);
-        }
-
-        void RefreshChips(float y)
-        {
-            int count = 0;
-            void Add(Sprite sprite)
-            {
-                if (!sprite || count == buffSlots.Length) return;
-                var slot = buffSlots[count++];
-                slot.sprite = sprite;
-                slot.enabled = true;
-                slot.transform.localScale = Vector3.one * Mathf.Min(.22f / sprite.bounds.size.y, .45f / sprite.bounds.size.x);
-            }
-            if (Alive)
-            {
-                foreach (var stat in Priority)
-                    if (statuses.ContainsKey(stat)) Add(assets.Word(SpecialKey(stat)));
-                foreach (var st in statuses.Values)
-                {
-                    // Speed has no packed badge. Taunt has only the larger pop art.
-                    if (st.Key < Stat.PAtk || st.Key > Stat.Taunt || st.Key == Stat.Speed) continue;
-                    string dir = st.Value >= 0 ? "up" : "dn";
-                    Add(assets.Hud(st.Key == Stat.Taunt ? $"buff_pop_13_{dir}" : $"buff_chip_{(int)st.Key}_{dir}"));
-                }
-            }
-            for (int i = 0; i < buffSlots.Length; i++)
-            {
-                if (i >= count) { buffSlots[i].enabled = false; continue; }
-                int columns = Mathf.Min(3, count - i / 3 * 3);
-                buffSlots[i].transform.localPosition = new Vector2((i % 3 - (columns - 1) * .5f) * .46f, y + i / 3 * .23f);
-            }
         }
 
         void UpdateAura()
@@ -255,7 +218,7 @@ namespace Aoqi.Runtime
         internal void Highlight(bool caster)
         {
             ring.enabled = false;
-            if (caster) Sort(260);
+            if (caster) Sort(BattleStageLayers.ActingUnitOrder);
         }
 
         internal void Move(Vector2 offset)
@@ -276,7 +239,13 @@ namespace Aoqi.Runtime
             Sort(baseOrder);
         }
 
-        void UpdatePanel() => panel.gameObject.SetActive(Alive && overlayHideCount == 0 && blinkAlpha >= .95f);
+        void UpdatePanel() => panel.gameObject.SetActive(Alive && !stage.IsCutinActive && overlayHideCount == 0 && blinkAlpha >= .95f);
+
+        internal void RefreshOverlays()
+        {
+            UpdatePanel();
+            statusFx.enabled = statusClip != null && !stage.IsCutinActive;
+        }
 
         internal void PushOverlayHide()
         {
@@ -316,10 +285,10 @@ namespace Aoqi.Runtime
             elapsed = 0;
             hurt = action == "hurt";
             motion = Action(action);
-            Tick(0);
+            UpdateMotion(0);
         }
 
-        internal void Apply(BattleEvent entry, bool animate = true)
+        internal void Apply(BattleEvent entry, bool animate = true, bool deferHurt = false)
         {
             switch (entry.Kind)
             {
@@ -336,7 +305,7 @@ namespace Aoqi.Runtime
                     break;
                 case EventKind.DamageResolved:
                     hp = ((Damage)entry.Payload).After;
-                    if (animate) Play("hurt");
+                    if (animate && !deferHurt) Play("hurt");
                     break;
                 case EventKind.HealResolved:
                     hp = ((Change)entry.Payload).After;
@@ -360,12 +329,10 @@ namespace Aoqi.Runtime
                     shield = death.ShieldAfter;
                     statuses.Clear();
                     StatusVersion++;
-                    RefreshStatusVfx();
                     ring.enabled = false;
                     panel.gameObject.SetActive(false);
                     dying = animate;
                     if (!animate) root.gameObject.SetActive(false);
-                    overlayHideCount = 0;
                     slideTime = 0;
                     deathFade = .80f;
                     if (animate)
@@ -385,7 +352,13 @@ namespace Aoqi.Runtime
                     break;
                 default: return;
             }
-            if (animate) Refresh();
+            if (animate) Refresh(entry.Kind is EventKind.StatusSet or EventKind.StatusExpired or EventKind.StatusDispelled
+                or EventKind.ShieldChanged or EventKind.Died or EventKind.Revived);
+        }
+
+        internal void SetSuperHidden(bool hidden)
+        {
+            if (!dying) root.gameObject.SetActive(!hidden && Alive);
         }
 
         internal void Settle()
@@ -393,7 +366,7 @@ namespace Aoqi.Runtime
             motion = null;
             hurt = flashing = dying = false;
             art.transform.localPosition = Vector3.zero;
-            root.gameObject.SetActive(hp > 0);
+            SetSuperHidden(false);
             overlayHideCount = 0;
             slideTime = 0;
             spendingQi = false;
@@ -452,6 +425,11 @@ namespace Aoqi.Runtime
                 auraTime += delta;
                 UpdateAura();
             }
+            UpdateMotion(delta);
+        }
+
+        void UpdateMotion(float delta)
+        {
             elapsed += delta;
             if (motion != null && elapsed >= motion.Duration)
             {

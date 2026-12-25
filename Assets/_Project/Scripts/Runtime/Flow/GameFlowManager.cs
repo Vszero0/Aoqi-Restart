@@ -26,6 +26,8 @@ namespace Aoqi.Runtime.Flow
         public int[] TeamAInitialHp = new int[PlayerSaveProfile.FormationSlotCount];
         public int[] TeamBUnitIds = new int[PlayerSaveProfile.FormationSlotCount];
         public int[] TeamBLevels = new int[PlayerSaveProfile.FormationSlotCount];
+        public bool[] TeamBIsBoss;
+        public int[] TeamBBossHpMultiplierBP;
         public bool AllowCapture;
         public string ReturnSceneName, ReturnToPanel, WildHabitatId, WildEncounterId, ChallengeTopicId;
         public int WildUnitId, WildLevel;
@@ -36,6 +38,8 @@ namespace Aoqi.Runtime.Flow
 
         internal void CopyRouteFrom(BattleTransitionRequest source)
         {
+            TeamBIsBoss = source.TeamBIsBoss;
+            TeamBBossHpMultiplierBP = source.TeamBBossHpMultiplierBP;
             ReturnSceneName = source.ReturnSceneName;
             ReturnToPanel = source.ReturnToPanel;
             WildHabitatId = source.WildHabitatId;

@@ -52,7 +52,9 @@ namespace Aoqi.Runtime
     internal readonly struct BattleVisualEntry
     {
         internal readonly int NormalPos, SuperPos;
-        internal readonly bool NormalShock, SuperShock;
+        internal readonly bool NormalShock, SuperShock, SuperBlackScreen, SuperHideOther;
+        internal readonly string SuperMovie, SuperMovieTiming;
+        internal readonly float[] NormalHits, SuperHits;
 
         internal BattleVisualEntry(JToken unit)
         {
@@ -60,6 +62,12 @@ namespace Aoqi.Runtime
             SuperPos = (int?)unit?["superPos"] ?? 5;
             NormalShock = (bool?)unit?["normalShock"] ?? false;
             SuperShock = (bool?)unit?["superShock"] ?? false;
+            SuperBlackScreen = (bool?)unit?["superBlackScreen"] ?? false;
+            SuperHideOther = (bool?)unit?["superHideOther"] ?? false;
+            SuperMovie = (string)unit?["superMovie"];
+            SuperMovieTiming = (string)unit?["superMovieTiming"];
+            NormalHits = unit?["normalHits"]?.ToObject<float[]>() ?? Array.Empty<float>();
+            SuperHits = unit?["superHits"]?.ToObject<float[]>() ?? Array.Empty<float>();
         }
     }
 
@@ -92,6 +100,7 @@ namespace Aoqi.Runtime
         }
 
         readonly List<string> roots = new();
+        readonly Dictionary<string, ActionClip> battleMovies = new();
         readonly Bundle shared = new();
         readonly Dictionary<int, Bundle> units = new();
         readonly Dictionary<string, AudioClip> sounds = new();
@@ -243,7 +252,7 @@ namespace Aoqi.Runtime
             return sprite;
         }
 
-        static Texture2D Decode(Bundle owner, string path, SpriteAtlasData atlas = null)
+        static Texture2D Decode(Bundle owner, string path, SpriteAtlasData atlas = null, bool compress = true)
         {
             var bytes = File.ReadAllBytes(path);
             var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
@@ -253,7 +262,7 @@ namespace Aoqi.Runtime
                     throw new InvalidDataException("无效图片或合图尺寸不匹配: " + path);
                 texture.wrapMode = TextureWrapMode.Clamp;
                 texture.filterMode = FilterMode.Bilinear;
-                if (texture.width % 4 == 0 && texture.height % 4 == 0) texture.Compress(false);
+                if (compress && texture.width % 4 == 0 && texture.height % 4 == 0) texture.Compress(false);
                 texture.Apply(false, true);
                 long pixels = (long)texture.width * texture.height;
                 bool compressed = texture.format == TextureFormat.DXT5;
@@ -280,13 +289,13 @@ namespace Aoqi.Runtime
 
         internal Sprite LoadUiSprite(string relativePath) => Loose(shared, "ui/" + relativePath);
 
-        void LoadAtlas(Bundle owner, string key, Dictionary<string, ActionClip> clips)
+        void LoadAtlas(Bundle owner, string key, Dictionary<string, ActionClip> clips, bool compress = true)
         {
-            try { SliceAtlas(owner, key, clips); }
+            try { SliceAtlas(owner, key, clips, compress); }
             catch (Exception error) { Report(new InvalidDataException(key + ": " + error.Message, error)); }
         }
 
-        void SliceAtlas(Bundle owner, string key, Dictionary<string, ActionClip> clips)
+        void SliceAtlas(Bundle owner, string key, Dictionary<string, ActionClip> clips, bool compress = true)
         {
             string path = ResolveFile(key + ".json");
             if (path == null) return;
@@ -294,7 +303,7 @@ namespace Aoqi.Runtime
             string dir = key.Contains("/") ? key.Substring(0, key.LastIndexOf('/') + 1) : "";
             string image = ResolveFile(dir + data.Image);
             if (image == null) throw new FileNotFoundException("缺少合图: " + key);
-            var texture = Decode(owner, image, data);
+            var texture = Decode(owner, image, data, compress);
             Sprite Slice(AtlasFrame frame, Vector4 border = default) => owner.Slice(texture, new Rect(frame.X, frame.Y, frame.W, frame.H),
                 new Vector2(frame.PivotX, frame.PivotY), 100, border);
             foreach (var pair in data.Clips)
@@ -319,7 +328,7 @@ namespace Aoqi.Runtime
             if (!commonReady)
             {
                 Background = LoadUiSprite("battle/bg_default.png");
-                LoadAtlas(shared, "ui/battle/hud_atlas", shared.Effects);
+                LoadAtlas(shared, "ui/battle/hud_atlas", shared.Effects, compress: false);
                 LoadAtlas(shared, "ui/battle/settlement_atlas", shared.Effects);
                 LoadAtlas(shared, "vfx/common/common_vfx_atlas", shared.Effects);
                 foreach (string key in new[] { "confirm", "hit", "hit_physical", "hit_magic", "crit", "block", "super", "heal", "super_heal", "victory", "defeat", "battle" })
@@ -351,6 +360,7 @@ namespace Aoqi.Runtime
                     LoadAtlas(bundle, folder + "actions_atlas", bundle.Actions);
                     LoadAtlas(bundle, folder + "vfx_atlas", bundle.Effects);
                     bundle.Sprites["portrait"] = Loose(bundle, folder + "portrait.png");
+                    bundle.Sprites["avatar"] = Loose(bundle, folder + "avatar.png");
                     bundle.Sprites["super_name"] = Loose(bundle, folder + "super_name.png");
                     units.Add(id, bundle);
                 }
@@ -376,11 +386,21 @@ namespace Aoqi.Runtime
             return placeholders[side];
         }
 
+        internal ActionClip BattleMovie(string movieName)
+        {
+            if (string.IsNullOrWhiteSpace(movieName)) return null;
+            if (battleMovies.TryGetValue(movieName, out var movie)) return movie;
+            var clips = new Dictionary<string, ActionClip>();
+            LoadAtlas(shared, "vfx/battlemovies/" + movieName, clips, compress: false);
+            return battleMovies[movieName] = clips.GetValueOrDefault("play");
+        }
+
         internal ActionClip Skill(int id, string key) => units[id].Effects.GetValueOrDefault(key);
         internal ActionClip Effect(string key) => shared.Effects.GetValueOrDefault(key);
         internal Sprite Hud(string key) => shared.Sprites.GetValueOrDefault(key);
         internal Sprite Word(string key) => Hud("callout_" + (key == "dodge" ? "miss" : key));
         internal Sprite Portrait(int id, Side side) => units[id].Sprites["portrait"] ?? Action(id, side, "idle").FrameAt(0);
+        internal Sprite Avatar(int id, Side side) => units[id].Sprites.GetValueOrDefault("avatar") ?? Portrait(id, side);
         internal Sprite SuperName(int id) => units[id].Sprites["super_name"];
         internal AudioClip Sound(string key) => sounds.GetValueOrDefault(key) ?? (key switch
         {
@@ -412,6 +432,7 @@ namespace Aoqi.Runtime
         {
             foreach (var bundle in units.Values) bundle.Dispose();
             units.Clear();
+            battleMovies.Clear();
             shared.Dispose();
             placeholders.Clear();
             sounds.Clear();

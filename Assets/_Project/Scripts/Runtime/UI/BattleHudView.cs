@@ -1,4 +1,5 @@
 using System;
+using Aoqi.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -6,31 +7,23 @@ namespace Aoqi.Runtime
 {
     internal sealed class BattleHudView : PassiveView
     {
-        readonly Text round, teamA, teamB, first, report;
+        readonly BattleTurnQueueView turnQueue;
+        readonly Text report;
         readonly Image log, collapsedBar;
         readonly CanvasGroup toast;
         readonly Text heroTitle, heroEffect;
         readonly System.Collections.Generic.Queue<(string title, string effect)> banners = new(2);
         float toastTime;
+        bool logAllowed = true;
         readonly (Image image, Text fallback) pause, speed, skip, audio, back;
         ExternalAssetProvider sprites;
         internal event Action Pause, Speed, Skip, Audio, Back, Fold;
 
         internal BattleHudView(Transform parent, SandboxWidgets ui) : base(parent, ui, "Battle HUD")
         {
-            var bar = Art(root, "top_round_bar", 0, 2, 480, 44).rectTransform;
-            SandboxWidgets.Anchor(bar, .5f, 1);
-            bar.pivot = new Vector2(.5f, 1);
-            var plaque = Art(bar, "top_plaque", 0, 4, 136, 34);
-            round = ui.Label(plaque.transform, "", 0, 2, 130, 32, 16, true);
-            round.color = SandboxWidgets.Gold;
-            teamA = ui.Label(bar, "", -144, 5, 146, 28, 14, true);
-            teamA.color = new Color(.4f, .94f, 1);
-            teamB = ui.Label(bar, "", 144, 5, 146, 28, 14, true);
-            teamB.color = new Color(1, .68f, .38f);
-            first = ui.Label(bar, "", 0, -27, 110, 18, 11, true);
+            turnQueue = new BattleTurnQueueView(root, ui);
 
-            var heroStrip = Art(root, "panel_card_bg", 0, -80, 370, 46).rectTransform;
+            var heroStrip = Art(root, "panel_card_bg", 0, -112, 370, 46).rectTransform;
             SandboxWidgets.Anchor(heroStrip, .5f, 1);
             toast = heroStrip.gameObject.AddComponent<CanvasGroup>();
             toast.blocksRaycasts = toast.interactable = false;
@@ -95,6 +88,7 @@ namespace Aoqi.Runtime
 
         internal void Tick(float delta)
         {
+            turnQueue.Tick(delta);
             if (banners.Count == 0) return;
             if (!toast.gameObject.activeSelf)
             {
@@ -115,6 +109,7 @@ namespace Aoqi.Runtime
         {
             base.ApplySprites(assets);
             sprites = assets;
+            turnQueue.ApplySprites(assets);
             Bind(skip, "btn_skip", "跳过");
             Bind(back, "btn_back", "返回");
         }
@@ -127,14 +122,10 @@ namespace Aoqi.Runtime
             icon.fallback.text = text;
         }
 
-        internal void Header(string a, string b, string initiative)
-        {
-            teamA.text = a;
-            teamB.text = b;
-            first.text = initiative;
-        }
-
-        internal void SetRound(int value) => round.text = $"第 {value} 回合";
+        internal void BindOpening(Opening opening) => turnQueue.BindOpening(opening);
+        internal void SetRound(int value, RoundSnapshot? snapshot = null) => turnQueue.SetRound(value, snapshot);
+        internal void SetActiveActor(string actorId) => turnQueue.SetActiveActor(actorId);
+        internal void OnUnitDied(string unitId) => turnQueue.OnUnitDied(unitId);
 
         internal void Controls(bool paused, int rate, bool audible)
         {
@@ -143,8 +134,26 @@ namespace Aoqi.Runtime
             Bind(audio, audible ? "btn_audio_on" : "btn_audio_off", audible ? "有声" : "静音");
         }
 
+        internal void Dispose() => turnQueue.Dispose();
+
+        internal void SetLogAllowed(bool allowed)
+        {
+            logAllowed = allowed;
+            if (!allowed)
+            {
+                log.gameObject.SetActive(false);
+                collapsedBar.gameObject.SetActive(false);
+            }
+        }
+
         internal void SetLog(bool expanded, string text)
         {
+            if (!logAllowed)
+            {
+                log.gameObject.SetActive(false);
+                collapsedBar.gameObject.SetActive(false);
+                return;
+            }
             log.gameObject.SetActive(expanded);
             collapsedBar.gameObject.SetActive(!expanded);
             report.text = text;

@@ -12,7 +12,7 @@
       "stages": [
         { "stageId": "nuoya_s1", "title": "第一关 · 光之初试", "subtitle": "击败魔攻前哨阵", "formationId": "M", "enemyUnitIds": [7, 1006, 0, 1012, 0], "enemyLevels": [20, 22, 0, 24, 0], "isFinalBoss": false, "firstClearGold": 1200, "firstClearBallItemId": "ball_1", "firstClearBallAmount": 3 },
         { "stageId": "nuoya_s2", "title": "第二关 · 智慧之阵", "subtitle": "突破诺亚护卫小队", "formationId": "M", "enemyUnitIds": [1007, 1006, 1012, 1001, 0], "enemyLevels": [32, 32, 34, 36, 0], "isFinalBoss": false, "firstClearGold": 2000, "firstClearBallItemId": "ball_2", "firstClearBallAmount": 2 },
-        { "stageId": "nuoya_s3", "title": "最终关 · 诺亚降临", "subtitle": "战胜诺亚本尊即可获得诺亚！", "formationId": "M", "enemyUnitIds": [1007, 1006, 1012, 1001, 1003], "enemyLevels": [42, 42, 44, 50, 44], "isFinalBoss": true, "firstClearGold": 5000, "firstClearBallItemId": "ball_4", "firstClearBallAmount": 1 }
+        { "stageId": "nuoya_s3", "title": "最终关 · 诺亚降临", "subtitle": "战胜诺亚本尊即可获得诺亚！", "formationId": "M", "enemyUnitIds": [1007, 1006, 1012, 1001, 1003], "enemyLevels": [42, 42, 44, 50, 44], "isFinalBoss": true, "bossHpMultiplierBP": 20000, "firstClearGold": 5000, "firstClearBallItemId": "ball_4", "firstClearBallAmount": 1 }
       ]
     },
     {
@@ -26,7 +26,7 @@
       "stages": [
         { "stageId": "xiuer_s1", "title": "第一关 · 暗影潜行", "subtitle": "击败暗系先遣队", "formationId": "P", "enemyUnitIds": [1, 1012, 0, 1011, 0], "enemyLevels": [20, 22, 0, 24, 0], "isFinalBoss": false, "firstClearGold": 1200, "firstClearBallItemId": "ball_1", "firstClearBallAmount": 3 },
         { "stageId": "xiuer_s2", "title": "第二关 · 幽冥利爪", "subtitle": "突破暗影伏击阵", "formationId": "C", "enemyUnitIds": [1013, 1012, 1011, 1002, 0], "enemyLevels": [32, 34, 34, 36, 0], "isFinalBoss": false, "firstClearGold": 2000, "firstClearBallItemId": "ball_2", "firstClearBallAmount": 2 },
-        { "stageId": "xiuer_s3", "title": "最终关 · 修尔决战", "subtitle": "战胜修尔本尊即可获得修尔！", "formationId": "P", "enemyUnitIds": [1013, 1012, 1011, 1002, 1008], "enemyLevels": [42, 44, 44, 50, 44], "isFinalBoss": true, "firstClearGold": 5000, "firstClearBallItemId": "ball_4", "firstClearBallAmount": 1 }
+        { "stageId": "xiuer_s3", "title": "最终关 · 修尔决战", "subtitle": "战胜修尔本尊即可获得修尔！", "formationId": "P", "enemyUnitIds": [1013, 1012, 1011, 1002, 1008], "enemyLevels": [42, 44, 44, 50, 44], "isFinalBoss": true, "bossHpMultiplierBP": 20000, "firstClearGold": 5000, "firstClearBallItemId": "ball_4", "firstClearBallAmount": 1 }
       ]
     },
     {
@@ -40,7 +40,7 @@
       "stages": [
         { "stageId": "dishitian_s1", "title": "第一关 · 天翼前哨", "subtitle": "击败高速射击阵", "formationId": "S", "enemyUnitIds": [7, 1011, 0, 1009, 0], "enemyLevels": [22, 24, 0, 26, 0], "isFinalBoss": false, "firstClearGold": 1200, "firstClearBallItemId": "ball_1", "firstClearBallAmount": 3 },
         { "stageId": "dishitian_s2", "title": "第二关 · 星辰天锁", "subtitle": "突破星神护法阵", "formationId": "S", "enemyUnitIds": [1007, 1011, 1009, 1003, 0], "enemyLevels": [34, 34, 36, 38, 0], "isFinalBoss": false, "firstClearGold": 2000, "firstClearBallItemId": "ball_2", "firstClearBallAmount": 2 },
-        { "stageId": "dishitian_s3", "title": "最终关 · 帝释天本尊", "subtitle": "战胜帝释天即可获得帝释天！", "formationId": "S", "enemyUnitIds": [1007, 1006, 1009, 1003, 1001], "enemyLevels": [44, 44, 46, 52, 46], "isFinalBoss": true, "firstClearGold": 5000, "firstClearBallItemId": "ball_4", "firstClearBallAmount": 1 }
+        { "stageId": "dishitian_s3", "title": "最终关 · 帝释天本尊", "subtitle": "战胜帝释天即可获得帝释天！", "formationId": "S", "enemyUnitIds": [1007, 1006, 1009, 1003, 1001], "enemyLevels": [44, 44, 46, 52, 46], "isFinalBoss": true, "bossHpMultiplierBP": 20000, "firstClearGold": 5000, "firstClearBallItemId": "ball_4", "firstClearBallAmount": 1 }
       ]
     },
     {
@@ -54,7 +54,7 @@
       "stages": [
         { "stageId": "aruisi_s1", "title": "第一关 · 生命之盾", "subtitle": "击破草系铁壁阵", "formationId": "G", "enemyUnitIds": [4, 1006, 0, 1007, 0], "enemyLevels": [20, 22, 0, 24, 0], "isFinalBoss": false, "firstClearGold": 1200, "firstClearBallItemId": "ball_1", "firstClearBallAmount": 3 },
         { "stageId": "aruisi_s2", "title": "第二关 · 不屈防线", "subtitle": "突破双肉盾回血阵", "formationId": "D", "enemyUnitIds": [1007, 1013, 1006, 1004, 0], "enemyLevels": [32, 34, 34, 36, 0], "isFinalBoss": false, "firstClearGold": 2000, "firstClearBallItemId": "ball_2", "firstClearBallAmount": 2 },
-        { "stageId": "aruisi_s3", "title": "最终关 · 神盾阿瑞斯", "subtitle": "战胜神盾阿瑞斯即可获得阿瑞斯！", "formationId": "G", "enemyUnitIds": [1004, 1007, 1013, 1006, 1010], "enemyLevels": [50, 44, 44, 44, 44], "isFinalBoss": true, "firstClearGold": 5000, "firstClearBallItemId": "ball_4", "firstClearBallAmount": 1 }
+        { "stageId": "aruisi_s3", "title": "最终关 · 神盾阿瑞斯", "subtitle": "战胜神盾阿瑞斯即可获得阿瑞斯！", "formationId": "G", "enemyUnitIds": [1004, 1007, 1013, 1006, 1010], "enemyLevels": [50, 44, 44, 44, 44], "isFinalBoss": true, "bossHpMultiplierBP": 20000, "firstClearGold": 5000, "firstClearBallItemId": "ball_4", "firstClearBallAmount": 1 }
       ]
     },
     {
@@ -68,7 +68,7 @@
       "stages": [
         { "stageId": "longyan_s1", "title": "第一关 · 炽焰前锋", "subtitle": "击败火系爆发阵", "formationId": "P", "enemyUnitIds": [1, 1008, 0, 2, 0], "enemyLevels": [20, 24, 0, 24, 0], "isFinalBoss": false, "firstClearGold": 1200, "firstClearBallItemId": "ball_1", "firstClearBallAmount": 3 },
         { "stageId": "longyan_s2", "title": "第二关 · 炎龙觉醒", "subtitle": "突破火龙强攻阵", "formationId": "P", "enemyUnitIds": [1013, 1008, 3, 1005, 0], "enemyLevels": [32, 34, 34, 38, 0], "isFinalBoss": false, "firstClearGold": 2000, "firstClearBallItemId": "ball_2", "firstClearBallAmount": 2 },
-        { "stageId": "longyan_s3", "title": "最终关 · 龙炎本尊", "subtitle": "战胜龙炎即可获得龙炎！", "formationId": "P", "enemyUnitIds": [1013, 1008, 1005, 1004, 1002], "enemyLevels": [44, 44, 52, 44, 46], "isFinalBoss": true, "firstClearGold": 5000, "firstClearBallItemId": "ball_4", "firstClearBallAmount": 1 }
+        { "stageId": "longyan_s3", "title": "最终关 · 龙炎本尊", "subtitle": "战胜龙炎即可获得龙炎！", "formationId": "P", "enemyUnitIds": [1013, 1008, 1005, 1004, 1002], "enemyLevels": [44, 44, 52, 44, 46], "isFinalBoss": true, "bossHpMultiplierBP": 20000, "firstClearGold": 5000, "firstClearBallItemId": "ball_4", "firstClearBallAmount": 1 }
       ]
     },
     {
@@ -110,7 +110,7 @@
       "stages": [
         { "stageId": "gdragon_s1", "title": "第一关 · 龙城守卫", "subtitle": "击败龙族护卫队", "formationId": "D", "enemyUnitIds": [1013, 1007, 1008, 0, 0], "enemyLevels": [35, 35, 38, 0, 0], "isFinalBoss": false, "firstClearGold": 2000, "firstClearBallItemId": "ball_2", "firstClearBallAmount": 2 },
         { "stageId": "gdragon_s2", "title": "第二关 · 圣龙威压", "subtitle": "迎战圣龙护法阵", "formationId": "D", "enemyUnitIds": [1004, 1005, 1006, 9001, 0], "enemyLevels": [45, 45, 45, 48, 0], "isFinalBoss": false, "firstClearGold": 3000, "firstClearBallItemId": "ball_4", "firstClearBallAmount": 1 },
-        { "stageId": "gdragon_s3", "title": "最终关 · 黄金圣龙", "subtitle": "战胜黄金圣龙即可获得黄金圣龙！", "formationId": "D", "enemyUnitIds": [9001, 0, 0, 0, 0], "enemyLevels": [60, 0, 0, 0, 0], "isFinalBoss": true, "firstClearGold": 8000, "firstClearBallItemId": "ball_3", "firstClearBallAmount": 1 }
+        { "stageId": "gdragon_s3", "title": "最终关 · 黄金圣龙", "subtitle": "战胜黄金圣龙即可获得黄金圣龙！", "formationId": "D", "enemyUnitIds": [9001, 0, 0, 0, 0], "enemyLevels": [60, 0, 0, 0, 0], "isFinalBoss": true, "bossHpMultiplierBP": 25000, "firstClearGold": 8000, "firstClearBallItemId": "ball_3", "firstClearBallAmount": 1 }
       ]
     },
     {
@@ -124,7 +124,7 @@
       "stages": [
         { "stageId": "suikong_s1", "title": "第一关 · 机械哨兵", "subtitle": "击败机械先锋阵", "formationId": "P", "enemyUnitIds": [1007, 1009, 1012, 0, 0], "enemyLevels": [35, 35, 38, 0, 0], "isFinalBoss": false, "firstClearGold": 2000, "firstClearBallItemId": "ball_2", "firstClearBallAmount": 2 },
         { "stageId": "suikong_s2", "title": "第二关 · 火力封锁", "subtitle": "突破重火力矩阵", "formationId": "S", "enemyUnitIds": [1007, 1003, 1009, 9002, 0], "enemyLevels": [45, 45, 45, 48, 0], "isFinalBoss": false, "firstClearGold": 3000, "firstClearBallItemId": "ball_4", "firstClearBallAmount": 1 },
-        { "stageId": "suikong_s3", "title": "最终关 · 碎空终结者", "subtitle": "战胜碎空终结者即可获得该精灵！", "formationId": "S", "enemyUnitIds": [9002, 0, 0, 0, 0], "enemyLevels": [60, 0, 0, 0, 0], "isFinalBoss": true, "firstClearGold": 8000, "firstClearBallItemId": "ball_3", "firstClearBallAmount": 1 }
+        { "stageId": "suikong_s3", "title": "最终关 · 碎空终结者", "subtitle": "战胜碎空终结者即可获得该精灵！", "formationId": "S", "enemyUnitIds": [9002, 0, 0, 0, 0], "enemyLevels": [60, 0, 0, 0, 0], "isFinalBoss": true, "bossHpMultiplierBP": 25000, "firstClearGold": 8000, "firstClearBallItemId": "ball_3", "firstClearBallAmount": 1 }
       ]
     }
   ]

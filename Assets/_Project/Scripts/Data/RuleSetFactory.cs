@@ -30,32 +30,46 @@ namespace Aoqi.Data
             };
             var roles = new Dictionary<Role, RoleBonus>
             {
-                [Role.肉盾] = new RoleBonus(block: 1500),
-                [Role.利爪] = new RoleBonus(crit: 1200),
-                [Role.平衡] = new RoleBonus(block: 500, crit: 500),
+                [Role.肉盾] = new RoleBonus(block: 1200),
+                [Role.利爪] = new RoleBonus(crit: 1000),
+                [Role.平衡] = new RoleBonus(block: 400, crit: 400),
                 [Role.治疗] = new RoleBonus(healing: 11000),
-                [Role.魔法] = new RoleBonus(hit: 500, crit: 500),
-                [Role.射击] = new RoleBonus(hit: 1000, crit: 500)
+                [Role.魔法] = new RoleBonus(hit: 500),
+                [Role.射击] = new RoleBonus(hit: 800),
+                [Role.英雄物理] = new RoleBonus(block: 400, crit: 400),
+                [Role.英雄魔法] = new RoleBonus(hit: 500),
+                [Role.召唤师物理] = new RoleBonus(block: 400, crit: 400),
+                [Role.召唤师魔法] = new RoleBonus(hit: 500)
             };
             int size = Enum.GetValues(typeof(Element)).Length;
             var matrix = Enumerable.Range(0, size).Select(row => Enumerable.Repeat(10000, size).ToArray()).ToArray();
-            void Set(Element attacker, Element[] strong, params Element[] weak)
+            // Flash RestraintTips_res lists directed matchups. Only dragon resists attacks.
+            void Strong(Element attacker, params Element[] defenders)
             {
-                foreach (var defender in weak) matrix[(int)attacker][(int)defender] = 5000;
-                foreach (var defender in strong) matrix[(int)attacker][(int)defender] = 15000;
+                foreach (var defender in defenders) matrix[(int)attacker][(int)defender] = 15000;
             }
-            Set(水, new[] { 火, 土 }, 草, 电);
-            Set(火, new[] { 草, 机械 }, 水, 土, 龙);
-            Set(草, new[] { 水, 土 }, 火, 风);
-            Set(光, new[] { 暗 });
-            Set(暗, new[] { 光 }, 武);
-            Set(武, new[] { 暗, 机械, 土 }, 风);
-            Set(机械, new[] { 风, 草 }, 火, 武, 电);
-            Set(风, new[] { 草, 武 }, 机械, 电);
-            Set(电, new[] { 水, 机械, 风 }, 土, 草);
-            Set(土, new[] { 火, 电 }, 水, 草, 武);
-            Set(龙, new[] { 火, 水, 草, 电, 龙 }, 光);
-            return Stamp(new RuleSet("FiveKingsV1", formations, roles, matrix));
+            Strong(草, 水);
+            Strong(水, 火, 电);
+            Strong(火, 暗, 草);
+            Strong(风, 土);
+            Strong(电, 超能, 飞行);
+            Strong(土, 水);
+            Strong(暗, 机械, 草, 水);
+            Strong(龙, 冰);
+            Strong(冰, 龙);
+            Strong(光, 暗, 冰, 草);
+            Strong(飞行, 武, 风);
+            Strong(机械, 美食);
+            Strong(武, 普);
+            Strong(美食, 幻化);
+            Strong(超能, 恶魔, 武, 暗);
+            Strong(幻化, 暗, 光);
+            Strong(恶魔, 萌, 机械, 武);
+            Strong(萌, 美食);
+            Strong(战神, 飞行, 风);
+            foreach (var attacker in new[] { 草, 水, 火, 美食, 超能, 恶魔 })
+                matrix[(int)attacker][(int)龙] = 5000;
+            return Stamp(new RuleSet("ClassicBaseV2", formations, roles, matrix, damageScaleBP: 6000));
         }
 
         public static RuleSet Stamp(RuleSet rules)

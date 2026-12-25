@@ -64,6 +64,7 @@ namespace Aoqi.Core
         public int CriticalDamageBP { get; }
         public int BlockDamageBP { get; }
         public int MinimumDamageBP { get; }
+        public int DamageScaleBP { get; }
         public IReadOnlyDictionary<string, Formation> Formations { get; }
         public IReadOnlyDictionary<Role, RoleBonus> Roles { get; }
         public IReadOnlyList<IReadOnlyList<int>> ElementMatrix { get; }
@@ -74,7 +75,7 @@ namespace Aoqi.Core
             int trainingLimit = 255, int totalTrainingLimit = 510, int talentLimitBP = 1000,
             int trainingScaleBP = 20000, int hpTrainingScaleBP = 40000, int hitBP = 9500, int critBP = 500,
             int dodgeBP = 0, int blockBP = 500, int criticalDamageBP = 15000, int blockDamageBP = 5000,
-            int minimumDamageBP = 1000)
+            int minimumDamageBP = 1000, int damageScaleBP = 10000)
         {
             Version = version;
             Formations = new ReadOnlyDictionary<string, Formation>(new Dictionary<string, Formation>(formations, StringComparer.Ordinal));
@@ -103,6 +104,7 @@ namespace Aoqi.Core
             CriticalDamageBP = criticalDamageBP;
             BlockDamageBP = blockDamageBP;
             MinimumDamageBP = minimumDamageBP;
+            DamageScaleBP = damageScaleBP;
         }
 
         public RuleSet WithSnapshot(string snapshot, string fingerprint)
@@ -141,14 +143,16 @@ namespace Aoqi.Core
         public static bool Pass(int roll, int bp) => roll < Threshold(bp);
 
         public static long Calculate(RuleSet rules, long attack, long defense, int powerBP, int elementBP,
-            bool critical, bool blocked, int reductionBP = 0)
+            bool critical, bool blocked, int reductionBP = 0, int dealModBP = 0)
         {
             checked
             {
                 long raw = Math.Max(1, Scale(attack, powerBP) - defense);
+                if (rules.DamageScaleBP != 10000) raw = Scale(raw, rules.DamageScaleBP);
                 raw = Scale(raw, elementBP);
                 if (critical) raw = Scale(raw, rules.CriticalDamageBP);
                 if (blocked) raw = Scale(raw, rules.BlockDamageBP);
+                if (dealModBP != 0) raw = Scale(raw, Math.Max(rules.MinimumDamageBP, 10000 + dealModBP));
                 if (reductionBP != 0) raw = Scale(raw, Math.Max(rules.MinimumDamageBP, 10000 - reductionBP));
                 return Math.Max(1, raw);
             }

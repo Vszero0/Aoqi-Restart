@@ -120,6 +120,7 @@ namespace Aoqi.Data
         [JsonProperty("enemyUnitIds")] public List<int> EnemyUnitIds { get; set; } = new();
         [JsonProperty("enemyLevels")] public List<int> EnemyLevels { get; set; } = new();
         [JsonProperty("isFinalBoss")] public bool IsFinalBoss { get; set; }
+        [JsonProperty("bossHpMultiplierBP")] public int BossHpMultiplierBP { get; set; } = 10000;
         [JsonProperty("firstClearGold")] public int FirstClearGold { get; set; } = 1000;
         [JsonProperty("firstClearBallItemId")] public string FirstClearBallItemId { get; set; } = "";
         [JsonProperty("firstClearBallAmount")] public int FirstClearBallAmount { get; set; }

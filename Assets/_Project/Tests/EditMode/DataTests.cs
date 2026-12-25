@@ -17,6 +17,11 @@ namespace Aoqi.Tests.EditMode
             CollectionAssert.AreEquivalent(Enumerable.Range(1001, 13).Concat(new[] { 9001, 9002 }), catalog.Keys);
             Assert.AreEqual("诺亚", catalog[1001].Name);
             Assert.AreEqual(496, catalog[1001].OfficialPetId);
+            Assert.AreEqual(Element.超能, catalog[1001].Element);
+            Assert.AreEqual(6430, catalog[1001].BasicPower);
+            Assert.AreEqual(new RateBonuses(200, 0, 200, 0, 0, 600), catalog[1001].InnateRatesBP);
+            foreach (var defense in new[] { Stat.PDef, Stat.MDef, Stat.SDef })
+                Assert.AreEqual(0, catalog[1008].BaseStats[(int)defense]);
             Assert.IsTrue(catalog.Values.All(u => u.OfficialPetId.HasValue && u.OfficialPetId.Value > 0));
             Assert.IsNull(CatalogReader.Parse(json.Replace("\"officialPetId\": 496", "\"officialPetId\": null"))[1001].OfficialPetId);
             Assert.IsTrue(catalog[9002].IsBoss);
@@ -25,23 +30,49 @@ namespace Aoqi.Tests.EditMode
             var rules = RuleSetFactory.CreateFiveKingsV1();
             Assert.AreEqual(64, rules.Fingerprint.Length);
             Assert.AreEqual(rules.Fingerprint, RuleSetFactory.Stamp(rules).Fingerprint);
-            Assert.AreEqual(15000, rules.ElementMatrix[(int)Element.暗][(int)Element.光]);
-            Assert.AreEqual(15000, rules.ElementMatrix[(int)Element.龙][(int)Element.龙]);
+            Assert.AreEqual("ClassicBaseV2", rules.Version);
+            Assert.AreEqual(6000, rules.DamageScaleBP);
             Assert.IsFalse(rules.Snapshot.Contains(" "));
+        }
+
+        [Test]
+        public void ParsesBossOnlyEffectLimit()
+        {
+            var json = RosterFile.Read().Replace("\"powerBP\": 10500",
+                "\"powerBP\": 10500, \"condition\": \"targetIsBoss\", \"maxTriggers\": 99");
+            var effect = CatalogReader.Parse(json)[1001].NormalSkill.Effects[0];
+            Assert.AreEqual(Condition.TargetIsBoss, effect.Condition);
+            Assert.AreEqual(99, effect.MaxTriggers);
         }
 
         [TestCase("\"id\": 1002", "\"id\": 1001", "[1].id")]
         [TestCase("\"id\": 1001", "\"id\": 1, \"id\": 2", "[0].id")]
-        [TestCase("\"光\"", "\"超能\"", "[0].element")]
+        [TestCase("\"超能\"", "\"神光\"", "[0].element")]
         [TestCase("\"魔法\"", "\"0\"", "[0].role")]
-        [TestCase("\"hp\": 3250", "\"hp\": 3250.0", "[0].baseStats.hp")]
-        [TestCase("\"hp\": 3250", "\"hp\": \"3250\"", "[0].baseStats.hp")]
-        [TestCase("\"hp\": 3250", "\"hp\": 100001", "[0].baseStats.hp")]
-        [TestCase("\"hp\": 3250", "\"hp\": 0", "[0].baseStats.hp")]
-        [TestCase("\"speed\": 286", "\"other\": 286", "[0].baseStats.other")]
+        [TestCase("\"hp\": 4934", "\"hp\": 4934.0", "[0].baseStats.hp")]
+        [TestCase("\"hp\": 4934", "\"hp\": \"4934\"", "[0].baseStats.hp")]
+        [TestCase("\"hp\": 4934", "\"hp\": 100001", "[0].baseStats.hp")]
+        [TestCase("\"hp\": 4934", "\"hp\": 0", "[0].baseStats.hp")]
+        [TestCase("\"speed\": 192", "\"other\": 192", "[0].baseStats.other")]
+        [TestCase("\"speed\": 192", "\"speed\": 0", "[0].baseStats.speed")]
+        [TestCase("\"pAtk\": 2000", "\"pAtk\": 0", "[0].baseStats.pAtk")]
+        [TestCase("\"pDef\": 860", "\"pDef\": -1", "[0].baseStats.pDef")]
+        [TestCase("\"mDef\": 2953", "\"mDef\": -1", "[0].baseStats.mDef")]
+        [TestCase("\"sDef\": 0", "\"sDef\": -1", "[0].baseStats.sDef")]
+        [TestCase("\"basicPower\": 6430", "\"basicPower\": -1", "[0].basicPower")]
+        [TestCase("\"basicPower\": 6430", "\"basicPower\": 100001", "[0].basicPower")]
+        [TestCase("\"basicPower\": 6430", "\"basicPower\": \"6430\"", "[0].basicPower")]
+        [TestCase("\"hit\": 200,", "", "[0].innateRatesBP.hit")]
+        [TestCase("\"break\": 600", "\"pierce\": 600", "[0].innateRatesBP.pierce")]
+        [TestCase("\"crit\": 200", "\"crit\": 10001", "[0].innateRatesBP.crit")]
+        [TestCase("\"antiCrit\": 0", "\"antiCrit\": -1", "[0].innateRatesBP.antiCrit")]
+        [TestCase("\"block\": 0", "\"block\": 0.5", "[0].innateRatesBP.block")]
         [TestCase("\"era\":", "\"newField\": 0, \"era\":", "[0].newField")]
         [TestCase("\"isBoss\": false", "\"isBoss\": 0", "[0].isBoss")]
         [TestCase("\"type\": \"damage\"", "\"type\": \"damage\", \"condition\": \"onHit\"", "[0].normalSkill.effects[0].condition")]
+        [TestCase("\"target\": \"self\"", "\"target\": \"self\", \"condition\": \"targetIsBoss\"", "[0].normalSkill.effects[1].condition")]
+        [TestCase("\"powerBP\": 10500", "\"powerBP\": 10500, \"maxTriggers\": -1", "[0].normalSkill.effects[0].maxTriggers")]
+        [TestCase("\"powerBP\": 10500", "\"powerBP\": 10500, \"maxTriggers\": 100", "[0].normalSkill.effects[0].maxTriggers")]
         [TestCase("\"target\": \"enemy\"", "\"target\": \"self\"", "[0].normalSkill.effects[0].target")]
         [TestCase("\"channel\": \"magic\"", "\"channel\": \"Magic\"", "[0].normalSkill.effects[0].channel")]
         [TestCase("\"powerBP\": 10500", "\"powerBP\": 30001", "[0].normalSkill.effects[0].powerBP")]

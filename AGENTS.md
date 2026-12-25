@@ -1,6 +1,6 @@
 # Aoqi-Restart Agent Guidelines (Antigravity & Codex CLI)
 
-《奥奇传说》初代五王时代（2012–2013）单机同人重制项目（**Unity 2022.3.62f2 / 2D URP / C# 9.0**）。
+《奥奇传说》经典基础属性时代（无神属，`officialPetId ≤ 1600`）单机同人重制项目（**Unity 2022.3.62f2 / 2D URP / C# 9.0**）。
 本文件由 Antigravity 与 Codex CLI 共同自动加载，仅保留**跨模块铁律、协作边界与知识索引**；专项流程与数据契约见下方索引。
 
 ---
@@ -66,11 +66,12 @@
 ### 设计与契约文档 (`docs/` — 总索引见 `docs/README.md`)
 - `docs/architecture/system-map.md` — 当前全项目模块地图、场景流转、`Assets/_Project/Configs/*.json` 总表与 Editor 菜单清单
 - `docs/battle/engine-architecture.md` — `Aoqi.Core` 纯战斗引擎类关系、xorshift32 RNG 约定、事件头与回放指纹规范
-- `docs/battle/rules.md` — 3×3 九宫格、阵型、气势、攻防公式、暴击/格挡/闪避、状态与效果结算规则
-- `docs/battle/visual-spec.md` — 官方 Flash 战斗演出规范与本地改造蓝图（暴击红边、蓄力光爆、5 级大招体系、多段连击、顶栏出手顺序与九宫格站位密度）
+- `docs/battle/rules.md` — 经典基础属性时代战斗规则与数值契约 v2（20 基础属性克制表、官方 `petdata` 面板公式、10 经典职业、Boss 覆写剥离与无学习力口径）
+- `docs/battle/visual-spec.md` — 官方 Flash 战斗演出规范、表现层 5 模块解耦与正式战场大瘦身架构
+- `docs/progression/roster-roadmap.md` — 经典基础属性时代精灵蓝图、1.0 精选 120 宠白名单、1.1–1.5 扩充路线与路线 B 实施总序
 - `docs/progression/save-and-progression.md` — 存档 Schema v2（`PlayerSaveProfile`）、背包/仓库/阵型不变量、经验进化、战斗桥接与通用奖励契约
-- `docs/progression/cultivation.md` — 精灵培养数值架构（等级/经验池、天赋、经典星神、猎星与战力快照）
-- `docs/progression/roster-contract.md` & `docs/design/mvp-roster.json` — 精灵名册三层合并架构、校验契约与基础精灵模板值
+- `docs/progression/cultivation.md` — 精灵培养数值架构（等级/经验池、8 维天赋、经典星神、猎星与官方 `petdata` 接管规划）
+- `docs/progression/roster-contract.md` & `docs/design/mvp-roster.json` — 精灵名册合并架构、校验契约与 Boss 覆写规范
 - `docs/world/prologue-onboarding.md` — 5–10 分钟序章新手引导与前期玩法闭环定稿（9 拍状态机、三线教学战校验与素材清单）
 - `docs/pipeline/asset-pipeline.md` — 外部素材包（`ExternalData/packs/base`）目录结构、图集/帧事件/音频规范
 

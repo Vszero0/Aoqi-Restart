@@ -37,7 +37,8 @@ namespace Aoqi.Runtime
             var flow = GameFlowManager.Instance;
             var input = BattleSaveBridge.BuildCampaignInput(flow.ActiveSave, Catalog, Rules, flow.ProgressionConfig,
                 request.FormationA, request.FormationB, request.TeamAPetInstanceIds, request.TeamAUnitIds,
-                request.TeamBUnitIds, request.TeamBLevels, request.Seed, flow.Cultivation);
+                request.TeamBUnitIds, request.TeamBLevels, request.Seed, flow.Cultivation,
+                request.TeamBIsBoss, request.TeamBBossHpMultiplierBP);
             ActiveTransition = request;
             campaign = new BattleLaunchConfig
             {
@@ -91,8 +92,14 @@ namespace Aoqi.Runtime
         {
             TeamSpec Team(int formation, int[] ids) => new TeamSpec(FormationCodes[formation], ids
                 .Select((id, i) => new UnitSpec(i + 1, id)).Where(member => member.UnitId != 0).ToArray());
-            return new BattleInput(Team(Current.FormationA, Current.TeamA), Team(Current.FormationB, Current.TeamB),
-                Rules, Catalog, overrideSeed ?? Current.Seed);
+            var enemies = Current.TeamB;
+            bool soloBoss = (Current.PresetIndex, enemies[0]) is (1, 9001) or (2, 9002)
+                && enemies.Skip(1).All(id => id == 0);
+            var teamB = soloBoss
+                ? new TeamSpec(FormationCodes[Current.FormationB],
+                    new UnitSpec(1, enemies[0], isBossEncounter: true, bossHpMultiplierBP: 25000))
+                : Team(Current.FormationB, enemies);
+            return new BattleInput(Team(Current.FormationA, Current.TeamA), teamB, Rules, Catalog, overrideSeed ?? Current.Seed);
         }
 
         // Previewing edits must never replace the replay snapshot.

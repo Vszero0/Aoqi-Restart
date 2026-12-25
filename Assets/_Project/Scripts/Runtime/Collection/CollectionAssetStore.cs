@@ -113,25 +113,18 @@ namespace Aoqi.Runtime.Collection
 
         public Sprite GetElementIcon(string elementName)
         {
-            string code = elementName switch
-            {
-                "草" => "02", "水" => "03", "火" => "04", "风" => "05",
-                "电" => "06", "土" => "07", "暗" => "08", "龙" => "09",
-                "光" => "11", "机械" => "13", "武" => "14", _ => null
-            };
-            if (code == null) return null;
-            return LoadProjectIcon($"__elem_{code}", Path.Combine(projectRoot, "ArtUI", "Icons", "Elements", $"elem_{code}.png"));
+            if (!Enum.TryParse<Element>(elementName, out var element)) return null;
+            int code = PetAssetCache.ElementCode(element);
+            return LoadProjectIcon($"__elem_{code:D2}", Path.Combine(projectRoot, "ArtUI", "Icons", "Elements", $"elem_{code:D2}.png"))
+                ?? petCache?.GetElementIcon(element);
         }
 
         public Sprite GetRoleIcon(string roleName)
         {
-            string code = roleName switch
-            {
-                "利爪" => "01", "魔法" => "02", "射击" => "03",
-                "治疗" => "04", "平衡" => "05", "肉盾" => "06", _ => null
-            };
-            if (code == null) return null;
-            return LoadProjectIcon($"__role_{code}", Path.Combine(projectRoot, "ArtUI", "Icons", "Roles", $"role_{code}.png"));
+            if (!Enum.TryParse<Role>(roleName, out var role)) return null;
+            int code = PetAssetCache.RoleCode(role);
+            return LoadProjectIcon($"__role_{code:D2}", Path.Combine(projectRoot, "ArtUI", "Icons", "Roles", $"role_{code:D2}.png"))
+                ?? petCache?.GetRoleIcon(role);
         }
 
         public Sprite LoadExternalMapBg(string relAssetPath)

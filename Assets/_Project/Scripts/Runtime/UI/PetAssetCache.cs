@@ -17,6 +17,7 @@ namespace Aoqi.Runtime.UI
         readonly Dictionary<int, Sprite> avatarCache = new();
         readonly Dictionary<int, Sprite> grayAvatarCache = new();
         readonly Dictionary<int, Sprite> portraitCache = new();
+        readonly Dictionary<string, Sprite> iconCache = new();
         readonly Dictionary<int, IdleAnimClip> idleCache = new();
         readonly List<UnityEngine.Object> runtimeOwned = new();
 
@@ -63,7 +64,34 @@ namespace Aoqi.Runtime.UI
             avatarCache.Clear();
             grayAvatarCache.Clear();
             portraitCache.Clear();
+            iconCache.Clear();
             idleCache.Clear();
+        }
+
+        // Flash file IDs differ from the serialized prefab enum indices.
+        internal static int ElementCode(Element element) => element switch
+        {
+            Element.普 => 1, Element.草 => 2, Element.水 => 3, Element.火 => 4, Element.风 => 5,
+            Element.电 => 6, Element.土 => 7, Element.暗 => 8, Element.龙 => 9, Element.冰 => 10,
+            Element.光 => 11, Element.飞行 => 12, Element.机械 => 13, Element.武 => 14, Element.美食 => 15,
+            Element.超能 => 16, Element.幻化 => 17, Element.恶魔 => 18, Element.萌 => 19, Element.战神 => 20,
+            _ => 0
+        };
+
+        internal static int RoleCode(Role role) => role switch
+        {
+            Role.利爪 => 1, Role.魔法 => 2, Role.射击 => 3, Role.治疗 => 4, Role.平衡 => 5,
+            Role.肉盾 => 6, Role.英雄物理 => 7, Role.英雄魔法 => 8, Role.召唤师物理 => 9, Role.召唤师魔法 => 10,
+            _ => 0
+        };
+
+        public Sprite GetElementIcon(Element element) => GetIcon($"ui/icons/elements/elem_{ElementCode(element):D2}.png");
+        public Sprite GetRoleIcon(Role role) => GetIcon($"ui/icons/roles/role_{RoleCode(role):D2}.png");
+
+        Sprite GetIcon(string path)
+        {
+            if (iconCache.TryGetValue(path, out var cached)) return cached;
+            return iconCache[path] = LoadExternalSprite(path);
         }
 
         public Sprite GetAvatar(int unitId)
@@ -313,6 +341,15 @@ namespace Aoqi.Runtime.UI
             Element.电 => new Color(0.98f, 0.76f, 0.16f, 1f),
             Element.土 => new Color(0.76f, 0.56f, 0.32f, 1f),
             Element.龙 => new Color(0.88f, 0.52f, 0.18f, 1f),
+            Element.普 => new Color(0.72f, 0.71f, 0.66f, 1f),
+            Element.冰 => new Color(0.40f, 0.88f, 1f, 1f),
+            Element.飞行 => new Color(0.51f, 0.73f, 0.98f, 1f),
+            Element.美食 => new Color(1f, 0.61f, 0.35f, 1f),
+            Element.超能 => new Color(0.77f, 0.43f, 0.96f, 1f),
+            Element.幻化 => new Color(0.52f, 0.49f, 0.97f, 1f),
+            Element.恶魔 => new Color(0.72f, 0.21f, 0.46f, 1f),
+            Element.萌 => new Color(1f, 0.51f, 0.75f, 1f),
+            Element.战神 => new Color(0.96f, 0.25f, 0.13f, 1f),
             _ => Color.white
         };
     }

@@ -174,21 +174,10 @@ namespace Aoqi.Data
             return summary;
         }
 
-        static bool HasElementAdvantage(Element attacker, Element defender)
-        {
-            // Classic Aoqi elemental triangle + Light/Dark mutual restraint
-            return (attacker == Element.火 && (defender == Element.草 || defender == Element.机械))
-                || (attacker == Element.水 && defender == Element.火)
-                || (attacker == Element.草 && (defender == Element.水 || defender == Element.土))
-                || (attacker == Element.电 && (defender == Element.水 || defender == Element.风))
-                || (attacker == Element.风 && (defender == Element.草 || defender == Element.武))
-                || (attacker == Element.土 && (defender == Element.电 || defender == Element.火))
-                || (attacker == Element.武 && (defender == Element.机械 || defender == Element.暗))
-                || (attacker == Element.机械 && (defender == Element.风 || defender == Element.龙))
-                || (attacker == Element.龙 && (defender == Element.火 || defender == Element.水 || defender == Element.草))
-                || (attacker == Element.光 && defender == Element.暗)
-                || (attacker == Element.暗 && defender == Element.光);
-        }
+        static readonly IReadOnlyList<IReadOnlyList<int>> ElementMatrix = RuleSetFactory.CreateFiveKingsV1().ElementMatrix;
+
+        static bool HasElementAdvantage(Element attacker, Element defender) =>
+            ElementMatrix[(int)attacker][(int)defender] > 10000;
 
         /// <summary>
         /// Computes a fully transparent capture probability breakdown so UI can display

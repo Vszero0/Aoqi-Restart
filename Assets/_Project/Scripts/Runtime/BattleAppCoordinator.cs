@@ -110,6 +110,7 @@ namespace Aoqi.Runtime
             var input = session.StartCampaign(request);
             if (flow.PendingBattle != request) flow.RequestBattleTransition(request);
             debugView.SetCampaign(true, request.IsSimulatedInSandbox);
+            debug.RefreshVisibility();
             Play(input);
         }
 
@@ -143,6 +144,7 @@ namespace Aoqi.Runtime
                 }
                 session.EndCampaign();
                 debugView.SetCampaign(false, false);
+                debug.RefreshVisibility();
             }
             Prepare();
         }
@@ -211,7 +213,7 @@ namespace Aoqi.Runtime
                 playback = new BattlePlaybackController(input, stage, hud.Log, audio.Play);
                 session.RecordLaunch(input);
                 debugView.SetSeed(input.Seed);
-                hud.Bind(playback, session.Current);
+                hud.Bind(playback, session.Current, session.IsCampaign);
                 playback.BattleEnded += OnBattleEnded;
                 SetState(BattleFlowState.InBattle);
                 if (single) playback.Step();
@@ -323,6 +325,8 @@ namespace Aoqi.Runtime
             loading.gameObject.SetActive(false);
             debug.Error(error.GetType().Name + ": " + error.Message);
         }
+
+        internal void Dispose() => hudView?.Dispose();
 
         internal void Tick(float delta)
         {

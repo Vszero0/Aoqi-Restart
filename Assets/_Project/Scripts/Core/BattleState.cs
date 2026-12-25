@@ -25,6 +25,7 @@ namespace Aoqi.Core
         private readonly Formation formation;
         private readonly UnitSpec spec;
         internal Dictionary<PassiveDef, int> PassiveTriggers { get; } = new Dictionary<PassiveDef, int>();
+        internal Dictionary<Effect, int> EffectTriggers { get; } = new Dictionary<Effect, int>();
         internal SortedDictionary<Stat, Status> Effects { get; } = new SortedDictionary<Stat, Status>();
         public IReadOnlyDictionary<Stat, Status> Statuses { get; }
         public UnitTemplate Template { get; }
@@ -38,7 +39,8 @@ namespace Aoqi.Core
         public int Hp { get; internal set; }
         public int Qi { get; internal set; }
         internal bool CanUseSuper => Qi == rules.MaxQi;
-        internal RateBonuses Rates => spec.RateBonusesBP;
+        public bool IsBossEncounter => spec.IsBossEncounter;
+        public RateBonuses Rates { get; }
         public int Shield { get; internal set; }
         public bool Alive => Hp > 0;
         public int StatusVersion { get; internal set; }
@@ -54,6 +56,14 @@ namespace Aoqi.Core
                 member.TalentBP < 0 || member.TalentBP > rules.TalentLimitBP || !rules.Roles.ContainsKey(template.Role) ||
                 !Enum.IsDefined(typeof(Element), template.Element)) throw new ArgumentException(nameof(member));
             Template = template;
+            var innate = template.InnateRatesBP;
+            var extra = spec.RateBonusesBP;
+            checked
+            {
+                Rates = new RateBonuses(innate.HitBP + extra.HitBP, innate.DodgeBP + extra.DodgeBP,
+                    innate.CritBP + extra.CritBP, innate.AntiCritBP + extra.AntiCritBP,
+                    innate.BlockBP + extra.BlockBP, innate.BreakBP + extra.BreakBP);
+            }
             Statuses = new ReadOnlyDictionary<Stat, Status>(Effects);
             Side = side;
             Id = side.ToString() + Slot.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -80,13 +90,19 @@ namespace Aoqi.Core
                     case Stat.Taunt: return modifier;
                 }
                 // The campaign snapshot already includes level and cultivation. Formation and statuses remain live.
-                if (spec.FinalStats != null)
-                    return (int)Math.Max(1, DamageCalculator.Scale(spec.FinalStats[(int)stat], 10000 + modifier));
-                int scale = stat == Stat.Hp ? rules.HpTrainingScaleBP : rules.TrainingScaleBP;
-                long trained = Template.BaseStats[(int)stat] + DamageCalculator.Scale(spec.Training[(int)stat], scale);
-                long scaled = spec.StatScaleBP == 10000 ? trained : DamageCalculator.Scale(trained, spec.StatScaleBP);
-                if (spec.Talent == stat) modifier += spec.TalentBP;
-                return (int)Math.Max(1, DamageCalculator.Scale(scaled, 10000 + modifier));
+                long scaled;
+                if (spec.FinalStats != null) scaled = spec.FinalStats[(int)stat];
+                else
+                {
+                    int scale = stat == Stat.Hp ? rules.HpTrainingScaleBP : rules.TrainingScaleBP;
+                    long trained = Template.BaseStats[(int)stat] + DamageCalculator.Scale(spec.Training[(int)stat], scale);
+                    scaled = DamageCalculator.Scale(trained, spec.StatScaleBP);
+                    if (spec.Talent == stat) modifier += spec.TalentBP;
+                }
+                long value = Math.Max(UnitTemplate.StatMinimum(stat), DamageCalculator.Scale(scaled, 10000 + modifier));
+                if (stat == Stat.Hp && spec.BossHpMultiplierBP != 10000)
+                    value = DamageCalculator.Scale(value, spec.BossHpMultiplierBP);
+                return (int)value;
             }
         }
     }

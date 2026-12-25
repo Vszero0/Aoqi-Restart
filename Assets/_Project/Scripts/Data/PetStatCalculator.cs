@@ -69,19 +69,28 @@ namespace Aoqi.Data
             var talents = Values(pet);
             result.TalentTierIndex = Tier(talents.Sum());
             int scale = ComputeStatScaleBP(progression, pet.UnitId, pet.Level);
-            int maximum = ComputeStatScaleBP(progression, pet.UnitId, progression.MaxLevel);
-            int maxSum = 0, talentBP = 0;
+            int talentBP = 0;
+            int ScaledStat(int i, int bp) => template.BaseStats[i] == 0 ? 0 :
+                (int)Math.Max(1, DamageCalculator.Scale(template.BaseStats[i], bp));
             for (int row = 0; row < 8; row++)
             {
                 int i = (int)Rows[row];
                 int stars = result.TalentStars[i] = Stars(talents[row]);
-                int basis = result.BaseLevelStats[i] = (int)Math.Max(1, DamageCalculator.Scale(template.BaseStats[i], scale));
+                int basis = result.BaseLevelStats[i] = ScaledStat(i, scale);
                 result.TalentBonusStats[i] = (int)DamageCalculator.Scale(basis, Bonuses[stars]);
                 talentBP += Bonuses[stars];
-                maxSum += (int)Math.Max(1, DamageCalculator.Scale(template.BaseStats[i], maximum));
             }
-            result.LevelPower = result.BaseLevelStats.Sum() * 10 / 62;
-            result.MaxLevelPower = maxSum * 10 / 62;
+            if (template.BasicPower > 0)
+            {
+                result.MaxLevelPower = (int)(template.BasicPower * 62L / 100);
+                result.LevelPower = (int)DamageCalculator.Scale(result.MaxLevelPower, scale);
+            }
+            else
+            {
+                int maximum = ComputeStatScaleBP(progression, pet.UnitId, progression.MaxLevel);
+                result.MaxLevelPower = Rows.Sum(stat => ScaledStat((int)stat, maximum)) * 10 / 85;
+                result.LevelPower = result.BaseLevelStats.Sum() * 10 / 85;
+            }
             result.TalentPower = talentBP / 20;
 
             int hit = 0, dodge = 0, crit = 0, anti = 0, block = 0, pierce = 0;

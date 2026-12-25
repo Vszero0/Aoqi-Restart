@@ -3,32 +3,35 @@ using System.Collections.Generic;
 using System.Linq;
 using Aoqi.Core;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Aoqi.Runtime
 {
+    // === SECTION MAP ===
+    // Layout / Show / hit testing | ResetEffects / supers | VFX / Animate / Tick | Feedback delegation
     internal sealed class BattleStageView
     {
-        internal const float SuperDuration = 1.18f;
         readonly ExternalAssetProvider assets;
         readonly Font font;
         readonly Camera camera;
         readonly Transform field;
         readonly SpriteRenderer background;
-        readonly Canvas cutin;
-        readonly Image shade, banner, portrait, titleArt;
-        readonly Text headline;
+        readonly SpriteRenderer blackScreen;
         readonly Dictionary<string, UnitActorView> actors = new();
         readonly List<Func<float, bool>> animations = new();
         readonly List<(Vector2 feet, Side side, int slot)> cells = new();
+        internal readonly BattleFeedbackPresenter Feedback;
         Action<Side, int> change;
         Transform board;
+        SpriteRenderer activeMovie;
+        Vector2 shakeDirection;
         int screenWidth, screenHeight;
         float lastCamAspect;
-        float bannerTime, bannerFacing, shakeTime, strength;
+        float shakeTime, strength;
+
+        internal Transform Board => board;
         internal UnitActorView this[string id] => actors[id];
-        internal bool IsCutinActive => cutin && cutin.isActiveAndEnabled;
-        internal static Color TeamColor(Side side) => side == Side.A ? new Color(.31f,.89f,1) : new Color(1,.56f,.41f);
+        internal bool IsCutinActive => activeMovie && activeMovie.gameObject.activeInHierarchy;
+        internal static Color TeamColor(Side side) => side == Side.A ? new Color(.31f, .89f, 1) : new Color(1, .56f, .41f);
 
         internal BattleStageView(Transform root, SandboxWidgets ui, ExternalAssetProvider assets)
         {
@@ -45,21 +48,11 @@ namespace Aoqi.Runtime
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(.025f, .05f, .13f);
             field = Node(root.parent, "Battlefield", Vector2.zero);
-            background = Draw(root.parent, "Background", null, 0, Vector2.zero, Vector2.one, Color.white);
-            var overlay = ui.Box(root, "Cutin", 0, 0, 0, 0);
-            overlay.anchorMin = Vector2.zero;
-            overlay.anchorMax = Vector2.one;
-            cutin = overlay.gameObject.AddComponent<Canvas>();
-            shade = ui.Panel(overlay, new Color(0,0,0,.64f), 0, 0, 0, 0);
-            shade.rectTransform.anchorMin = Vector2.zero;
-            shade.rectTransform.anchorMax = Vector2.one;
-            banner = ui.Panel(overlay, new Color(1, 1, 1, .86f), 0, 12, 960, 174);
-            portrait = ui.Panel(banner.transform, Color.white, -195, 8, 214, 214);
-            titleArt = ui.Panel(banner.transform, Color.white, 125, 0, 380, 114);
-            portrait.preserveAspect = titleArt.preserveAspect = true;
-            headline = ui.Label(banner.transform, "", 0, 0, 380, 96, 30, true);
-            headline.color = SandboxWidgets.Gold;
-            cutin.gameObject.SetActive(false);
+            background = Draw(root.parent, "Background", null, BattleStageLayers.Background, Vector2.zero, Vector2.one, Color.white);
+            blackScreen = Draw(field, "BlackScreen", assets.Pixel, BattleStageLayers.StageDim,
+                Vector2.zero, new Vector2(16, 10), new Color(0, 0, 0, .8f));
+            blackScreen.enabled = false;
+            Feedback = new BattleFeedbackPresenter(this, root, ui, assets);
         }
 
         internal static Transform Node(Transform parent, string name, Vector2 position)
@@ -122,12 +115,8 @@ namespace Aoqi.Runtime
                 UnityEngine.Object.Destroy(board.gameObject);
                 board = null;
             }
-            cutin.gameObject.SetActive(false);
-            portrait.sprite = titleArt.sprite = null;
-            bannerTime = shakeTime = 0;
-            field.localPosition = Vector3.zero;
+            ResetEffects();
             actors.Clear();
-            animations.Clear();
             cells.Clear();
             change = null;
         }
@@ -147,7 +136,7 @@ namespace Aoqi.Runtime
             }
         };
 
-        internal void Show(Opening opening, RuleSet rules, UnitCatalog catalog, Action<Side,int> change)
+        internal void Show(Opening opening, RuleSet rules, UnitCatalog catalog, Action<Side, int> change)
         {
             Clear();
             this.change = change;
@@ -158,6 +147,7 @@ namespace Aoqi.Runtime
             }
             Layout();
             board = Node(field, "Grid", Vector2.zero);
+            Feedback.BindBoard(board);
             bool editing = change != null;
             foreach (Side side in new[] { Side.A, Side.B })
             {
@@ -173,7 +163,7 @@ namespace Aoqi.Runtime
                     {
                         tint.a = slot == 0 ? .14f : .42f;
                         var cellRing = assets.Hud("target_ring");
-                        Draw(board, "Cell", cellRing ?? assets.Ring, 10, feet, new Vector2(.56f, .34f), tint);
+                        Draw(board, "Cell", cellRing ?? assets.Ring, BattleStageLayers.GridCell, feet, new Vector2(.56f, .34f), tint);
                         cells.Add((feet, side, slot));
                     }
                     if (slot == 0) continue;
@@ -184,8 +174,9 @@ namespace Aoqi.Runtime
                     if (!editing) continue;
                     Vector2 tag = feet - Vector2.up * .30f;
                     if (row == 2 && depth == 0) tag.x += Mathf.Sign(feet.x) * .13f;
-                    Draw(board, "Tag", assets.Pixel, 300, tag, new Vector2(.88f,.17f), SandboxWidgets.Ink);
-                    Label(board, $"格{cell} / 序{slot}" + (unit.Id == null ? "  +" : ""), 301, tag + Vector2.up * .02f, 11, tint);
+                    Draw(board, "Tag", assets.Pixel, BattleStageLayers.FormationTag, tag, new Vector2(.88f, .17f), SandboxWidgets.Ink);
+                    Label(board, $"格{cell} / 序{slot}" + (unit.Id == null ? "  +" : ""),
+                        BattleStageLayers.FormationTagText, tag + Vector2.up * .02f, 11, tint);
                 }
             }
         }
@@ -229,37 +220,78 @@ namespace Aoqi.Runtime
             return true;
         }
 
-        internal void Settle()
+        void ResetEffects()
         {
-            cutin.gameObject.SetActive(false);
-            bannerTime = shakeTime = 0;
-            field.localPosition = Vector3.zero;
-            foreach (var actor in actors.Values) actor.Settle();
             foreach (var animation in animations) animation(float.PositiveInfinity);
             animations.Clear();
+            Feedback.Reset();
+            activeMovie = null;
+            blackScreen.enabled = false;
+            shakeTime = 0;
+            field.localPosition = Vector3.zero;
         }
 
-        internal void Announce(string text, UnitActorView caster)
+        internal void Settle()
         {
-            cutin.gameObject.SetActive(true);
-            shade.color = new Color(0, 0, 0, .64f);
-            banner.sprite = assets.Hud(caster.Team == Side.A ? "win_ribbon" : "lose_ribbon");
-            banner.color = banner.sprite ? new Color(1, 1, 1, .86f) : new Color(.03f, .08f, .20f, .72f);
-            bannerFacing = caster.Facing;
-            portrait.sprite = caster.Portrait;
-            portrait.rectTransform.anchoredPosition = new Vector2(-195 * bannerFacing, 8);
-            portrait.rectTransform.localScale = new Vector3(bannerFacing, 1, 1);
-            titleArt.sprite = caster.SuperName;
-            titleArt.enabled = titleArt.sprite != null;
-            titleArt.rectTransform.anchoredPosition = new Vector2(125 * bannerFacing, 0);
-            titleArt.rectTransform.localScale = Vector3.one;
-            headline.rectTransform.anchoredPosition = new Vector2(125 * bannerFacing, 0);
-            headline.text = titleArt.enabled ? "" : text;
-            bannerTime = SuperDuration;
-            banner.rectTransform.anchoredPosition = new Vector2(-460 * bannerFacing, 12);
+            ResetEffects();
+            RestoreSuperHidden();
+            foreach (var actor in actors.Values) actor.Settle();
         }
 
-        void Animate(Transform node, float duration, Action<float> draw, UnitActorView overlay = null)
+        internal void SetSuperBlackScreen(bool active) => blackScreen.enabled = active;
+
+        internal void HideOthersForSuper(UnitActorView caster, IReadOnlyList<UnitActorView> targets)
+        {
+            foreach (var unit in actors.Values)
+                if (unit != caster && !targets.Contains(unit)) unit.SetSuperHidden(true);
+        }
+
+        internal void RestoreSuperHidden()
+        {
+            foreach (var unit in actors.Values) unit.SetSuperHidden(false);
+        }
+
+        internal float PlaySuperCharge(UnitActorView caster, bool blackScreen)
+        {
+            var clip = assets.Effect(blackScreen ? "unique_charge_black" : "unique_charge_normal");
+            Effect(clip, caster.Center, blackScreen ? 2.8f : 2.3f, 1, BattleStageLayers.SuperChargeVfx);
+            return clip?.Duration ?? .35f;
+        }
+
+        internal float PlaySuperMovie(string movieName, Side team)
+        {
+            var clip = assets.BattleMovie(movieName);
+            if (clip == null) return 0;
+            bool fullWidth = clip.Frames[0].rect.width >= clip.SourceWidth;
+            float stageWidth = clip.SourceWidth / clip.Frames[0].pixelsPerUnit;
+            float stageHeight = clip.SourceHeight / clip.Frames[0].pixelsPerUnit;
+            float scale = Mathf.Min(9.6f / stageWidth, 5.4f / stageHeight);
+            float direction = team == Side.B ? -1f : 1f;
+            var movie = Draw(board, "SuperMovie", null, BattleStageLayers.FullscreenMovie, Vector2.zero, Vector2.one, Color.white);
+            SetMovie(movie);
+            Animate(movie.transform, clip.Duration, p =>
+            {
+                movie.sprite = clip.Frame(p * clip.Duration);
+                float pixel = 2f * camera.orthographicSize / Mathf.Max(1, camera.pixelHeight);
+                float halfWidth = camera.orthographicSize * camera.aspect + pixel;
+                float scaleX = fullWidth ? 2f * halfWidth / stageWidth : scale;
+                float offset = fullWidth ? 0f : .5f * stageWidth * scale - halfWidth;
+                movie.transform.localScale = new Vector3(direction * scaleX, scale, 1);
+                movie.transform.position = new Vector3(direction * offset, 0, 0);
+            }, onComplete: () => SetMovie(null));
+            return clip.Duration;
+        }
+
+        void SetMovie(SpriteRenderer movie)
+        {
+            activeMovie = movie;
+            Feedback.SetCutinMuted(movie != null);
+            foreach (var unit in actors.Values) unit.RefreshOverlays();
+        }
+
+        internal void AddAnimation(Func<float, bool> anim) => animations.Add(anim);
+
+        internal void Animate(Transform node, float duration, Action<float> draw, UnitActorView overlay = null, Action onComplete = null)
         {
             overlay?.PushOverlayHide();
             float age = 0;
@@ -274,16 +306,17 @@ namespace Aoqi.Runtime
                 }
                 overlay?.PopOverlayHide();
                 node.gameObject.SetActive(false);
+                onComplete?.Invoke();
                 UnityEngine.Object.Destroy(node.gameObject);
                 return false;
             });
         }
 
-        internal void Effect(ActionClip clip, Vector2 center, float size, float facing)
+        internal void Effect(ActionClip clip, Vector2 center, float size, float facing, int order = BattleStageLayers.SkillVfx)
         {
             if (clip == null) return;
             float scale = size / (clip.SourceMaxSide / 100f);
-            var effect = Draw(board, "Skill", null, 340, center, new Vector2(facing * scale, scale), Color.white);
+            var effect = Draw(board, "Skill", null, order, center, new Vector2(facing * scale, scale), Color.white);
             int last = -1;
             Animate(effect.transform, clip.Duration, progress =>
             {
@@ -298,181 +331,48 @@ namespace Aoqi.Runtime
             if (path.sqrMagnitude < .0001f || duration <= 0) return;
             var bolt = Node(board, "Bolt", from);
             bolt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(path.y, path.x) * Mathf.Rad2Deg);
-            Color tint = healing ? new Color(.2f,1,.57f,.38f) : new Color(.2f,.8f,1,.42f);
-            Draw(bolt, "Trail", assets.Pixel, 320, Vector2.left * .36f, new Vector2(.92f,.1f), tint);
-            Draw(bolt, "Core", assets.Pixel, 321, Vector2.left * .26f, new Vector2(.64f,.03f), Color.white);
-            Draw(bolt, "Head", assets.Ring, 322, Vector2.zero, new Vector2(.18f,.31f), Color.white);
+            Color tint = healing ? new Color(.2f, 1, .57f, .38f) : new Color(.2f, .8f, 1, .42f);
+            Draw(bolt, "Trail", assets.Pixel, BattleStageLayers.BoltTrail, Vector2.left * .36f, new Vector2(.92f, .1f), tint);
+            Draw(bolt, "Core", assets.Pixel, BattleStageLayers.BoltCore, Vector2.left * .26f, new Vector2(.64f, .03f), Color.white);
+            Draw(bolt, "Head", assets.Ring, BattleStageLayers.BoltHead, Vector2.zero, new Vector2(.18f, .31f), Color.white);
             Animate(bolt, duration, progress => bolt.localPosition = from + path * progress);
-        }
-
-        internal void Word(UnitActorView target, string kind, string fallback, int lane = 0)
-        {
-            Vector2? anchor = kind switch
-            {
-                "strong" or "weak" => target.Home + Vector2.up * .22f,
-                "crit" => target.Center + new Vector2(target.Facing * .26f, .34f),
-                "dodge" or "block" => target.Center + Vector2.right * (target.Facing * .34f),
-                "counter" => target.Center - Vector2.right * (target.Facing * .30f),
-                _ => null
-            };
-            var sprite = assets.Word(kind);
-            if (kind == "block") Effect(assets.Effect("block_shield"), target.Center + Vector2.right * (target.Facing * .35f), 1.7f, target.Facing);
-            if (!sprite)
-            {
-                Float(target, fallback, SandboxWidgets.Gold, 1 + lane, anchor);
-                return;
-            }
-            float scale = Mathf.Min(1.58f / sprite.bounds.size.x, .72f / sprite.bounds.size.y);
-            var word = Draw(board, kind, sprite, 385, Vector2.zero, Vector2.one, Color.white);
-            Pop(word.transform, target, 1 + lane, scale, alpha => word.color = new Color(1,1,1,alpha), anchor);
-        }
-
-        internal void Number(UnitActorView target, string palette, string text, Color fallbackColor, float scale = .62f, int lane = 0, bool shieldHead = false)
-        {
-            var glyphs = new List<Sprite>();
-            if (shieldHead)
-            {
-                var head = assets.Hud($"num_{palette}_head");
-                if (head) glyphs.Add(head);
-            }
-            foreach (char ch in text)
-            {
-                string key = ch == '-' ? "minus" : ch == '+' ? "plus" : ch >= '0' && ch <= '9' ? ch.ToString() : null;
-                var spr = key != null ? assets.Hud($"num_{palette}_{key}") : null;
-                if (!spr) { Float(target, (shieldHead ? "护盾 " : "") + text, fallbackColor, lane); return; }
-                glyphs.Add(spr);
-            }
-            var node = Node(board, "Digits", Vector2.zero);
-            var renderers = new List<SpriteRenderer>(glyphs.Count);
-            float totalWidth = 0;
-            const float overlap = .06f;
-            for (int i = 0; i < glyphs.Count; i++)
-                totalWidth += glyphs[i].bounds.size.x - (i > 0 ? overlap : 0);
-            float cursorX = -totalWidth * .5f;
-            for (int i = 0; i < glyphs.Count; i++)
-            {
-                float w = glyphs[i].bounds.size.x;
-                var sr = Draw(node, "G", glyphs[i], 390 + i, new Vector2(cursorX + w * .5f, 0), Vector2.one, Color.white);
-                renderers.Add(sr);
-                cursorX += w - overlap;
-            }
-            Pop(node, target, lane, scale, alpha =>
-            {
-                var c = new Color(1, 1, 1, alpha);
-                foreach (var sr in renderers) sr.color = c;
-            });
-        }
-
-        internal void Buff(UnitActorView target, Stat stat, bool up, int slotIndex = 0)
-        {
-            if (stat < Stat.PAtk || stat > Stat.Taunt || stat == Stat.Speed) return; // No speed artwork in the Flash atlas.
-            string dir = up ? "up" : "dn";
-            var spr = assets.Hud($"buff_pop_{(int)stat}_{dir}");
-            if (!spr) return;
-            var node = Draw(board, "BuffPop", spr, 388 + slotIndex, Vector2.zero, Vector2.one, Color.white);
-            Vector2 origin = target.Center + new Vector2((slotIndex == 0 ? 0 : (slotIndex % 2 == 1 ? .46f : -.46f)), .18f + (slotIndex / 2) * .30f);
-            float travelY = up ? .38f : -.28f;
-            Animate(node.transform, 1.35f, progress =>
-            {
-                float scale = progress < .12f ? Mathf.Lerp(.55f, 1.15f, progress / .12f)
-                    : progress < .22f ? Mathf.Lerp(1.15f, 1.0f, (progress - .12f) / .10f) : 1.0f;
-                node.transform.localScale = Vector3.one * (.68f * scale);
-                node.transform.localPosition = origin + Vector2.up * (travelY * Mathf.SmoothStep(0, 1, progress));
-                float alpha = progress < .70f ? 1f : Mathf.Clamp01((1f - progress) / .30f);
-                node.color = new Color(1, 1, 1, alpha);
-            }, target);
-        }
-
-        internal void Float(UnitActorView target, string value, Color color, int lane = 0) =>
-            Float(target, value, color, lane, null);
-
-        void Float(UnitActorView target, string value, Color color, int lane, Vector2? anchor)
-        {
-            var node = Node(board, "Feedback", Vector2.zero);
-            int size = lane == 0 ? 34 : 25;
-            var shadow = Label(node, value, 389, new Vector2(.022f,-.022f), size, Color.black);
-            var label = Label(node, value, 390, Vector2.zero, size, color);
-            label.fontStyle = shadow.fontStyle = FontStyle.Bold;
-            Pop(node, target, lane, 1, alpha =>
-            {
-                color.a = alpha;
-                label.color = color;
-                shadow.color = new Color(.08f,.025f,.05f,.95f * alpha);
-            }, anchor);
-        }
-
-        void Pop(Transform node, UnitActorView target, int lane, float size, Action<float> fade, Vector2? anchor = null)
-        {
-            Vector2 origin = target.Center;
-            // Reserve room for all three word lanes and the upward drift on the back row.
-            if (anchor.HasValue) origin = anchor.Value;
-            else origin.y = Mathf.Min(origin.y + .42f, .93f) + lane * .36f;
-            Animate(node, 1.38f, progress =>
-            {
-                float scale = progress < .11f ? Mathf.Lerp(.48f, 1.28f, progress / .11f)
-                    : progress < .20f ? Mathf.Lerp(1.28f, 1.0f, (progress - .11f) / .09f) : 1.0f;
-                node.localScale = Vector3.one * (scale * size);
-                float lift = .24f * Mathf.SmoothStep(0, 1, Mathf.Min(1, progress * 1.4f)) + .10f * Mathf.Sin(Mathf.Min(1, progress * 2.2f) * Mathf.PI);
-                node.localPosition = origin + Vector2.up * lift;
-                float alpha = progress < .72f ? 1f : Mathf.Clamp01((1f - progress) / .28f);
-                fade(alpha);
-            }, target);
         }
 
         internal void Shake(float amplitude)
         {
             strength = amplitude;
             shakeTime = .22f;
-            field.localPosition = Vector3.right * amplitude;
+            float angle = UnityEngine.Random.Range(-90f, 90f) * Mathf.Deg2Rad;
+            shakeDirection = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            field.localPosition = shakeDirection * amplitude;
         }
 
         internal void Tick(float delta)
         {
             foreach (var actor in actors.Values) actor.Tick(delta);
-            for (int index = animations.Count - 1; index >= 0; index--)
-                if (!animations[index](delta)) animations.RemoveAt(index);
             if (shakeTime > 0)
             {
                 shakeTime = Mathf.Max(0, shakeTime - delta);
                 float phase = (.22f - shakeTime) * 105;
-                field.localPosition = new Vector2(Mathf.Cos(phase), .52f * Mathf.Sin(phase * 1.4f)) * (strength * shakeTime / .22f);
+                field.localPosition = shakeDirection * (Mathf.Cos(phase) * strength * shakeTime / .22f);
             }
-            if (!cutin.isActiveAndEnabled) return;
-            bannerTime -= delta;
-            if (bannerTime <= 0)
-            {
-                cutin.gameObject.SetActive(false);
-                return;
-            }
-            float age = SuperDuration - bannerTime;
-            float x;
-            float alpha = 1f;
-            if (age < .20f)
-            {
-                float t = 1 - Mathf.Pow(1 - age / .20f, 3);
-                x = Mathf.Lerp(-460 * bannerFacing, 0, t);
-                titleArt.rectTransform.localScale = Vector3.one * Mathf.Lerp(1.38f, 1f, t);
-                alpha = t;
-            }
-            else if (bannerTime > .24f)
-            {
-                float holdT = (age - .20f) / (SuperDuration - .44f);
-                x = 0;
-                portrait.rectTransform.anchoredPosition = new Vector2((-195 + holdT * 18) * bannerFacing, 8);
-                float zoom = 1f + holdT * .05f;
-                portrait.rectTransform.localScale = new Vector3(bannerFacing * zoom, zoom, 1);
-                titleArt.rectTransform.localScale = Vector3.one;
-            }
-            else
-            {
-                float outT = 1 - bannerTime / .24f;
-                x = Mathf.Lerp(0, 460 * bannerFacing, outT * outT);
-                alpha = 1 - outT;
-            }
-            shade.color = new Color(0, 0, 0, .64f * alpha);
-            var bc = banner.color;
-            banner.color = new Color(bc.r, bc.g, bc.b, (banner.sprite ? .86f : .72f) * alpha);
-            banner.rectTransform.anchoredPosition = new Vector2(x, 12);
+            for (int index = animations.Count - 1; index >= 0; index--)
+                if (!animations[index](delta)) animations.RemoveAt(index);
+            Feedback.Tick(delta);
         }
+
+        // Feedback channel delegates
+        internal void ShowSkillName(UnitActorView caster, string fallbackText) => Feedback.ShowSkillName(caster, fallbackText);
+        internal void Word(UnitActorView target, string kind, string fallback, int lane = 0) => Feedback.Word(target, kind, fallback, lane);
+        internal void Number(UnitActorView target, string palette, string text, Color fallbackColor,
+            float scale = .62f, int lane = 0, bool shieldHead = false) =>
+            Feedback.Number(target, palette, text, fallbackColor, scale, lane, shieldHead);
+        internal void StatusWord(UnitActorView target, Stat stat) => Feedback.StatusWord(target, stat);
+        internal bool Buff(UnitActorView target, Stat stat, bool up, int slotIndex = 0) => Feedback.Buff(target, stat, up, slotIndex);
+        internal void Float(UnitActorView target, string value, Color color, int lane = 0) => Feedback.Float(target, value, color, lane);
+        internal void ShowMultiHit(UnitActorView target, int hitCount, int totalHp, int totalShield) =>
+            Feedback.ShowMultiHit(target, hitCount, totalHp, totalShield);
+        internal void Schedule(float delay, Action pulse) => Feedback.Schedule(delay, pulse);
+        internal void FlashRedScreen() => Feedback.FlashRedScreen();
     }
 }

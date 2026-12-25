@@ -1,6 +1,14 @@
-# 精灵培养数值架构 · 第一阶段
+# 精灵培养数值架构 (`cultivation.md`)
 
-范围为等级与进化、天赋、星神。无学习力。培养操作由 Data 服务提供，本阶段只同步现有面板读数。所有培养结果取自 `PetStatCalculator.Compute`，Runtime 无独立公式。
+范围为等级与进化、8 维天赋、经典星神。**本版本正式确定暂不实现学习力**（已与 [rules.md](../battle/rules.md) 统一为唯一口径）。培养操作由 Data 服务提供，所有培养结果取自 `PetStatCalculator.Compute`，Runtime 无独立公式。
+
+## 路线 B 数值真源对齐（官方 `petdata.json` 接管规划）
+
+- **当前已落地（Phase 1 基线）**：基于 `pet-progression.json` 的 `ComputeStatScaleBP` 缩放模板 `baseStats`、8 维 0–62 天赋星级百分比加成、经典 1–6 级星神加成与下方战力预算公式（54 宠已跑通 46 项 `CultivationTests`）。
+- **路线 B · Stage 1 升级目标**：
+  - 模板基础面板统一由离线脚本从本地 `LocalAssets/raw/aoqi-h5/petdata.json`（18 维 `BaseStatuses` + `BasicZhanDouLi`）按官方 Flash `ComputableBattleProperty.as` 公式生成（详见 [rules.md](../battle/rules.md) 第 2 节），替代手工填写；
+  - `PetStatCalculator.Compute` 将同步汇入模板的**先天六维概率**（`BaseStatuses[12..17]`）并与星神概率叠加；
+  - 战力评估与官方 `BasicZhanDouLi`（`PetBuild.as`: `level * (BasicZhanDouLi + usefulTalentSum * 3) / 200` + 星神战力）对齐校准，保证从野怪（2630–5030）→ 梦之队（5830）→ 初代五王（6330–6630）→ 1.2 五王超进化（7438–7838）的自然梯度。
 
 ## 数据与校准边界
 

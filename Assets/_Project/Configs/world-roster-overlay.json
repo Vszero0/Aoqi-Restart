@@ -7,16 +7,25 @@
     "element": "火",
     "role": "利爪",
     "isBoss": false,
+    "basicPower": 2930,
     "loreSummary": "初代火系初始精灵（可进化为爆爆、爆爆龙），爆发型物理利爪。普攻热爪凌厉突击，超杀火球附带灼烧效果。",
     "baseStats": {
-      "hp": 1580,
-      "pAtk": 1380,
-      "mAtk": 560,
-      "pDef": 640,
-      "mDef": 620,
-      "sAtk": 2150,
-      "sDef": 680,
-      "speed": 215
+      "hp": 3878,
+      "pAtk": 3888,
+      "mAtk": 2000,
+      "pDef": 276,
+      "mDef": 363,
+      "sAtk": 8316,
+      "sDef": 0,
+      "speed": 160
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 100,
+      "break": 0,
+      "block": 0,
+      "crit": 100,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "热爪",
@@ -60,16 +69,25 @@
     "element": "草",
     "role": "平衡",
     "isBoss": false,
+    "basicPower": 2930,
     "loreSummary": "初代草系初始精灵（可进化为酷拉、酷拉兽），稳健攻守兼备平衡手。普攻草击稳扎稳打，超杀冲击附带中毒效果。",
     "baseStats": {
-      "hp": 1860,
-      "pAtk": 1120,
-      "mAtk": 540,
-      "pDef": 920,
-      "mDef": 840,
-      "sAtk": 1920,
-      "sDef": 900,
-      "speed": 188
+      "hp": 4088,
+      "pAtk": 3276,
+      "mAtk": 2000,
+      "pDef": 836,
+      "mDef": 957,
+      "sAtk": 7284,
+      "sDef": 2508,
+      "speed": 148
+    },
+    "innateRatesBP": {
+      "hit": 100,
+      "dodge": 100,
+      "break": 0,
+      "block": 100,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "草击",
@@ -120,16 +138,25 @@
     "element": "水",
     "role": "射击",
     "isBoss": false,
+    "basicPower": 2930,
     "loreSummary": "初代水系初始精灵（可进化为蓝蓝、蓝蓝露），精准水系射击手。普攻拍水强化暴击，超杀浪花附带冻伤效果。",
     "baseStats": {
-      "hp": 1460,
-      "pAtk": 1320,
-      "mAtk": 580,
-      "pDef": 650,
-      "mDef": 660,
-      "sAtk": 2180,
-      "sDef": 860,
-      "speed": 202
+      "hp": 3338,
+      "pAtk": 3756,
+      "mAtk": 2000,
+      "pDef": 276,
+      "mDef": 379,
+      "sAtk": 8316,
+      "sDef": 2256,
+      "speed": 154
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 0,
+      "crit": 200,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "拍水",
@@ -180,16 +207,25 @@
     "element": "土",
     "role": "肉盾",
     "isBoss": false,
+    "basicPower": 2930,
     "loreSummary": "健康的肤色和阳光的笑容是我的最佳标识。哼哼。",
     "baseStats": {
-      "hp": 2320,
-      "pAtk": 980,
-      "mAtk": 480,
-      "pDef": 1160,
-      "mDef": 980,
-      "sAtk": 1760,
-      "sDef": 1120,
-      "speed": 152
+      "hp": 6182,
+      "pAtk": 2836,
+      "mAtk": 2000,
+      "pDef": 1116,
+      "mDef": 379,
+      "sAtk": 6072,
+      "sDef": 3516,
+      "speed": 142
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 200,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "撞头",
@@ -237,16 +273,25 @@
     "element": "电",
     "role": "利爪",
     "isBoss": false,
+    "basicPower": 2630,
     "loreSummary": "伊雷小时候总是不懂，为什么自己身上会发电，总是不小心电伤其它的精灵，因此大家都不敢和它一起玩。",
     "baseStats": {
-      "hp": 1680,
-      "pAtk": 1180,
-      "mAtk": 560,
-      "pDef": 700,
-      "mDef": 700,
-      "sAtk": 2280,
-      "sDef": 760,
-      "speed": 236
+      "hp": 3398,
+      "pAtk": 3868,
+      "mAtk": 2000,
+      "pDef": 292,
+      "mDef": 401,
+      "sAtk": 8676,
+      "sDef": 0,
+      "speed": 160
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 100,
+      "break": 0,
+      "block": 0,
+      "crit": 100,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "一掌",
@@ -282,16 +327,25 @@
     "element": "土",
     "role": "平衡",
     "isBoss": false,
+    "basicPower": 3230,
     "loreSummary": "可爱和憨厚是它的代名词，纯洁的眼神，似乎时刻向你透露一个信息，快给我波板糖吃！",
     "baseStats": {
-      "hp": 1820,
-      "pAtk": 1280,
-      "mAtk": 540,
-      "pDef": 860,
-      "mDef": 800,
-      "sAtk": 2220,
-      "sDef": 840,
-      "speed": 225
+      "hp": 4904,
+      "pAtk": 3184,
+      "mAtk": 2000,
+      "pDef": 804,
+      "mDef": 665,
+      "sAtk": 7356,
+      "sDef": 2412,
+      "speed": 148
+    },
+    "innateRatesBP": {
+      "hit": 100,
+      "dodge": 100,
+      "break": 0,
+      "block": 100,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "拳头",
@@ -334,16 +388,25 @@
     "element": "火",
     "role": "利爪",
     "isBoss": false,
+    "basicPower": 3230,
     "loreSummary": "聪明伶俐，天赋极高，调皮好动，从小就梦想自己长大成为一个顶天立地的男子汉",
     "baseStats": {
-      "hp": 1740,
-      "pAtk": 1360,
-      "mAtk": 520,
-      "pDef": 720,
-      "mDef": 680,
-      "sAtk": 2320,
-      "sDef": 740,
-      "speed": 230
+      "hp": 3452,
+      "pAtk": 4164,
+      "mAtk": 2000,
+      "pDef": 268,
+      "mDef": 368,
+      "sAtk": 8328,
+      "sDef": 0,
+      "speed": 160
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 100,
+      "break": 0,
+      "block": 0,
+      "crit": 100,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "棍击",
@@ -386,16 +449,25 @@
     "element": "草",
     "role": "射击",
     "isBoss": false,
+    "basicPower": 2630,
     "loreSummary": "捉迷藏的时候谁也找不到它。一叶，二叶，三四叶，飞入草丛看不见。",
     "baseStats": {
-      "hp": 1380,
-      "pAtk": 1190,
-      "mAtk": 520,
-      "pDef": 620,
-      "mDef": 620,
-      "sAtk": 2180,
-      "sDef": 760,
-      "speed": 196
+      "hp": 3314,
+      "pAtk": 3576,
+      "mAtk": 2000,
+      "pDef": 292,
+      "mDef": 401,
+      "sAtk": 8952,
+      "sDef": 1752,
+      "speed": 154
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 0,
+      "crit": 200,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "吐刺",
@@ -431,16 +503,25 @@
     "element": "草",
     "role": "平衡",
     "isBoss": false,
+    "basicPower": 2630,
     "loreSummary": "许多粉嘟嘟会一起出现，在晴天里随风前往新的树林。带来每个树林的不同故事。",
     "baseStats": {
-      "hp": 1820,
-      "pAtk": 1140,
-      "mAtk": 500,
-      "pDef": 820,
-      "mDef": 760,
-      "sAtk": 1860,
-      "sDef": 820,
-      "speed": 180
+      "hp": 4190,
+      "pAtk": 3376,
+      "mAtk": 2000,
+      "pDef": 700,
+      "mDef": 803,
+      "sAtk": 7380,
+      "sDef": 2100,
+      "speed": 148
+    },
+    "innateRatesBP": {
+      "hit": 100,
+      "dodge": 100,
+      "break": 0,
+      "block": 100,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "撞击",
@@ -483,16 +564,25 @@
     "element": "草",
     "role": "魔法",
     "isBoss": false,
+    "basicPower": 2930,
     "loreSummary": "小果宝真可谓是一只神奇的精灵，只见它目光迥异，骨骼惊奇，长大定是天赋异禀的武学奇才呀。",
     "baseStats": {
-      "hp": 1440,
-      "pAtk": 540,
-      "mAtk": 1420,
-      "pDef": 640,
-      "mDef": 1060,
-      "sAtk": 2220,
-      "sDef": 720,
-      "speed": 178
+      "hp": 3170,
+      "pAtk": 2000,
+      "mAtk": 4340,
+      "pDef": 276,
+      "mDef": 1534,
+      "sAtk": 8520,
+      "sDef": 828,
+      "speed": 136
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 200,
+      "block": 0,
+      "crit": 100,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "甩豆豆",
@@ -535,16 +625,25 @@
     "element": "土",
     "role": "利爪",
     "isBoss": false,
+    "basicPower": 2630,
     "loreSummary": "身高很矮，体型笨重，有脚有脸，如你所见牙牙罐就是这种变态的精灵。",
     "baseStats": {
-      "hp": 1420,
-      "pAtk": 1340,
-      "mAtk": 500,
-      "pDef": 600,
-      "mDef": 580,
-      "sAtk": 2060,
-      "sDef": 620,
-      "speed": 212
+      "hp": 3398,
+      "pAtk": 3904,
+      "mAtk": 2000,
+      "pDef": 260,
+      "mDef": 357,
+      "sAtk": 8676,
+      "sDef": 0,
+      "speed": 160
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 100,
+      "break": 0,
+      "block": 0,
+      "crit": 100,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "尾击",
@@ -580,16 +679,25 @@
     "element": "水",
     "role": "肉盾",
     "isBoss": false,
+    "basicPower": 2930,
     "loreSummary": "蟹小星出生头上就顶着一颗闪闪发亮的星星，于是它觉得自己将来长大了一定是个大明星，就从小苦练唱歌跳舞，要当一个文艺明星。",
     "baseStats": {
-      "hp": 2160,
-      "pAtk": 960,
-      "mAtk": 480,
-      "pDef": 1240,
-      "mDef": 920,
-      "sAtk": 1780,
-      "sDef": 1120,
-      "speed": 152
+      "hp": 5516,
+      "pAtk": 2836,
+      "mAtk": 2000,
+      "pDef": 1504,
+      "mDef": 379,
+      "sAtk": 6180,
+      "sDef": 3516,
+      "speed": 142
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 200,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "硬钳",
@@ -632,16 +740,25 @@
     "element": "草",
     "role": "平衡",
     "isBoss": false,
+    "basicPower": 2630,
     "loreSummary": "小豌豆从小就喜欢捉迷藏，可是它的身体太圆滚了，总是很容易就被发现。",
     "baseStats": {
-      "hp": 1820,
-      "pAtk": 1080,
-      "mAtk": 500,
-      "pDef": 880,
-      "mDef": 760,
-      "sAtk": 1860,
-      "sDef": 880,
-      "speed": 180
+      "hp": 4190,
+      "pAtk": 3168,
+      "mAtk": 2000,
+      "pDef": 876,
+      "mDef": 803,
+      "sAtk": 7380,
+      "sDef": 2628,
+      "speed": 148
+    },
+    "innateRatesBP": {
+      "hit": 100,
+      "dodge": 100,
+      "break": 0,
+      "block": 100,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "头击",
@@ -677,16 +794,25 @@
     "element": "风",
     "role": "平衡",
     "isBoss": false,
+    "basicPower": 2630,
     "loreSummary": "小绕蛇是个喜欢搞怪的孩子，机灵的它不知道从哪里学到那么多的绕口令，时不时就绕几个给你听。",
     "baseStats": {
-      "hp": 1820,
-      "pAtk": 1120,
-      "mAtk": 520,
-      "pDef": 760,
-      "mDef": 960,
-      "sAtk": 1820,
-      "sDef": 780,
-      "speed": 184
+      "hp": 4190,
+      "pAtk": 3312,
+      "mAtk": 2000,
+      "pDef": 584,
+      "mDef": 1606,
+      "sAtk": 6936,
+      "sDef": 1752,
+      "speed": 148
+    },
+    "innateRatesBP": {
+      "hit": 100,
+      "dodge": 100,
+      "break": 0,
+      "block": 100,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "绕口令",
@@ -722,16 +848,25 @@
     "element": "风",
     "role": "射击",
     "isBoss": false,
+    "basicPower": 2930,
     "loreSummary": "对于铃儿来说，奥奇城的生活是那么的美好，所以小小的它总是喜欢伴着自己好听的铃声翩翩起舞。",
     "baseStats": {
-      "hp": 1520,
-      "pAtk": 1280,
-      "mAtk": 560,
-      "pDef": 650,
-      "mDef": 650,
-      "sAtk": 2220,
-      "sDef": 800,
-      "speed": 202
+      "hp": 3506,
+      "pAtk": 3628,
+      "mAtk": 2000,
+      "pDef": 276,
+      "mDef": 379,
+      "sAtk": 8856,
+      "sDef": 1668,
+      "speed": 154
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 0,
+      "crit": 200,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "冲击",

@@ -70,6 +70,7 @@ namespace Aoqi.Runtime
         void OnDestroy()
         {
             StopAllCoroutines();
+            sandbox?.Dispose();
             assets?.Dispose();
             if (ownsFont) Destroy(font);
         }

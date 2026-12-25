@@ -7,7 +7,7 @@
 ## 1. 场景流转与全局启动链
 
 ```text
-[BeforeSceneLoad] GameFlowManager (DontDestroyOnLoad 单例，自动初始化目录/配置/全量 42 宠名册)
+[BeforeSceneLoad] GameFlowManager (DontDestroyOnLoad 单例，自动初始化目录/配置/全量名册，当前 54 宠，1.0 目标 120 宠)
         │
         ├── TitleScene.unity      (TitleScreenController：3 存档槽、选性别/昵称、初代御三家小爆/小酷/小蓝)
         │        │ EnterWorldWithSlot / EnterWorldWithNewSave
@@ -55,7 +55,7 @@
 |---|---|---|
 | `docs/design/mvp-roster.json` | `GameFlowManager` / `ExternalAssetProvider` / Tests | 15 只初代五王时代核心精灵与 Boss 基础名册 |
 | `Assets/_Project/Configs/world-roster-overlay.json` | `GameFlowManager.LoadProjectCatalog()` | 大世界、御三家、序章与风铃路口基础形态名册叠加层（`1, 4, 7, 10, 25, 28, 34, 53, 56, 119, 137`） |
-| `Assets/_Project/Configs/evolution-roster-overlay.json` | `GameFlowManager.LoadProjectCatalog()` | 官方进化形态名册叠加层（`2, 3, 5, 6, 8, 9, 11, 12, 26, 27, 29, 30, 120, 121, 138, 139`，合并总计 **42 宠**） |
+| `Assets/_Project/Configs/evolution-roster-overlay.json` | `GameFlowManager.LoadProjectCatalog()` | 官方进化形态名册叠加层（当前三层合并总计 **54 宠**；1.0 路线 B 目标扩容至 **120 宠**，详见 [roster-roadmap.md](../progression/roster-roadmap.md)） |
 | `Assets/_Project/Configs/stargod-classic.json`、`cultivation-items.json` | `CultivationConfigs` / `PetCultivationService` / `PetStatCalculator` | [精灵培养与战力快照](../progression/cultivation.md) |
 | `Assets/_Project/Configs/pet-progression.json` | `PetProgressionService` / `GameFlowManager` | 全量 42 宠经验曲线、等级属性缩放、战斗经验奖励与 8 条 20/50 级官方进化链 |
 | `Assets/_Project/Configs/pet-dictionary-bio.json` | `PetAssetCache.GetPetBio()` | 全量 42 宠官方图鉴字段（身高/体重/喜好/出生地/成长故事） |
@@ -98,4 +98,5 @@
 - **培养与战力快照架构**：[cultivation.md](../progression/cultivation.md)
 - **存档与成长契约**：[save-and-progression.md](../progression/save-and-progression.md)
 - **战斗引擎、规则与视觉演出**：[engine-architecture.md](../battle/engine-architecture.md)、[rules.md](../battle/rules.md)、[visual-spec.md](../battle/visual-spec.md)
+- **精灵蓝图、1.0 精选 120 宠与路线 B**：[roster-roadmap.md](../progression/roster-roadmap.md)
 - **精灵名册契约**：[roster-contract.md](../progression/roster-contract.md)

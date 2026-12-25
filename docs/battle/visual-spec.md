@@ -96,8 +96,53 @@
 
 ---
 
-## 7. 推荐分期落地节奏
+## 7. 实施进度与路线 B 衔接
 
-1. **P0（构图与基础手感脱胎换骨）**：对齐 `SingalLocator_default` 九宫格坐标与 `0.72/0.81/0.90` 透视缩放 + 移除战斗中脚下脉冲发光圆环 + 近战 `jumpTo` 疾闪 + 闪避 `slideBackward` 后撤 + 飘字血条避让 + `NumberGray` 弱效灰字 + `DeathWing` + 官方 `pos` 锚点。
-2. **P1（大招分层 + 暴击/蓄力/连击核心爽感）**：废除全员立绘条幅，落地官方 **T1–T5 五级大招演出**（头顶 `EffectName` + `Effect10002/10003` 蓄力 + 按表黑屏/清场 + 诺亚等 7 套原版专属 `battlemovie` 播片）+ 暴击/连击 `RedScreenRes` 红边闪屏与随机角震屏 + `bubble` 多段拆伤与 `MultiHitEffectUI` 连击播报。
-3. **P2（官方顶栏出手顺序 UI）**：基于 `ui_res.swf` `RoundRes` 升级战斗顶栏，直连 `Aoqi.Core` `RoundSnapshot` 展示实时双方出手队列。
+1. **P0（已完成）**：对齐 `SingalLocator_default` 九宫格坐标与透视缩放 + 移除战斗中脚下脉冲发光圆环 + 近战 `jumpTo` 疾闪 + 闪避 `slideBackward` 后撤 + 飘字血条避让 + `NumberGray` 弱效灰字 + `DeathWing` + 官方 `pos` 锚点。
+2. **P1（已完成并完成 4× MSAA 高清字样与 960×560 舞台锁定播片修复）**：废除全员立绘条幅，落地官方 **T1–T5 五级大招演出**（头顶 `EffectName` + `Effect10002/10003` 蓄力 + 按表黑屏/清场 + 诺亚/洛萨/帝释天/龙炎/黄金圣龙/碎空终结者/星格 7 套原版专属 `battlemovie`）+ 暴击/连击 `RedScreenRes` 红边闪屏与随机角震屏 + `bubble` 多段拆伤与 `MultiHitEffectUI` 连击播报。
+3. **路线 B · Stage 3（表现层 5 模块重构 + 正式战场大瘦身 + P2 `RoundRes` 顶栏）**：在路线 B 数值底座（Stage 1–2）落地之后，先完成下方第 8 节的架构解耦与画面瘦身，再接入官方 `RoundRes` 顶栏出手顺序 UI。
+
+---
+
+## 8. 战斗表现层解耦架构与正式战场大瘦身规范（路线 B · Stage 3）
+
+针对此前战斗画面“信息到处显示、调试与正式界面混杂、层级靠魔法数字硬写、单文件过重”的问题，确立以下硬性视觉减法原则与 5 模块分离架构：
+
+### 8.1 正式战场视觉“大瘦身”铁律（还原清爽经典奥奇画面）
+
+1. **正式战斗与沙盒调试彻底物理分离**：
+   - 正式战斗（大世界野怪/主线任务/Boss 挑战）**默认彻底隐藏底部文字战报黑框与左上角「调试 ▾」按钮**，画面仅保留：顶部官方 `RoundRes`（总回合 + 双方出手队列）、右下角极简播控条、以及鼠标悬停精灵详情卡。
+   - 文字战报抽屉、随机种子、单步执行、跳至结算与左上角调试入口**仅在自由沙盒模式开启**（或开发者热键呼出），正式战斗中 0 像素占位。
+2. **取消精灵头顶常驻两排 6 格 Buff 汉字徽章**：
+   - 像原版 Flash 一样，精灵头顶常驻面板**只保留**：属性标 + 血条 / 护盾条 / 气势条。
+   - 持续异常（烧伤/冻伤/中毒/眩晕/睡眠/免疫）仅通过**精灵身上的官方异常循环特效动画**直观呈现，不再在血条上方堆叠两排汉字小方块。
+   - 所有属性增减（物攻/魔攻/超攻/减伤/命中等）与剩余回合数统一收归 **鼠标悬停 `UnitTooltipView` 详情卡** 查看；触发瞬间通过不重叠单轨飘字给一次清晰反馈即可。
+3. **全屏特写期间一键静默浮动层**：
+   - 任何 T3/T4 黑屏清场、T5 专属全屏播片、1.3 英雄开场特写或 1.4 召唤入场特写激活期间，统一一键关闭浮动反馈层与全场精灵头顶条，杜绝任何穿透遮挡。
+
+### 8.2 战斗表现层 5 模块解耦架构
+
+```text
+Aoqi.Core（纯战斗数值与只读 BattleEvent[]）
+   │
+   ▼
+1. BattleDirector（纯演出时间线编排器，取代巨型 BattlePlaybackController.Tick）
+   将事件流转译为显式有序演出指令：
+   OpeningHeroStep → ChargeStep → MovieCutinStep → ApproachStep → ImpactStep → SummonEnterStep → RoundStep
+   │
+   ├──► 2. BattleStageLayers（显式 7 层渲染栈，彻底消灭散落魔法 sortingOrder）
+   │       L0_Background(0) → L1_StageDim(50) → L2_UnitsAndShadows(100..299)
+   │       → L3_SkillVfx(300..399) → L4_Feedback(400..499) → L5_FullscreenCutin(500..599) → L6_HudCanvas
+   │
+   ├──► 3. UnitActorView（极简精灵本体）
+   │       只管动作播放、位移动效、身上异常循环特效与极简头顶条（属性标 + 血/盾/气势）；
+   │       不再持有常驻 Buff 汉字槽，也不再自行轮询全局播片状态。
+   │
+   ├──► 4. BattleFeedbackPresenter（独立浮动反馈频道调度器）
+   │       严格锚点分区 + 单轨限流上推：
+   │       克制字(脚底) / 暴击·格挡·闪避(体侧) / 伤害与连击板(中上) / 状态与Buff触发字(单轨排队防重叠)。
+   │
+   └──► 5. BattleHudView vs BattleDebugOverlay（正式 HUD 与沙盒调试物理分离）
+           正式战斗只装载 BattleHudView（RoundRes 顶栏 + 右下播控 + Tooltip）；
+           BattleDebugOverlay（文字战报 + 种子/单步/重播）仅沙盒模式挂载。
+```

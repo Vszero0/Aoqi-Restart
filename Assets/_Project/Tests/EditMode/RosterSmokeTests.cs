@@ -40,7 +40,7 @@ namespace Aoqi.Tests.EditMode
             var opening = engine.Start();
             var shields = opening.Where(item => item.Kind == EventKind.ShieldChanged);
             CollectionAssert.AreEqual(new[] { "A1", "B1" }, shields.Select(item => item.TargetId));
-            CollectionAssert.AreEqual(new[] { 468, 452 }, shields.Select(item => ((Change)item.Payload).After));
+            CollectionAssert.AreEqual(new[] { 920, 871 }, shields.Select(item => ((Change)item.Payload).After));
             Assert.IsTrue(opening.Skip(1).All(item => item.Round == 0 && item.Action == 0));
             var streamed = opening.ToList();
             while (!engine.Finished) streamed.AddRange(engine.Step());
@@ -60,27 +60,40 @@ namespace Aoqi.Tests.EditMode
         [Test]
         public void DragonShieldAndExhaustedQueue()
         {
-            var result = BattleEngine.Run(new BattleInput(Team("P", 9001), Kings, rules, catalog, 1));
+            var boss = new TeamSpec("P", new UnitSpec(1, 9001, isBossEncounter: true, bossHpMultiplierBP: 25000));
+            var engine = Start(new BattleInput(boss, Team("P", 9001), rules, catalog, 1));
+            var encounter = engine.State.TeamA.Units.Single();
+            var player = engine.State.TeamB.Units.Single();
+            Assert.AreSame(player.Template, encounter.Template);
+            Assert.AreEqual((false, 9524, 1142), (player.IsBossEncounter, player.MaxHp, player.Shield));
+            Assert.AreEqual((true, 23810, 2857), (encounter.IsBossEncounter, encounter.MaxHp, encounter.Shield));
+
+            var result = BattleEngine.Run(new BattleInput(boss, Kings, rules, catalog, 1));
+            Assert.IsNull(RuleSetFactory.VerifyReplay(result, catalog, rules));
             var firstRound = result.Events.Where(item => item.Round == 1).ToArray();
             CollectionAssert.AreEqual(new[] { "B1", "A1", "B2", "B3", "B4", "A1", "B5" },
                 firstRound.Where(item => item.Kind == EventKind.ActionStarted).Select(item => item.SourceId));
-            CollectionAssert.AreEqual(new[] { 608, 51, 0 }, firstRound.Where(item => item.Kind == EventKind.ShieldChanged)
+            CollectionAssert.AreEqual(new[] { 2365, 86, 0 }, firstRound.Where(item => item.Kind == EventKind.ShieldChanged)
                 .Select(item => ((Change)item.Payload).After));
             var first = (Damage)firstRound.First(item => item.Kind == EventKind.DamageResolved).Payload;
-            Assert.AreEqual((376L, 376, 0), (first.Theoretical, first.Absorbed, first.Loss));
-            Assert.IsTrue(result.Events.Any(item => item.TargetId == "B1" && item.Kind == EventKind.DamageResolved && ((Damage)item.Payload).Absorbed == 842));
+            Assert.AreEqual((492L, 492, 0), (first.Theoretical, first.Absorbed, first.Loss));
+            Assert.IsTrue(result.Events.Any(item => item.TargetId == "B1" && item.Kind == EventKind.DamageResolved && ((Damage)item.Payload).Absorbed == 1656));
         }
 
         [Test]
         public void DoubleStrikeSkipsDeadTargetWithoutAnotherRoll()
         {
-            var engine = Start(new BattleInput(Team("P", 9002), Team("G", 1004), rules, catalog, 1));
+            // Wound Ares so the first super strike (4160) kills after the opening shield and normal hit.
+            var wounded = new TeamSpec("G", new UnitSpec(1, 1004, initialHp: 5788));
+            var engine = Start(new BattleInput(Team("P", 9002), wounded, rules, catalog, 1));
             engine.Step();
             engine.Step();
             long before = engine.DrawCount;
             var events = engine.Step();
             Assert.AreEqual(3, engine.DrawCount - before);
-            Assert.AreEqual(2, events.Single(item => item.Kind == EventKind.DamageResolved).EffectIndex);
+            var strike = events.Single(item => item.Kind == EventKind.DamageResolved);
+            Assert.AreEqual(2, strike.EffectIndex);
+            Assert.AreEqual(4160, ((Damage)strike.Payload).Loss);
             CollectionAssert.AreEqual(new[] { 3, 4 }, events.Where(item => item.Kind == EventKind.EffectSkipped)
                 .Select(item => item.EffectIndex));
             Assert.AreEqual(Winner.A, engine.Result.Winner);

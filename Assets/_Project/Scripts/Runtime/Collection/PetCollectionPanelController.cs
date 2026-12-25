@@ -13,8 +13,10 @@ namespace Aoqi.Runtime.Collection
     /// </summary>
     public sealed class PetCollectionPanelController : MonoBehaviour
     {
-        static readonly string[] ElementOptions = { "全部", "火", "水", "草", "光", "暗", "电", "风", "土", "武", "机械", "龙" };
-        static readonly string[] RoleOptions = { "全部", "利爪", "平衡", "肉盾", "魔法", "射击", "治疗" };
+        static readonly string[] ElementOptions = { "全部", "火", "水", "草", "光", "暗", "电", "风", "土", "武", "机械", "龙",
+            "普", "冰", "飞行", "美食", "超能", "幻化", "恶魔", "萌", "战神" };
+        static readonly string[] RoleOptions = { "全部", "利爪", "平衡", "肉盾", "魔法", "射击", "治疗",
+            "英雄物理", "英雄魔法", "召唤师物理", "召唤师魔法" };
         static readonly string[] AcquireOptions = { "全部", "野外捕捉", "精灵挑战", "BOSS克星" };
 
         const int PageSize = 9;
@@ -285,7 +287,7 @@ namespace Aoqi.Runtime.Collection
             string[] options = menuIdx == 0 ? ElementOptions : menuIdx == 1 ? RoleOptions : AcquireOptions;
             int currentIdx = menuIdx == 0 ? elementIdx : menuIdx == 1 ? roleIdx : acquireIdx;
             int cols = menuIdx == 0 ? 3 : menuIdx == 1 ? 2 : 1;
-            float cellW = menuIdx == 0 ? 132f : menuIdx == 1 ? 148f : 196f;
+            float cellW = menuIdx == 0 ? 132f : menuIdx == 1 ? 168f : 196f;
             float cellH = 48f;
             float gap = 8f;
             float pad = 14f;

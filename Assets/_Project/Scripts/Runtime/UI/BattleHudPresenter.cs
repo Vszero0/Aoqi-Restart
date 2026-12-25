@@ -10,7 +10,7 @@ namespace Aoqi.Runtime
         readonly BattleAudio audio;
         readonly Queue<string> lines = new();
         BattlePlaybackController playback;
-        bool expanded = true, paused, audible;
+        bool expanded, logAllowed = true, paused, audible;
         internal int Rate { get; private set; } = 1;
 
         internal BattleHudPresenter(BattleHudView view, BattleAudio audio, Action back)
@@ -25,19 +25,25 @@ namespace Aoqi.Runtime
             view.Fold += () => { expanded = !expanded; RefreshLog(); };
         }
 
-        internal void Bind(BattlePlaybackController controller, BattleLaunchConfig config)
+        internal void Bind(BattlePlaybackController controller, BattleLaunchConfig config, bool isCampaign)
         {
             playback = controller;
+            logAllowed = !isCampaign;
+            expanded = false;
+            view.SetLogAllowed(logAllowed);
             var opening = (Opening)controller.Events[0].Payload;
-            view.Header("A 队 · " + BattleSession.FormationNames[config.FormationA],
-                "B 队 · " + BattleSession.FormationNames[config.FormationB], opening.FirstSide + " 先手");
+            view.BindOpening(opening);
             view.SetRound(1);
             playback.HeroSkillActivated += ShowHero;
-            playback.RoundChanged += view.SetRound;
+            playback.RoundSnapshotChanged += OnRoundSnapshot;
+            playback.ActionActorStarted += view.SetActiveActor;
+            playback.UnitDied += view.OnUnitDied;
             lines.Clear();
             RefreshLog();
             RefreshControls();
         }
+
+        void OnRoundSnapshot(int round, RoundSnapshot? snapshot) => view.SetRound(round, snapshot);
 
         void ShowHero(HeroActivation hero)
         {
@@ -52,7 +58,9 @@ namespace Aoqi.Runtime
         {
             if (playback != null)
             {
-                playback.RoundChanged -= view.SetRound;
+                playback.RoundSnapshotChanged -= OnRoundSnapshot;
+                playback.ActionActorStarted -= view.SetActiveActor;
+                playback.UnitDied -= view.OnUnitDied;
                 playback.HeroSkillActivated -= ShowHero;
             }
             view.ClearHeroes();
@@ -61,12 +69,13 @@ namespace Aoqi.Runtime
 
         internal void Log(string line)
         {
+            if (!logAllowed) return;
             lines.Enqueue(line);
             while (lines.Count > 5) lines.Dequeue();
             if (expanded) RefreshLog();
         }
 
-        void RefreshLog() => view.SetLog(expanded, expanded ? string.Join("\n", lines) : "");
+        void RefreshLog() => view.SetLog(expanded, expanded && logAllowed ? string.Join("\n", lines) : "");
 
         void RefreshControls()
         {

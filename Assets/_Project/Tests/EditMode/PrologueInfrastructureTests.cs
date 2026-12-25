@@ -52,17 +52,19 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual(10, save.OwnedPets.Single().Level);
         }
 
-        [TestCase(1, 4, 53)]
-        [TestCase(4, 7, 56)]
-        [TestCase(7, 1, 34)]
-        public void TutorialBattles(int starter, int practice, int counter)
+        [TestCase(1, 4, 13, 2)]
+        [TestCase(4, 7, 56, 1)]
+        [TestCase(7, 1, 25, 1)]
+        public void TutorialBattles(int starter, int practice, int counter, int practiceRounds)
         {
             var save = NewSave(starter);
             var pet = save.OwnedPets.Single();
-            void Fight(int enemy, int level, string formation, uint seed, Winner winner)
+            var rules = RuleSetFactory.CreateFiveKingsV1();
+            Assert.AreEqual(15000, rules.ElementMatrix[(int)catalog[counter].Element][(int)catalog[starter].Element]);
+            void Fight(int enemy, int level, string formation, uint seed, Winner winner, int rounds)
             {
                 var slots = save.Tactics.SlotPetInstanceIds;
-                var input = BattleSaveBridge.BuildCampaignInput(save, catalog, RuleSetFactory.CreateFiveKingsV1(),
+                var input = BattleSaveBridge.BuildCampaignInput(save, catalog, rules,
                     progression, "P", formation, slots, save.GetTeamUnitIds(), new[] { enemy }, new[] { level }, seed);
                 var engine = new BattleEngine(input);
                 engine.Start();
@@ -70,22 +72,22 @@ namespace Aoqi.Tests.EditMode
                 if (save.OwnedPets.Count == 2) Assert.AreEqual(6, engine.State.TeamA.Units[1].Cell);
                 while (!engine.Finished) engine.Step();
                 Assert.AreEqual(winner, engine.Result.Winner, $"enemy {enemy}");
-                Assert.AreEqual(2, engine.State.Round, $"enemy {enemy}");
+                Assert.AreEqual(rounds, engine.State.Round, $"enemy {enemy}");
                 save.SyncPostBattleHp(BattleSaveBridge.ExtractRemainingHp(engine.Result.Events, slots));
             }
 
             save.PrologueStep = PrologueStep.FirstBattleWin;
-            Fight(practice, 8, "G", 20120427, Winner.A);
+            Fight(practice, 8, "G", 20120427, Winner.A, practiceRounds);
             save.HealAllBagPets();
             save.PrologueStep = PrologueStep.SecondBattleLose;
-            Fight(counter, 12, "P", 20120428, Winner.B);
+            Fight(counter, 12, "P", 20120428, Winner.B, 2);
             Assert.AreEqual(0, pet.CurrentHp);
             save.HealAllBagPets();
             var pig = save.AddPet(28, 10, PetProgressionService.ComputeMaxHp(progression, catalog, 28, 10));
             save.DeployPetToSlot(pet.InstanceId, 3);
             save.DeployPetToSlot(pig.InstanceId, 0);
             save.PrologueStep = PrologueStep.RematchAndGraduate;
-            Fight(counter, 12, "P", 20120428, Winner.A);
+            Fight(counter, 12, "P", 20120428, Winner.A, 2);
             Assert.AreEqual(pet.MaxHp, pet.CurrentHp);
         }
 

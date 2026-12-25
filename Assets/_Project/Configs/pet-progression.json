@@ -4,8 +4,8 @@
   "maxLevel": 100,
   "defaultExpType": 1,
   "levelStatFormula": {
-    "baseOffsetBP": 4500,
-    "perLevelBP": 110
+    "baseOffsetBP": 1000,
+    "perLevelBP": 90
   },
   "battleExpReward": {
     "perEnemyBaseExp": 120,
@@ -471,278 +471,278 @@
     "1": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 1
+      "referenceLevel": 100
     },
     "2": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 20,
+      "referenceLevel": 100,
       "fallbackVisualUnitId": 1
     },
     "3": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 50,
+      "referenceLevel": 100,
       "fallbackVisualUnitId": 1
     },
     "4": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 1
+      "referenceLevel": 100
     },
     "5": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 20,
+      "referenceLevel": 100,
       "fallbackVisualUnitId": 4
     },
     "6": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 50,
+      "referenceLevel": 100,
       "fallbackVisualUnitId": 4
     },
     "7": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 1
+      "referenceLevel": 100
     },
     "8": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 20,
+      "referenceLevel": 100,
       "fallbackVisualUnitId": 7
     },
     "9": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 50,
+      "referenceLevel": 100,
       "fallbackVisualUnitId": 7
     },
     "1001": {
       "expType": 3,
       "basicExp": 20,
-      "referenceLevel": 50
+      "referenceLevel": 100
     },
     "1002": {
       "expType": 2,
       "basicExp": 20,
-      "referenceLevel": 50
+      "referenceLevel": 100
     },
     "1003": {
       "expType": 3,
       "basicExp": 20,
-      "referenceLevel": 50
+      "referenceLevel": 100
     },
     "1004": {
       "expType": 3,
       "basicExp": 20,
-      "referenceLevel": 50
+      "referenceLevel": 100
     },
     "1005": {
       "expType": 3,
       "basicExp": 20,
-      "referenceLevel": 50
+      "referenceLevel": 100
     },
     "1006": {
       "expType": 2,
       "basicExp": 20,
-      "referenceLevel": 50
+      "referenceLevel": 100
     },
     "1007": {
       "expType": 2,
       "basicExp": 20,
-      "referenceLevel": 50
+      "referenceLevel": 100
     },
     "1008": {
       "expType": 2,
       "basicExp": 20,
-      "referenceLevel": 50
+      "referenceLevel": 100
     },
     "1009": {
       "expType": 2,
       "basicExp": 20,
-      "referenceLevel": 50
+      "referenceLevel": 100
     },
     "1010": {
       "expType": 2,
       "basicExp": 20,
-      "referenceLevel": 50
+      "referenceLevel": 100
     },
     "1011": {
       "expType": 2,
       "basicExp": 20,
-      "referenceLevel": 50
+      "referenceLevel": 100
     },
     "1012": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 50
+      "referenceLevel": 100
     },
     "1013": {
       "expType": 2,
       "basicExp": 20,
-      "referenceLevel": 50
+      "referenceLevel": 100
     },
     "9001": {
       "expType": 3,
       "basicExp": 20,
-      "referenceLevel": 50
+      "referenceLevel": 100
     },
     "9002": {
       "expType": 2,
       "basicExp": 20,
-      "referenceLevel": 50
+      "referenceLevel": 100
     },
     "28": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 1
+      "referenceLevel": 100
     },
     "29": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 20
+      "referenceLevel": 100
     },
     "30": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 50
+      "referenceLevel": 100
     },
     "34": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 1
+      "referenceLevel": 100
     },
     "53": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 1
+      "referenceLevel": 100
     },
     "56": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 1
+      "referenceLevel": 100
     },
     "10": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 1
+      "referenceLevel": 100
     },
     "11": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 20
+      "referenceLevel": 100
     },
     "12": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 50
+      "referenceLevel": 100
     },
     "25": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 1
+      "referenceLevel": 100
     },
     "26": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 20
+      "referenceLevel": 100
     },
     "27": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 50
+      "referenceLevel": 100
     },
     "119": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 1
+      "referenceLevel": 100
     },
     "120": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 20
+      "referenceLevel": 100
     },
     "121": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 50
+      "referenceLevel": 100
     },
     "137": {
       "expType": 1,
       "basicExp": 25,
-      "referenceLevel": 1
+      "referenceLevel": 100
     },
     "138": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 20
+      "referenceLevel": 100
     },
     "139": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 50
+      "referenceLevel": 100
     },
     "13": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 1
+      "referenceLevel": 100
     },
     "14": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 20
+      "referenceLevel": 100
     },
     "15": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 50
+      "referenceLevel": 100
     },
     "16": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 1
+      "referenceLevel": 100
     },
     "17": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 20
+      "referenceLevel": 100
     },
     "18": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 50
+      "referenceLevel": 100
     },
     "110": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 1
+      "referenceLevel": 100
     },
     "111": {
       "expType": 1,
       "basicExp": 25,
-      "referenceLevel": 20
+      "referenceLevel": 100
     },
     "112": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 50
+      "referenceLevel": 100
     },
     "116": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 1
+      "referenceLevel": 100
     },
     "117": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 20
+      "referenceLevel": 100
     },
     "118": {
       "expType": 1,
       "basicExp": 20,
-      "referenceLevel": 50
+      "referenceLevel": 100
     }
   }
 }

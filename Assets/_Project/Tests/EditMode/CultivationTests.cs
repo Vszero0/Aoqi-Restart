@@ -460,6 +460,22 @@ namespace Aoqi.Tests.EditMode
         }
 
         [Test]
+        public void LevelPowerUsesOfficialBudgetOrScaledStatSumForSyntheticUnits()
+        {
+            pet.UnitId = 1001;
+            pet.Level = 50;
+            var noah = service.Snapshot(pet);
+            Assert.AreEqual((3986, 2192), (noah.MaxLevelPower, noah.LevelPower));
+            Assert.AreEqual(0, noah.FinalStats[(int)Stat.SDef]);
+            Assert.AreEqual(default(RateBonuses), noah.RateBonusesBP);
+
+            pet.UnitId = 1;
+            var synthetic = new UnitCatalog(new[] { Fixtures.Unit(1) });
+            var fallback = PetStatCalculator.Compute(save, pet, synthetic, levels, cfg);
+            Assert.AreEqual((1258, 692), (fallback.MaxLevelPower, fallback.LevelPower));
+        }
+
+        [Test]
         public void FiveKingsPowerBudget()
         {
             int[] ids = {29,30,31,51,60};

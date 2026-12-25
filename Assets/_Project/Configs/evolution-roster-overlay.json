@@ -7,16 +7,25 @@
     "element": "火",
     "role": "利爪",
     "isBoss": false,
+    "basicPower": 3980,
     "loreSummary": "小爆 20 级进化形态（可进化为爆爆龙），烈焰利爪火力更猛，超杀豪火球附带中度烧伤。",
     "baseStats": {
-      "hp": 2150,
-      "pAtk": 1880,
-      "mAtk": 760,
-      "pDef": 870,
-      "mDef": 840,
-      "sAtk": 2920,
-      "sDef": 920,
-      "speed": 258
+      "hp": 4562,
+      "pAtk": 4564,
+      "mAtk": 2000,
+      "pDef": 376,
+      "mDef": 495,
+      "sAtk": 10224,
+      "sDef": 0,
+      "speed": 190
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 200,
+      "break": 0,
+      "block": 0,
+      "crit": 200,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "火爪",
@@ -67,16 +76,25 @@
     "element": "火",
     "role": "利爪",
     "isBoss": false,
+    "basicPower": 5030,
     "loreSummary": "小爆 50 级最终进化形态，火系物理强攻利爪。普攻火拳爆发强劲，超杀火龙之怒附带强效烧伤。",
     "baseStats": {
-      "hp": 2920,
-      "pAtk": 2580,
-      "mAtk": 980,
-      "pDef": 1180,
-      "mDef": 1140,
-      "sAtk": 4120,
-      "sDef": 1280,
-      "speed": 295
+      "hp": 5228,
+      "pAtk": 5244,
+      "mAtk": 2000,
+      "pDef": 476,
+      "mDef": 621,
+      "sAtk": 12120,
+      "sDef": 0,
+      "speed": 220
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 400,
+      "break": 0,
+      "block": 0,
+      "crit": 400,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "火拳",
@@ -147,16 +165,25 @@
     "element": "草",
     "role": "平衡",
     "isBoss": false,
+    "basicPower": 3980,
     "loreSummary": "小酷 20 级进化形态（可进化为酷拉兽），草系攻守兼备平衡手，超杀三倍冲击附带中度中毒。",
     "baseStats": {
-      "hp": 2520,
-      "pAtk": 1520,
-      "mAtk": 740,
-      "pDef": 1250,
-      "mDef": 1140,
-      "sAtk": 2610,
-      "sDef": 1220,
-      "speed": 225
+      "hp": 4838,
+      "pAtk": 3736,
+      "mAtk": 2000,
+      "pDef": 1136,
+      "mDef": 1292,
+      "sAtk": 8820,
+      "sDef": 3408,
+      "speed": 172
+    },
+    "innateRatesBP": {
+      "hit": 100,
+      "dodge": 100,
+      "break": 0,
+      "block": 200,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "叶击",
@@ -207,16 +234,25 @@
     "element": "草",
     "role": "平衡",
     "isBoss": false,
+    "basicPower": 5030,
     "loreSummary": "小酷 50 级最终进化形态，草系坚实前排平衡手，普攻青牙强固双防，超杀野性冲击附带强效中毒。",
     "baseStats": {
-      "hp": 3380,
-      "pAtk": 2120,
-      "mAtk": 980,
-      "pDef": 1680,
-      "mDef": 1540,
-      "sAtk": 3680,
-      "sDef": 1650,
-      "speed": 262
+      "hp": 5588,
+      "pAtk": 4192,
+      "mAtk": 2000,
+      "pDef": 1436,
+      "mDef": 1644,
+      "sAtk": 10356,
+      "sDef": 4308,
+      "speed": 196
+    },
+    "innateRatesBP": {
+      "hit": 200,
+      "dodge": 200,
+      "break": 0,
+      "block": 400,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "青牙",
@@ -294,16 +330,25 @@
     "element": "水",
     "role": "射击",
     "isBoss": false,
+    "basicPower": 3980,
     "loreSummary": "小蓝 20 级进化形态（可进化为蓝蓝露），水系高暴击射击手，超杀浪花舞附带中度冻伤。",
     "baseStats": {
-      "hp": 1980,
-      "pAtk": 1790,
-      "mAtk": 790,
-      "pDef": 880,
-      "mDef": 900,
-      "sAtk": 2960,
-      "sDef": 1160,
-      "speed": 244
+      "hp": 3818,
+      "pAtk": 4384,
+      "mAtk": 2000,
+      "pDef": 376,
+      "mDef": 517,
+      "sAtk": 10224,
+      "sDef": 3060,
+      "speed": 181
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 0,
+      "crit": 400,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "玩水",
@@ -354,16 +399,25 @@
     "element": "水",
     "role": "射击",
     "isBoss": false,
+    "basicPower": 5030,
     "loreSummary": "小蓝 50 级最终进化形态，灵动水系高暴击神射手，超杀水舞轻扬附带强效冻伤。",
     "baseStats": {
-      "hp": 2740,
-      "pAtk": 2460,
-      "mAtk": 1050,
-      "pDef": 1160,
-      "mDef": 1180,
-      "sAtk": 4180,
-      "sDef": 1480,
-      "speed": 286
+      "hp": 4298,
+      "pAtk": 5016,
+      "mAtk": 2000,
+      "pDef": 476,
+      "mDef": 654,
+      "sAtk": 12132,
+      "sDef": 3876,
+      "speed": 208
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 0,
+      "crit": 800,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "戏水",
@@ -442,16 +496,25 @@
     "element": "土",
     "role": "肉盾",
     "isBoss": false,
+    "basicPower": 3980,
     "loreSummary": "不知不觉的就长大了，不知不觉的就长胖了。这就是身为小猪的烦恼么？",
     "baseStats": {
-      "hp": 3120,
-      "pAtk": 1320,
-      "mAtk": 640,
-      "pDef": 1560,
-      "mDef": 1320,
-      "sAtk": 2380,
-      "sDef": 1510,
-      "speed": 178
+      "hp": 7682,
+      "pAtk": 3136,
+      "mAtk": 2000,
+      "pDef": 1516,
+      "mDef": 517,
+      "sAtk": 7176,
+      "sDef": 4776,
+      "speed": 163
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 400,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "大撞击",
@@ -499,16 +562,25 @@
     "element": "土",
     "role": "肉盾",
     "isBoss": false,
+    "basicPower": 5030,
     "loreSummary": "值得信赖的大力士。空手就能击碎巨大的岩石。除了肌肉，犀利的甩尾攻击是制胜的法宝。",
     "baseStats": {
-      "hp": 4180,
-      "pAtk": 1860,
-      "mAtk": 820,
-      "pDef": 2080,
-      "mDef": 1760,
-      "sAtk": 3260,
-      "sDef": 1980,
-      "speed": 204
+      "hp": 9182,
+      "pAtk": 3436,
+      "mAtk": 2000,
+      "pDef": 1916,
+      "mDef": 654,
+      "sAtk": 8280,
+      "sDef": 6036,
+      "speed": 184
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 800,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "甩尾",
@@ -568,16 +640,25 @@
     "element": "草",
     "role": "射击",
     "isBoss": false,
+    "basicPower": 3530,
     "loreSummary": "最喜欢呆在香樟树下，觉得香樟树的叶子和自己的最相像。",
     "baseStats": {
-      "hp": 1850,
-      "pAtk": 1600,
-      "mAtk": 700,
-      "pDef": 830,
-      "mDef": 830,
-      "sAtk": 2930,
-      "sDef": 1020,
-      "speed": 234
+      "hp": 3764,
+      "pAtk": 4116,
+      "mAtk": 2000,
+      "pDef": 392,
+      "mDef": 539,
+      "sAtk": 10992,
+      "sDef": 2352,
+      "speed": 181
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 0,
+      "crit": 400,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "吐刺二连击",
@@ -628,16 +709,25 @@
     "element": "草",
     "role": "射击",
     "isBoss": false,
+    "basicPower": 4430,
     "loreSummary": "能在草丛中变换自己叶子的颜色，隐藏自己。看准时机发动射出毒针。害怕的时候叶子会变红。",
     "baseStats": {
-      "hp": 2480,
-      "pAtk": 2160,
-      "mAtk": 920,
-      "pDef": 1080,
-      "mDef": 1080,
-      "sAtk": 3920,
-      "sDef": 1320,
-      "speed": 272
+      "hp": 4214,
+      "pAtk": 4656,
+      "mAtk": 2000,
+      "pDef": 492,
+      "mDef": 676,
+      "sAtk": 13032,
+      "sDef": 2952,
+      "speed": 208
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 0,
+      "crit": 800,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "吐刺三连击",
@@ -688,16 +778,25 @@
     "element": "草",
     "role": "平衡",
     "isBoss": false,
+    "basicPower": 3530,
     "loreSummary": "只长大了一点点哦，最讨厌下雨天了。好像学会了弹得更高的技巧。",
     "baseStats": {
-      "hp": 2440,
-      "pAtk": 1530,
-      "mAtk": 680,
-      "pDef": 1100,
-      "mDef": 1020,
-      "sAtk": 2500,
-      "sDef": 1100,
-      "speed": 216
+      "hp": 4940,
+      "pAtk": 3848,
+      "mAtk": 2000,
+      "pDef": 940,
+      "mDef": 1078,
+      "sAtk": 8880,
+      "sDef": 2820,
+      "speed": 172
+    },
+    "innateRatesBP": {
+      "hit": 100,
+      "dodge": 100,
+      "break": 0,
+      "block": 200,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "用力撞击",
@@ -747,16 +846,25 @@
     "element": "草",
     "role": "平衡",
     "isBoss": false,
+    "basicPower": 4430,
     "loreSummary": "希望自己永远都不要长大。希望每天都是晴天。虽然力气很小，但是粉洋洋们明白团结就是力量。",
     "baseStats": {
-      "hp": 3220,
-      "pAtk": 2060,
-      "mAtk": 900,
-      "pDef": 1460,
-      "mDef": 1360,
-      "sAtk": 3420,
-      "sDef": 1460,
-      "speed": 252
+      "hp": 5690,
+      "pAtk": 4320,
+      "mAtk": 2000,
+      "pDef": 1180,
+      "mDef": 1353,
+      "sAtk": 10380,
+      "sDef": 3540,
+      "speed": 196
+    },
+    "innateRatesBP": {
+      "hit": 200,
+      "dodge": 200,
+      "break": 0,
+      "block": 400,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "全力撞击",
@@ -804,16 +912,25 @@
     "element": "草",
     "role": "魔法",
     "isBoss": false,
+    "basicPower": 3980,
     "loreSummary": "果宝长大了，顽皮的它也有爱思考的时候，沉思中的它总想搞清楚一个问题：自己到底来自哪里？",
     "baseStats": {
-      "hp": 1960,
-      "pAtk": 740,
-      "mAtk": 1930,
-      "pDef": 870,
-      "mDef": 1440,
-      "sAtk": 3020,
-      "sDef": 980,
-      "speed": 215
+      "hp": 3590,
+      "pAtk": 2000,
+      "mAtk": 5180,
+      "pDef": 376,
+      "mDef": 2084,
+      "sAtk": 10500,
+      "sDef": 1128,
+      "speed": 154
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 400,
+      "block": 0,
+      "crit": 100,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "各种豆",
@@ -856,16 +973,25 @@
     "element": "草",
     "role": "魔法",
     "isBoss": false,
+    "basicPower": 5030,
     "loreSummary": "传说神奇的金果宝，本是神之境界的一颗仙草，偶然掉落乔乔村，因汲取了天地之灵气，才修得可爱的精灵形，它因难得而十分稀有。",
     "baseStats": {
-      "hp": 2680,
-      "pAtk": 980,
-      "mAtk": 2640,
-      "pDef": 1160,
-      "mDef": 1920,
-      "sAtk": 4240,
-      "sDef": 1340,
-      "speed": 256
+      "hp": 4010,
+      "pAtk": 2000,
+      "mAtk": 6020,
+      "pDef": 476,
+      "mDef": 2634,
+      "sAtk": 12480,
+      "sDef": 1428,
+      "speed": 172
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 600,
+      "block": 0,
+      "crit": 200,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "怪豆拼盘",
@@ -915,16 +1041,25 @@
     "element": "土",
     "role": "利爪",
     "isBoss": false,
+    "basicPower": 3530,
     "loreSummary": "邪恶罐总喜欢在自己的罐子里躲来躲去，小邪恶的它最擅长的就是搞各种的恶作剧。",
     "baseStats": {
-      "hp": 1920,
-      "pAtk": 1800,
-      "mAtk": 680,
-      "pDef": 800,
-      "mDef": 780,
-      "sAtk": 2780,
-      "sDef": 840,
-      "speed": 250
+      "hp": 3878,
+      "pAtk": 4556,
+      "mAtk": 2000,
+      "pDef": 352,
+      "mDef": 484,
+      "sAtk": 10620,
+      "sDef": 0,
+      "speed": 190
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 200,
+      "break": 0,
+      "block": 0,
+      "crit": 200,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "尾刺",
@@ -967,16 +1102,25 @@
     "element": "土",
     "role": "利爪",
     "isBoss": false,
+    "basicPower": 4430,
     "loreSummary": "小小个子的它整天扛着自己的罐子却一点也不嫌累，或许它真的认为自己是传说中的大力士吧。",
     "baseStats": {
-      "hp": 2580,
-      "pAtk": 2420,
-      "mAtk": 880,
-      "pDef": 1060,
-      "mDef": 1020,
-      "sAtk": 3780,
-      "sDef": 1120,
-      "speed": 286
+      "hp": 4358,
+      "pAtk": 5208,
+      "mAtk": 2000,
+      "pDef": 440,
+      "mDef": 605,
+      "sAtk": 12564,
+      "sDef": 0,
+      "speed": 220
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 400,
+      "break": 0,
+      "block": 0,
+      "crit": 400,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "甩尾",
@@ -1026,16 +1170,25 @@
     "element": "水",
     "role": "肉盾",
     "isBoss": false,
+    "basicPower": 3980,
     "loreSummary": "从小就努力练习唱歌跳舞的蟹星星果然很有天赋，它独特的只能横着跳的舞步和好听的嗓音让它更璀璨。",
     "baseStats": {
-      "hp": 2920,
-      "pAtk": 1300,
-      "mAtk": 640,
-      "pDef": 1680,
-      "mDef": 1240,
-      "sAtk": 2420,
-      "sDef": 1510,
-      "speed": 178
+      "hp": 6776,
+      "pAtk": 3136,
+      "mAtk": 2000,
+      "pDef": 2044,
+      "mDef": 517,
+      "sAtk": 7320,
+      "sDef": 4776,
+      "speed": 163
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 400,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "铁钳",
@@ -1085,16 +1238,25 @@
     "element": "水",
     "role": "肉盾",
     "isBoss": false,
+    "basicPower": 5030,
     "loreSummary": "长大后的巨星蟹已经成为蓝龙湾人人知晓的大明星，大家都争相模仿它横行的舞步，还有它那帅气的拉风的发型。",
     "baseStats": {
-      "hp": 3920,
-      "pAtk": 1820,
-      "mAtk": 820,
-      "pDef": 2240,
-      "mDef": 1660,
-      "sAtk": 3320,
-      "sDef": 1980,
-      "speed": 204
+      "hp": 8036,
+      "pAtk": 3436,
+      "mAtk": 2000,
+      "pDef": 2584,
+      "mDef": 654,
+      "sAtk": 8460,
+      "sDef": 6036,
+      "speed": 184
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 800,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "钢钳",
@@ -1149,16 +1311,25 @@
     "element": "草",
     "role": "平衡",
     "isBoss": false,
+    "basicPower": 3530,
     "loreSummary": "豌豆宝宝有着可爱的大帽子和美丽的绿叶长发，每当和小伙伴捉迷藏时，它就用帽子和长发来掩饰自己。",
     "baseStats": {
-      "hp": 2440,
-      "pAtk": 1450,
-      "mAtk": 680,
-      "pDef": 1180,
-      "mDef": 1020,
-      "sAtk": 2500,
-      "sDef": 1180,
-      "speed": 216
+      "hp": 4940,
+      "pAtk": 3568,
+      "mAtk": 2000,
+      "pDef": 1176,
+      "mDef": 1078,
+      "sAtk": 8880,
+      "sDef": 3528,
+      "speed": 172
+    },
+    "innateRatesBP": {
+      "hit": 100,
+      "dodge": 100,
+      "break": 0,
+      "block": 200,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "拍打",
@@ -1201,16 +1372,25 @@
     "element": "草",
     "role": "平衡",
     "isBoss": false,
+    "basicPower": 4430,
     "loreSummary": "豌豆小妹不仅喜欢捉迷藏，还十分乐于助人，因此大家觉得豌豆小妹越发可爱美丽了。",
     "baseStats": {
-      "hp": 3220,
-      "pAtk": 1960,
-      "mAtk": 900,
-      "pDef": 1560,
-      "mDef": 1360,
-      "sAtk": 3420,
-      "sDef": 1560,
-      "speed": 252
+      "hp": 5690,
+      "pAtk": 3968,
+      "mAtk": 2000,
+      "pDef": 1476,
+      "mDef": 1353,
+      "sAtk": 10380,
+      "sDef": 4428,
+      "speed": 196
+    },
+    "innateRatesBP": {
+      "hit": 200,
+      "dodge": 200,
+      "break": 0,
+      "block": 400,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "拍击",
@@ -1258,16 +1438,25 @@
     "element": "风",
     "role": "平衡",
     "isBoss": false,
+    "basicPower": 3530,
     "loreSummary": "搞怪的绕蛇总是用自己的形体告诉人们，其实传说中的四脚蛇是真的存在的，说别人画蛇添足只能说明自己见识短浅而已。",
     "baseStats": {
-      "hp": 2440,
-      "pAtk": 1510,
-      "mAtk": 700,
-      "pDef": 1020,
-      "mDef": 1290,
-      "sAtk": 2460,
-      "sDef": 1050,
-      "speed": 220
+      "hp": 4940,
+      "pAtk": 3764,
+      "mAtk": 2000,
+      "pDef": 784,
+      "mDef": 2156,
+      "sAtk": 8292,
+      "sDef": 2352,
+      "speed": 172
+    },
+    "innateRatesBP": {
+      "hit": 100,
+      "dodge": 100,
+      "break": 0,
+      "block": 200,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "吓阻",
@@ -1310,16 +1499,25 @@
     "element": "风",
     "role": "平衡",
     "isBoss": false,
+    "basicPower": 4430,
     "loreSummary": "绕绕蛇有个很自傲的事：在整个精灵世界里，就属它的身材最好，自信的它有自己的凡人凡言：身材好才是真的好。",
     "baseStats": {
-      "hp": 3220,
-      "pAtk": 2040,
-      "mAtk": 920,
-      "pDef": 1360,
-      "mDef": 1720,
-      "sAtk": 3360,
-      "sDef": 1400,
-      "speed": 256
+      "hp": 5690,
+      "pAtk": 4212,
+      "mAtk": 2000,
+      "pDef": 984,
+      "mDef": 2706,
+      "sAtk": 9636,
+      "sDef": 2952,
+      "speed": 196
+    },
+    "innateRatesBP": {
+      "hit": 200,
+      "dodge": 200,
+      "break": 0,
+      "block": 400,
+      "crit": 0,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "缠绕",
@@ -1369,16 +1567,25 @@
     "element": "风",
     "role": "射击",
     "isBoss": false,
+    "basicPower": 3980,
     "loreSummary": "从小就带在身边的宝贝铃铛是白铃最为珍视的东西，所以它每天紧紧的把它抱在怀中，据说睡觉也不放开呢。",
     "baseStats": {
-      "hp": 2060,
-      "pAtk": 1740,
-      "mAtk": 760,
-      "pDef": 880,
-      "mDef": 880,
-      "sAtk": 3020,
-      "sDef": 1080,
-      "speed": 244
+      "hp": 4046,
+      "pAtk": 4212,
+      "mAtk": 2000,
+      "pDef": 376,
+      "mDef": 517,
+      "sAtk": 10956,
+      "sDef": 2268,
+      "speed": 181
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 0,
+      "crit": 400,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "发舞斩",
@@ -1428,16 +1635,25 @@
     "element": "风",
     "role": "射击",
     "isBoss": false,
+    "basicPower": 5030,
     "loreSummary": "长大的银铃还是那么的可爱神秘，虽拥有极强的力量，但外形却像一个较弱的LOLI，真是十分的惹人爱怜。",
     "baseStats": {
-      "hp": 2820,
-      "pAtk": 2380,
-      "mAtk": 1020,
-      "pDef": 1160,
-      "mDef": 1160,
-      "sAtk": 4220,
-      "sDef": 1420,
-      "speed": 286
+      "hp": 4586,
+      "pAtk": 4796,
+      "mAtk": 2000,
+      "pDef": 476,
+      "mDef": 654,
+      "sAtk": 13056,
+      "sDef": 2868,
+      "speed": 208
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 0,
+      "crit": 800,
+      "antiCrit": 0
     },
     "normalSkill": {
       "name": "霜发临空",

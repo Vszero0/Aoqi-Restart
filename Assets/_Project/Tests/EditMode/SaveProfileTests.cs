@@ -253,6 +253,23 @@ namespace Aoqi.Tests.EditMode
             ReadOverlayRoster(), File.ReadAllText("Assets/_Project/Configs/evolution-roster-overlay.json"));
 
         [Test]
+        public void InstalledLegacyStarterPackCannotReplaceLevel100Stats()
+        {
+            const string path = "ExternalData/packs/base/data/roster.json";
+            if (!File.Exists(path)) return;
+            string json = File.ReadAllText(path).Replace("\r\n", "\n").Trim();
+            // Only the original shipped file is a fixture. Local mods may replace it.
+            if (json == "[]" || CatalogReader.Parse(json).Fingerprint !=
+                "7bd00a75bcbbe0b8f319e045a325f14308d47895acdb7ba26f2cfe2e974dd95b") return;
+            var catalog = CampaignCatalog();
+            var merged = CatalogReader.Merge(catalog, json);
+            foreach (int id in ClassicStarterIds.All)
+                Assert.AreEqual(2930, merged[id].BasicPower);
+            var edited = CatalogReader.Merge(catalog, json.Replace("小爆", "自定义小爆"));
+            Assert.AreEqual("自定义小爆", edited[1].Name);
+        }
+
+        [Test]
         public void CampaignUsesOfficialTablesAndReferenceStats()
         {
             var cfg = Progression();
@@ -262,7 +279,10 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual(80, PetProgressionService.GetRequiredTotalExp(cfg, 1002, 2));
             Assert.AreEqual(95, PetProgressionService.GetRequiredTotalExp(cfg, 1001, 2));
             Assert.AreEqual(7, PetProgressionService.GetFallbackVisualUnitId(cfg, 9));
-            Assert.AreEqual(2150, PetProgressionService.ComputeMaxHp(cfg, catalog, 2, 20));
+            foreach (var (level, expected) in new[] { (1, 1090), (10, 1900), (50, 5500), (100, 10000) })
+                foreach (int id in catalog.Keys)
+                    Assert.AreEqual(expected, PetProgressionService.ComputeStatScaleBP(cfg, id, level), $"unit {id} L{level}");
+            Assert.AreEqual(1277, PetProgressionService.ComputeMaxHp(cfg, catalog, 2, 20));
         }
 
         [Test]
@@ -274,7 +294,7 @@ namespace Aoqi.Tests.EditMode
             var levels = new[] { 3, 0, 3 };
             Assert.AreEqual(630, PetProgressionService.ComputeBattleExp(cfg, catalog, enemies, levels, true));
             Assert.AreEqual(157, PetProgressionService.ComputeBattleExp(cfg, catalog, enemies, levels, false));
-            Assert.AreEqual(8425, PetProgressionService.ComputeBattleExp(cfg, catalog, new[] { 9001 }, null, true));
+            Assert.AreEqual(16550, PetProgressionService.ComputeBattleExp(cfg, catalog, new[] { 9001 }, null, true));
         }
 
         [Test]
@@ -290,7 +310,7 @@ namespace Aoqi.Tests.EditMode
             Assert.IsTrue(changes[0].Evolved);
             Assert.AreEqual("爆爆龙", changes[0].AfterName);
             Assert.AreEqual(50, pet.Level);
-            Assert.AreEqual(2820, pet.CurrentHp);
+            Assert.AreEqual(2775, pet.CurrentHp);
             CollectionAssert.AreEqual(new[] { 1, 2, 3 }, save.CollectedUnitIds);
         }
 
@@ -305,7 +325,9 @@ namespace Aoqi.Tests.EditMode
             var ids = save.Tactics.SlotPetInstanceIds;
             var input = BattleSaveBridge.BuildCampaignInput(save, CampaignCatalog(), RuleSetFactory.CreateFiveKingsV1(),
                 Progression(), "P", "G", ids, save.GetTeamUnitIds(), new[] { 0, 9001 }, new[] { 0, 0 }, 2013);
-            Assert.AreEqual(10477, input.TeamA.Members[0].StatScaleBP);
+            Assert.AreEqual(1270, input.TeamA.Members[0].StatScaleBP);
+            Assert.IsFalse(input.TeamB.Members[0].IsBossEncounter);
+            Assert.AreEqual(10000, input.TeamB.Members[0].BossHpMultiplierBP);
             Assert.AreEqual(10000, input.TeamB.Members[0].StatScaleBP);
             var engine = new BattleEngine(input);
             Assert.AreEqual(1, BattleSaveBridge.ExtractRemainingHp(engine.Start(), ids)[pet.InstanceId]);
@@ -315,6 +337,19 @@ namespace Aoqi.Tests.EditMode
             save.SyncPostBattleHp(hp);
             PetProgressionService.ApplyBattleExpAndEvolution(save, Progression(), input.Catalog, ids, 1000);
             Assert.AreEqual(0, pet.CurrentHp);
+        }
+
+        [Test]
+        public void CampaignBossOverrideFollowsSparseEnemySlotAfterLevelScaling()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "训练师");
+            var input = BattleSaveBridge.BuildCampaignInput(save, CampaignCatalog(), RuleSetFactory.CreateFiveKingsV1(),
+                Progression(), "P", "G", save.Tactics.SlotPetInstanceIds, save.GetTeamUnitIds(),
+                new[] { 9001, 0, 9001 }, new[] { 50, 0, 50 }, 2013,
+                teamBIsBoss: new[] { false, false, true }, teamBBossHpMultiplierBP: new[] { 10000, 0, 25000 });
+            var enemies = new BattleEngine(input).State.TeamB.Units;
+            Assert.AreEqual((1, false, 5238), (enemies[0].Slot, enemies[0].IsBossEncounter, enemies[0].MaxHp));
+            Assert.AreEqual((3, true, 13095), (enemies[1].Slot, enemies[1].IsBossEncounter, enemies[1].MaxHp));
         }
 
         [Test]
