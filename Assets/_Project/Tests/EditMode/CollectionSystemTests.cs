@@ -26,16 +26,17 @@ namespace Aoqi.Tests.EditMode
             Assert.IsTrue(catalog.Balls.Any(b => b.OfficialItemId == 3 && b.Name == "100%精灵球" && b.Guaranteed));
             Assert.IsTrue(catalog.Balls.Any(b => b.OfficialItemId == 4 && b.Name == "VIP精灵球"));
 
-            Assert.AreEqual(51, catalog.Entries.Count);
-            Assert.AreEqual(5, wild.Habitats.Count);
-            Assert.AreEqual(9, challenges.Topics.Count);
+            Assert.AreEqual(120, catalog.Entries.Count);
+            Assert.AreEqual(3, wild.Habitats.Count);
+            CollectionAssert.AreEquivalent(
+                new[] { "habitat_forest", "habitat_shengshouforest", "habitat_fallingstargrass" },
+                wild.Habitats.Select(h => h.Id));
+            Assert.AreEqual(0, challenges.Topics.Count);
 
             foreach (var entry in catalog.Entries)
             {
-                if (entry.AcquireMode == PetAcquireMode.WildCapture || entry.AcquireMode == PetAcquireMode.Evolution)
+                if (!string.IsNullOrEmpty(entry.TargetId))
                     Assert.IsTrue(wild.Habitats.Any(h => h.Id == entry.TargetId), $"Missing wild habitat {entry.TargetId} for {entry.Name}");
-                else if (entry.AcquireMode == PetAcquireMode.BossChallenge)
-                    Assert.IsTrue(challenges.Topics.Any(t => t.Id == entry.TargetId), $"Missing challenge topic {entry.TargetId} for {entry.Name}");
             }
         }
 
@@ -45,8 +46,11 @@ namespace Aoqi.Tests.EditMode
             var catalog = CollectionService.ParseCatalog(File.ReadAllText(ConfigPath("pet-collection-catalog.json")));
             var save = PlayerSaveProfile.CreateNew(1, "测试奥奇", 0, ClassicStarterIds.XiaoBao);
 
-            var fiveKings = CollectionService.FilterCatalog(catalog, save, acquireFilter: "精灵挑战", keyword: "五王");
+            var fiveKings = CollectionService.FilterCatalog(catalog, save, keyword: "五王");
             Assert.AreEqual(5, fiveKings.Count);
+
+            var bossKillers = CollectionService.FilterCatalog(catalog, save, acquireFilter: "BOSS克星");
+            Assert.AreEqual(13, bossKillers.Count);
 
             var fireClaws = CollectionService.FilterCatalog(catalog, save, elementFilter: "火", roleFilter: "利爪");
             Assert.IsTrue(fireClaws.Any(e => e.Name == "小爆"));
@@ -148,49 +152,46 @@ namespace Aoqi.Tests.EditMode
         [Test]
         public void ChallengeProgression_UnlocksLinearlyAndBuildsFinalPetReward()
         {
-            var challenges = CollectionService.ParseChallenges(File.ReadAllText(ConfigPath("pet-challenges.json")));
             var save = PlayerSaveProfile.CreateNew(1, "挑战测试", 0, ClassicStarterIds.XiaoBao);
-            var nuoya = challenges.Topics.First(t => t.Id == "challenge_nuoya");
+            var topic = new PetChallengeTopicDef
+            {
+                Id = "test_topic",
+                Name = "测试试炼",
+                RewardUnitId = 1001,
+                RewardLevel = 50,
+                Stages =
+                {
+                    new PetChallengeStageDef { StageId = "test_s1", Title = "第一关", FirstClearGold = 1000 },
+                    new PetChallengeStageDef { StageId = "test_s2", Title = "第二关", FirstClearGold = 2000 },
+                    new PetChallengeStageDef { StageId = "test_s3", Title = "最终关", FirstClearGold = 5000, IsFinalBoss = true }
+                }
+            };
 
-            Assert.IsTrue(CollectionService.IsStageUnlocked(save, nuoya, 0));
-            Assert.IsFalse(CollectionService.IsStageUnlocked(save, nuoya, 1));
-            Assert.IsFalse(CollectionService.IsStageUnlocked(save, nuoya, 2));
+            Assert.IsTrue(CollectionService.IsStageUnlocked(save, topic, 0));
+            Assert.IsFalse(CollectionService.IsStageUnlocked(save, topic, 1));
+            Assert.IsFalse(CollectionService.IsStageUnlocked(save, topic, 2));
 
-            save.MarkChallengeCleared(nuoya.Stages[0].StageId);
-            Assert.IsTrue(CollectionService.IsStageUnlocked(save, nuoya, 1));
-            Assert.IsFalse(CollectionService.IsStageUnlocked(save, nuoya, 2));
+            save.MarkChallengeCleared(topic.Stages[0].StageId);
+            Assert.IsTrue(CollectionService.IsStageUnlocked(save, topic, 1));
+            Assert.IsFalse(CollectionService.IsStageUnlocked(save, topic, 2));
 
-            save.MarkChallengeCleared(nuoya.Stages[1].StageId);
-            Assert.IsTrue(CollectionService.IsStageUnlocked(save, nuoya, 2));
+            save.MarkChallengeCleared(topic.Stages[1].StageId);
+            Assert.IsTrue(CollectionService.IsStageUnlocked(save, topic, 2));
 
-            var finalRewards = CollectionService.BuildStageFirstClearRewards(nuoya, nuoya.Stages[2]);
+            var finalRewards = CollectionService.BuildStageFirstClearRewards(topic, topic.Stages[2]);
             Assert.IsTrue(finalRewards.Any(r => r.Type == RewardType.Pet && r.AssetId == "1001"));
-            Assert.AreEqual((2, 3), CollectionService.GetTopicProgress(save, nuoya));
+            Assert.AreEqual((2, 3), CollectionService.GetTopicProgress(save, topic));
         }
 
         [Test]
-        public void OfficialBossChallengeLayouts_CoverAllNineTopicsWithThreeStagesAndZeroMissingSources()
+        public void OfficialChallenges_RemainClearedUntilRealRoutesAreAuthored()
         {
             var challenges = CollectionService.ParseChallenges(File.ReadAllText(ConfigPath("pet-challenges.json")));
             var layoutFile = CollectionService.ParseBossChallengeLayouts(File.ReadAllText(ConfigPath("boss-challenge-panels-layout.json")));
 
+            Assert.IsNotNull(challenges?.Topics);
+            Assert.AreEqual(0, challenges.Topics.Count);
             Assert.IsNotNull(layoutFile?.Topics);
-            Assert.AreEqual(challenges.Topics.Count, layoutFile.Topics.Count);
-            foreach (var topic in challenges.Topics)
-            {
-                var match = layoutFile.Topics.FirstOrDefault(t => t.Id == topic.Id);
-                Assert.IsNotNull(match, $"Missing boss panel layout for {topic.Id}");
-                Assert.IsTrue(string.IsNullOrEmpty(match.MissingSource), $"Boss panel layout still missing source for {topic.Id}");
-                Assert.IsFalse(string.IsNullOrEmpty(match.PanelBg?.Path), $"Missing panelBg for {topic.Id}");
-                Assert.IsFalse(string.IsNullOrEmpty(match.CloseBtn?.Path), $"Missing closeBtn for {topic.Id}");
-                Assert.IsNotNull(match.Stages);
-                Assert.AreEqual(topic.Stages.Count, match.Stages.Count, $"Stage count mismatch for {topic.Id}");
-                for (int i = 0; i < topic.Stages.Count; i++)
-                {
-                    Assert.AreEqual(topic.Stages[i].StageId, match.Stages[i].StageId);
-                    Assert.IsFalse(string.IsNullOrEmpty(match.Stages[i].BtnPath));
-                }
-            }
         }
     }
 }

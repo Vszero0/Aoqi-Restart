@@ -35,10 +35,22 @@ namespace Aoqi.Runtime
         internal BattleInput StartCampaign(BattleTransitionRequest request)
         {
             var flow = GameFlowManager.Instance;
-            var input = BattleSaveBridge.BuildCampaignInput(flow.ActiveSave, Catalog, Rules, flow.ProgressionConfig,
-                request.FormationA, request.FormationB, request.TeamAPetInstanceIds, request.TeamAUnitIds,
-                request.TeamBUnitIds, request.TeamBLevels, request.Seed, flow.Cultivation,
-                request.TeamBIsBoss, request.TeamBBossHpMultiplierBP);
+            BattleInput input;
+            if (request.IsPrologueVision)
+            {
+                var visionCatalog = Catalog;
+                string visionPath = System.IO.Path.Combine(UnityEngine.Application.dataPath, "_Project", "Configs", "prologue-vision-roster.json");
+                if (System.IO.File.Exists(visionPath))
+                    visionCatalog = CatalogReader.Merge(Catalog, System.IO.File.ReadAllText(visionPath));
+                input = BattleSaveBridge.BuildPrologueVisionInput(visionCatalog, Rules, request.Seed);
+            }
+            else
+            {
+                input = BattleSaveBridge.BuildCampaignInput(flow.ActiveSave, Catalog, Rules, flow.ProgressionConfig,
+                    request.FormationA, request.FormationB, request.TeamAPetInstanceIds, request.TeamAUnitIds,
+                    request.TeamBUnitIds, request.TeamBLevels, request.Seed, flow.Cultivation,
+                    request.TeamBIsBoss, request.TeamBBossHpMultiplierBP);
+            }
             ActiveTransition = request;
             campaign = new BattleLaunchConfig
             {

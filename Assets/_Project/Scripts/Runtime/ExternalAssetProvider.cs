@@ -55,6 +55,7 @@ namespace Aoqi.Runtime
         internal readonly bool NormalShock, SuperShock, SuperBlackScreen, SuperHideOther;
         internal readonly string SuperMovie, SuperMovieTiming;
         internal readonly float[] NormalHits, SuperHits;
+        internal readonly float VisualScale;
 
         internal BattleVisualEntry(JToken unit)
         {
@@ -68,6 +69,8 @@ namespace Aoqi.Runtime
             SuperMovieTiming = (string)unit?["superMovieTiming"];
             NormalHits = unit?["normalHits"]?.ToObject<float[]>() ?? Array.Empty<float>();
             SuperHits = unit?["superHits"]?.ToObject<float[]>() ?? Array.Empty<float>();
+            float vs = (float?)unit?["visualScale"] ?? 1f;
+            VisualScale = vs > 0.25f ? vs : 1f;
         }
     }
 

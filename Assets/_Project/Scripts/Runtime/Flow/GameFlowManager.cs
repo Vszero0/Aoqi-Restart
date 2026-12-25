@@ -35,6 +35,7 @@ namespace Aoqi.Runtime.Flow
         public string QuestAction;
         public bool QuestInWorldLoop;
         public bool IsPreviewSession;
+        public bool IsPrologueVision;
 
         internal void CopyRouteFrom(BattleTransitionRequest source)
         {
@@ -51,6 +52,7 @@ namespace Aoqi.Runtime.Flow
             QuestAction = source.QuestAction;
             QuestInWorldLoop = source.QuestInWorldLoop;
             IsPreviewSession = source.IsPreviewSession;
+            IsPrologueVision = source.IsPrologueVision;
         }
         public bool IsSimulatedInSandbox;
         public uint Seed = 2013;
@@ -303,13 +305,44 @@ namespace Aoqi.Runtime.Flow
             SceneManager.LoadScene(WorldSceneName);
         }
 
+        public PlayerSaveProfile CreatePrologueSlot(
+            int slotIndex,
+            string playerName,
+            int gender = 0,
+            int starterUnitId = ClassicStarterIds.XiaoBao)
+        {
+            int normalizedStarter = ClassicStarterIds.Normalize(starterUnitId);
+            var save = PlayerSaveProfile.CreatePrologueSave(slotIndex, playerName, ProgressionConfig, FullUnitCatalog, gender, normalizedStarter);
+            ActiveSave = save;
+            SaveActive();
+            return save;
+        }
+
+        public void SwitchPrologueStarter(int starterUnitId)
+        {
+            if (ActiveSave == null) return;
+            int normalized = ClassicStarterIds.Normalize(starterUnitId);
+            var pet = ActiveSave.OwnedPets.Find(p => p.UnitId == ActiveSave.StarterUnitId || ClassicStarterIds.IsValid(p.UnitId));
+            ActiveSave.StarterUnitId = normalized;
+            if (pet != null)
+            {
+                pet.UnitId = normalized;
+                pet.Level = 10;
+                pet.Exp = PetProgressionService.GetRequiredTotalExp(ProgressionConfig, normalized, 10);
+                pet.CurrentHp = pet.MaxHp = ResolvePetMaxHp(normalized, 10);
+            }
+            ActiveSave.CollectedUnitIds.Clear();
+            ActiveSave.CollectedUnitIds.Add(normalized);
+            SaveActive();
+        }
+
         public void EnterWorldWithNewSave(
             int slotIndex,
             string playerName,
             int gender = 0,
             int starterUnitId = ClassicStarterIds.XiaoBao)
         {
-            CreateSlot(slotIndex, playerName, gender, starterUnitId);
+            CreatePrologueSlot(slotIndex, playerName, gender, starterUnitId);
             SceneManager.LoadScene(WorldSceneName);
         }
 
@@ -536,6 +569,12 @@ namespace Aoqi.Runtime.Flow
             EnsureDefaultDevSave();
             LastBattleResult = result;
             var request = PendingBattle;
+            if (request?.IsPrologueVision == true)
+            {
+                if (result != null) result.ChallengeId ??= request.ChallengeId;
+                PendingBattle = null;
+                return null;
+            }
             if (result?.RemainingHpByInstanceId != null)
             {
                 // Older saves can still carry the template HP instead of the battle's level-scaled cap.

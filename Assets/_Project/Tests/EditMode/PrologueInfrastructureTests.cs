@@ -28,7 +28,7 @@ namespace Aoqi.Tests.EditMode
         [Test]
         public void RosterProgressionAndBiosCoverSameUnits()
         {
-            Assert.AreEqual(54, catalog.Count);
+            Assert.AreEqual(120, catalog.Count);
             CollectionAssert.AreEquivalent(catalog.Keys, progression.Units.Keys);
             var bios = JObject.Parse(Config("pet-dictionary-bio"))["entries"];
             CollectionAssert.AreEquivalent(catalog.Keys, bios.Select(b => (int)b["unitId"]));
@@ -151,6 +151,40 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual(100, capture.FinalChancePct);
             Assert.AreEqual(4, save.GetItemCount("ball_1"));
             Assert.AreEqual(65, Chance());
+        }
+
+        [Test]
+        public void PrologueVisionBattleSweepsInRoundOneAndFormationCheckValidatesFrontTank()
+        {
+            var rules = RuleSetFactory.CreateFiveKingsV1();
+            var visionCatalog = CatalogReader.Merge(catalog, Config("prologue-vision-roster"));
+            var vision = BattleSaveBridge.BuildPrologueVisionInput(visionCatalog, rules);
+            var engine = new BattleEngine(vision);
+            engine.Start();
+            foreach (var u in engine.State.TeamA.Units)
+                Assert.AreEqual(100, u.Qi, $"King {u.Template.Name} should open with 100 Qi.");
+            var boss = engine.State.TeamB.Units[0];
+            Assert.AreEqual(9906, boss.Template.Id);
+            Assert.IsTrue(boss.IsBossEncounter);
+            Assert.Greater(boss.MaxHp, 100000);
+            int supersCast = 0;
+            while (!engine.Finished)
+            {
+                foreach (var ev in engine.Step())
+                    if (ev.Kind == EventKind.ActionStarted && ev.SkillKey == "super" && ev.SourceId.StartsWith("A"))
+                        supersCast++;
+            }
+            Assert.AreEqual(Winner.A, engine.Result.Winner);
+            Assert.AreEqual(1, engine.State.Round);
+            Assert.GreaterOrEqual(supersCast, 4, "At least 4 God-Evo Five Kings should unleash their supers against Giant Shadow Emperor.");
+
+            var save = NewSave(1);
+            Assert.IsFalse(BattleSaveBridge.IsPrologueFormationReady(save));
+            var pig = save.AddPet(28, 10, PetProgressionService.ComputeMaxHp(progression, catalog, 28, 10));
+            var starter = save.OwnedPets[0];
+            save.DeployPetToSlot(starter.InstanceId, 3);
+            save.DeployPetToSlot(pig.InstanceId, 0);
+            Assert.IsTrue(BattleSaveBridge.IsPrologueFormationReady(save));
         }
     }
 }

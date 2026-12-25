@@ -36,10 +36,8 @@ namespace Aoqi.Data
                 [Role.治疗] = new RoleBonus(healing: 11000),
                 [Role.魔法] = new RoleBonus(hit: 500),
                 [Role.射击] = new RoleBonus(hit: 800),
-                [Role.英雄物理] = new RoleBonus(block: 400, crit: 400),
-                [Role.英雄魔法] = new RoleBonus(hit: 500),
-                [Role.召唤师物理] = new RoleBonus(block: 400, crit: 400),
-                [Role.召唤师魔法] = new RoleBonus(hit: 500)
+                [Role.英雄] = new RoleBonus(block: 400, crit: 400),
+                [Role.召唤师] = new RoleBonus(block: 400, crit: 400)
             };
             int size = Enum.GetValues(typeof(Element)).Length;
             var matrix = Enumerable.Range(0, size).Select(row => Enumerable.Repeat(10000, size).ToArray()).ToArray();

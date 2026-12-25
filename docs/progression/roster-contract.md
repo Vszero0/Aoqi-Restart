@@ -29,7 +29,7 @@
 - 拒绝未知字段、重复键、空根与非法类型（禁止字符串/小数隐式转整数）。
 - `id` 为唯一正整数；`officialPetId` 为可空正整数（与百田官方 `RaceId` 一一映射，同步记入 `LocalAssets/id-map.json`）。
 - `element` 必须与 [rules.md](../battle/rules.md) 官方 **20 基础属性**枚举逐字匹配（`普/草/水/火/风/电/土/暗/龙/冰/光/飞行/机械/武/美食/超能/幻化/恶魔/萌/战神`）。
-- `role` 必须与官方 **10 经典非神职职业**枚举逐字匹配（1.0 启用 `利爪/魔法/射击/治疗/平衡/肉盾`，预留 `英雄物理/英雄魔法/召唤师物理/召唤师魔法`）。
+- `role` 必须与 **8 经典非神职职业**枚举逐字匹配（1.0 启用 `利爪/魔法/射击/治疗/平衡/肉盾`，预留 `英雄/召唤师`）。
 - `baseStats` 必须且仅含 8 个非负整数键（允许原版 0 防如热血梦梦 `pDef/mDef/sDef=0`、诺亚 `sDef=0`，`hp/speed` 必须为正整数）。
 - 可选字段 `innateRatesBP`（`hit/dodge/pierce/block/crit/antiCrit`）、`basicPower`（官方 `BasicZhanDouLi`）。
 - `normalSkill`、`superSkill` 含非空 `name`、可选 `loreDescription` 及有序 `effects`（1–8 项）。

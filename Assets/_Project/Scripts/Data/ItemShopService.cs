@@ -34,8 +34,10 @@ namespace Aoqi.Data
             return true;
         }
 
+        public const string PrologueNoviceBallsFlag = "prologue_novice_balls";
+
         public static RewardGrantResult ClaimPrologueNoviceBalls(PlayerSaveProfile profile) =>
             RewardService.GrantRewards(profile, new[] { RewardEntry.Item("ball_1", 5, Catalog["ball_1"].Name) },
-                claimFlagId: "prologue_novice_balls");
+                claimFlagId: PrologueNoviceBallsFlag);
     }
 }

@@ -60,7 +60,7 @@ namespace Aoqi.Tests.EditMode
         {
             Assert.AreEqual("水 火 草 光 暗 武 机械 风 电 土 龙 普 冰 飞行 美食 超能 幻化 恶魔 萌 战神",
                 string.Join(" ", Enum.GetNames(typeof(Element))));
-            Assert.AreEqual("肉盾 利爪 平衡 治疗 魔法 射击 英雄物理 英雄魔法 召唤师物理 召唤师魔法",
+            Assert.AreEqual("肉盾 利爪 平衡 治疗 魔法 射击 英雄 召唤师",
                 string.Join(" ", Enum.GetNames(typeof(Role))));
         }
 
@@ -269,10 +269,8 @@ namespace Aoqi.Tests.EditMode
         [TestCase(Role.治疗, 9500, 500, 500, 11000)]
         [TestCase(Role.魔法, 10000, 500, 500, 10000)]
         [TestCase(Role.射击, 10300, 500, 500, 10000)]
-        [TestCase(Role.英雄物理, 9500, 900, 900, 10000)]
-        [TestCase(Role.英雄魔法, 10000, 500, 500, 10000)]
-        [TestCase(Role.召唤师物理, 9500, 900, 900, 10000)]
-        [TestCase(Role.召唤师魔法, 10000, 500, 500, 10000)]
+        [TestCase(Role.英雄, 9500, 900, 900, 10000)]
+        [TestCase(Role.召唤师, 9500, 900, 900, 10000)]
         public void RoleModifiersApplyOnce(Role role, int hit, int crit, int block, int healing)
         {
             var input = Fixtures.Match(Fixtures.Team("M", 1), Fixtures.Team("P", 1), Fixtures.Unit(1, role: role));

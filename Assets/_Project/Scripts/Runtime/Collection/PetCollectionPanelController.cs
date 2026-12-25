@@ -15,9 +15,8 @@ namespace Aoqi.Runtime.Collection
     {
         static readonly string[] ElementOptions = { "全部", "火", "水", "草", "光", "暗", "电", "风", "土", "武", "机械", "龙",
             "普", "冰", "飞行", "美食", "超能", "幻化", "恶魔", "萌", "战神" };
-        static readonly string[] RoleOptions = { "全部", "利爪", "平衡", "肉盾", "魔法", "射击", "治疗",
-            "英雄物理", "英雄魔法", "召唤师物理", "召唤师魔法" };
-        static readonly string[] AcquireOptions = { "全部", "野外捕捉", "精灵挑战", "BOSS克星" };
+        static readonly string[] RoleOptions = { "全部", "利爪", "平衡", "肉盾", "魔法", "射击", "治疗", "英雄", "召唤师" };
+        static readonly string[] AcquireOptions = { "全部", "野外捕捉", "BOSS克星" };
 
         const int PageSize = 9;
 
@@ -43,8 +42,10 @@ namespace Aoqi.Runtime.Collection
 
         public bool IsOpen => panelRoot != null && panelRoot.gameObject.activeSelf;
 
+#pragma warning disable CS0067
         public event Action<string, int> OnGoToWildHabitat;
         public event Action<string> OnGoToChallenge;
+#pragma warning restore CS0067
         public event Action OnClosed;
 
         internal void Bind(
@@ -287,7 +288,7 @@ namespace Aoqi.Runtime.Collection
             string[] options = menuIdx == 0 ? ElementOptions : menuIdx == 1 ? RoleOptions : AcquireOptions;
             int currentIdx = menuIdx == 0 ? elementIdx : menuIdx == 1 ? roleIdx : acquireIdx;
             int cols = menuIdx == 0 ? 3 : menuIdx == 1 ? 2 : 1;
-            float cellW = menuIdx == 0 ? 132f : menuIdx == 1 ? 168f : 196f;
+            float cellW = menuIdx == 0 ? 132f : menuIdx == 1 ? 156f : 196f;
             float cellH = 48f;
             float gap = 8f;
             float pad = 14f;
@@ -375,21 +376,17 @@ namespace Aoqi.Runtime.Collection
             if (sprite == null) return;
             var circle = store.Layout.DictAnchors["stageCircle"];
             var tex = sprite.texture;
-            if (!store.Layout.PortraitBounds.TryGetValue(unitId, out var b) || b.W <= 0 || b.H <= 0)
-                b = new CollectionRect { X = 0, Y = 0, W = tex.width, H = tex.height };
-
-            // Fit cropped visible pixels cleanly inside the magic circle (centered, no clipping of wings/horns).
             float boxW = circle.W * 0.90f;
             float boxH = circle.H * 0.90f;
-            float scale = Mathf.Min(boxW / b.W, boxH / b.H);
-            float w = b.W * scale, h = b.H * scale;
+            float scale = Mathf.Min(boxW / tex.width, boxH / tex.height);
+            float w = tex.width * scale, h = tex.height * scale;
             float px = circle.X + (circle.W - w) * 0.5f;
             float py = circle.Y + (circle.H - h) * 0.5f;
 
             var rt = CollectionAssetStore.Node(coreGroup, "Portrait", px, py, w, h);
             var image = rt.gameObject.AddComponent<RawImage>();
             image.texture = tex;
-            image.uvRect = new Rect(b.X / tex.width, 1f - (b.Y + b.H) / tex.height, b.W / tex.width, b.H / tex.height);
+            image.uvRect = new Rect(0, 0, 1, 1);
             image.raycastTarget = false;
         }
 
@@ -415,16 +412,12 @@ namespace Aoqi.Runtime.Collection
             store.Label(coreGroup, $"图鉴收集  {progress.Collected} / {progress.Total}      {status}      No.{entry.OfficialPetId:D4}",
                 1050, 528, 520, 42, 26, CollectionAssetStore.Hex(0x482810), TextAnchor.MiddleLeft, true);
 
-            var goImg = store.PlaceSprite(coreGroup, "btn_go", true);
+            // Dictionary GO button is temporarily locked until official acquisition routes are finalized.
+            var goImg = store.PlaceSprite(coreGroup, "btn_go", false);
             if (goImg != null)
             {
-                store.BindClick(goImg, () =>
-                {
-                    if (entry.AcquireMode == PetAcquireMode.BossChallenge)
-                        OnGoToChallenge?.Invoke(entry.TargetId);
-                    else
-                        OnGoToWildHabitat?.Invoke(entry.TargetId, entry.UnitId);
-                });
+                goImg.color = new Color(0.55f, 0.55f, 0.55f, 0.65f);
+                goImg.raycastTarget = false;
             }
         }
     }

@@ -13,6 +13,26 @@
       "desc": "烈火中诞生的龙宝宝，小小的身体却有大大的爆发力。坚定的眼神是它的标志，其实是个容易害羞的家伙。"
     },
     {
+      "unitId": 2,
+      "officialPetId": 2,
+      "name": "爆爆",
+      "height": "56CM",
+      "weight": "18KG",
+      "favour": "吃拉面要加辣",
+      "birthPlace": "由小爆进化",
+      "desc": "能力越大，脾气越大。在爆爆的战斗中已经可以看到将来火系王者的身影。现在已经可以一口气吃下三碗拉面了哦。"
+    },
+    {
+      "unitId": 3,
+      "officialPetId": 3,
+      "name": "爆爆龙",
+      "height": "78CM",
+      "weight": "30KG",
+      "favour": "吃拉面要加辣",
+      "birthPlace": "由爆爆进化",
+      "desc": "侵袭掠扰，有如烈火之猛，不可遏止。这就是爆爆龙霸气风格的写照。真正的成长就是懂得了该出手时才出手的道理。"
+    },
+    {
       "unitId": 4,
       "officialPetId": 4,
       "name": "小酷",
@@ -23,6 +43,26 @@
       "desc": "草原之子就是我。浑身都是青草的香气。甚至对陌生人都很热情。很小的时候就善于在战斗中运用技巧性。"
     },
     {
+      "unitId": 5,
+      "officialPetId": 5,
+      "name": "酷拉",
+      "height": "40CM",
+      "weight": "15KG",
+      "favour": "仙草奶茶",
+      "birthPlace": "由小酷进化",
+      "desc": "只有睡懒觉和喝奶茶时才会展现笑容，现在的酷拉，真的很酷哦。话不多说，一如战斗时的干净利落。"
+    },
+    {
+      "unitId": 6,
+      "officialPetId": 6,
+      "name": "酷拉兽",
+      "height": "60CM",
+      "weight": "28KG",
+      "favour": "仙草奶茶",
+      "birthPlace": "由酷拉进化",
+      "desc": "速度和技巧，讲究最高效的战斗。酷拉兽冷静的气息总能让敌人不寒而栗。"
+    },
+    {
       "unitId": 7,
       "officialPetId": 7,
       "name": "小蓝",
@@ -31,6 +71,946 @@
       "favour": "收集漂亮的贝壳",
       "birthPlace": "初始精灵",
       "desc": "最纯净的水之结晶，幻化出了可爱的小蓝。水的特性就是能随意的变化形状，调皮的小蓝就总是用各种变形来捣蛋。"
+    },
+    {
+      "unitId": 8,
+      "officialPetId": 8,
+      "name": "蓝蓝",
+      "height": "38CM",
+      "weight": "10KG",
+      "favour": "收集漂亮的贝壳",
+      "birthPlace": "由小蓝进化",
+      "desc": "最大的愿望是成为一个歌手，为大家唱好听的歌曲。开始运用水的能力来打扫房间了哦。"
+    },
+    {
+      "unitId": 9,
+      "officialPetId": 9,
+      "name": "蓝蓝露",
+      "height": "58CM",
+      "weight": "18KG",
+      "favour": "收集漂亮的贝壳",
+      "birthPlace": "由蓝蓝进化",
+      "desc": "它的歌声和舞蹈，还有甜美的笑容，绝对无愧于它水系小公主的称号。而它的善解人意才是最迷人之处。"
+    },
+    {
+      "unitId": 10,
+      "officialPetId": 10,
+      "name": "一叶兽",
+      "height": "9CM",
+      "weight": "7KG",
+      "favour": "花蜜",
+      "birthPlace": "风铃路口",
+      "desc": "捉迷藏的时候谁也找不到它。一叶，二叶，三四叶，飞入草丛看不见。"
+    },
+    {
+      "unitId": 11,
+      "officialPetId": 11,
+      "name": "二叶兽",
+      "height": "18CM",
+      "weight": "18KG",
+      "favour": "花蜜",
+      "birthPlace": "由一叶兽进化",
+      "desc": "最喜欢呆在香樟树下，觉得香樟树的叶子和自己的最相像。"
+    },
+    {
+      "unitId": 12,
+      "officialPetId": 12,
+      "name": "三叶兽",
+      "height": "27CM",
+      "weight": "26KG",
+      "favour": "花蜜",
+      "birthPlace": "由二叶兽进化",
+      "desc": "能在草丛中变换自己叶子的颜色，隐藏自己。看准时机发动射出毒针。害怕的时候叶子会变红。"
+    },
+    {
+      "unitId": 13,
+      "officialPetId": 13,
+      "name": "蟹小星",
+      "height": "11CM",
+      "weight": "4KG",
+      "favour": "唱歌跳舞",
+      "birthPlace": "蓝龙湾",
+      "desc": "蟹小星出生头上就顶着一颗闪闪发亮的星星，于是它觉得自己将来长大了一定是个大明星，就从小苦练唱歌跳舞，要当一个文艺明星。"
+    },
+    {
+      "unitId": 14,
+      "officialPetId": 14,
+      "name": "蟹星星",
+      "height": "35CM",
+      "weight": "20KG",
+      "favour": "唱歌跳舞",
+      "birthPlace": "由蟹小星进化",
+      "desc": "从小就努力练习唱歌跳舞的蟹星星果然很有天赋，它独特的只能横着跳的舞步和好听的嗓音让它更璀璨。"
+    },
+    {
+      "unitId": 15,
+      "officialPetId": 15,
+      "name": "巨星蟹",
+      "height": "67CM",
+      "weight": "35KG",
+      "favour": "唱歌跳舞",
+      "birthPlace": "由蟹星星进化",
+      "desc": "长大后的巨星蟹已经成为蓝龙湾人人知晓的大明星，大家都争相模仿它横行的舞步，还有它那帅气的拉风的发型。"
+    },
+    {
+      "unitId": 16,
+      "officialPetId": 16,
+      "name": "小豌豆",
+      "height": "8CM",
+      "weight": "1KG",
+      "favour": "捉迷藏",
+      "birthPlace": "蓝龙湾",
+      "desc": "小豌豆从小就喜欢捉迷藏，可是它的身体太圆滚了，总是很容易就被发现。"
+    },
+    {
+      "unitId": 17,
+      "officialPetId": 17,
+      "name": "豌豆宝宝",
+      "height": "22CM",
+      "weight": "5KG",
+      "favour": "捉迷藏",
+      "birthPlace": "由小豌豆进化",
+      "desc": "豌豆宝宝有着可爱的大帽子和美丽的绿叶长发，每当和小伙伴捉迷藏时，它就用帽子和长发来掩饰自己。"
+    },
+    {
+      "unitId": 18,
+      "officialPetId": 18,
+      "name": "豌豆小妹",
+      "height": "48CM",
+      "weight": "15KG",
+      "favour": "捉迷藏",
+      "birthPlace": "由豌豆宝宝进化",
+      "desc": "豌豆小妹不仅喜欢捉迷藏，还十分乐于助人，因此大家觉得豌豆小妹越发可爱美丽了。"
+    },
+    {
+      "unitId": 25,
+      "officialPetId": 25,
+      "name": "粉嘟嘟",
+      "height": "7CM",
+      "weight": "1KG",
+      "favour": "晒太阳",
+      "birthPlace": "风铃路口",
+      "desc": "许多粉嘟嘟会一起出现，在晴天里随风前往新的树林。带来每个树林的不同故事。"
+    },
+    {
+      "unitId": 26,
+      "officialPetId": 26,
+      "name": "粉绵绵",
+      "height": "9CM",
+      "weight": "2KG",
+      "favour": "晒太阳",
+      "birthPlace": "由粉嘟嘟进化",
+      "desc": "只长大了一点点哦，最讨厌下雨天了。好像学会了弹得更高的技巧。"
+    },
+    {
+      "unitId": 27,
+      "officialPetId": 27,
+      "name": "粉洋洋",
+      "height": "12CM",
+      "weight": "3KG",
+      "favour": "晒太阳",
+      "birthPlace": "由粉绵绵进化",
+      "desc": "希望自己永远都不要长大。希望每天都是晴天。虽然力气很小，但是粉洋洋们明白团结就是力量。"
+    },
+    {
+      "unitId": 28,
+      "officialPetId": 28,
+      "name": "小土猪",
+      "height": "34CM",
+      "weight": "30KG",
+      "favour": "松露炒蛋",
+      "birthPlace": "猪神超神进化挑战获得",
+      "desc": "健康的肤色和阳光的笑容是我的最佳标识。哼哼。"
+    },
+    {
+      "unitId": 29,
+      "officialPetId": 29,
+      "name": "土猪次郎",
+      "height": "75CM",
+      "weight": "50KG",
+      "favour": "松露炒蛋",
+      "birthPlace": "猪神超神进化挑战获得",
+      "desc": "不知不觉的就长大了，不知不觉的就长胖了。这就是身为小猪的烦恼么？"
+    },
+    {
+      "unitId": 30,
+      "officialPetId": 30,
+      "name": "土猪太郎",
+      "height": "90CM",
+      "weight": "100KG",
+      "favour": "松露炒蛋",
+      "birthPlace": "活动一起跨向2019中获得（活动已下线）",
+      "desc": "值得信赖的大力士。空手就能击碎巨大的岩石。除了肌肉，犀利的甩尾攻击是制胜的法宝。"
+    },
+    {
+      "unitId": 34,
+      "officialPetId": 34,
+      "name": "伊雷",
+      "height": "30CM",
+      "weight": "15KG",
+      "favour": "赛跑",
+      "birthPlace": "蓝龙神庙",
+      "desc": "伊雷小时候总是不懂，为什么自己身上会发电，总是不小心电伤其它的精灵，因此大家都不敢和它一起玩。"
+    },
+    {
+      "unitId": 35,
+      "officialPetId": 35,
+      "name": "伊雷克",
+      "height": "42CM",
+      "weight": "19KG",
+      "favour": "赛跑",
+      "birthPlace": "由伊雷进化",
+      "desc": "长大后的伊雷克终于学会控制自己身上发出来的电，并且能借助电的威力成为一个跑步健将。"
+    },
+    {
+      "unitId": 36,
+      "officialPetId": 36,
+      "name": "伊雷克斯",
+      "height": "58CM",
+      "weight": "28KG",
+      "favour": "赛跑",
+      "birthPlace": "由伊雷克进化",
+      "desc": "伊雷克斯有着电光般的奔跑速度，它的梦想就是成为蓝龙湾跑的最快的精灵。"
+    },
+    {
+      "unitId": 53,
+      "officialPetId": 53,
+      "name": "弹仔",
+      "height": "35CM",
+      "weight": "22KG",
+      "favour": "大号的波板糖",
+      "birthPlace": "九宫八阵之格挡阵",
+      "desc": "可爱和憨厚是它的代名词，纯洁的眼神，似乎时刻向你透露一个信息，快给我波板糖吃！"
+    },
+    {
+      "unitId": 54,
+      "officialPetId": 54,
+      "name": "小弹",
+      "height": "50CM",
+      "weight": "30KG",
+      "favour": "大号的波板糖",
+      "birthPlace": "由弹仔进化",
+      "desc": "马步扎稳，心中自有乾坤，静下心来，其实万物中都可以悟出最强的功力。"
+    },
+    {
+      "unitId": 55,
+      "officialPetId": 55,
+      "name": "弹弹",
+      "height": "80CM",
+      "weight": "38KG",
+      "favour": "大号的波板糖",
+      "birthPlace": "由小弹进化",
+      "desc": "借力打力，万法自然，以守为攻，攻守兼备才是王道，这就是我弹弹的格挡阵"
+    },
+    {
+      "unitId": 56,
+      "officialPetId": 56,
+      "name": "阿问",
+      "height": "30CM",
+      "weight": "20KG",
+      "favour": "耍杂技",
+      "birthPlace": "九宫八阵之物攻阵",
+      "desc": "聪明伶俐，天赋极高，调皮好动，从小就梦想自己长大成为一个顶天立地的男子汉"
+    },
+    {
+      "unitId": 57,
+      "officialPetId": 57,
+      "name": "小问",
+      "height": "48CM",
+      "weight": "28KG",
+      "favour": "耍杂技",
+      "birthPlace": "由阿问进化",
+      "desc": "为自己的成为大侠的梦想开始了流浪的生活，四处行侠仗义，在江湖传下盛名"
+    },
+    {
+      "unitId": 58,
+      "officialPetId": 58,
+      "name": "问问",
+      "height": "75CM",
+      "weight": "35KG",
+      "favour": "耍杂技",
+      "birthPlace": "由小问进化",
+      "desc": "大侠神马的都是浮云啦，我问问可是齐天大圣孙悟空的后代哦，以后有什么难事就包在俺老孙身上了。"
+    },
+    {
+      "unitId": 71,
+      "officialPetId": 71,
+      "name": "丽雅",
+      "height": "30CM",
+      "weight": "20KG",
+      "favour": "看电影",
+      "birthPlace": "活动魔法游乐园获得（活动已下线）",
+      "desc": "可爱的丽雅，生长于飘渺的净音结界，可不要被她乖巧的外表迷惑，据说她可是一个喜爱哭闹的小丫头哦"
+    },
+    {
+      "unitId": 72,
+      "officialPetId": 72,
+      "name": "卡丽雅",
+      "height": "60CM",
+      "weight": "30KG",
+      "favour": "看电影",
+      "birthPlace": "由丽雅进化",
+      "desc": "卡丽雅是那么的美丽优雅，一招星落，美如梦幻，你尚在惊艳，就已被那数枚星星带去一个永远静谧的世界了"
+    },
+    {
+      "unitId": 73,
+      "officialPetId": 73,
+      "name": "卡雅公主",
+      "height": "90CM",
+      "weight": "50KG",
+      "favour": "看电影",
+      "birthPlace": "由卡丽雅进化",
+      "desc": "一轮白月由你头顶升起，月光缓缓泄下，在你还未感觉到危险的时候，死亡已经降临…在神奇的奥奇城不要小瞧你的任何一个对手"
+    },
+    {
+      "unitId": 77,
+      "officialPetId": 77,
+      "name": "阿绝",
+      "height": "30CM",
+      "weight": "15KG",
+      "favour": "和问问比武",
+      "birthPlace": "九宫八阵之超攻阵",
+      "desc": "别看小时候的阿绝长着一副中性的外表，它可是十足男子汉呢。"
+    },
+    {
+      "unitId": 78,
+      "officialPetId": 78,
+      "name": "小绝",
+      "height": "50CM",
+      "weight": "30KG",
+      "favour": "和问问比武",
+      "birthPlace": "由阿绝进化",
+      "desc": "行走江湖靠的就是本事和义气，小绝就是这样一位热血的青年。"
+    },
+    {
+      "unitId": 79,
+      "officialPetId": 79,
+      "name": "绝绝",
+      "height": "80CM",
+      "weight": "35KG",
+      "favour": "和问问比武",
+      "birthPlace": "由小绝进化",
+      "desc": "拥有强大气场和众多粉丝的绝绝，却总是纠结于：\"我和问问到底谁是天下第一\"的问题。"
+    },
+    {
+      "unitId": 89,
+      "officialPetId": 89,
+      "name": "狼王萨尔斯",
+      "height": "80CM",
+      "weight": "50KG",
+      "favour": "看月食",
+      "birthPlace": "反派宠物",
+      "desc": "萨尔斯似乎天生就具备了老大的特质，冷面的性格，暴力的纹身外加巨大的蛮力……更可怕的是它残忍的本性。"
+    },
+    {
+      "unitId": 104,
+      "officialPetId": 104,
+      "name": "霜冰",
+      "height": "30CM",
+      "weight": "20KG",
+      "favour": "长途旅行",
+      "birthPlace": "王者之路",
+      "desc": "很小时候的霜冰，就有一个了不起的梦想，就是成为真正勇敢的骑士，能守护整个冰之世界。"
+    },
+    {
+      "unitId": 105,
+      "officialPetId": 105,
+      "name": "寒冰",
+      "height": "55CM",
+      "weight": "35KG",
+      "favour": "长途旅行",
+      "birthPlace": "由霜冰进化",
+      "desc": "俗话说，侠骨也有柔情，帅气的寒冰王子也有一个未完成的心愿，那就是能早日找到它心目中的白雪公主。"
+    },
+    {
+      "unitId": 106,
+      "officialPetId": 106,
+      "name": "寒冰骑士",
+      "height": "85CM",
+      "weight": "55KG",
+      "favour": "长途旅行",
+      "birthPlace": "由寒冰进化",
+      "desc": "寒光四袭，霸体外露，这一切对于冷酷的寒冰骑士来说，只能是名副其实的形容，似乎它天生就是冰之王者。"
+    },
+    {
+      "unitId": 110,
+      "officialPetId": 110,
+      "name": "小绕蛇",
+      "height": "10CM",
+      "weight": "5KG",
+      "favour": "连说10个绕口令",
+      "birthPlace": "流星草原",
+      "desc": "小绕蛇是个喜欢搞怪的孩子，机灵的它不知道从哪里学到那么多的绕口令，时不时就绕几个给你听"
+    },
+    {
+      "unitId": 111,
+      "officialPetId": 111,
+      "name": "绕蛇",
+      "height": "15CM",
+      "weight": "8KG",
+      "favour": "连说10个绕口令",
+      "birthPlace": "由小绕蛇进化",
+      "desc": "搞怪的绕蛇总是用自己的形体的告诉人们，其实传说中的四脚蛇是真的存在的，说别人画蛇添足只能说明自己见识短浅而已"
+    },
+    {
+      "unitId": 112,
+      "officialPetId": 112,
+      "name": "绕绕蛇",
+      "height": "30CM",
+      "weight": "15KG",
+      "favour": "连说10个绕口令",
+      "birthPlace": "由绕蛇进化",
+      "desc": "绕绕蛇有个很自傲的事：在整个精灵世界里，就属它的身材最好，自信的它有自己的凡人凡言：身材好才是真的好"
+    },
+    {
+      "unitId": 116,
+      "officialPetId": 116,
+      "name": "铃儿",
+      "height": "10CM",
+      "weight": "5KG",
+      "favour": "收养流浪猫",
+      "birthPlace": "流星草原",
+      "desc": "对于铃儿来说，奥奇城的生活是那么的美好，所以小小的它总是喜欢伴着自己好听的铃声翩翩起舞"
+    },
+    {
+      "unitId": 117,
+      "officialPetId": 117,
+      "name": "白铃",
+      "height": "15CM",
+      "weight": "8KG",
+      "favour": "收养流浪猫",
+      "birthPlace": "由铃儿进化",
+      "desc": "从小就带在身边的宝贝铃铛是白铃最为珍视的东西，所以它每天紧紧的把它抱在怀中，据说睡觉也不放开呢"
+    },
+    {
+      "unitId": 118,
+      "officialPetId": 118,
+      "name": "银铃",
+      "height": "35CM",
+      "weight": "15KG",
+      "favour": "收养流浪猫",
+      "birthPlace": "由白铃进化",
+      "desc": "长大的银铃还是那么的可爱神秘，虽拥有极强的力量，但外形却像一个较弱的LOLI,真是十分的惹人爱怜"
+    },
+    {
+      "unitId": 119,
+      "officialPetId": 119,
+      "name": "小果宝",
+      "height": "15CM",
+      "weight": "8KG",
+      "favour": "在大树地下乘凉",
+      "birthPlace": "风铃路口(每天14:00-16:00战斗可遇到)",
+      "desc": "小果宝真可谓是一只神奇的精灵，只见它目光迥异，骨骼惊奇，长大定是天赋异禀的武学奇才呀"
+    },
+    {
+      "unitId": 120,
+      "officialPetId": 120,
+      "name": "果宝",
+      "height": "28CM",
+      "weight": "12KG",
+      "favour": "在大树地下乘凉",
+      "birthPlace": "由小果宝进化",
+      "desc": "果宝长大了，顽皮的它也有爱思考的时候，沉思中的它总想搞清楚一个问题：自己到底来自哪里？"
+    },
+    {
+      "unitId": 121,
+      "officialPetId": 121,
+      "name": "金果宝",
+      "height": "46CM",
+      "weight": "21KG",
+      "favour": "在大树地下乘凉",
+      "birthPlace": "由果宝进化",
+      "desc": "传说神奇的金果宝，本是神之境界的一颗仙草，偶然掉落乔乔村，因汲取了天地之灵气，才修得可爱的精灵形，它因难得而十分稀有"
+    },
+    {
+      "unitId": 128,
+      "officialPetId": 128,
+      "name": "仔仔鸟",
+      "height": "10CM",
+      "weight": "5KG",
+      "favour": "环游世界",
+      "birthPlace": "宝石山(寻宝可遇到)（活动已下线）",
+      "desc": "仔仔鸟从小生活在宝石山，可谓真正的富二代，可是无辜的眼神却告诉我们，它是个老实巴交的孩子"
+    },
+    {
+      "unitId": 129,
+      "officialPetId": 129,
+      "name": "宝宝鸟",
+      "height": "20CM",
+      "weight": "12KG",
+      "favour": "环游世界",
+      "birthPlace": "由仔仔鸟进化",
+      "desc": "宝宝鸟背着自己的家当，开始了游历世界的生活，行程中却因为太老实，而总是被坏人所骗。"
+    },
+    {
+      "unitId": 130,
+      "officialPetId": 130,
+      "name": "宝石鸟",
+      "height": "35CM",
+      "weight": "18KG",
+      "favour": "环游世界",
+      "birthPlace": "由宝宝鸟进化",
+      "desc": "经过了大半辈子的游历生活，低调的宝石鸟，已经由呆傻变为大智若愚的形象，没变的是它现在依然很有钱。"
+    },
+    {
+      "unitId": 137,
+      "officialPetId": 137,
+      "name": "牙牙罐",
+      "height": "8CM",
+      "weight": "6KG",
+      "favour": "恶作剧",
+      "birthPlace": "风铃路口",
+      "desc": "身高很矮，体型笨重，有脚有脸，如你所见牙牙罐就是这种变态的精灵。"
+    },
+    {
+      "unitId": 138,
+      "officialPetId": 138,
+      "name": "邪恶罐",
+      "height": "20CM",
+      "weight": "11KG",
+      "favour": "恶作剧",
+      "birthPlace": "由牙牙罐进化",
+      "desc": "邪恶罐总喜欢在自己的罐子里躲来躲去，小邪恶的它最擅长的就是搞各种的恶作剧。"
+    },
+    {
+      "unitId": 139,
+      "officialPetId": 139,
+      "name": "恶魔罐",
+      "height": "38CM",
+      "weight": "26KG",
+      "favour": "恶作剧",
+      "birthPlace": "由邪恶罐进化",
+      "desc": "小小个子的它整天扛着自己的罐子却一点也不嫌累，或许它真的认为自己是传说中的大力士吧。"
+    },
+    {
+      "unitId": 146,
+      "officialPetId": 146,
+      "name": "星灵",
+      "height": "18CM",
+      "weight": "8KG",
+      "favour": "和诗诗一起看星星",
+      "birthPlace": "流行草原之巨石迷阵",
+      "desc": "星灵不仅有亮晶晶的可爱外表，还有一颗纯洁的心^^，它瞪着大眼睛的调皮样子有种说不出的喜感。"
+    },
+    {
+      "unitId": 147,
+      "officialPetId": 147,
+      "name": "星羽",
+      "height": "50CM",
+      "weight": "24KG",
+      "favour": "和诗诗一起看星星",
+      "birthPlace": "由星灵进化",
+      "desc": "这时的星羽还是个无忧无虑的孩子，喜欢在广阔的天空悠闲散步的它，时不时的望向那对它来说谜一样神奇的地面。"
+    },
+    {
+      "unitId": 148,
+      "officialPetId": 148,
+      "name": "星辰",
+      "height": "101CM",
+      "weight": "49KG",
+      "favour": "和诗诗一起看星星",
+      "birthPlace": "由星羽进化",
+      "desc": "小小的星辰有着一颗执着的心，它总是在痴痴的等待着和诗诗一起看星星的那一天……"
+    },
+    {
+      "unitId": 191,
+      "officialPetId": 191,
+      "name": "小梦",
+      "height": "36CM",
+      "weight": "15KG",
+      "favour": "圆梦矿泉水",
+      "birthPlace": "活动最初的梦想  可爱梦梦绝版回归获得（活动已下线）",
+      "desc": "美丽可爱的梦之精灵，可以让人的梦想变成现实，但却被梦魔困在了梦之岛，据说它一直在等待着有缘的小奥奇前去相救。"
+    },
+    {
+      "unitId": 202,
+      "officialPetId": 202,
+      "name": "苹儿",
+      "height": "13CM",
+      "weight": "4KG",
+      "favour": "爽口鸡米花",
+      "birthPlace": "活动绝版精灵齐聚获得（活动已下线）",
+      "desc": "卖萌的外表，甜甜的香气，有了这两样绝招的苹儿赢得不少人的喜爱，因此它在农场拥有很多好朋友。"
+    },
+    {
+      "unitId": 203,
+      "officialPetId": 203,
+      "name": "小苹",
+      "height": "39CM",
+      "weight": "22KG",
+      "favour": "爽口鸡米花",
+      "birthPlace": "由苹儿进化",
+      "desc": "小苹热爱着农场的一切，细心的它把农场当作家一样呵护着。"
+    },
+    {
+      "unitId": 204,
+      "officialPetId": 204,
+      "name": "小苹果",
+      "height": "59CM",
+      "weight": "36KG",
+      "favour": "爽口鸡米花",
+      "birthPlace": "由小苹进化",
+      "desc": "小苹果喜欢把自己打扮的漂漂亮亮，它最得意的就是穿着鲜艳的衣服翩翩起舞时的样子。"
+    },
+    {
+      "unitId": 208,
+      "officialPetId": 208,
+      "name": "炼金梦梦",
+      "height": "109CM",
+      "weight": "56KG",
+      "favour": "配神奇的药水",
+      "birthPlace": "活动魔法游乐园获得（活动已下线）",
+      "desc": "炼金梦梦是个简单直爽的精灵，它没有花哨的招术，强壮的它仅靠着天生的神力，一次次的冲击对手，再强大的敌人在炼金梦梦看来也只是浮云。"
+    },
+    {
+      "unitId": 215,
+      "officialPetId": 215,
+      "name": "暗黑梦梦",
+      "height": "114CM",
+      "weight": "58KG",
+      "favour": "独自去旅行",
+      "birthPlace": "活动魔法游乐园获得（活动已下线）",
+      "desc": "冷酷的外表下掩藏着一颗善良的心，一直以来暗黑梦梦都在吸收威胁精灵们的邪恶力量，保护了别人却伤害了自己，它总是默默地承受着这一切。"
+    },
+    {
+      "unitId": 237,
+      "officialPetId": 237,
+      "name": "小虎王",
+      "height": "41CM",
+      "weight": "22KG",
+      "favour": "站在高处眺望",
+      "birthPlace": "商城购买精灵蛋（活动已下线）",
+      "desc": "小虎王从小就有着王者的血统，性格刚毅的它，是个对自己要求很严格的孩子，每天早起第一件事就是刻苦练功。"
+    },
+    {
+      "unitId": 238,
+      "officialPetId": 238,
+      "name": "猛虎王",
+      "height": "68CM",
+      "weight": "37KG",
+      "favour": "站在高处眺望",
+      "birthPlace": "由小虎王进化",
+      "desc": "多年的苦练，成就了今天年轻的猛虎王，挥手之间，万众臣服，但对于不断追求强大的猛虎王来说，它并不只满足于此。"
+    },
+    {
+      "unitId": 239,
+      "officialPetId": 239,
+      "name": "乱斗王",
+      "height": "98CM",
+      "weight": "52KG",
+      "favour": "站在高处眺望",
+      "birthPlace": "由猛虎王进化",
+      "desc": "拥有霸气的王者风范，多年来凭着自己不断增长的实力，获得了乱斗王的称号，但其犀利外加神秘的眼神，总是让人看不透。"
+    },
+    {
+      "unitId": 373,
+      "officialPetId": 373,
+      "name": "心幻",
+      "height": "46CM",
+      "weight": "24KG",
+      "favour": "躲在自己的梦境里",
+      "birthPlace": "地下殿（活动已下线）",
+      "desc": "从很小的时候就有着创造梦境的能力，一直在努力地编织着自己心中的美梦，在它心里最好的梦就是能与火舞在一起。"
+    },
+    {
+      "unitId": 374,
+      "officialPetId": 374,
+      "name": "幻心晴",
+      "height": "95CM",
+      "weight": "48KG",
+      "favour": "躲在自己的梦境里",
+      "birthPlace": "活动绝版美女精灵 9元拿3只获得（活动已下线）",
+      "desc": "穷尽自身能力，编织出美丽梦境，只为和不知火安稳的生活在一起，即使自身化为虚无，也毫不犹豫，这就是真爱的力量。"
+    },
+    {
+      "unitId": 377,
+      "officialPetId": 377,
+      "name": "光之子",
+      "height": "51CM",
+      "weight": "27KG",
+      "favour": "特立独行",
+      "birthPlace": "暗影崖（活动已下线）",
+      "desc": "伴随着光明而出生的精灵，周身被耀眼的圣光缠绕，拥有纯净的光明力量。"
+    },
+    {
+      "unitId": 378,
+      "officialPetId": 378,
+      "name": "光之影",
+      "height": "106CM",
+      "weight": "72KG",
+      "favour": "特立独行",
+      "birthPlace": "由光之子进化（活动已下线）",
+      "desc": "性格直率，曾一度被暗影军团利用，变为暗之影，在大家的一同努力下，其内心中的光明力量终于战胜黑暗，成为光之使者。"
+    },
+    {
+      "unitId": 401,
+      "officialPetId": 401,
+      "name": "哈迪斯",
+      "height": "72CM",
+      "weight": "34KG",
+      "favour": "攀岩",
+      "birthPlace": "由哈比通过活动后进化",
+      "desc": "作为探险家，哈迪斯总是在背包中放上几颗石子，有危险时可以拿石子作为武器。"
+    },
+    {
+      "unitId": 416,
+      "officialPetId": 416,
+      "name": "王者伊莫",
+      "height": "148CM",
+      "weight": "95KG",
+      "favour": "沉思",
+      "birthPlace": "活动10钻许愿得神宠获得（活动已下线）",
+      "desc": "曾师从剑圣门下，实力自然不可小视。拥有王者气度的它，一直是所有伊莫们尊重的对象，自身也为能重振伊莫家族而不懈努力着。"
+    },
+    {
+      "unitId": 513,
+      "officialPetId": 513,
+      "name": "毁灭者",
+      "height": "89CM",
+      "weight": "78KG",
+      "favour": "伪装变身",
+      "birthPlace": "活动绝版精灵齐聚获得（活动已下线）",
+      "desc": "小时候脾气就很暴躁，两句话说不好就喜欢动手打人，因此同一星球的精灵小伙伴都很怕它。"
+    },
+    {
+      "unitId": 514,
+      "officialPetId": 514,
+      "name": "破灭者",
+      "height": "182CM",
+      "weight": "160KG",
+      "favour": "伪装变身",
+      "birthPlace": "由毁灭者进化",
+      "desc": "黄色的眼神里，经常透露出别人看不懂的目光，已有人预言其长大后将是一个能震动宇宙的狠角色。"
+    },
+    {
+      "unitId": 515,
+      "officialPetId": 515,
+      "name": "天际毁灭者",
+      "height": "248CM",
+      "weight": "192KG",
+      "favour": "伪装变身",
+      "birthPlace": "由破灭者进化",
+      "desc": "宇宙之大，唯毁灭独尊，天际毁灭者坚信暴力解决一切的法则，并最终走上了与暗影大帝联手的道路，它的人生格言就是：挡我者！毁灭之！"
+    },
+    {
+      "unitId": 587,
+      "officialPetId": 587,
+      "name": "小蓝龙",
+      "height": "60CM",
+      "weight": "31KG",
+      "favour": "碧绿深海果",
+      "birthPlace": "拯救小蓝龙活动获得",
+      "desc": "小蓝龙长期生活在大海中，通体呈大海一样的碧蓝色,时而用两只强而有力的脚步行，时而用小小的翅膀飞行，十分纯洁可爱。"
+    },
+    {
+      "unitId": 588,
+      "officialPetId": 588,
+      "name": "蓝龙",
+      "height": "201CM",
+      "weight": "99KG",
+      "favour": "碧绿深海果",
+      "birthPlace": "由小蓝龙使用蓝龙之心进化",
+      "desc": "蓝龙大义，凛然天下！为了开启星神之门而自愿牺牲自己，丢失了千年功力却神威不减。在所有小奥奇心里，蓝龙永远都是蓝龙湾的那个不败传说！"
+    },
+    {
+      "unitId": 589,
+      "officialPetId": 589,
+      "name": "星·蓝龙",
+      "height": "208CM",
+      "weight": "104KG",
+      "favour": "碧绿深海果",
+      "birthPlace": "星界之门蓝龙渡过千年秘境后进化",
+      "desc": "在小奥奇的帮助下，渡过了千年秘境，重新找回失去的星神力量，成为千年一败的强大所在，不败传说，唯有更强，这就是星·蓝龙！"
+    },
+    {
+      "unitId": 604,
+      "officialPetId": 604,
+      "name": "塔卜",
+      "height": "52CM",
+      "weight": "21KG",
+      "favour": "自言自语",
+      "birthPlace": "星神界挑战塔罗塔获得（活动已下线）",
+      "desc": "出生于星神界古老的占星家族，生性沉默少言，喜欢整日抱着神秘的水晶球说一些别人似懂非懂的话。"
+    },
+    {
+      "unitId": 605,
+      "officialPetId": 605,
+      "name": "塔罗",
+      "height": "99CM",
+      "weight": "58KG",
+      "favour": "自言自语",
+      "birthPlace": "由塔卜进化",
+      "desc": "星神界里受人尊敬的大法师，看似冷酷不近人情，其实内心是个十分善良的精灵。整日占卜未来，预知天地万物，所作的一切都是为了星神界能够变得更好。"
+    },
+    {
+      "unitId": 700,
+      "officialPetId": 700,
+      "name": "索小喵",
+      "height": "9CM",
+      "weight": "3KG",
+      "favour": "看海",
+      "birthPlace": "图书馆（购买卡夫饼干兑换获得）",
+      "desc": "索小喵超级喜欢大海，很小的时候就以海贼为偶像，最高兴的事，就是能枕着自己的大尾巴，躺在船头看海。"
+    },
+    {
+      "unitId": 701,
+      "officialPetId": 701,
+      "name": "索小隆",
+      "height": "24CM",
+      "weight": "11KG",
+      "favour": "耍武功",
+      "birthPlace": "由索小喵进化",
+      "desc": "以海贼索隆为偶像，虽然手里只有鱼骨，却坚信只要心中有剑，剑就在手，最终虽没练成三刀流，却也自成个性，练成了能萌翻一群人的叉叉鱼骨剑。"
+    },
+    {
+      "unitId": 750,
+      "officialPetId": 750,
+      "name": "仲裁者X",
+      "height": "166CM",
+      "weight": "103KG",
+      "favour": "用沙漏计算时间",
+      "birthPlace": "由仲裁者进化",
+      "desc": "拥有神秘的力量，像是奥奇世界与生俱来的观察者，见证过无数惊天动地的大事，无所不知却从不干扰奥奇世界的正常持续，其身份就像它的名字一样神秘。"
+    },
+    {
+      "unitId": 901,
+      "officialPetId": 901,
+      "name": "V仔小熊",
+      "height": "9CM",
+      "weight": "4KG",
+      "favour": "来一个熊抱",
+      "birthPlace": "萌宠心愿大放飞活动（活动已下线）",
+      "desc": "小小的V仔最喜欢抱着别人撒娇了。"
+    },
+    {
+      "unitId": 902,
+      "officialPetId": 902,
+      "name": "V仔熊猫",
+      "height": "55CM",
+      "weight": "27KG",
+      "favour": "来一个熊抱",
+      "birthPlace": "由V仔小熊进化",
+      "desc": "成长的V仔变成了帅气又威严的熊猫，但偶尔还是会露出卖萌的一面。"
+    },
+    {
+      "unitId": 903,
+      "officialPetId": 903,
+      "name": "银刀战士",
+      "height": "52CM",
+      "weight": "30KG",
+      "favour": "抡大刀",
+      "birthPlace": "狂刀战圣挑战获得",
+      "desc": "银刀战士从小就表现出了极强的战斗力，挥舞着银刀的它在作战中能轻而易举的突破敌人的阵型。"
+    },
+    {
+      "unitId": 904,
+      "officialPetId": 904,
+      "name": "狂刀战圣",
+      "height": "189CM",
+      "weight": "165KG",
+      "favour": "抡大刀",
+      "birthPlace": "由银刀战士进化",
+      "desc": "巨刀乍现，寒芒倾泻，就算面对千军万马，狂刀战将也敢仅凭手中的巨刀去冲锋陷阵，无所畏惧。"
+    },
+    {
+      "unitId": 954,
+      "officialPetId": 954,
+      "name": "忍者喵",
+      "height": "20CM",
+      "weight": "9KG",
+      "favour": "看忍者动画",
+      "birthPlace": "猎鱼海域（捕捉获得）",
+      "desc": "忍者喵总是抱着电视看忍者动画，这可是它修行忍术的方法哦！"
+    },
+    {
+      "unitId": 955,
+      "officialPetId": 955,
+      "name": "雷冥喵",
+      "height": "101CM",
+      "weight": "59KG",
+      "favour": "修行雷忍术",
+      "birthPlace": "由忍者喵使用雷冥喵进化石进化",
+      "desc": "冷酷，强大是雷冥喵的特征，它对自己的实力有着足够的自信，但却并不自大，因为它懂得世上还有更强大的力量，那正是它的追求。"
+    },
+    {
+      "unitId": 956,
+      "officialPetId": 956,
+      "name": "壁岩喵",
+      "height": "105CM",
+      "weight": "100KG",
+      "favour": "吃遍天下",
+      "birthPlace": "由忍者喵使用壁岩喵进化石进化",
+      "desc": "最喜欢的东西是食物，除了吃好吃的最大的理想就是吃遍天下美食，至于狩猎任务，那只是壁岩喵的业余爱好罢了…"
+    },
+    {
+      "unitId": 957,
+      "officialPetId": 957,
+      "name": "烈火喵",
+      "height": "108CM",
+      "weight": "59KG",
+      "favour": "串烤鱿鱼",
+      "birthPlace": "由忍者喵使用烈火喵进化石进化",
+      "desc": "如火一般，是队伍里最活跃的份子，对任何事充满激情，曾为了保护村子而与雷冥喵一战，左眼的伤痕就是被雷冥喵所伤，但是本人却并不在意。"
+    },
+    {
+      "unitId": 962,
+      "officialPetId": 962,
+      "name": "小魔甲",
+      "height": "59CM",
+      "weight": "31KG",
+      "favour": "该出手时就出手",
+      "birthPlace": "活动加冕盛典绝版精灵获得（活动已下线）",
+      "desc": "标准的勇士站姿，一脸严肃的样子，小小的身躯里散发着绝对的正义气质。"
+    },
+    {
+      "unitId": 963,
+      "officialPetId": 963,
+      "name": "魔能机甲",
+      "height": "185CM",
+      "weight": "160KG",
+      "favour": "该出手时就出手",
+      "birthPlace": "由小魔甲进化",
+      "desc": "艾泽空域的前任首领，一生追求至强的力量，致力于寻找强大精灵对战，只求一败的它，常说着一句十分简洁有力的口头禅，那就是：打败我！"
+    },
+    {
+      "unitId": 964,
+      "officialPetId": 964,
+      "name": "灵影喵",
+      "height": "104CM",
+      "weight": "42KG",
+      "favour": "暗恋某个人",
+      "birthPlace": "由忍者喵使用灵影喵进化石进化",
+      "desc": "平时温婉可人，善解人意；拥有超强的实力，却不轻易爆发，因此很少人见过它的真正实力。"
+    },
+    {
+      "unitId": 965,
+      "officialPetId": 965,
+      "name": "空影喵",
+      "height": "94CM",
+      "weight": "52KG",
+      "favour": "打BOSS",
+      "birthPlace": "由忍者喵使用空影喵进化石进化",
+      "desc": "年龄很小，干净的像个小少爷，血脉里继承了喵之一族最强的猎杀能力，实力极强，对BOSS从不手下留情。"
+    },
+    {
+      "unitId": 978,
+      "officialPetId": 978,
+      "name": "追魂喵",
+      "height": "80CM",
+      "weight": "43KG",
+      "favour": "闭着眼睛",
+      "birthPlace": "猎鱼海域挑战获得（活动已下线）",
+      "desc": "喵队老大，曾有过独自一人一夜之内追杀30头巨兽的辉煌战绩,以敏锐的洞察力以及强大的实力而著称，身材不算高大，实力却总能让人刮目相看。"
+    },
+    {
+      "unitId": 990,
+      "officialPetId": 990,
+      "name": "超能梦梦",
+      "height": "103CM",
+      "weight": "68KG",
+      "favour": "打击邪恶势力",
+      "birthPlace": "活动魔法游乐园获得（活动已下线）",
+      "desc": "超能梦梦拥有成为超级英雄的理想，它嫉恶如仇，最讨厌作恶的坏人，维护世界和平是它每天都必须进行的工作。"
     },
     {
       "unitId": 1001,
@@ -163,6 +1143,46 @@
       "desc": "吸收天地正气而成长，坚定正义的代表，天地无双精灵中的第一只，守卫着地下城一族的预言卷轴，传说它曾拥有武神的称号。"
     },
     {
+      "unitId": 1052,
+      "officialPetId": 1052,
+      "name": "炮筒机甲",
+      "height": "52CM",
+      "weight": "20KG",
+      "favour": "收集枪支弹药",
+      "birthPlace": "活动加冕盛典绝版精灵获得（活动已下线）",
+      "desc": "炮筒好沉啊！每次射击后，炮筒机甲都会抱怨肩上那门后坐力大得差点让自己仰天摔倒的迷你炮筒。"
+    },
+    {
+      "unitId": 1053,
+      "officialPetId": 1053,
+      "name": "巨炮机甲",
+      "height": "183CM",
+      "weight": "121KG",
+      "favour": "收集枪支弹药",
+      "birthPlace": "由炮筒机甲进化",
+      "desc": "已经能够熟练地运用肩上巨炮的巨炮机甲，不停地周游奥奇世界，狩猎着值得自己击沉的强大目标！"
+    },
+    {
+      "unitId": 2007,
+      "officialPetId": 1007,
+      "name": "短剑机甲",
+      "height": "59CM",
+      "weight": "20KG",
+      "favour": "路见不平一声吼",
+      "birthPlace": "活动加冕盛典绝版精灵获得（活动已下线）",
+      "desc": "剑术！更强！短剑机甲从小就只关注如何达到更强的境界。"
+    },
+    {
+      "unitId": 2008,
+      "officialPetId": 1008,
+      "name": "利刃机甲",
+      "height": "179CM",
+      "weight": "113KG",
+      "favour": "路见不平一声吼",
+      "birthPlace": "由短剑机甲进化",
+      "desc": "为了验证自己的剑道，利刃机甲周游世界，挑战各种强者，踏出了属于自己的强者之路！"
+    },
+    {
       "unitId": 9001,
       "officialPetId": 551,
       "name": "黄金圣龙",
@@ -181,366 +1201,6 @@
       "favour": "穿梭时空",
       "birthPlace": "由终结者进化",
       "desc": "全身机甲，武装到了牙齿，霸临天空，藐视一切，放眼整个宇宙，似乎无人能敌。集齐宇宙中所有的能量核心，一直是碎空终结者的目标。"
-    },
-    {
-      "unitId": 2,
-      "officialPetId": 2,
-      "name": "爆爆",
-      "height": "56CM",
-      "weight": "18KG",
-      "favour": "吃拉面要加辣",
-      "birthPlace": "由小爆进化",
-      "desc": "能力越大，脾气越大。在爆爆的战斗中已经可以看到将来火系王者的身影。现在已经可以一口气吃下三碗拉面了哦。"
-    },
-    {
-      "unitId": 3,
-      "officialPetId": 3,
-      "name": "爆爆龙",
-      "height": "78CM",
-      "weight": "30KG",
-      "favour": "吃拉面要加辣",
-      "birthPlace": "由爆爆进化",
-      "desc": "侵袭掠扰，有如烈火之猛，不可遏止。这就是爆爆龙霸气风格的写照。真正的成长就是懂得了该出手时才出手的道理。"
-    },
-    {
-      "unitId": 5,
-      "officialPetId": 5,
-      "name": "酷拉",
-      "height": "40CM",
-      "weight": "15KG",
-      "favour": "仙草奶茶",
-      "birthPlace": "由小酷进化",
-      "desc": "只有睡懒觉和喝奶茶时才会展现笑容，现在的酷拉，真的很酷哦。话不多说，一如战斗时的干净利落。"
-    },
-    {
-      "unitId": 6,
-      "officialPetId": 6,
-      "name": "酷拉兽",
-      "height": "60CM",
-      "weight": "28KG",
-      "favour": "仙草奶茶",
-      "birthPlace": "由酷拉进化",
-      "desc": "速度和技巧，讲究最高效的战斗。酷拉兽冷静的气息总能让敌人不寒而栗。"
-    },
-    {
-      "unitId": 8,
-      "officialPetId": 8,
-      "name": "蓝蓝",
-      "height": "38CM",
-      "weight": "10KG",
-      "favour": "收集漂亮的贝壳",
-      "birthPlace": "由小蓝进化",
-      "desc": "最大的愿望是成为一个歌手，为大家唱好听的歌曲。开始运用水的能力来打扫房间了哦。"
-    },
-    {
-      "unitId": 9,
-      "officialPetId": 9,
-      "name": "蓝蓝露",
-      "height": "58CM",
-      "weight": "18KG",
-      "favour": "收集漂亮的贝壳",
-      "birthPlace": "由蓝蓝进化",
-      "desc": "它的歌声和舞蹈，还有甜美的笑容，绝对无愧于它水系小公主的称号。而它的善解人意才是最迷人之处。"
-    },
-    {
-      "unitId": 28,
-      "officialPetId": 28,
-      "name": "小土猪",
-      "height": "34CM",
-      "weight": "30KG",
-      "favour": "松露炒蛋",
-      "birthPlace": "猪神超神进化挑战获得",
-      "desc": "健康的肤色和阳光的笑容是我的最佳标识。哼哼。"
-    },
-    {
-      "unitId": 29,
-      "officialPetId": 29,
-      "name": "土猪次郎",
-      "height": "75CM",
-      "weight": "50KG",
-      "favour": "松露炒蛋",
-      "birthPlace": "猪神超神进化挑战获得",
-      "desc": "不知不觉的就长大了，不知不觉的就长胖了。这就是身为小猪的烦恼么？"
-    },
-    {
-      "unitId": 30,
-      "officialPetId": 30,
-      "name": "土猪太郎",
-      "height": "90CM",
-      "weight": "100KG",
-      "favour": "松露炒蛋",
-      "birthPlace": "活动一起跨向2019中获得（活动已下线）",
-      "desc": "值得信赖的大力士。空手就能击碎巨大的岩石。除了肌肉，犀利的甩尾攻击是制胜的法宝。"
-    },
-    {
-      "unitId": 34,
-      "officialPetId": 34,
-      "name": "伊雷",
-      "height": "30CM",
-      "weight": "15KG",
-      "favour": "赛跑",
-      "birthPlace": "蓝龙神庙",
-      "desc": "伊雷小时候总是不懂，为什么自己身上会发电，总是不小心电伤其它的精灵，因此大家都不敢和它一起玩。"
-    },
-    {
-      "unitId": 53,
-      "officialPetId": 53,
-      "name": "弹仔",
-      "height": "35CM",
-      "weight": "22KG",
-      "favour": "大号的波板糖",
-      "birthPlace": "九宫八阵之格挡阵",
-      "desc": "可爱和憨厚是它的代名词，纯洁的眼神，似乎时刻向你透露一个信息，快给我波板糖吃！"
-    },
-    {
-      "unitId": 56,
-      "officialPetId": 56,
-      "name": "阿问",
-      "height": "30CM",
-      "weight": "20KG",
-      "favour": "耍杂技",
-      "birthPlace": "九宫八阵之物攻阵",
-      "desc": "聪明伶俐，天赋极高，调皮好动，从小就梦想自己长大成为一个顶天立地的男子汉"
-    },
-    {
-      "unitId": 10,
-      "officialPetId": 10,
-      "name": "一叶兽",
-      "height": "9CM",
-      "weight": "7KG",
-      "favour": "花蜜",
-      "birthPlace": "风铃路口",
-      "desc": "捉迷藏的时候谁也找不到它。一叶，二叶，三四叶，飞入草丛看不见。"
-    },
-    {
-      "unitId": 11,
-      "officialPetId": 11,
-      "name": "二叶兽",
-      "height": "18CM",
-      "weight": "18KG",
-      "favour": "花蜜",
-      "birthPlace": "由一叶兽进化",
-      "desc": "最喜欢呆在香樟树下，觉得香樟树的叶子和自己的最相像。"
-    },
-    {
-      "unitId": 12,
-      "officialPetId": 12,
-      "name": "三叶兽",
-      "height": "27CM",
-      "weight": "26KG",
-      "favour": "花蜜",
-      "birthPlace": "由二叶兽进化",
-      "desc": "能在草丛中变换自己叶子的颜色，隐藏自己。看准时机发动射出毒针。害怕的时候叶子会变红。"
-    },
-    {
-      "unitId": 25,
-      "officialPetId": 25,
-      "name": "粉嘟嘟",
-      "height": "7CM",
-      "weight": "1KG",
-      "favour": "晒太阳",
-      "birthPlace": "风铃路口",
-      "desc": "许多粉嘟嘟会一起出现，在晴天里随风前往新的树林。带来每个树林的不同故事。"
-    },
-    {
-      "unitId": 26,
-      "officialPetId": 26,
-      "name": "粉绵绵",
-      "height": "9CM",
-      "weight": "2KG",
-      "favour": "晒太阳",
-      "birthPlace": "由粉嘟嘟进化",
-      "desc": "只长大了一点点哦，最讨厌下雨天了。好像学会了弹得更高的技巧。"
-    },
-    {
-      "unitId": 27,
-      "officialPetId": 27,
-      "name": "粉洋洋",
-      "height": "12CM",
-      "weight": "3KG",
-      "favour": "晒太阳",
-      "birthPlace": "由粉绵绵进化",
-      "desc": "希望自己永远都不要长大。希望每天都是晴天。虽然力气很小，但是粉洋洋们明白团结就是力量。"
-    },
-    {
-      "unitId": 119,
-      "officialPetId": 119,
-      "name": "小果宝",
-      "height": "15CM",
-      "weight": "8KG",
-      "favour": "在大树地下乘凉",
-      "birthPlace": "风铃路口(每天14:00-16:00战斗可遇到)",
-      "desc": "小果宝真可谓是一只神奇的精灵，只见它目光迥异，骨骼惊奇，长大定是天赋异禀的武学奇才呀"
-    },
-    {
-      "unitId": 120,
-      "officialPetId": 120,
-      "name": "果宝",
-      "height": "28CM",
-      "weight": "12KG",
-      "favour": "在大树地下乘凉",
-      "birthPlace": "由小果宝进化",
-      "desc": "果宝长大了，顽皮的它也有爱思考的时候，沉思中的它总想搞清楚一个问题：自己到底来自哪里？"
-    },
-    {
-      "unitId": 121,
-      "officialPetId": 121,
-      "name": "金果宝",
-      "height": "46CM",
-      "weight": "21KG",
-      "favour": "在大树地下乘凉",
-      "birthPlace": "由果宝进化",
-      "desc": "传说神奇的金果宝，本是神之境界的一颗仙草，偶然掉落乔乔村，因汲取了天地之灵气，才修得可爱的精灵形，它因难得而十分稀有"
-    },
-    {
-      "unitId": 137,
-      "officialPetId": 137,
-      "name": "牙牙罐",
-      "height": "8CM",
-      "weight": "6KG",
-      "favour": "恶作剧",
-      "birthPlace": "风铃路口",
-      "desc": "身高很矮，体型笨重，有脚有脸，如你所见牙牙罐就是这种变态的精灵。"
-    },
-    {
-      "unitId": 138,
-      "officialPetId": 138,
-      "name": "邪恶罐",
-      "height": "20CM",
-      "weight": "11KG",
-      "favour": "恶作剧",
-      "birthPlace": "由牙牙罐进化",
-      "desc": "邪恶罐总喜欢在自己的罐子里躲来躲去，小邪恶的它最擅长的就是搞各种的恶作剧。"
-    },
-    {
-      "unitId": 139,
-      "officialPetId": 139,
-      "name": "恶魔罐",
-      "height": "38CM",
-      "weight": "26KG",
-      "favour": "恶作剧",
-      "birthPlace": "由邪恶罐进化",
-      "desc": "小小个子的它整天扛着自己的罐子却一点也不嫌累，或许它真的认为自己是传说中的大力士吧。"
-    },
-    {
-      "unitId": 13,
-      "officialPetId": 13,
-      "name": "蟹小星",
-      "height": "11CM",
-      "weight": "4KG",
-      "favour": "唱歌跳舞",
-      "birthPlace": "蓝龙湾",
-      "desc": "蟹小星出生头上就顶着一颗闪闪发亮的星星，于是它觉得自己将来长大了一定是个大明星，就从小苦练唱歌跳舞，要当一个文艺明星。"
-    },
-    {
-      "unitId": 14,
-      "officialPetId": 14,
-      "name": "蟹星星",
-      "height": "35CM",
-      "weight": "20KG",
-      "favour": "唱歌跳舞",
-      "birthPlace": "由蟹小星进化",
-      "desc": "从小就努力练习唱歌跳舞的蟹星星果然很有天赋，它独特的只能横着跳的舞步和好听的嗓音让它更璀璨。"
-    },
-    {
-      "unitId": 15,
-      "officialPetId": 15,
-      "name": "巨星蟹",
-      "height": "67CM",
-      "weight": "35KG",
-      "favour": "唱歌跳舞",
-      "birthPlace": "由蟹星星进化",
-      "desc": "长大后的巨星蟹已经成为蓝龙湾人人知晓的大明星，大家都争相模仿它横行的舞步，还有它那帅气的拉风的发型。"
-    },
-    {
-      "unitId": 16,
-      "officialPetId": 16,
-      "name": "小豌豆",
-      "height": "8CM",
-      "weight": "1KG",
-      "favour": "捉迷藏",
-      "birthPlace": "蓝龙湾",
-      "desc": "小豌豆从小就喜欢捉迷藏，可是它的身体太圆滚了，总是很容易就被发现。"
-    },
-    {
-      "unitId": 17,
-      "officialPetId": 17,
-      "name": "豌豆宝宝",
-      "height": "22CM",
-      "weight": "5KG",
-      "favour": "捉迷藏",
-      "birthPlace": "由小豌豆进化",
-      "desc": "豌豆宝宝有着可爱的大帽子和美丽的绿叶长发，每当和小伙伴捉迷藏时，它就用帽子和长发来掩饰自己。"
-    },
-    {
-      "unitId": 18,
-      "officialPetId": 18,
-      "name": "豌豆小妹",
-      "height": "48CM",
-      "weight": "15KG",
-      "favour": "捉迷藏",
-      "birthPlace": "由豌豆宝宝进化",
-      "desc": "豌豆小妹不仅喜欢捉迷藏，还十分乐于助人，因此大家觉得豌豆小妹越发可爱美丽了。"
-    },
-    {
-      "unitId": 110,
-      "officialPetId": 110,
-      "name": "小绕蛇",
-      "height": "10CM",
-      "weight": "5KG",
-      "favour": "连说10个绕口令",
-      "birthPlace": "流星草原",
-      "desc": "小绕蛇是个喜欢搞怪的孩子，机灵的它不知道从哪里学到那么多的绕口令，时不时就绕几个给你听"
-    },
-    {
-      "unitId": 111,
-      "officialPetId": 111,
-      "name": "绕蛇",
-      "height": "15CM",
-      "weight": "8KG",
-      "favour": "连说10个绕口令",
-      "birthPlace": "由小绕蛇进化",
-      "desc": "搞怪的绕蛇总是用自己的形体的告诉人们，其实传说中的四脚蛇是真的存在的，说别人画蛇添足只能说明自己见识短浅而已"
-    },
-    {
-      "unitId": 112,
-      "officialPetId": 112,
-      "name": "绕绕蛇",
-      "height": "30CM",
-      "weight": "15KG",
-      "favour": "连说10个绕口令",
-      "birthPlace": "由绕蛇进化",
-      "desc": "绕绕蛇有个很自傲的事：在整个精灵世界里，就属它的身材最好，自信的它有自己的凡人凡言：身材好才是真的好"
-    },
-    {
-      "unitId": 116,
-      "officialPetId": 116,
-      "name": "铃儿",
-      "height": "10CM",
-      "weight": "5KG",
-      "favour": "收养流浪猫",
-      "birthPlace": "流星草原",
-      "desc": "对于铃儿来说，奥奇城的生活是那么的美好，所以小小的它总是喜欢伴着自己好听的铃声翩翩起舞"
-    },
-    {
-      "unitId": 117,
-      "officialPetId": 117,
-      "name": "白铃",
-      "height": "15CM",
-      "weight": "8KG",
-      "favour": "收养流浪猫",
-      "birthPlace": "由铃儿进化",
-      "desc": "从小就带在身边的宝贝铃铛是白铃最为珍视的东西，所以它每天紧紧的把它抱在怀中，据说睡觉也不放开呢"
-    },
-    {
-      "unitId": 118,
-      "officialPetId": 118,
-      "name": "银铃",
-      "height": "35CM",
-      "weight": "15KG",
-      "favour": "收养流浪猫",
-      "birthPlace": "由白铃进化",
-      "desc": "长大的银铃还是那么的可爱神秘，虽拥有极强的力量，但外形却像一个较弱的LOLI,真是十分的惹人爱怜"
     }
   ]
 }

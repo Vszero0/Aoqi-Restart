@@ -42,7 +42,9 @@ namespace Aoqi.Tests.EditMode
             var quests = QuestService.ParseCatalog(Read("official-main-quests"));
             var center = WorldConfigReader.ParseMapCatalog(Read("world-maps")).FindById("pet_center");
             Assert.IsTrue(center.Unlocked);
-            Assert.AreEqual(9, challenges.Topics.Count);
+            Assert.AreEqual(120, catalog.Entries.Count);
+            Assert.AreEqual(3, wild.Habitats.Count);
+            Assert.AreEqual(0, challenges.Topics.Count);
             CollectionService.EnsureStarterCaptureBalls(save);
             Assert.AreEqual(4, catalog.Balls.Count);
             foreach (var ball in catalog.Balls) Assert.Greater(save.GetItemCount(ball.ItemId), 0);
@@ -54,7 +56,19 @@ namespace Aoqi.Tests.EditMode
             var sureBall = catalog.Balls.Single(b => b.Guaranteed);
             Assert.IsTrue(CollectionService.TryCaptureWildPet(save, encounter, summary, sureBall, 42u).Success);
 
-            var boss = challenges.Topics.Single(t => t.Id == "challenge_nuoya");
+            var boss = new PetChallengeTopicDef
+            {
+                Id = "synthetic_boss",
+                Name = "测试试炼",
+                RewardUnitId = 1001,
+                RewardLevel = 50,
+                Stages =
+                {
+                    new PetChallengeStageDef { StageId = "synthetic_s1", Title = "第一关", FirstClearGold = 1000 },
+                    new PetChallengeStageDef { StageId = "synthetic_s2", Title = "第二关", FirstClearGold = 2000 },
+                    new PetChallengeStageDef { StageId = "synthetic_s3", Title = "最终关", FirstClearGold = 5000, IsFinalBoss = true }
+                }
+            };
             for (int i = 0; i < boss.Stages.Count; i++)
             {
                 var stage = boss.Stages[i];
@@ -67,6 +81,7 @@ namespace Aoqi.Tests.EditMode
 
             save.CurrentMapId = center.Id;
             var roster = WorldConfigReader.ParseCombinedRoster(RosterFile.Read(), Read("world-roster-overlay"), Read("evolution-roster-overlay"));
+            Assert.AreEqual(120, roster.Count);
             var levels = PetProgressionService.ParseConfig(Read("pet-progression"));
             var config = CultivationConfigs.Parse(Read("stargod-classic"), Read("cultivation-items"));
             var growth = new PetCultivationService(save, roster, levels, config);

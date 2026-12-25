@@ -41,6 +41,7 @@ namespace Aoqi.Runtime.UI
         WildCapturePanelController wildPanel;
         PetChallengePanelController challengePanel;
         ItemShopPanelController shopPanel;
+        PrologueDirector prologueDirector;
         CollectionAssetStore store;
         string defaultHabitatId;
 
@@ -48,7 +49,8 @@ namespace Aoqi.Runtime.UI
         public bool DictionaryOpen => dictPanel != null && dictPanel.IsOpen;
         public bool HasAnyOpenOverlay => QuestOpen || DictionaryOpen
             || (wildPanel != null && wildPanel.IsOpen) || (challengePanel != null && challengePanel.IsOpen)
-            || (shopPanel != null && shopPanel.IsOpen);
+            || (shopPanel != null && shopPanel.IsOpen)
+            || (prologueDirector != null && prologueDirector.HasBlockingOverlay);
 
         public void ConfigureAssets(TextAsset quests, TextAsset questLayout, QuestBoundSprite[] questSprites,
             TextAsset collection, TextAsset wild, TextAsset challenges, TextAsset layout, TextAsset bossLayout,
@@ -112,8 +114,6 @@ namespace Aoqi.Runtime.UI
             wildPanel.Bind(stageRoot, store, colCat, wildCat, save, HandleSaveChanged);
             challengePanel.Bind(stageRoot, store, chalCat, bossLayout, save, HandleSaveChanged);
             shopPanel.Bind(stageRoot, cnFont, flow, HandleSaveChanged);
-            dictPanel.OnGoToWildHabitat += OpenWildCapture;
-            dictPanel.OnGoToChallenge += OpenBossChallenge;
             wildPanel.OnReturnToDictionary += () => OpenDictionary();
             challengePanel.OnReturnToDictionary += () => OpenDictionary();
             dictPanel.OnClosed += hud.RefreshMovementLock;
@@ -124,7 +124,9 @@ namespace Aoqi.Runtime.UI
             BuildHud(stageRoot, cache);
 
             var route = flow.ConsumePendingReturnRoute();
-            if (route == null) return;
+            prologueDirector = stageRoot.gameObject.AddComponent<PrologueDirector>();
+            prologueDirector.Initialize(stageRoot, hud, maps, questPanel, qiqi, cache, cnFont);
+            if (route == null || route.ReturnToPanel == "prologue") return;
             if (route.ReturnToPanel == "wild") OpenWildCapture(route.WildHabitatId);
             else if (route.ReturnToPanel == "challenge") OpenBossChallenge(route.ChallengeTopicId);
             else if (route.ReturnToPanel == "quest")
@@ -291,10 +293,7 @@ namespace Aoqi.Runtime.UI
 
         public void OpenBossChallenge(string topicId = null)
         {
-            if (DictionaryOpen) dictPanel.Close();
-            if (wildPanel.IsOpen) wildPanel.Close();
-            challengePanel.OpenTopic(topicId);
-            hud.RefreshMovementLock();
+            hud?.ShowModal("挑战暂未开放", "经典精灵挑战正在重构中，当前暂未开放。");
         }
 
         void BuildHud(RectTransform stage, PetAssetCache cache)
@@ -344,7 +343,11 @@ namespace Aoqi.Runtime.UI
                 machine.sizeDelta = new Vector2(554, 472);
                 MountSign(machine, "talent", 600, 32, TalentHit);
                 var reform = machine.GetComponent<Button>();
-                Hotspot(center, "npc_lefei", 374, 238, 633, 534, 222, 204, reform.onClick.Invoke);
+                Hotspot(center, "npc_lefei", 374, 238, 633, 534, 222, 204, () =>
+                {
+                    if (prologueDirector != null && prologueDirector.TryHandleLeFeiClick()) return;
+                    reform.onClick.Invoke();
+                });
                 Hotspot(center, "pokedex", 1574, 390, 1850, 616, 1573, 280, () => hud.OpenPetDictionary());
             }
 
@@ -352,7 +355,7 @@ namespace Aoqi.Runtime.UI
             if (arena != null)
             {
                 arena.Find("OpenChallenge")?.gameObject.SetActive(false);
-                Hotspot(arena, "ares", 704, 40, 1216, 480, 821, 366, () => hud.OpenBossChallenge());
+                Hotspot(arena, "ares", 704, 40, 1216, 480, 821, 366, () => OpenBossChallenge());
             }
 
             hospital = CollectionAssetStore.Node(stage, "HospitalHotspots", 0, 0, 1920, 1120);

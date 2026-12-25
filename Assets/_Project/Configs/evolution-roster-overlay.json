@@ -489,150 +489,6 @@
     ]
   },
   {
-    "id": 29,
-    "officialPetId": 29,
-    "name": "土猪次郎",
-    "era": "初代精灵 (2012)",
-    "element": "土",
-    "role": "肉盾",
-    "isBoss": false,
-    "basicPower": 3980,
-    "loreSummary": "不知不觉的就长大了，不知不觉的就长胖了。这就是身为小猪的烦恼么？",
-    "baseStats": {
-      "hp": 7682,
-      "pAtk": 3136,
-      "mAtk": 2000,
-      "pDef": 1516,
-      "mDef": 517,
-      "sAtk": 7176,
-      "sDef": 4776,
-      "speed": 163
-    },
-    "innateRatesBP": {
-      "hit": 0,
-      "dodge": 0,
-      "break": 0,
-      "block": 400,
-      "crit": 0,
-      "antiCrit": 0
-    },
-    "normalSkill": {
-      "name": "大撞击",
-      "loreDescription": "对单个敌人造成物攻伤害。提升自身物防，持续2回合。",
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "channel": "physical",
-          "powerBP": 10300
-        },
-        {
-          "type": "addBuff",
-          "target": "self",
-          "stat": "pDef",
-          "amountBP": 1200,
-          "turns": 2
-        }
-      ]
-    },
-    "superSkill": {
-      "name": "碎石",
-      "loreDescription": "对单个敌人造成超杀伤害。为自己添加护盾。",
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "channel": "super",
-          "powerBP": 14200
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "powerBP": 1400
-        }
-      ]
-    },
-    "passive": []
-  },
-  {
-    "id": 30,
-    "officialPetId": 30,
-    "name": "土猪太郎",
-    "era": "初代精灵 (2012)",
-    "element": "土",
-    "role": "肉盾",
-    "isBoss": false,
-    "basicPower": 5030,
-    "loreSummary": "值得信赖的大力士。空手就能击碎巨大的岩石。除了肌肉，犀利的甩尾攻击是制胜的法宝。",
-    "baseStats": {
-      "hp": 9182,
-      "pAtk": 3436,
-      "mAtk": 2000,
-      "pDef": 1916,
-      "mDef": 654,
-      "sAtk": 8280,
-      "sDef": 6036,
-      "speed": 184
-    },
-    "innateRatesBP": {
-      "hit": 0,
-      "dodge": 0,
-      "break": 0,
-      "block": 800,
-      "crit": 0,
-      "antiCrit": 0
-    },
-    "normalSkill": {
-      "name": "甩尾",
-      "loreDescription": "对单个敌人造成物攻伤害。提升自身物防，持续2回合。同时提升格挡2回合。",
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "channel": "physical",
-          "powerBP": 10500
-        },
-        {
-          "type": "addBuff",
-          "target": "self",
-          "stat": "pDef",
-          "amountBP": 1500,
-          "turns": 2
-        },
-        {
-          "type": "addBuff",
-          "target": "self",
-          "stat": "block",
-          "amountBP": 1000,
-          "turns": 2
-        }
-      ]
-    },
-    "superSkill": {
-      "name": "碎大石",
-      "loreDescription": "对单个敌人造成超杀伤害。为自己添加护盾。嘲讽2回合。",
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "channel": "super",
-          "powerBP": 15000
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "powerBP": 1600
-        },
-        {
-          "type": "taunt",
-          "target": "self",
-          "turns": 2
-        }
-      ]
-    },
-    "passive": []
-  },
-  {
     "id": 11,
     "officialPetId": 11,
     "name": "二叶兽",
@@ -765,398 +621,6 @@
           "value": 950,
           "turns": 2,
           "condition": "onHit"
-        }
-      ]
-    },
-    "passive": []
-  },
-  {
-    "id": 26,
-    "officialPetId": 26,
-    "name": "粉绵绵",
-    "era": "初代野生精灵·一进 (2012)",
-    "element": "草",
-    "role": "平衡",
-    "isBoss": false,
-    "basicPower": 3530,
-    "loreSummary": "只长大了一点点哦，最讨厌下雨天了。好像学会了弹得更高的技巧。",
-    "baseStats": {
-      "hp": 4940,
-      "pAtk": 3848,
-      "mAtk": 2000,
-      "pDef": 940,
-      "mDef": 1078,
-      "sAtk": 8880,
-      "sDef": 2820,
-      "speed": 172
-    },
-    "innateRatesBP": {
-      "hit": 100,
-      "dodge": 100,
-      "break": 0,
-      "block": 200,
-      "crit": 0,
-      "antiCrit": 0
-    },
-    "normalSkill": {
-      "name": "用力撞击",
-      "loreDescription": "仗着自己软绵绵的，就算用力撞击别人，自己也不痛，同时提升自身物防。",
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "channel": "physical",
-          "powerBP": 10300
-        },
-        {
-          "type": "addBuff",
-          "target": "self",
-          "stat": "pDef",
-          "amountBP": 1000,
-          "turns": 2
-        }
-      ]
-    },
-    "superSkill": {
-      "name": "粉红皮球",
-      "loreDescription": "小心！粉绵绵的粉红皮球来喽！攻击对手并提升自身物防。",
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "channel": "super",
-          "powerBP": 14800
-        },
-        {
-          "type": "addBuff",
-          "target": "self",
-          "stat": "pDef",
-          "amountBP": 1200,
-          "turns": 2
-        }
-      ]
-    },
-    "passive": []
-  },
-  {
-    "id": 27,
-    "officialPetId": 27,
-    "name": "粉洋洋",
-    "era": "初代野生精灵·终进 (2012)",
-    "element": "草",
-    "role": "平衡",
-    "isBoss": false,
-    "basicPower": 4430,
-    "loreSummary": "希望自己永远都不要长大。希望每天都是晴天。虽然力气很小，但是粉洋洋们明白团结就是力量。",
-    "baseStats": {
-      "hp": 5690,
-      "pAtk": 4320,
-      "mAtk": 2000,
-      "pDef": 1180,
-      "mDef": 1353,
-      "sAtk": 10380,
-      "sDef": 3540,
-      "speed": 196
-    },
-    "innateRatesBP": {
-      "hit": 200,
-      "dodge": 200,
-      "break": 0,
-      "block": 400,
-      "crit": 0,
-      "antiCrit": 0
-    },
-    "normalSkill": {
-      "name": "全力撞击",
-      "loreDescription": "粉洋洋越长越软蓬蓬的，既然这样，就全力去撞吧，同时提升自身物防。",
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "channel": "physical",
-          "powerBP": 10500
-        },
-        {
-          "type": "addBuff",
-          "target": "self",
-          "stat": "pDef",
-          "amountBP": 1200,
-          "turns": 2
-        }
-      ]
-    },
-    "superSkill": {
-      "name": "粉红飞球",
-      "loreDescription": "小心！粉洋洋的粉红皮球飞向你喽！攻击对手并为自己添加护盾。",
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "channel": "super",
-          "powerBP": 15500
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "powerBP": 1200
-        }
-      ]
-    },
-    "passive": []
-  },
-  {
-    "id": 120,
-    "officialPetId": 120,
-    "name": "果宝",
-    "era": "初代稀有野生精灵·一进 (2012)",
-    "element": "草",
-    "role": "魔法",
-    "isBoss": false,
-    "basicPower": 3980,
-    "loreSummary": "果宝长大了，顽皮的它也有爱思考的时候，沉思中的它总想搞清楚一个问题：自己到底来自哪里？",
-    "baseStats": {
-      "hp": 3590,
-      "pAtk": 2000,
-      "mAtk": 5180,
-      "pDef": 376,
-      "mDef": 2084,
-      "sAtk": 10500,
-      "sDef": 1128,
-      "speed": 154
-    },
-    "innateRatesBP": {
-      "hit": 0,
-      "dodge": 0,
-      "break": 400,
-      "block": 0,
-      "crit": 100,
-      "antiCrit": 0
-    },
-    "normalSkill": {
-      "name": "各种豆",
-      "loreDescription": "谁也不知道到底有多少种豆，对对手造成魔攻伤害。",
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "channel": "magic",
-          "powerBP": 10300
-        }
-      ]
-    },
-    "superSkill": {
-      "name": "急速闪避",
-      "loreDescription": "释放超杀攻击对手，同时提升自身闪避率20%，持续2回合。",
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "channel": "super",
-          "powerBP": 15200
-        },
-        {
-          "type": "addBuff",
-          "target": "self",
-          "stat": "dodge",
-          "amountBP": 2000,
-          "turns": 2
-        }
-      ]
-    },
-    "passive": []
-  },
-  {
-    "id": 121,
-    "officialPetId": 121,
-    "name": "金果宝",
-    "era": "初代稀有野生精灵·终进 (2012)",
-    "element": "草",
-    "role": "魔法",
-    "isBoss": false,
-    "basicPower": 5030,
-    "loreSummary": "传说神奇的金果宝，本是神之境界的一颗仙草，偶然掉落乔乔村，因汲取了天地之灵气，才修得可爱的精灵形，它因难得而十分稀有。",
-    "baseStats": {
-      "hp": 4010,
-      "pAtk": 2000,
-      "mAtk": 6020,
-      "pDef": 476,
-      "mDef": 2634,
-      "sAtk": 12480,
-      "sDef": 1428,
-      "speed": 172
-    },
-    "innateRatesBP": {
-      "hit": 0,
-      "dodge": 0,
-      "break": 600,
-      "block": 0,
-      "crit": 200,
-      "antiCrit": 0
-    },
-    "normalSkill": {
-      "name": "怪豆拼盘",
-      "loreDescription": "各种怪豆，雷也雷死你，攻击对手并提升自身魔攻。",
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "channel": "magic",
-          "powerBP": 10500
-        },
-        {
-          "type": "addBuff",
-          "target": "self",
-          "stat": "mAtk",
-          "amountBP": 1000,
-          "turns": 2
-        }
-      ]
-    },
-    "superSkill": {
-      "name": "闪灵屏护",
-      "loreDescription": "释放超杀攻击对手，同时提升自身闪避率20%，持续2回合。",
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "channel": "super",
-          "powerBP": 16200
-        },
-        {
-          "type": "addBuff",
-          "target": "self",
-          "stat": "dodge",
-          "amountBP": 2000,
-          "turns": 2
-        }
-      ]
-    },
-    "passive": []
-  },
-  {
-    "id": 138,
-    "officialPetId": 138,
-    "name": "邪恶罐",
-    "era": "初代野生精灵·一进 (2012)",
-    "element": "土",
-    "role": "利爪",
-    "isBoss": false,
-    "basicPower": 3530,
-    "loreSummary": "邪恶罐总喜欢在自己的罐子里躲来躲去，小邪恶的它最擅长的就是搞各种的恶作剧。",
-    "baseStats": {
-      "hp": 3878,
-      "pAtk": 4556,
-      "mAtk": 2000,
-      "pDef": 352,
-      "mDef": 484,
-      "sAtk": 10620,
-      "sDef": 0,
-      "speed": 190
-    },
-    "innateRatesBP": {
-      "hit": 0,
-      "dodge": 200,
-      "break": 0,
-      "block": 0,
-      "crit": 200,
-      "antiCrit": 0
-    },
-    "normalSkill": {
-      "name": "尾刺",
-      "loreDescription": "邪恶罐的尾刺看来又尖了不少，攻击对手并提升自身物攻。",
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "channel": "physical",
-          "powerBP": 10300
-        },
-        {
-          "type": "addBuff",
-          "target": "self",
-          "stat": "pAtk",
-          "amountBP": 1000,
-          "turns": 2
-        }
-      ]
-    },
-    "superSkill": {
-      "name": "呆呆罐击",
-      "loreDescription": "看似呆呆，实则很猛烈。",
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "channel": "super",
-          "powerBP": 15000
-        }
-      ]
-    },
-    "passive": []
-  },
-  {
-    "id": 139,
-    "officialPetId": 139,
-    "name": "恶魔罐",
-    "era": "初代野生精灵·终进 (2012)",
-    "element": "土",
-    "role": "利爪",
-    "isBoss": false,
-    "basicPower": 4430,
-    "loreSummary": "小小个子的它整天扛着自己的罐子却一点也不嫌累，或许它真的认为自己是传说中的大力士吧。",
-    "baseStats": {
-      "hp": 4358,
-      "pAtk": 5208,
-      "mAtk": 2000,
-      "pDef": 440,
-      "mDef": 605,
-      "sAtk": 12564,
-      "sDef": 0,
-      "speed": 220
-    },
-    "innateRatesBP": {
-      "hit": 0,
-      "dodge": 400,
-      "break": 0,
-      "block": 0,
-      "crit": 400,
-      "antiCrit": 0
-    },
-    "normalSkill": {
-      "name": "甩尾",
-      "loreDescription": "恶魔罐甩起尾巴来就是一阵风，攻击对手并提升自身物攻。",
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "channel": "physical",
-          "powerBP": 10500
-        },
-        {
-          "type": "addBuff",
-          "target": "self",
-          "stat": "pAtk",
-          "amountBP": 1200,
-          "turns": 2
-        }
-      ]
-    },
-    "superSkill": {
-      "name": "痛苦罐击",
-      "loreDescription": "一击就让人很痛苦的神技，攻击对手并提升自身暴击率。",
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "channel": "super",
-          "powerBP": 15800
-        },
-        {
-          "type": "addBuff",
-          "target": "self",
-          "stat": "crit",
-          "amountBP": 1200,
-          "turns": 2
         }
       ]
     },
@@ -1431,6 +895,1020 @@
     "passive": []
   },
   {
+    "id": 26,
+    "officialPetId": 26,
+    "name": "粉绵绵",
+    "era": "初代野生精灵·一进 (2012)",
+    "element": "草",
+    "role": "平衡",
+    "isBoss": false,
+    "basicPower": 3530,
+    "loreSummary": "只长大了一点点哦，最讨厌下雨天了。好像学会了弹得更高的技巧。",
+    "baseStats": {
+      "hp": 4940,
+      "pAtk": 3848,
+      "mAtk": 2000,
+      "pDef": 940,
+      "mDef": 1078,
+      "sAtk": 8880,
+      "sDef": 2820,
+      "speed": 172
+    },
+    "innateRatesBP": {
+      "hit": 100,
+      "dodge": 100,
+      "break": 0,
+      "block": 200,
+      "crit": 0,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "用力撞击",
+      "loreDescription": "仗着自己软绵绵的，就算用力撞击别人，自己也不痛，同时提升自身物防。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10300
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pDef",
+          "amountBP": 1000,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "粉红皮球",
+      "loreDescription": "小心！粉绵绵的粉红皮球来喽！攻击对手并提升自身物防。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14800
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pDef",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 27,
+    "officialPetId": 27,
+    "name": "粉洋洋",
+    "era": "初代野生精灵·终进 (2012)",
+    "element": "草",
+    "role": "平衡",
+    "isBoss": false,
+    "basicPower": 4430,
+    "loreSummary": "希望自己永远都不要长大。希望每天都是晴天。虽然力气很小，但是粉洋洋们明白团结就是力量。",
+    "baseStats": {
+      "hp": 5690,
+      "pAtk": 4320,
+      "mAtk": 2000,
+      "pDef": 1180,
+      "mDef": 1353,
+      "sAtk": 10380,
+      "sDef": 3540,
+      "speed": 196
+    },
+    "innateRatesBP": {
+      "hit": 200,
+      "dodge": 200,
+      "break": 0,
+      "block": 400,
+      "crit": 0,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "全力撞击",
+      "loreDescription": "粉洋洋越长越软蓬蓬的，既然这样，就全力去撞吧，同时提升自身物防。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pDef",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "粉红飞球",
+      "loreDescription": "小心！粉洋洋的粉红皮球飞向你喽！攻击对手并为自己添加护盾。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 15500
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "powerBP": 1200
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 29,
+    "officialPetId": 29,
+    "name": "土猪次郎",
+    "era": "初代精灵 (2012)",
+    "element": "土",
+    "role": "肉盾",
+    "isBoss": false,
+    "basicPower": 3980,
+    "loreSummary": "不知不觉的就长大了，不知不觉的就长胖了。这就是身为小猪的烦恼么？",
+    "baseStats": {
+      "hp": 7682,
+      "pAtk": 3136,
+      "mAtk": 2000,
+      "pDef": 1516,
+      "mDef": 517,
+      "sAtk": 7176,
+      "sDef": 4776,
+      "speed": 163
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 400,
+      "crit": 0,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "大撞击",
+      "loreDescription": "对单个敌人造成物攻伤害。提升自身物防，持续2回合。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10300
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pDef",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "碎石",
+      "loreDescription": "对单个敌人造成超杀伤害。为自己添加护盾。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14200
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "powerBP": 1400
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 30,
+    "officialPetId": 30,
+    "name": "土猪太郎",
+    "era": "初代精灵 (2012)",
+    "element": "土",
+    "role": "肉盾",
+    "isBoss": false,
+    "basicPower": 5030,
+    "loreSummary": "值得信赖的大力士。空手就能击碎巨大的岩石。除了肌肉，犀利的甩尾攻击是制胜的法宝。",
+    "baseStats": {
+      "hp": 9182,
+      "pAtk": 3436,
+      "mAtk": 2000,
+      "pDef": 1916,
+      "mDef": 654,
+      "sAtk": 8280,
+      "sDef": 6036,
+      "speed": 184
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 800,
+      "crit": 0,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "甩尾",
+      "loreDescription": "对单个敌人造成物攻伤害。提升自身物防，持续2回合。同时提升格挡2回合。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pDef",
+          "amountBP": 1500,
+          "turns": 2
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "block",
+          "amountBP": 1000,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "碎大石",
+      "loreDescription": "对单个敌人造成超杀伤害。为自己添加护盾。嘲讽2回合。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 15000
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "powerBP": 1600
+        },
+        {
+          "type": "taunt",
+          "target": "self",
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 35,
+    "officialPetId": 35,
+    "name": "伊雷克",
+    "era": "经典基础属性时代",
+    "element": "电",
+    "role": "利爪",
+    "isBoss": false,
+    "basicPower": 3530,
+    "loreSummary": "长大后的伊雷克终于学会控制自己身上发出来的电，并且能借助电的威力成为一个跑步健将。",
+    "baseStats": {
+      "hp": 3878,
+      "pAtk": 4508,
+      "mAtk": 2000,
+      "pDef": 392,
+      "mDef": 539,
+      "sAtk": 10620,
+      "sDef": 0,
+      "speed": 190
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 200,
+      "break": 0,
+      "block": 0,
+      "crit": 200,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "一爪",
+      "loreDescription": "鹰爪手的极度弱化版",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10200
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 1000,
+          "turns": 2,
+          "condition": "onHit"
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "闪电球",
+      "loreDescription": "伊雷克成功控制自身电力之后的杰作",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 12500
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 36,
+    "officialPetId": 36,
+    "name": "伊雷克斯",
+    "era": "经典基础属性时代",
+    "element": "电",
+    "role": "利爪",
+    "isBoss": false,
+    "basicPower": 4430,
+    "loreSummary": "伊雷克斯有着电光般的奔跑速度，它的梦想就是成为蓝龙湾跑的最快的精灵。",
+    "baseStats": {
+      "hp": 4358,
+      "pAtk": 5148,
+      "mAtk": 2000,
+      "pDef": 492,
+      "mDef": 676,
+      "sAtk": 12564,
+      "sDef": 0,
+      "speed": 220
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 400,
+      "break": 0,
+      "block": 0,
+      "crit": 400,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "一抓",
+      "loreDescription": "平凡无奇的一抓，由于有了伊雷克斯而显得不同",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10200
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 1000,
+          "turns": 2,
+          "condition": "onHit"
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "球状闪电",
+      "loreDescription": "见过球状的闪电吗？见过你就懂了",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 12500
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 54,
+    "officialPetId": 54,
+    "name": "小弹",
+    "era": "经典基础属性时代",
+    "element": "土",
+    "role": "平衡",
+    "isBoss": false,
+    "basicPower": 4430,
+    "loreSummary": "马步扎稳，心中自有乾坤，静下心来，其实万物中都可以悟出最强的功力。",
+    "baseStats": {
+      "hp": 5984,
+      "pAtk": 3624,
+      "mAtk": 2000,
+      "pDef": 1104,
+      "mDef": 913,
+      "sAtk": 8976,
+      "sDef": 3312,
+      "speed": 172
+    },
+    "innateRatesBP": {
+      "hit": 100,
+      "dodge": 100,
+      "break": 0,
+      "block": 200,
+      "crit": 0,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "长拳",
+      "loreDescription": "马步扎稳，长拳要你命",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "八卦掌",
+      "loreDescription": "格挡率提升30%",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 11800
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "damageReduce",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 55,
+    "officialPetId": 55,
+    "name": "弹弹",
+    "era": "经典基础属性时代",
+    "element": "土",
+    "role": "平衡",
+    "isBoss": false,
+    "basicPower": 5630,
+    "loreSummary": "借力打力，万法自然，以守为攻，攻守兼备才是王道，这就是我弹弹的格挡阵",
+    "baseStats": {
+      "hp": 7064,
+      "pAtk": 4064,
+      "mAtk": 2000,
+      "pDef": 1404,
+      "mDef": 1160,
+      "sAtk": 10596,
+      "sDef": 4212,
+      "speed": 196
+    },
+    "innateRatesBP": {
+      "hit": 200,
+      "dodge": 200,
+      "break": 0,
+      "block": 400,
+      "crit": 0,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "太极拳",
+      "loreDescription": "身边有水波团聚",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "先天八卦",
+      "loreDescription": "格挡率提升30%",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 11800
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "damageReduce",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 57,
+    "officialPetId": 57,
+    "name": "小问",
+    "era": "经典基础属性时代",
+    "element": "火",
+    "role": "利爪",
+    "isBoss": false,
+    "basicPower": 4430,
+    "loreSummary": "为自己的成为大侠的梦想开始了流浪的生活，四处行侠仗义，在江湖传下盛名",
+    "baseStats": {
+      "hp": 3992,
+      "pAtk": 4968,
+      "mAtk": 2000,
+      "pDef": 368,
+      "mDef": 506,
+      "sAtk": 10308,
+      "sDef": 0,
+      "speed": 190
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 200,
+      "break": 0,
+      "block": 0,
+      "crit": 200,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "铁棍",
+      "loreDescription": "铁棍击打，不可小视",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10200
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 1000,
+          "turns": 2,
+          "condition": "onHit"
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "火云棍",
+      "loreDescription": "提升自己40%物攻",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 12500
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 58,
+    "officialPetId": 58,
+    "name": "问问",
+    "era": "经典基础属性时代",
+    "element": "火",
+    "role": "利爪",
+    "isBoss": false,
+    "basicPower": 5630,
+    "loreSummary": "大侠神马的都是浮云啦，我问问可是齐天大圣孙悟空的后代哦，以后有什么难事就包在俺老孙身上了。",
+    "baseStats": {
+      "hp": 4532,
+      "pAtk": 5772,
+      "mAtk": 2000,
+      "pDef": 468,
+      "mDef": 643,
+      "sAtk": 12288,
+      "sDef": 0,
+      "speed": 220
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 400,
+      "break": 0,
+      "block": 0,
+      "crit": 400,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "金刚棍",
+      "loreDescription": "金刚棍击，震慑四方",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10200
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 1000,
+          "turns": 2,
+          "condition": "onHit"
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "火云灌日",
+      "loreDescription": "提升自己40%物攻",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 12500
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 72,
+    "officialPetId": 72,
+    "name": "卡丽雅",
+    "era": "经典基础属性时代",
+    "element": "风",
+    "role": "治疗",
+    "isBoss": false,
+    "basicPower": 4880,
+    "loreSummary": "卡丽雅是那么的美丽优雅，一招星落，美如梦幻，你尚在惊艳，就已被那数枚星星带去一个永远静谧的世界了",
+    "baseStats": {
+      "hp": 4706,
+      "pAtk": 2000,
+      "mAtk": 4710,
+      "pDef": 360,
+      "mDef": 1589,
+      "sAtk": 10848,
+      "sDef": 2160,
+      "speed": 163
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 200,
+      "break": 100,
+      "block": 0,
+      "crit": 0,
+      "antiCrit": 100
+    },
+    "normalSkill": {
+      "name": "星落",
+      "loreDescription": "数枚星落，美如梦幻",
+      "effects": [
+        {
+          "type": "heal",
+          "target": "allyLow",
+          "stat": "mAtk",
+          "powerBP": 8500
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "圣羽安神",
+      "loreDescription": "圣羽安神，治疗，并提升自己40%魔攻",
+      "effects": [
+        {
+          "type": "heal",
+          "target": "allyAll",
+          "stat": "sAtk",
+          "powerBP": 6500
+        },
+        {
+          "type": "addBuff",
+          "target": "allyAll",
+          "stat": "damageReduce",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 73,
+    "officialPetId": 73,
+    "name": "卡雅公主",
+    "era": "经典基础属性时代",
+    "element": "风",
+    "role": "治疗",
+    "isBoss": false,
+    "basicPower": 6230,
+    "loreSummary": "一轮白月由你头顶升起，月光缓缓泄下，在你还未感觉到危险的时候，死亡已经降临…在神奇的奥奇城不要小瞧你的任何一个对手",
+    "baseStats": {
+      "hp": 5456,
+      "pAtk": 2000,
+      "mAtk": 5460,
+      "pDef": 460,
+      "mDef": 2282,
+      "sAtk": 13020,
+      "sDef": 2760,
+      "speed": 184
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 400,
+      "break": 200,
+      "block": 0,
+      "crit": 0,
+      "antiCrit": 200
+    },
+    "normalSkill": {
+      "name": "月蚀",
+      "loreDescription": "弯月头顶升起，月光缓缓泄下",
+      "effects": [
+        {
+          "type": "heal",
+          "target": "allyLow",
+          "stat": "mAtk",
+          "powerBP": 8500
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "天籁洗心",
+      "loreDescription": "天籁洗心，治疗，并提升自己40%魔攻",
+      "effects": [
+        {
+          "type": "heal",
+          "target": "allyAll",
+          "stat": "sAtk",
+          "powerBP": 6500
+        },
+        {
+          "type": "addBuff",
+          "target": "allyAll",
+          "stat": "damageReduce",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 78,
+    "officialPetId": 78,
+    "name": "小绝",
+    "era": "经典基础属性时代",
+    "element": "冰",
+    "role": "平衡",
+    "isBoss": false,
+    "basicPower": 4430,
+    "loreSummary": "行走江湖靠的就是本事和义气，小绝就是这样一位热血的青年。",
+    "baseStats": {
+      "hp": 5318,
+      "pAtk": 3772,
+      "mAtk": 2000,
+      "pDef": 736,
+      "mDef": 1012,
+      "sAtk": 9864,
+      "sDef": 3312,
+      "speed": 172
+    },
+    "innateRatesBP": {
+      "hit": 100,
+      "dodge": 100,
+      "break": 0,
+      "block": 200,
+      "crit": 0,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "冰魄枪",
+      "loreDescription": "听名字就知道很霸气",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "寒冰决",
+      "loreDescription": "冻伤",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 11800
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "damageReduce",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 79,
+    "officialPetId": 79,
+    "name": "绝绝",
+    "era": "经典基础属性时代",
+    "element": "冰",
+    "role": "平衡",
+    "isBoss": false,
+    "basicPower": 5630,
+    "loreSummary": "拥有强大气场和众多粉丝的绝绝，却总是纠结于：\"我和问问到底谁是天下第一\"的问题。",
+    "baseStats": {
+      "hp": 6218,
+      "pAtk": 4252,
+      "mAtk": 2000,
+      "pDef": 936,
+      "mDef": 1287,
+      "sAtk": 11724,
+      "sDef": 4212,
+      "speed": 196
+    },
+    "innateRatesBP": {
+      "hit": 200,
+      "dodge": 200,
+      "break": 0,
+      "block": 400,
+      "crit": 0,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "冰魄银枪",
+      "loreDescription": "银枪一出，冰封十里",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "玄冰神决",
+      "loreDescription": "强效冻伤",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 11800
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "damageReduce",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 105,
+    "officialPetId": 105,
+    "name": "寒冰",
+    "era": "经典基础属性时代",
+    "element": "冰",
+    "role": "平衡",
+    "isBoss": false,
+    "basicPower": 4880,
+    "loreSummary": "俗话说，侠骨也有柔情，帅气的寒冰王子也有一个未完成的心愿，那就是能早日找到它心目中的白雪公主。",
+    "baseStats": {
+      "hp": 5120,
+      "pAtk": 3688,
+      "mAtk": 2000,
+      "pDef": 1084,
+      "mDef": 1589,
+      "sAtk": 9192,
+      "sDef": 3252,
+      "speed": 181
+    },
+    "innateRatesBP": {
+      "hit": 100,
+      "dodge": 100,
+      "break": 0,
+      "block": 200,
+      "crit": 0,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "寒光斩",
+      "loreDescription": "挥刀斩击，恰如寒光扑面",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "寒冻冰洁",
+      "loreDescription": "攻击敌方身后且相邻的精灵",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 11800
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "damageReduce",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 106,
+    "officialPetId": 106,
+    "name": "寒冰骑士",
+    "era": "经典基础属性时代",
+    "element": "冰",
+    "role": "平衡",
+    "isBoss": false,
+    "basicPower": 6230,
+    "loreSummary": "寒光四袭，霸体外露，这一切对于冷酷的寒冰骑士来说，只能是名副其实的形容，似乎它天生就是冰之王者。",
+    "baseStats": {
+      "hp": 5978,
+      "pAtk": 4156,
+      "mAtk": 2000,
+      "pDef": 1384,
+      "mDef": 2029,
+      "sAtk": 10908,
+      "sDef": 4152,
+      "speed": 208
+    },
+    "innateRatesBP": {
+      "hit": 200,
+      "dodge": 200,
+      "break": 0,
+      "block": 400,
+      "crit": 0,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "碎魂芒刺",
+      "loreDescription": "芒刺之下，魂魄尽碎",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "冰封终结",
+      "loreDescription": "攻击敌方身后且相邻的精灵",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 11800
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "damageReduce",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
     "id": 111,
     "officialPetId": 111,
     "name": "绕蛇",
@@ -1694,5 +2172,1589 @@
       ]
     },
     "passive": []
+  },
+  {
+    "id": 120,
+    "officialPetId": 120,
+    "name": "果宝",
+    "era": "初代稀有野生精灵·一进 (2012)",
+    "element": "草",
+    "role": "魔法",
+    "isBoss": false,
+    "basicPower": 3980,
+    "loreSummary": "果宝长大了，顽皮的它也有爱思考的时候，沉思中的它总想搞清楚一个问题：自己到底来自哪里？",
+    "baseStats": {
+      "hp": 3590,
+      "pAtk": 2000,
+      "mAtk": 5180,
+      "pDef": 376,
+      "mDef": 2084,
+      "sAtk": 10500,
+      "sDef": 1128,
+      "speed": 154
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 400,
+      "block": 0,
+      "crit": 100,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "各种豆",
+      "loreDescription": "谁也不知道到底有多少种豆，对对手造成魔攻伤害。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "magic",
+          "powerBP": 10300
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "急速闪避",
+      "loreDescription": "释放超杀攻击对手，同时提升自身闪避率20%，持续2回合。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 15200
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "dodge",
+          "amountBP": 2000,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 121,
+    "officialPetId": 121,
+    "name": "金果宝",
+    "era": "初代稀有野生精灵·终进 (2012)",
+    "element": "草",
+    "role": "魔法",
+    "isBoss": false,
+    "basicPower": 5030,
+    "loreSummary": "传说神奇的金果宝，本是神之境界的一颗仙草，偶然掉落乔乔村，因汲取了天地之灵气，才修得可爱的精灵形，它因难得而十分稀有。",
+    "baseStats": {
+      "hp": 4010,
+      "pAtk": 2000,
+      "mAtk": 6020,
+      "pDef": 476,
+      "mDef": 2634,
+      "sAtk": 12480,
+      "sDef": 1428,
+      "speed": 172
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 600,
+      "block": 0,
+      "crit": 200,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "怪豆拼盘",
+      "loreDescription": "各种怪豆，雷也雷死你，攻击对手并提升自身魔攻。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "magic",
+          "powerBP": 10500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "mAtk",
+          "amountBP": 1000,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "闪灵屏护",
+      "loreDescription": "释放超杀攻击对手，同时提升自身闪避率20%，持续2回合。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 16200
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "dodge",
+          "amountBP": 2000,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 129,
+    "officialPetId": 129,
+    "name": "宝宝鸟",
+    "era": "经典基础属性时代",
+    "element": "普",
+    "role": "平衡",
+    "isBoss": false,
+    "basicPower": 3980,
+    "loreSummary": "宝宝鸟背着自己的家当，开始了游历世界的生活，行程中却因为太老实，而总是被坏人所骗。",
+    "baseStats": {
+      "hp": 5408,
+      "pAtk": 3516,
+      "mAtk": 2000,
+      "pDef": 1364,
+      "mDef": 1039,
+      "sAtk": 8772,
+      "sDef": 4092,
+      "speed": 163
+    },
+    "innateRatesBP": {
+      "hit": 100,
+      "dodge": 100,
+      "break": 0,
+      "block": 200,
+      "crit": 0,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "炫影背包",
+      "loreDescription": "宝宝鸟甩起背包还挺快",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "百元大钞",
+      "loreDescription": "%几率令对手击晕",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 11800
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "damageReduce",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 130,
+    "officialPetId": 130,
+    "name": "宝石鸟",
+    "era": "经典基础属性时代",
+    "element": "普",
+    "role": "平衡",
+    "isBoss": false,
+    "basicPower": 5030,
+    "loreSummary": "经过了大半辈子的游历生活，低调的宝石鸟，已经由呆傻变为大智若愚的形象，没变的是它现在依然很有钱。",
+    "baseStats": {
+      "hp": 6308,
+      "pAtk": 3916,
+      "mAtk": 2000,
+      "pDef": 1724,
+      "mDef": 1314,
+      "sAtk": 10296,
+      "sDef": 5172,
+      "speed": 184
+    },
+    "innateRatesBP": {
+      "hit": 200,
+      "dodge": 200,
+      "break": 0,
+      "block": 400,
+      "crit": 0,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "背包要你命",
+      "loreDescription": "难道是传说中的要你命三千",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "宝石一击",
+      "loreDescription": "%几率令对手击晕",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 11800
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "damageReduce",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 138,
+    "officialPetId": 138,
+    "name": "邪恶罐",
+    "era": "初代野生精灵·一进 (2012)",
+    "element": "土",
+    "role": "利爪",
+    "isBoss": false,
+    "basicPower": 3530,
+    "loreSummary": "邪恶罐总喜欢在自己的罐子里躲来躲去，小邪恶的它最擅长的就是搞各种的恶作剧。",
+    "baseStats": {
+      "hp": 3878,
+      "pAtk": 4556,
+      "mAtk": 2000,
+      "pDef": 352,
+      "mDef": 484,
+      "sAtk": 10620,
+      "sDef": 0,
+      "speed": 190
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 200,
+      "break": 0,
+      "block": 0,
+      "crit": 200,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "尾刺",
+      "loreDescription": "邪恶罐的尾刺看来又尖了不少，攻击对手并提升自身物攻。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10300
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 1000,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "呆呆罐击",
+      "loreDescription": "看似呆呆，实则很猛烈。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 15000
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 139,
+    "officialPetId": 139,
+    "name": "恶魔罐",
+    "era": "初代野生精灵·终进 (2012)",
+    "element": "土",
+    "role": "利爪",
+    "isBoss": false,
+    "basicPower": 4430,
+    "loreSummary": "小小个子的它整天扛着自己的罐子却一点也不嫌累，或许它真的认为自己是传说中的大力士吧。",
+    "baseStats": {
+      "hp": 4358,
+      "pAtk": 5208,
+      "mAtk": 2000,
+      "pDef": 440,
+      "mDef": 605,
+      "sAtk": 12564,
+      "sDef": 0,
+      "speed": 220
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 400,
+      "break": 0,
+      "block": 0,
+      "crit": 400,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "甩尾",
+      "loreDescription": "恶魔罐甩起尾巴来就是一阵风，攻击对手并提升自身物攻。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "痛苦罐击",
+      "loreDescription": "一击就让人很痛苦的神技，攻击对手并提升自身暴击率。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 15800
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 147,
+    "officialPetId": 147,
+    "name": "星羽",
+    "era": "经典基础属性时代",
+    "element": "飞行",
+    "role": "平衡",
+    "isBoss": false,
+    "basicPower": 4430,
+    "loreSummary": "这时的星羽还是个无忧无虑的孩子，喜欢在广阔的天空悠闲散步的它，时不时的望向那对它来说谜一样神奇的地面。",
+    "baseStats": {
+      "hp": 5036,
+      "pAtk": 3632,
+      "mAtk": 2000,
+      "pDef": 1220,
+      "mDef": 1116,
+      "sAtk": 8976,
+      "sDef": 3660,
+      "speed": 181
+    },
+    "innateRatesBP": {
+      "hit": 100,
+      "dodge": 100,
+      "break": 0,
+      "block": 200,
+      "crit": 0,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "星羽落",
+      "loreDescription": "有点像狮子座的流星雨",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "落星瞬目",
+      "loreDescription": "减伤，同时反弹所受的伤害",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 11800
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "damageReduce",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 148,
+    "officialPetId": 148,
+    "name": "星辰",
+    "era": "经典基础属性时代",
+    "element": "飞行",
+    "role": "平衡",
+    "isBoss": false,
+    "basicPower": 5630,
+    "loreSummary": "小小的星辰有着一颗执着的心，它总是在痴痴的等待着和诗诗一起看星星的那一天……",
+    "baseStats": {
+      "hp": 5870,
+      "pAtk": 4072,
+      "mAtk": 2000,
+      "pDef": 1548,
+      "mDef": 1419,
+      "sAtk": 10596,
+      "sDef": 4644,
+      "speed": 208
+    },
+    "innateRatesBP": {
+      "hit": 200,
+      "dodge": 200,
+      "break": 0,
+      "block": 400,
+      "crit": 0,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "星辰变",
+      "loreDescription": "风云际会，星辰变色",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "斗转星移",
+      "loreDescription": "减伤，同时反弹所受的伤害",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 11800
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "damageReduce",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 203,
+    "officialPetId": 203,
+    "name": "小苹",
+    "era": "经典基础属性时代",
+    "element": "美食",
+    "role": "平衡",
+    "isBoss": false,
+    "basicPower": 3980,
+    "loreSummary": "小苹热爱着农场的一切，细心的它把农场当作家一样呵护着。",
+    "baseStats": {
+      "hp": 4724,
+      "pAtk": 4272,
+      "mAtk": 2000,
+      "pDef": 1136,
+      "mDef": 517,
+      "sAtk": 7908,
+      "sDef": 3408,
+      "speed": 181
+    },
+    "innateRatesBP": {
+      "hit": 100,
+      "dodge": 100,
+      "break": 0,
+      "block": 200,
+      "crit": 0,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "香气扑鼻",
+      "loreDescription": "%降低对方物防300点",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "旋转打击",
+      "loreDescription": "小苹快速旋转自己的身体攻击",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 11800
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "damageReduce",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 204,
+    "officialPetId": 204,
+    "name": "小苹果",
+    "era": "经典基础属性时代",
+    "element": "美食",
+    "role": "平衡",
+    "isBoss": false,
+    "basicPower": 5030,
+    "loreSummary": "小苹果喜欢把自己打扮的漂漂亮亮，它最得意的就是穿着鲜艳的衣服翩翩起舞时的样子。",
+    "baseStats": {
+      "hp": 5444,
+      "pAtk": 4872,
+      "mAtk": 2000,
+      "pDef": 1436,
+      "mDef": 654,
+      "sAtk": 9204,
+      "sDef": 4308,
+      "speed": 208
+    },
+    "innateRatesBP": {
+      "hit": 200,
+      "dodge": 200,
+      "break": 0,
+      "block": 400,
+      "crit": 0,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "果色果香",
+      "loreDescription": "%降低对方物防600点",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "舞动身姿",
+      "loreDescription": "想象下小苹果翩翩起舞的样子",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 11800
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "damageReduce",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 238,
+    "officialPetId": 238,
+    "name": "猛虎王",
+    "era": "经典基础属性时代",
+    "element": "武",
+    "role": "平衡",
+    "isBoss": false,
+    "basicPower": 4499,
+    "loreSummary": "多年的苦练，成就了今天年轻的猛虎王，挥手之间，万众臣服，但对于不断追求强大的猛虎王来说，它并不只满足于此。",
+    "baseStats": {
+      "hp": 5972,
+      "pAtk": 3764,
+      "mAtk": 2000,
+      "pDef": 1100,
+      "mDef": 1512,
+      "sAtk": 8292,
+      "sDef": 3300,
+      "speed": 181
+    },
+    "innateRatesBP": {
+      "hit": 100,
+      "dodge": 100,
+      "break": 0,
+      "block": 400,
+      "crit": 0,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "激斗拳",
+      "loreDescription": "激中带稳，稳步出拳，攻击对方单体",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "逆命诀",
+      "loreDescription": "吸取对方的生命并恢复自身的生命",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 11800
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "damageReduce",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 239,
+    "officialPetId": 239,
+    "name": "乱斗王",
+    "era": "经典基础属性时代",
+    "element": "武",
+    "role": "平衡",
+    "isBoss": false,
+    "basicPower": 5722,
+    "loreSummary": "拥有霸气的王者风范，多年来凭着自己不断增长的实力，获得了乱斗王的称号，但其犀利外加神秘的眼神，总是让人看不透。",
+    "baseStats": {
+      "hp": 7052,
+      "pAtk": 4244,
+      "mAtk": 2000,
+      "pDef": 1400,
+      "mDef": 1925,
+      "sAtk": 9732,
+      "sDef": 4200,
+      "speed": 208
+    },
+    "innateRatesBP": {
+      "hit": 200,
+      "dodge": 200,
+      "break": 0,
+      "block": 800,
+      "crit": 0,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "激斗神拳",
+      "loreDescription": "此神拳一拳就可以给对方单体造成极大的伤害",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "逆命狂澜",
+      "loreDescription": "吸取对方的生命并恢复自身的生命",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 11800
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "damageReduce",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 374,
+    "officialPetId": 374,
+    "name": "幻心晴",
+    "era": "经典基础属性时代",
+    "element": "幻化",
+    "role": "魔法",
+    "isBoss": false,
+    "basicPower": 5830,
+    "loreSummary": "穷尽自身能力，编织出美丽梦境，只为和不知火安稳的生活在一起，即使自身化为虚无，也毫不犹豫，这就是真爱的力量。",
+    "baseStats": {
+      "hp": 4658,
+      "pAtk": 2000,
+      "mAtk": 6835,
+      "pDef": 0,
+      "mDef": 2436,
+      "sAtk": 13092,
+      "sDef": 2292,
+      "speed": 188
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 600,
+      "block": 0,
+      "crit": 200,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "幻梦",
+      "loreDescription": "亦真亦幻的梦境",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "magic",
+          "powerBP": 10200
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "凌影虚空",
+      "loreDescription": "高几率迷惑对方，使其攻击队友",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 12400
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "mAtk",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 378,
+    "officialPetId": 378,
+    "name": "光之影",
+    "era": "经典基础属性时代",
+    "element": "光",
+    "role": "利爪",
+    "isBoss": false,
+    "basicPower": 5830,
+    "loreSummary": "性格直率，曾一度被暗影军团利用，变为暗之影，在大家的一同努力下，其内心中的光明力量终于战胜黑暗，成为光之使者。",
+    "baseStats": {
+      "hp": 5354,
+      "pAtk": 5560,
+      "mAtk": 2000,
+      "pDef": 276,
+      "mDef": 379,
+      "sAtk": 13296,
+      "sDef": 1860,
+      "speed": 238
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 400,
+      "break": 0,
+      "block": 0,
+      "crit": 400,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "极光刃",
+      "loreDescription": "蓝光利刃，耀眼无比",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10200
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 1000,
+          "turns": 2,
+          "condition": "onHit"
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "毕露锋芒",
+      "loreDescription": "高几率恢复100气势",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 12500
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 514,
+    "officialPetId": 514,
+    "name": "破灭者",
+    "era": "经典基础属性时代",
+    "element": "恶魔",
+    "role": "射击",
+    "isBoss": false,
+    "basicPower": 4730,
+    "loreSummary": "黄色的眼神里，经常透露出别人看不懂的目光，已有人预言其长大后将是一个能震动宇宙的狠角色。",
+    "baseStats": {
+      "hp": 4064,
+      "pAtk": 4400,
+      "mAtk": 2000,
+      "pDef": 620,
+      "mDef": 0,
+      "sAtk": 11292,
+      "sDef": 3048,
+      "speed": 190
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 0,
+      "crit": 400,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "死亡光波",
+      "loreDescription": "当己阵射击职业精灵超过1只时，暴击率大幅增加",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10200
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "破灭暗箭",
+      "loreDescription": "%概率令对手麻痹",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 12200
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "hit",
+          "amountBP": 1500,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 515,
+    "officialPetId": 515,
+    "name": "天际毁灭者",
+    "era": "经典基础属性时代",
+    "element": "恶魔",
+    "role": "射击",
+    "isBoss": false,
+    "basicPower": 6030,
+    "loreSummary": "宇宙之大，唯毁灭独尊，天际毁灭者坚信暴力解决一切的法则，并最终走上了与暗影大帝联手的道路，它的人生格言就是：挡我者！毁灭之！",
+    "baseStats": {
+      "hp": 4628,
+      "pAtk": 5060,
+      "mAtk": 2000,
+      "pDef": 788,
+      "mDef": 0,
+      "sAtk": 13572,
+      "sDef": 3888,
+      "speed": 220
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 0,
+      "crit": 800,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "毁灭光波",
+      "loreDescription": "当己阵射击职业精灵超过1只时，暴击率大幅增加",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10200
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "无尽破灭箭",
+      "loreDescription": "%概率令对手麻痹",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 12200
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "hit",
+          "amountBP": 1500,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 588,
+    "officialPetId": 588,
+    "name": "蓝龙",
+    "era": "经典基础属性时代",
+    "element": "龙",
+    "role": "魔法",
+    "isBoss": false,
+    "basicPower": 6230,
+    "loreSummary": "蓝龙大义，凛然天下！为了开启星神之门而自愿牺牲自己，丢失了千年功力却神威不减。在所有小奥奇心里，蓝龙永远都是蓝龙湾的那个不败传说！",
+    "baseStats": {
+      "hp": 4976,
+      "pAtk": 2000,
+      "mAtk": 6785,
+      "pDef": 368,
+      "mDef": 2409,
+      "sAtk": 12684,
+      "sDef": 0,
+      "speed": 184
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 600,
+      "block": 0,
+      "crit": 200,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "星龙压",
+      "loreDescription": "高概率降低对手魔防和格挡率",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "magic",
+          "powerBP": 10200
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "蓝龙生波阵",
+      "loreDescription": "高概率增加大幅伤害",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 12400
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "mAtk",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 589,
+    "officialPetId": 589,
+    "name": "星·蓝龙",
+    "era": "经典基础属性时代",
+    "element": "龙",
+    "role": "魔法",
+    "isBoss": false,
+    "basicPower": 6330,
+    "loreSummary": "在小奥奇的帮助下，渡过了千年秘境，重新找回失去的星神力量，成为千年一败的强大所在，不败传说，唯有更强，这就是星·蓝龙！",
+    "baseStats": {
+      "hp": 4964,
+      "pAtk": 2000,
+      "mAtk": 6775,
+      "pDef": 368,
+      "mDef": 2403,
+      "sAtk": 12660,
+      "sDef": 0,
+      "speed": 184
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 600,
+      "block": 0,
+      "crit": 200,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "星龙破邪",
+      "loreDescription": "高概率降低对手魔防和格挡率",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "magic",
+          "powerBP": 10200
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "蓝龙沧澜阵",
+      "loreDescription": "高概率增加大幅伤害",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 12400
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "mAtk",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 605,
+    "officialPetId": 605,
+    "name": "塔罗",
+    "era": "经典基础属性时代",
+    "element": "幻化",
+    "role": "治疗",
+    "isBoss": false,
+    "basicPower": 5630,
+    "loreSummary": "星神界里受人尊敬的大法师，看似冷酷不近人情，其实内心是个十分善良的精灵。整日占卜未来，预知天地万物，所作的一切都是为了星神界能够变得更好。",
+    "baseStats": {
+      "hp": 5588,
+      "pAtk": 2000,
+      "mAtk": 5280,
+      "pDef": 844,
+      "mDef": 2255,
+      "sAtk": 12852,
+      "sDef": 3096,
+      "speed": 175
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 400,
+      "break": 200,
+      "block": 0,
+      "crit": 0,
+      "antiCrit": 200
+    },
+    "normalSkill": {
+      "name": "聚灵光蓝",
+      "loreDescription": "汇聚起纯净而幽蓝的光波，神奇无比",
+      "effects": [
+        {
+          "type": "heal",
+          "target": "allyLow",
+          "stat": "mAtk",
+          "powerBP": 8500
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "星神祭天",
+      "loreDescription": "治疗己方重伤精灵，当治疗对象是星神精灵时，治疗效果加倍",
+      "effects": [
+        {
+          "type": "heal",
+          "target": "allyAll",
+          "stat": "sAtk",
+          "powerBP": 6500
+        },
+        {
+          "type": "addBuff",
+          "target": "allyAll",
+          "stat": "damageReduce",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 701,
+    "officialPetId": 701,
+    "name": "索小隆",
+    "era": "经典基础属性时代",
+    "element": "萌",
+    "role": "利爪",
+    "isBoss": false,
+    "basicPower": 5030,
+    "loreSummary": "以海贼索隆为偶像，虽然手里只有鱼骨，却坚信只要心中有剑，剑就在手，最终虽没练成三刀流，却也自成个性，练成了能萌翻一群人的叉叉鱼骨剑。",
+    "baseStats": {
+      "hp": 4874,
+      "pAtk": 5064,
+      "mAtk": 2000,
+      "pDef": 476,
+      "mDef": 654,
+      "sAtk": 11616,
+      "sDef": 0,
+      "speed": 220
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 400,
+      "break": 0,
+      "block": 0,
+      "crit": 400,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "小鱼骨",
+      "loreDescription": "手拿鱼骨小剑，可爱的姿势，搞笑的动作",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10200
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 1000,
+          "turns": 2,
+          "condition": "onHit"
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "叉叉鱼骨剑",
+      "loreDescription": "手拿鱼骨剑，可爱的四处乱捅",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 12500
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 902,
+    "officialPetId": 902,
+    "name": "V仔熊猫",
+    "era": "经典基础属性时代",
+    "element": "萌",
+    "role": "魔法",
+    "isBoss": false,
+    "basicPower": 5630,
+    "loreSummary": "成长的V仔变成了帅气又威严的熊猫，但偶尔还是会露出卖萌的一面。",
+    "baseStats": {
+      "hp": 4250,
+      "pAtk": 2000,
+      "mAtk": 6395,
+      "pDef": 280,
+      "mDef": 2590,
+      "sAtk": 13404,
+      "sDef": 0,
+      "speed": 182
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 600,
+      "block": 0,
+      "crit": 200,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "特拳",
+      "loreDescription": "看清楚不是特权，而是特拳…",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "magic",
+          "powerBP": 10200
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "V5权杖",
+      "loreDescription": "提升自身魔攻100%",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 12400
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "mAtk",
+          "amountBP": 1200,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 904,
+    "officialPetId": 904,
+    "name": "狂刀战圣",
+    "era": "经典基础属性时代",
+    "element": "战神",
+    "role": "利爪",
+    "isBoss": false,
+    "basicPower": 6330,
+    "loreSummary": "巨刀乍现，寒芒倾泻，就算面对千军万马，狂刀战将也敢仅凭手中的巨刀去冲锋陷阵，无所畏惧。",
+    "baseStats": {
+      "hp": 5864,
+      "pAtk": 6308,
+      "mAtk": 2000,
+      "pDef": 0,
+      "mDef": 0,
+      "sAtk": 12672,
+      "sDef": 0,
+      "speed": 241
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 400,
+      "break": 0,
+      "block": 0,
+      "crit": 400,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "巨刃旋风",
+      "loreDescription": "吸收对手物攻1000点",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10200
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 1000,
+          "turns": 2,
+          "condition": "onHit"
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "破军狂刃",
+      "loreDescription": "吸收对手物攻5000点，自身等级越高，吸收越多",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 12500
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 963,
+    "officialPetId": 963,
+    "name": "魔能机甲",
+    "era": "经典基础属性时代",
+    "element": "机械",
+    "role": "魔法",
+    "isBoss": false,
+    "basicPower": 6230,
+    "loreSummary": "艾泽空域的前任首领，一生追求至强的力量，致力于寻找强大精灵对战，只求一败的它，常说着一句十分简洁有力的口头禅，那就是：打败我！",
+    "baseStats": {
+      "hp": 4280,
+      "pAtk": 2000,
+      "mAtk": 6700,
+      "pDef": 296,
+      "mDef": 2447,
+      "sAtk": 12864,
+      "sDef": 0,
+      "speed": 185
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 600,
+      "block": 0,
+      "crit": 200,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "机械之手",
+      "loreDescription": "对BOSS伤害增加50%,同时每回合降低BOSS的闪避率30%，可叠加降低BOSS闪避率80%",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "magic",
+          "powerBP": 10000
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "magic",
+          "powerBP": 5000,
+          "condition": "targetIsBoss"
+        },
+        {
+          "type": "inflictStatus",
+          "target": "enemy",
+          "stat": "dodge",
+          "value": -3000,
+          "turns": 2,
+          "condition": "targetIsBoss"
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "魔能神杖",
+      "loreDescription": "对BOSS伤害增加80%，此技能特效可触发三次",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 11800
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 8000,
+          "condition": "targetIsBoss",
+          "maxTriggers": 3
+        }
+      ]
+    },
+    "passive": [],
+    "faction": "BOSS克星"
+  },
+  {
+    "id": 1053,
+    "officialPetId": 1053,
+    "name": "巨炮机甲",
+    "era": "经典基础属性时代",
+    "element": "机械",
+    "role": "射击",
+    "isBoss": false,
+    "basicPower": 6230,
+    "loreSummary": "已经能够熟练地运用肩上巨炮的巨炮机甲，不停地周游奥奇世界，狩猎着值得自己击沉的强大目标！",
+    "baseStats": {
+      "hp": 4556,
+      "pAtk": 5348,
+      "mAtk": 2000,
+      "pDef": 392,
+      "mDef": 539,
+      "sAtk": 13956,
+      "sDef": 1176,
+      "speed": 224
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 0,
+      "crit": 800,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "巨炮轰击",
+      "loreDescription": "每回合提升对BOSS暴击率20%,最高可叠加提升暴击率60%",
+      "effects": [
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 2000,
+          "turns": 2
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "穿甲重炮",
+      "loreDescription": "提升伤害和暴击率各50%，此技能特效最多可触发三次",
+      "effects": [
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 5000,
+          "turns": 1,
+          "maxTriggers": 3
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 12000
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 5000,
+          "condition": "targetIsBoss",
+          "maxTriggers": 3
+        }
+      ]
+    },
+    "passive": [],
+    "faction": "BOSS克星"
+  },
+  {
+    "id": 2008,
+    "officialPetId": 1008,
+    "name": "利刃机甲",
+    "era": "经典基础属性时代",
+    "element": "机械",
+    "role": "利爪",
+    "isBoss": false,
+    "basicPower": 6230,
+    "loreSummary": "为了验证自己的剑道，利刃机甲周游世界，挑战各种强者，踏出了属于自己的强者之路！",
+    "baseStats": {
+      "hp": 5318,
+      "pAtk": 5468,
+      "mAtk": 2000,
+      "pDef": 484,
+      "mDef": 665,
+      "sAtk": 12684,
+      "sDef": 0,
+      "speed": 236
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 400,
+      "break": 0,
+      "block": 0,
+      "crit": 400,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "利刃攻袭",
+      "loreDescription": "每回合提升对BOSS伤害25%,最高可叠加提升伤害75%",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 4000,
+          "condition": "targetIsBoss"
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "剑之舞·锋",
+      "loreDescription": "对BOSS伤害增加80%",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 11800
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 8000,
+          "condition": "targetIsBoss"
+        }
+      ]
+    },
+    "passive": [],
+    "faction": "BOSS克星"
   }
 ]

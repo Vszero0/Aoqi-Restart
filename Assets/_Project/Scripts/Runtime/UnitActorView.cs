@@ -64,21 +64,24 @@ namespace Aoqi.Runtime
             baseOrder = BattleStageLayers.UnitRowBase + row * BattleStageLayers.UnitRowStride;
             Home = feet;
             Team = side;
-            Melee = model.Role is Role.肉盾 or Role.利爪 or Role.平衡 or Role.英雄物理 or Role.召唤师物理;
             template = unit.TemplateId;
             IsMagicNormal = model.NormalSkill.Effects.Any(e => e.Type == Primitive.Damage && e.Channel == Channel.Magic);
+            Melee = model.Role is Role.肉盾 or Role.利爪 or Role.平衡 || (model.Role is Role.英雄 or Role.召唤师 && !IsMagicNormal);
             Name = side + "·" + model.Name;
             hp = unit.Hp;
             maxHp = unit.Panel[(int)Stat.Hp];
             qi = unit.Qi;
             idle = Action("idle");
             // 2x HD Flash sprites on 5.4-unit (540p, 100 PPU) camera: 0.50 is exact 1:1 native Flash pixel size.
-            float nativeScale = row == 0 ? .48f : row == 1 ? .54f : .60f;
+            float visualScale = assets.VisualConfig(template).VisualScale;
+            if (visualScale <= 0.01f) visualScale = 1f;
+            float nativeScale = (row == 0 ? .48f : row == 1 ? .54f : .60f) * visualScale;
             bodyHeightUnits = idle.RefHeight / 100f * nativeScale;
-            sizeRatio = Mathf.Clamp(bodyHeightUnits / 1.55f, .52f, 1.15f);
+            sizeRatio = Mathf.Clamp(bodyHeightUnits / 1.55f, .52f, 1.85f);
             root = BattleStageView.Node(board, Name, feet);
             var targetRing = assets.Hud("target_ring");
-            var ringBaseScale = targetRing ? new Vector3(.74f, .64f, 1) : new Vector3(.88f, .68f, 1);
+            float ringMult = visualScale > 1.1f ? visualScale * 0.72f : 1f;
+            var ringBaseScale = (targetRing ? new Vector3(.74f, .64f, 1) : new Vector3(.88f, .68f, 1)) * ringMult;
             ring = stage.Draw(root, "Highlight", targetRing ?? assets.Ring, 15, Vector2.zero, ringBaseScale, Color.white);
             ring.enabled = false;
             art = stage.Draw(root, "Art", null, 0, Vector2.zero, Vector2.one, Color.white);

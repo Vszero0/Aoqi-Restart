@@ -7,7 +7,7 @@
 ## 1. 场景流转与全局启动链
 
 ```text
-[BeforeSceneLoad] GameFlowManager (DontDestroyOnLoad 单例，自动初始化目录/配置/全量名册，当前 54 宠，1.0 目标 120 宠)
+[BeforeSceneLoad] GameFlowManager (DontDestroyOnLoad 单例，自动初始化目录/配置/全量 120 宠名册)
         │
         ├── TitleScene.unity      (TitleScreenController：3 存档槽、选性别/昵称、初代御三家小爆/小酷/小蓝)
         │        │ EnterWorldWithSlot / EnterWorldWithNewSave
@@ -54,16 +54,16 @@
 | 文件路径 | 消费者 | 用途 |
 |---|---|---|
 | `docs/design/mvp-roster.json` | `GameFlowManager` / `ExternalAssetProvider` / Tests | 15 只初代五王时代核心精灵与 Boss 基础名册 |
-| `Assets/_Project/Configs/world-roster-overlay.json` | `GameFlowManager.LoadProjectCatalog()` | 大世界、御三家、序章与风铃路口基础形态名册叠加层（`1, 4, 7, 10, 25, 28, 34, 53, 56, 119, 137`） |
-| `Assets/_Project/Configs/evolution-roster-overlay.json` | `GameFlowManager.LoadProjectCatalog()` | 官方进化形态名册叠加层（当前三层合并总计 **54 宠**；1.0 路线 B 目标扩容至 **120 宠**，详见 [roster-roadmap.md](../progression/roster-roadmap.md)） |
+| `Assets/_Project/Configs/world-roster-overlay.json` | `GameFlowManager.LoadProjectCatalog()` | 大世界基础形态、初代热门线与 13 只 BOSS 克星名册叠加层（48 宠） |
+| `Assets/_Project/Configs/evolution-roster-overlay.json` | `GameFlowManager.LoadProjectCatalog()` | 官方进化形态名册叠加层（57 宠；三层合并总计 **120 宠**，覆盖 20/20 官方基础属性，详见 [roster-roadmap.md](../progression/roster-roadmap.md)） |
 | `Assets/_Project/Configs/stargod-classic.json`、`cultivation-items.json` | `CultivationConfigs` / `PetCultivationService` / `PetStatCalculator` | [精灵培养与战力快照](../progression/cultivation.md) |
-| `Assets/_Project/Configs/pet-progression.json` | `PetProgressionService` / `GameFlowManager` | 全量 42 宠经验曲线、等级属性缩放、战斗经验奖励与 8 条 20/50 级官方进化链 |
-| `Assets/_Project/Configs/pet-dictionary-bio.json` | `PetAssetCache.GetPetBio()` | 全量 42 宠官方图鉴字段（身高/体重/喜好/出生地/成长故事） |
-| `Assets/_Project/Configs/world-maps.json` | `WorldMapController` / `WorldPortalLayer` / `WorldMapOverlayController` | **20 个已开放场景**（奥奇城 18 场景 + 清涧森林 `area_forest` + 风铃路口 `windbellcrossing`）+ 21 个待开放外域节点定义 |
+| `Assets/_Project/Configs/pet-progression.json` | `PetProgressionService` / `GameFlowManager` | 全量 **120 宠**经验曲线、等级属性缩放、战斗经验奖励与 57 条 20/50 级官方进化链 |
+| `Assets/_Project/Configs/pet-dictionary-bio.json` | `PetAssetCache.GetPetBio()` | 全量 **120 宠**官方图鉴字段（身高/体重/喜好/出生地/成长故事） |
+| `Assets/_Project/Configs/world-maps.json` | `WorldMapController` / `WorldPortalLayer` / `WorldMapOverlayController` | **20 个已开放场景**（奥奇城 18 场景 + 清涧森林 `area_forest` + 风铃路口/圣兽森林/流星草原）+ 待开放外域节点定义 |
 | `Assets/_Project/Configs/area-minimaps.json` | `OfficialRegionMinimapController` | 19 个官方区域小地图配置（含奥奇城 18 节点坐标与连线 + 18 张外域官方区域小地图） |
-| `Assets/_Project/Configs/wild-encounters.json` | `CollectionService` / `WorldWildPetManager` / `WildCapturePanelController` | 3 大野外栖息地配置，其中 `habitat_forest`（清涧森林 · 风铃路口）已实景接入 4 只官方野怪（一叶兽/粉嘟嘟/牙牙罐/稀有小果宝）+ 小土猪 |
-| `Assets/_Project/Configs/pet-collection-catalog.json` | `CollectionService` / `PetCollectionPanelController` / `ItemShopService` | **39 条图鉴词条**、4 种官方精灵球参数与「去获得」路由映射 |
-| `Assets/_Project/Configs/pet-challenges.json` | `CollectionService` / `PetChallengePanelController` | 9 大经典 Boss（初代五王/星格/洛萨/黄金圣龙/碎空终结者）三关试炼与首通奖励表 |
+| `Assets/_Project/Configs/wild-encounters.json` | `CollectionService` / `WorldWildPetManager` / `WildCapturePanelController` | 仅保留清涧森林 3 个真实野外捕捉场景（风铃路口 `habitat_forest`、圣兽森林 `habitat_shengshouforest`、流星草原 `habitat_fallingstargrass`），已断开所有占位假栖息地 |
+| `Assets/_Project/Configs/pet-collection-catalog.json` | `CollectionService` / `PetCollectionPanelController` / `ItemShopService` | 全量 **120 条图鉴词条**（含 13 只 BOSS 克星筛选）、4 种官方精灵球参数（图鉴「去获得 / GO」按钮暂锁，等待正式获取路径规划） |
+| `Assets/_Project/Configs/pet-challenges.json` | `CollectionService` / `PetChallengePanelController` | 已清空所有占位假精灵挑战（`topics: []`），战神圣殿挑战入口暂锁 |
 | `Assets/_Project/Configs/flash-ui-layout.json`、`phase2-ui-layout.json`、`petbag-v1-layout.json`、`tactics-1to1-layout.json`、`warehouse-v1-layout.json`、`talent-reform-layout.json`、`starhunt-layout.json` | `WorldFlowSceneBuilder` / `Phase2WorldPanelBuilder` | 1:1 官方 Flash 界面与各核心面板 Stage-Space 精确坐标配置 |
 | `Assets/_Project/Configs/official-main-quests.json`、`quest-battles.json`、`quest-interactions.json`、`world-quest-npcs.json`、`quest-ui-1to1-layout.json` | `QuestService` / `QuestPanelController` / `WorldQuestNpcLayer` | 官方 65/65 神迹前主线任务、17 场任务战、21 处轻交互、大世界任务 NPC 与 1:1 任务界面配置 |
 | `Assets/_Project/Configs/pet-collection-v1-layout.json`、`boss-challenge-panels-layout.json` | `CollectionAssetStore` / `WorldLoopHost` / `CollectionPreviewHost` | 1:1 官方 V1 图鉴、战后捕捉/拾取与 9/9 Boss 独立挑战面板坐标配置 |

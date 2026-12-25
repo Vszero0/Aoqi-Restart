@@ -55,13 +55,15 @@ namespace Aoqi.Runtime.UI
 
         static readonly string[] ClickLines =
         {
-            "小奥奇你好呀！我是你的专属助手奇奇，随时为你加油！",
+            "【奥奇城学业】去奥奇广场找叮叮接首条主线，或去奥奇学院战术教室研习九宫格阵型吧！",
+            "【户外实践】去清涧森林探索捕捉野怪，把主宠和小土猪练到 20 级迎接首次进化吧！",
             "小提示：在主城随时按 ESC 键，可以保存进度或返回登录切换存档哦！",
-            "点底栏正中间的【地图】球，可以在七大核心主城之间一键穿梭～",
-            "点地图球左边的小喇叭可以随时静音或开启背景音乐哦！",
-            "嘿嘿，戴上红框眼镜的我是不是看起来很聪明呀？",
+            "点底栏正中间的【地图】球，可以在主城和已开放外域之间一键穿梭～",
+            "精灵医院的魔术之泉永久免费回血，背包里的一键回血会消耗金币哦！",
             "点击地面或者用方向键 / WASD，就可以控制小奥奇在地图里自由走动啦！"
         };
+
+        internal Func<string> PrologueHintProvider;
 
         static readonly string[] ReactionClips = { "happy", "wink" };
 
@@ -204,6 +206,12 @@ namespace Aoqi.Runtime.UI
 
         void OnQiqiClicked()
         {
+            string prologueHint = PrologueHintProvider?.Invoke();
+            if (!string.IsNullOrEmpty(prologueHint))
+            {
+                Say(prologueHint, "wink", 7.0f);
+                return;
+            }
             string line = ClickLines[clickLineIndex % ClickLines.Length];
             string clip = ReactionClips[clickLineIndex % ReactionClips.Length];
             if (line.Contains("眼镜")) clip = "glasses";

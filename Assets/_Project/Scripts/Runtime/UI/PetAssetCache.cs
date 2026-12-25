@@ -81,7 +81,7 @@ namespace Aoqi.Runtime.UI
         internal static int RoleCode(Role role) => role switch
         {
             Role.利爪 => 1, Role.魔法 => 2, Role.射击 => 3, Role.治疗 => 4, Role.平衡 => 5,
-            Role.肉盾 => 6, Role.英雄物理 => 7, Role.英雄魔法 => 8, Role.召唤师物理 => 9, Role.召唤师魔法 => 10,
+            Role.肉盾 => 6, Role.英雄 => 7, Role.召唤师 => 9,
             _ => 0
         };
 

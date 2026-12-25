@@ -308,6 +308,13 @@ namespace Aoqi.Runtime.Quest
             if (!ExternalEscapeHandled && Input.GetKeyDown(KeyCode.Escape)) HandleEscape();
         }
 
+        internal void ShowExternalDialogue(IReadOnlyList<OfficialDialogueLine> lines, Action finished,
+            Action cancelled = null, Action<int> select = null, int expression = 1)
+        {
+            if (talkView == null || lines == null || lines.Count == 0) { finished?.Invoke(); return; }
+            talkView.Open(lines, finished, cancelled ?? finished, select, icon: expression);
+        }
+
         public bool HandleEscape()
         {
             if (!initialized) return false;

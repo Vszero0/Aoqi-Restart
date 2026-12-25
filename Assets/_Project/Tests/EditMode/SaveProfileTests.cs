@@ -20,7 +20,7 @@ namespace Aoqi.Tests.EditMode
         public void CombinedRosterIncludesThreeClassicStartersAndBattlesDeterministically()
         {
             var catalog = WorldConfigReader.ParseCombinedRoster(RosterFile.Read(), ReadOverlayRoster());
-            Assert.AreEqual(30, catalog.Count);
+            Assert.AreEqual(63, catalog.Count);
             Assert.AreEqual("小爆", catalog[1].Name);
             Assert.AreEqual(Element.火, catalog[1].Element);
             Assert.AreEqual("小酷", catalog[4].Name);
@@ -274,7 +274,7 @@ namespace Aoqi.Tests.EditMode
         {
             var cfg = Progression();
             var catalog = CampaignCatalog();
-            Assert.AreEqual(54, catalog.Count);
+            Assert.AreEqual(120, catalog.Count);
             Assert.AreEqual(3116374, PetProgressionService.GetRequiredTotalExp(cfg, 1, 100));
             Assert.AreEqual(80, PetProgressionService.GetRequiredTotalExp(cfg, 1002, 2));
             Assert.AreEqual(95, PetProgressionService.GetRequiredTotalExp(cfg, 1001, 2));
@@ -350,6 +350,40 @@ namespace Aoqi.Tests.EditMode
             var enemies = new BattleEngine(input).State.TeamB.Units;
             Assert.AreEqual((1, false, 5238), (enemies[0].Slot, enemies[0].IsBossEncounter, enemies[0].MaxHp));
             Assert.AreEqual((3, true, 13095), (enemies[1].Slot, enemies[1].IsBossEncounter, enemies[1].MaxHp));
+        }
+
+        [Test]
+        public void BossKillerUnitTriggersTargetIsBossBonusOnlyAgainstBossEncounter()
+        {
+            var catalog = CampaignCatalog();
+            Assert.IsTrue(catalog.ContainsKey(2007));
+            Assert.IsTrue(catalog.ContainsKey(956));
+            var rules = RuleSetFactory.CreateFiveKingsV1();
+            (int damage, int hits) RunFirstTurn(bool targetIsBoss)
+            {
+                var teamA = new TeamSpec("P", new[] { new UnitSpec(1, 2007) });
+                var teamB = new TeamSpec("G", new[] { new UnitSpec(1, 28, isBossEncounter: targetIsBoss, bossHpMultiplierBP: 50000) });
+                var engine = new BattleEngine(new BattleInput(teamA, teamB, rules, catalog, 2014));
+                engine.Start();
+                int totalDamage = 0, hitCount = 0;
+                while (!engine.Finished)
+                {
+                    var evs = engine.Step();
+                    foreach (var e in evs)
+                        if (e.Kind == EventKind.DamageResolved && e.SourceId == "A1")
+                        {
+                            totalDamage += ((Damage)e.Payload).Loss;
+                            hitCount++;
+                        }
+                    if (hitCount > 0) break;
+                }
+                return (totalDamage, hitCount);
+            }
+            var vsBoss = RunFirstTurn(true);
+            var vsNormal = RunFirstTurn(false);
+            Assert.AreEqual(2, vsBoss.hits, "2007 短剑机甲 should resolve both base and targetIsBoss bonus hits against Boss.");
+            Assert.AreEqual(1, vsNormal.hits, "2007 短剑机甲 should skip its targetIsBoss bonus hit against non-Boss.");
+            Assert.Greater(vsBoss.damage, vsNormal.damage);
         }
 
         [Test]

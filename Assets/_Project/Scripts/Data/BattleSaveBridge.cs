@@ -42,6 +42,45 @@ namespace Aoqi.Data
                 rules, catalog, seed);
         }
 
+        public static BattleInput BuildPrologueVisionInput(UnitCatalog catalog, RuleSet rules, uint seed = 20120427)
+        {
+            // God-Evo Five Kings (9901..9905) all open at 100 Qi vs Giant Boss Shadow Emperor (9906).
+            var kings = new[]
+            {
+                new UnitSpec(1, 9904, startingMomentumBonus: 50),
+                new UnitSpec(2, 9905, startingMomentumBonus: 50),
+                new UnitSpec(3, 9903, startingMomentumBonus: 50),
+                new UnitSpec(4, 9902, startingMomentumBonus: 50),
+                new UnitSpec(5, 9901, startingMomentumBonus: 50)
+            };
+            var giantBoss = new[]
+            {
+                new UnitSpec(2, 9906, isBossEncounter: true, bossHpMultiplierBP: 52000)
+            };
+            return new BattleInput(new TeamSpec("P", kings), new TeamSpec("G", giantBoss), rules, catalog, seed);
+        }
+
+        public static (int practiceUnitId, int counterUnitId) GetPrologueMatchup(int starterUnitId) =>
+            ClassicStarterIds.Normalize(starterUnitId) switch
+            {
+                ClassicStarterIds.XiaoKu => (ClassicStarterIds.XiaoLan, 56),
+                ClassicStarterIds.XiaoLan => (ClassicStarterIds.XiaoBao, 25),
+                _ => (ClassicStarterIds.XiaoKu, 13)
+            };
+
+        public static bool IsPrologueFormationReady(PlayerSaveProfile save)
+        {
+            if (save == null) return false;
+            var deployed = save.GetDeployedPets();
+            int pigSlot = -1, starterSlot = -1;
+            foreach (var (slot, pet) in deployed)
+            {
+                if (pet.UnitId == 28) pigSlot = slot;
+                else if (pet.UnitId == save.StarterUnitId || ClassicStarterIds.IsValid(pet.UnitId)) starterSlot = slot;
+            }
+            return pigSlot >= 0 && pigSlot <= 2 && starterSlot >= 3;
+        }
+
         public static Dictionary<string, int> ExtractRemainingHp(IReadOnlyList<BattleEvent> events,
             IReadOnlyList<string> teamAInstanceIds)
         {

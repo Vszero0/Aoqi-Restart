@@ -359,18 +359,6 @@
       "method": "level"
     },
     {
-      "fromUnitId": 28,
-      "toUnitId": 29,
-      "requiredLevel": 20,
-      "method": "level"
-    },
-    {
-      "fromUnitId": 29,
-      "toUnitId": 30,
-      "requiredLevel": 50,
-      "method": "level"
-    },
-    {
       "fromUnitId": 10,
       "toUnitId": 11,
       "requiredLevel": 20,
@@ -379,42 +367,6 @@
     {
       "fromUnitId": 11,
       "toUnitId": 12,
-      "requiredLevel": 50,
-      "method": "level"
-    },
-    {
-      "fromUnitId": 25,
-      "toUnitId": 26,
-      "requiredLevel": 20,
-      "method": "level"
-    },
-    {
-      "fromUnitId": 26,
-      "toUnitId": 27,
-      "requiredLevel": 50,
-      "method": "level"
-    },
-    {
-      "fromUnitId": 119,
-      "toUnitId": 120,
-      "requiredLevel": 20,
-      "method": "level"
-    },
-    {
-      "fromUnitId": 120,
-      "toUnitId": 121,
-      "requiredLevel": 50,
-      "method": "level"
-    },
-    {
-      "fromUnitId": 137,
-      "toUnitId": 138,
-      "requiredLevel": 20,
-      "method": "level"
-    },
-    {
-      "fromUnitId": 138,
-      "toUnitId": 139,
       "requiredLevel": 50,
       "method": "level"
     },
@@ -443,6 +395,102 @@
       "method": "level"
     },
     {
+      "fromUnitId": 25,
+      "toUnitId": 26,
+      "requiredLevel": 20,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 26,
+      "toUnitId": 27,
+      "requiredLevel": 50,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 28,
+      "toUnitId": 29,
+      "requiredLevel": 20,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 29,
+      "toUnitId": 30,
+      "requiredLevel": 50,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 34,
+      "toUnitId": 35,
+      "requiredLevel": 20,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 35,
+      "toUnitId": 36,
+      "requiredLevel": 50,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 53,
+      "toUnitId": 54,
+      "requiredLevel": 20,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 54,
+      "toUnitId": 55,
+      "requiredLevel": 50,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 56,
+      "toUnitId": 57,
+      "requiredLevel": 20,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 57,
+      "toUnitId": 58,
+      "requiredLevel": 50,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 71,
+      "toUnitId": 72,
+      "requiredLevel": 20,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 72,
+      "toUnitId": 73,
+      "requiredLevel": 50,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 77,
+      "toUnitId": 78,
+      "requiredLevel": 20,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 78,
+      "toUnitId": 79,
+      "requiredLevel": 50,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 104,
+      "toUnitId": 105,
+      "requiredLevel": 20,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 105,
+      "toUnitId": 106,
+      "requiredLevel": 50,
+      "method": "level"
+    },
+    {
       "fromUnitId": 110,
       "toUnitId": 111,
       "requiredLevel": 20,
@@ -464,6 +512,156 @@
       "fromUnitId": 117,
       "toUnitId": 118,
       "requiredLevel": 50,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 119,
+      "toUnitId": 120,
+      "requiredLevel": 20,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 120,
+      "toUnitId": 121,
+      "requiredLevel": 50,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 128,
+      "toUnitId": 129,
+      "requiredLevel": 20,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 129,
+      "toUnitId": 130,
+      "requiredLevel": 50,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 137,
+      "toUnitId": 138,
+      "requiredLevel": 20,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 138,
+      "toUnitId": 139,
+      "requiredLevel": 50,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 146,
+      "toUnitId": 147,
+      "requiredLevel": 20,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 147,
+      "toUnitId": 148,
+      "requiredLevel": 50,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 202,
+      "toUnitId": 203,
+      "requiredLevel": 20,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 203,
+      "toUnitId": 204,
+      "requiredLevel": 50,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 237,
+      "toUnitId": 238,
+      "requiredLevel": 20,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 238,
+      "toUnitId": 239,
+      "requiredLevel": 50,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 373,
+      "toUnitId": 374,
+      "requiredLevel": 30,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 377,
+      "toUnitId": 378,
+      "requiredLevel": 30,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 513,
+      "toUnitId": 514,
+      "requiredLevel": 20,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 514,
+      "toUnitId": 515,
+      "requiredLevel": 50,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 587,
+      "toUnitId": 588,
+      "requiredLevel": 20,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 588,
+      "toUnitId": 589,
+      "requiredLevel": 50,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 604,
+      "toUnitId": 605,
+      "requiredLevel": 30,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 700,
+      "toUnitId": 701,
+      "requiredLevel": 30,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 901,
+      "toUnitId": 902,
+      "requiredLevel": 30,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 903,
+      "toUnitId": 904,
+      "requiredLevel": 30,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 962,
+      "toUnitId": 963,
+      "requiredLevel": 30,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 1052,
+      "toUnitId": 1053,
+      "requiredLevel": 30,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 2007,
+      "toUnitId": 2008,
+      "requiredLevel": 30,
       "method": "level"
     }
   ],
@@ -518,6 +716,466 @@
       "basicExp": 20,
       "referenceLevel": 100,
       "fallbackVisualUnitId": 7
+    },
+    "10": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "11": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "12": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "13": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "14": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "15": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "16": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "17": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "18": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "25": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "26": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "27": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "28": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "29": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "30": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "34": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "35": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "36": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "53": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "54": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "55": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "56": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "57": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "58": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "71": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "72": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "73": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "77": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "78": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "79": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "89": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "104": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "105": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "106": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "110": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "111": {
+      "expType": 1,
+      "basicExp": 25,
+      "referenceLevel": 100
+    },
+    "112": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "116": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "117": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "118": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "119": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "120": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "121": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "128": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "129": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "130": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "137": {
+      "expType": 1,
+      "basicExp": 25,
+      "referenceLevel": 100
+    },
+    "138": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "139": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "146": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "147": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "148": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "191": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "202": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "203": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "204": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "208": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "215": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "237": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "238": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "239": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "373": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "374": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "377": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "378": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "401": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "416": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "513": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "514": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "515": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "587": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "588": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "589": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "604": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "605": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "700": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "701": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "750": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "901": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "902": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "903": {
+      "expType": 3,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "904": {
+      "expType": 3,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "954": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "955": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "956": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "957": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "962": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "963": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "964": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "965": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "978": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "990": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
     },
     "1001": {
       "expType": 3,
@@ -584,6 +1242,26 @@
       "basicExp": 20,
       "referenceLevel": 100
     },
+    "1052": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "1053": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "2007": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "2008": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
     "9001": {
       "expType": 3,
       "basicExp": 20,
@@ -591,156 +1269,6 @@
     },
     "9002": {
       "expType": 2,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "28": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "29": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "30": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "34": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "53": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "56": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "10": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "11": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "12": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "25": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "26": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "27": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "119": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "120": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "121": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "137": {
-      "expType": 1,
-      "basicExp": 25,
-      "referenceLevel": 100
-    },
-    "138": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "139": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "13": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "14": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "15": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "16": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "17": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "18": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "110": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "111": {
-      "expType": 1,
-      "basicExp": 25,
-      "referenceLevel": 100
-    },
-    "112": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "116": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "117": {
-      "expType": 1,
-      "basicExp": 20,
-      "referenceLevel": 100
-    },
-    "118": {
-      "expType": 1,
       "basicExp": 20,
       "referenceLevel": 100
     }
