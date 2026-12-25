@@ -187,6 +187,15 @@ namespace Aoqi.Runtime.UI
         void OnMapChanged(WorldMapDef map)
         {
             if (map == null) return;
+            // Maps with an official SceneNameBroadcast banner announce themselves without Qiqi popup clutter.
+            string broadcastMeta = Path.Combine(
+                GameFlowManager.ResolveExternalBasePackDir(),
+                "ui", "scene_name_movies", map.Id + ".json");
+            if (File.Exists(broadcastMeta))
+            {
+                HideBubble();
+                return;
+            }
             string line = MapGreetings.TryGetValue(map.Id, out var msg)
                 ? msg
                 : $"我们来到【{map.Name}】啦，快四处探索一下吧！";

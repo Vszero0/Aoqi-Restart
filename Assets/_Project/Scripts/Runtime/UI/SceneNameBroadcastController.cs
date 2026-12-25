@@ -17,12 +17,6 @@ namespace Aoqi.Runtime.UI
         const string AssetFolder = "ui/scene_name_movies";
         const float StartDelay = 0.5f;
 
-        static readonly HashSet<string> BroadcastMaps = new()
-        {
-            "aoqi_square", "commercial_street", "stargod_hall", "pet_hospital",
-            "pet_center", "ares_hall", "summon_sanctuary", "starlight_avenue"
-        };
-
         enum PlayMode { Movie, NewMovie }
 
         RectTransform bandRect;
@@ -89,15 +83,11 @@ namespace Aoqi.Runtime.UI
         public void Play(string mapId)
         {
             StopAndRelease();
-            if (string.IsNullOrEmpty(mapId) || !BroadcastMaps.Contains(mapId)) return;
+            if (string.IsNullOrEmpty(mapId)) return;
 
             string baseDir = Path.Combine(GameFlowManager.ResolveExternalBasePackDir(), AssetFolder);
             string jsonPath = Path.Combine(baseDir, mapId + ".json");
-            if (!File.Exists(jsonPath))
-            {
-                Debug.LogWarning($"[SceneNameBroadcast] Missing broadcast meta: {jsonPath}");
-                return;
-            }
+            if (!File.Exists(jsonPath)) return;
 
             try
             {
@@ -158,6 +148,7 @@ namespace Aoqi.Runtime.UI
                 elapsed = 0f;
                 startDelayRemaining = StartDelay;
                 playing = true;
+                transform.SetAsLastSibling();
                 bandImage.enabled = false;
                 textImage.enabled = false;
             }

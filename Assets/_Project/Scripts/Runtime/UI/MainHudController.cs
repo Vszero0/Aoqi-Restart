@@ -543,7 +543,7 @@ namespace Aoqi.Runtime.UI
         internal void OnHospitalHealClicked()
         {
             var flow = GameFlowManager.EnsureInstance();
-            int healed = flow.HealAllBagPetsAndSave();
+            int healed = flow.HealAllBagPetsFreeAndSave();
             string line = healed > 0
                 ? $"叮咚！精灵医院已免费为背包里 {healed} 只受伤精灵恢复满血啦！"
                 : "背包里的所有精灵都生龙活虎、满血状态哦！";

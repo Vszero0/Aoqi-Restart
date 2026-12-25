@@ -41,6 +41,12 @@ namespace Aoqi.Data
         };
     }
 
+    public enum PrologueStep
+    {
+        IntroVision, PickStarter, FirstBattleWin, SecondBattleLose, ReceiveQiqi,
+        HospitalHeal, ItemshopClaimBalls, CatchPigAndArrange, RematchAndGraduate, Completed
+    }
+
     public enum PetStorageZone
     {
         Bag = 0,
@@ -135,6 +141,10 @@ namespace Aoqi.Data
     public sealed class PlayerSaveProfile
     {
         public const int CurrentSchema = 2;
+        public const int BagHealCostPerPetGold = 100;
+
+        // Missing in pre-prologue saves, which already have access to the world.
+        [JsonProperty("prologue_step")] public PrologueStep PrologueStep { get; set; } = PrologueStep.Completed;
         public const int DefaultBagCapacity = 12;
         public const int MaxBagCapacity = 84;
         public const int FormationSlotCount = 5;
@@ -275,6 +285,21 @@ namespace Aoqi.Data
 
             profile.AddPet(normalizedStarter, level: 1, maxHp: maxHp, initialHp: maxHp, autoDeployIfEmpty: true);
             profile.MigrateAndNormalize();
+            return profile;
+        }
+
+        public static PlayerSaveProfile CreatePrologueSave(int slotIndex, string playerName,
+            PetProgressionConfig progression, Aoqi.Core.UnitCatalog catalog,
+            int gender = 0, int starterUnitId = ClassicStarterIds.XiaoBao)
+        {
+            const int level = 10;
+            int id = ClassicStarterIds.Normalize(starterUnitId);
+            int hp = PetProgressionService.ComputeMaxHp(progression, catalog, id, level);
+            var profile = CreateNew(slotIndex, playerName, gender, id, "pet_center", hp);
+            profile.PrologueStep = PrologueStep.IntroVision;
+            profile.Gold = 0;
+            profile.OwnedPets[0].Level = level;
+            profile.OwnedPets[0].Exp = PetProgressionService.GetRequiredTotalExp(progression, id, level);
             return profile;
         }
 
@@ -634,6 +659,19 @@ namespace Aoqi.Data
             int target = amount < 0 ? pet.MaxHp : Math.Min(pet.MaxHp, pet.CurrentHp + amount);
             if (target == pet.CurrentHp) return false;
             pet.CurrentHp = Math.Max(0, target);
+            return true;
+        }
+
+        public int CountInjuredBagPets() => GetBagPets().Count(pet => pet.CurrentHp < pet.MaxHp);
+
+        public bool TryHealAllBagPetsPaid(out int healedCount, out int goldCost)
+        {
+            healedCount = 0;
+            goldCost = CountInjuredBagPets() * BagHealCostPerPetGold;
+            if (goldCost == 0) return true;
+            if (Gold < goldCost) return false;
+            Gold -= goldCost;
+            healedCount = HealAllBagPets();
             return true;
         }
 

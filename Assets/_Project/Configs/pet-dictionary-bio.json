@@ -241,6 +241,186 @@
       "favour": "收集漂亮的贝壳",
       "birthPlace": "由蓝蓝进化",
       "desc": "它的歌声和舞蹈，还有甜美的笑容，绝对无愧于它水系小公主的称号。而它的善解人意才是最迷人之处。"
+    },
+    {
+      "unitId": 28,
+      "officialPetId": 28,
+      "name": "小土猪",
+      "height": "34CM",
+      "weight": "30KG",
+      "favour": "松露炒蛋",
+      "birthPlace": "猪神超神进化挑战获得",
+      "desc": "健康的肤色和阳光的笑容是我的最佳标识。哼哼。"
+    },
+    {
+      "unitId": 29,
+      "officialPetId": 29,
+      "name": "土猪次郎",
+      "height": "75CM",
+      "weight": "50KG",
+      "favour": "松露炒蛋",
+      "birthPlace": "猪神超神进化挑战获得",
+      "desc": "不知不觉的就长大了，不知不觉的就长胖了。这就是身为小猪的烦恼么？"
+    },
+    {
+      "unitId": 30,
+      "officialPetId": 30,
+      "name": "土猪太郎",
+      "height": "90CM",
+      "weight": "100KG",
+      "favour": "松露炒蛋",
+      "birthPlace": "活动一起跨向2019中获得（活动已下线）",
+      "desc": "值得信赖的大力士。空手就能击碎巨大的岩石。除了肌肉，犀利的甩尾攻击是制胜的法宝。"
+    },
+    {
+      "unitId": 34,
+      "officialPetId": 34,
+      "name": "伊雷",
+      "height": "30CM",
+      "weight": "15KG",
+      "favour": "赛跑",
+      "birthPlace": "蓝龙神庙",
+      "desc": "伊雷小时候总是不懂，为什么自己身上会发电，总是不小心电伤其它的精灵，因此大家都不敢和它一起玩。"
+    },
+    {
+      "unitId": 53,
+      "officialPetId": 53,
+      "name": "弹仔",
+      "height": "35CM",
+      "weight": "22KG",
+      "favour": "大号的波板糖",
+      "birthPlace": "九宫八阵之格挡阵",
+      "desc": "可爱和憨厚是它的代名词，纯洁的眼神，似乎时刻向你透露一个信息，快给我波板糖吃！"
+    },
+    {
+      "unitId": 56,
+      "officialPetId": 56,
+      "name": "阿问",
+      "height": "30CM",
+      "weight": "20KG",
+      "favour": "耍杂技",
+      "birthPlace": "九宫八阵之物攻阵",
+      "desc": "聪明伶俐，天赋极高，调皮好动，从小就梦想自己长大成为一个顶天立地的男子汉"
+    },
+    {
+      "unitId": 10,
+      "officialPetId": 10,
+      "name": "一叶兽",
+      "height": "9CM",
+      "weight": "7KG",
+      "favour": "花蜜",
+      "birthPlace": "风铃路口",
+      "desc": "捉迷藏的时候谁也找不到它。一叶，二叶，三四叶，飞入草丛看不见。"
+    },
+    {
+      "unitId": 11,
+      "officialPetId": 11,
+      "name": "二叶兽",
+      "height": "18CM",
+      "weight": "18KG",
+      "favour": "花蜜",
+      "birthPlace": "由一叶兽进化",
+      "desc": "最喜欢呆在香樟树下，觉得香樟树的叶子和自己的最相像。"
+    },
+    {
+      "unitId": 12,
+      "officialPetId": 12,
+      "name": "三叶兽",
+      "height": "27CM",
+      "weight": "26KG",
+      "favour": "花蜜",
+      "birthPlace": "由二叶兽进化",
+      "desc": "能在草丛中变换自己叶子的颜色，隐藏自己。看准时机发动射出毒针。害怕的时候叶子会变红。"
+    },
+    {
+      "unitId": 25,
+      "officialPetId": 25,
+      "name": "粉嘟嘟",
+      "height": "7CM",
+      "weight": "1KG",
+      "favour": "晒太阳",
+      "birthPlace": "风铃路口",
+      "desc": "许多粉嘟嘟会一起出现，在晴天里随风前往新的树林。带来每个树林的不同故事。"
+    },
+    {
+      "unitId": 26,
+      "officialPetId": 26,
+      "name": "粉绵绵",
+      "height": "9CM",
+      "weight": "2KG",
+      "favour": "晒太阳",
+      "birthPlace": "由粉嘟嘟进化",
+      "desc": "只长大了一点点哦，最讨厌下雨天了。好像学会了弹得更高的技巧。"
+    },
+    {
+      "unitId": 27,
+      "officialPetId": 27,
+      "name": "粉洋洋",
+      "height": "12CM",
+      "weight": "3KG",
+      "favour": "晒太阳",
+      "birthPlace": "由粉绵绵进化",
+      "desc": "希望自己永远都不要长大。希望每天都是晴天。虽然力气很小，但是粉洋洋们明白团结就是力量。"
+    },
+    {
+      "unitId": 119,
+      "officialPetId": 119,
+      "name": "小果宝",
+      "height": "15CM",
+      "weight": "8KG",
+      "favour": "在大树地下乘凉",
+      "birthPlace": "风铃路口(每天14:00-16:00战斗可遇到)",
+      "desc": "小果宝真可谓是一只神奇的精灵，只见它目光迥异，骨骼惊奇，长大定是天赋异禀的武学奇才呀"
+    },
+    {
+      "unitId": 120,
+      "officialPetId": 120,
+      "name": "果宝",
+      "height": "28CM",
+      "weight": "12KG",
+      "favour": "在大树地下乘凉",
+      "birthPlace": "由小果宝进化",
+      "desc": "果宝长大了，顽皮的它也有爱思考的时候，沉思中的它总想搞清楚一个问题：自己到底来自哪里？"
+    },
+    {
+      "unitId": 121,
+      "officialPetId": 121,
+      "name": "金果宝",
+      "height": "46CM",
+      "weight": "21KG",
+      "favour": "在大树地下乘凉",
+      "birthPlace": "由果宝进化",
+      "desc": "传说神奇的金果宝，本是神之境界的一颗仙草，偶然掉落乔乔村，因汲取了天地之灵气，才修得可爱的精灵形，它因难得而十分稀有"
+    },
+    {
+      "unitId": 137,
+      "officialPetId": 137,
+      "name": "牙牙罐",
+      "height": "8CM",
+      "weight": "6KG",
+      "favour": "恶作剧",
+      "birthPlace": "风铃路口",
+      "desc": "身高很矮，体型笨重，有脚有脸，如你所见牙牙罐就是这种变态的精灵。"
+    },
+    {
+      "unitId": 138,
+      "officialPetId": 138,
+      "name": "邪恶罐",
+      "height": "20CM",
+      "weight": "11KG",
+      "favour": "恶作剧",
+      "birthPlace": "由牙牙罐进化",
+      "desc": "邪恶罐总喜欢在自己的罐子里躲来躲去，小邪恶的它最擅长的就是搞各种的恶作剧。"
+    },
+    {
+      "unitId": 139,
+      "officialPetId": 139,
+      "name": "恶魔罐",
+      "height": "38CM",
+      "weight": "26KG",
+      "favour": "恶作剧",
+      "birthPlace": "由邪恶罐进化",
+      "desc": "小小个子的它整天扛着自己的罐子却一点也不嫌累，或许它真的认为自己是传说中的大力士吧。"
     }
   ]
 }

@@ -156,9 +156,13 @@ namespace Aoqi.Runtime.UI
             });
             ui.Heal.onClick.AddListener(() =>
             {
-                int count = GameFlowManager.EnsureInstance().HealAllBagPetsAndSave();
+                if (!GameFlowManager.EnsureInstance().TryHealAllBagPetsPaidAndSave(out int healedCount, out int goldCost))
+                {
+                    Toast($"金币不足（需 {goldCost} 金币），可前往精灵医院免费恢复！");
+                    return;
+                }
                 Refresh();
-                Toast(count > 0 ? $"已为 {count} 只精灵恢复满血！" : "没有需要回血的精灵。");
+                Toast(healedCount > 0 ? $"消耗 {goldCost} 金币，已为 {healedCount} 只精灵恢复满血！" : "没有需要回血的精灵。");
             });
             ui.Store.onClick.AddListener(() => ChangePet(false));
             ui.Release.onClick.AddListener(() => ChangePet(true));

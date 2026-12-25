@@ -43,6 +43,8 @@ namespace Aoqi.Runtime.World
             [JsonProperty("playbackFps")] public float PlaybackFps { get; set; }
             [JsonProperty("stageCenterX")] public float StageCenterX { get; set; }
             [JsonProperty("stageCenterY")] public float StageCenterY { get; set; }
+            [JsonProperty("anchorX")] public float AnchorX { get; set; }
+            [JsonProperty("anchorY")] public float AnchorY { get; set; }
             [JsonProperty("cells")] public WorldNpcCell[] Cells { get; set; }
             [JsonProperty("sequence")] public int[] Sequence { get; set; }
         }
@@ -124,6 +126,7 @@ namespace Aoqi.Runtime.World
 
         // 官方场景由 sceneservice(DocClass) 以 25fps 宿主舞台播放，子 MC 不按各自 SWF 头帧率走。
         const float SceneFxHostFps = 25f;
+        const int ForegroundSortingOrder = 30;
 
         readonly List<UnityEngine.Object> runtimeOwned = new();
         readonly List<SceneFxAnim> sceneFxAnims = new();
@@ -352,10 +355,16 @@ namespace Aoqi.Runtime.World
                     StartSceneEffects(map.Id);
                     StartWorldNpcAtlas("npcLeFei", "maps/center_lefei", 10);
                 }
-                else if (map.Id is "starlight_avenue" or "commercial_street" or "ares_hall" or "summon_sanctuary" or "center")
+                else if (map.Id == "itemshop")
+                {
+                    StartSceneEffects(map.Id);
+                    StartWorldNpcAtlas("npcLinLinQi", "maps/itemshop_linlinqi", 10);
+                }
+                else if (map.Id is "starlight_avenue" or "commercial_street" or "ares_hall" or "summon_sanctuary" or "center" or "windbellcrossing")
                 {
                     StartSceneEffects(map.Id);
                 }
+                TryMountForeground(map.Id);
             }
 
             Texture2D obsTex = TryLoadExternalTexture(map.ObsAsset, true);
@@ -423,17 +432,23 @@ namespace Aoqi.Runtime.World
                     yield return StartCoroutine(StartSceneEffectsSliced(map.Id));
                     StartWorldNpcAtlas("npcLeFei", "maps/center_lefei", 10);
                 }
-                else if (map.Id is "starlight_avenue" or "commercial_street" or "ares_hall" or "summon_sanctuary" or "center")
+                else if (map.Id == "itemshop")
+                {
+                    yield return StartCoroutine(StartSceneEffectsSliced(map.Id));
+                    StartWorldNpcAtlas("npcLinLinQi", "maps/itemshop_linlinqi", 10);
+                }
+                else if (map.Id is "starlight_avenue" or "commercial_street" or "ares_hall" or "summon_sanctuary" or "center" or "windbellcrossing")
                 {
                     yield return StartCoroutine(StartSceneEffectsSliced(map.Id));
                 }
+                TryMountForeground(map.Id);
             }
 
             EvictTextureCacheIfNeeded();
         }
 
         static bool HasSceneFx(string mapId) => mapId is "aoqi_square" or "pet_hospital" or "pet_center"
-            or "starlight_avenue" or "commercial_street" or "ares_hall" or "summon_sanctuary" or "center";
+            or "itemshop" or "starlight_avenue" or "commercial_street" or "ares_hall" or "summon_sanctuary" or "center" or "windbellcrossing";
 
         Task<Dictionary<string, byte[]>> StartDiskPreloadTask(WorldMapDef map, string basePackDir)
         {
@@ -449,6 +464,9 @@ namespace Aoqi.Runtime.World
 
             Queue(map.BgAsset, false);
             Queue(map.ObsAsset, true);
+            string fgRel = $"maps/fx/{map.Id}/foreground.png";
+            if (File.Exists(Path.Combine(basePackDir, fgRel.Replace('/', Path.DirectorySeparatorChar))))
+                Queue(fgRel, false);
             if (map.Id == "stargod_hall")
             {
                 Queue("maps/stargod_star.png", false);
@@ -457,6 +475,11 @@ namespace Aoqi.Runtime.World
             else if (map.Id == "aoqi_square") Queue("maps/square_dingding.png", false);
             else if (map.Id == "pet_hospital") Queue("maps/hospital_lele.png", false);
             else if (map.Id == "pet_center") Queue("maps/center_lefei.png", false);
+            else if (map.Id == "itemshop")
+            {
+                Queue("maps/itemshop_linlinqi.png", false);
+                Queue("maps/itemshop_linlinqi_nameplate.png", false);
+            }
 
             if (HasSceneFx(map.Id))
             {
@@ -506,6 +529,31 @@ namespace Aoqi.Runtime.World
             }
         }
 
+        void TryMountForeground(string mapId)
+        {
+            if (backgroundRenderer == null || string.IsNullOrWhiteSpace(mapId)) return;
+            string relPath = $"maps/fx/{mapId}/foreground.png";
+            string fullPath = Path.Combine(
+                GameFlowManager.ResolveExternalBasePackDir(),
+                relPath.Replace('/', Path.DirectorySeparatorChar));
+            if (!File.Exists(fullPath)) return;
+
+            var fgTex = TryLoadExternalTexture(relPath, false);
+            if (fgTex == null) return;
+
+            var fgSp = Sprite.Create(fgTex, new Rect(0, 0, fgTex.width, fgTex.height), new Vector2(0.5f, 0.5f), 100f);
+            runtimeOwned.Add(fgSp);
+
+            var fgSr = new GameObject("SceneForeground").AddComponent<SpriteRenderer>();
+            runtimeOwned.Add(fgSr.gameObject);
+            fgSr.transform.SetParent(backgroundRenderer.transform, false);
+            fgSr.transform.localPosition = Vector3.zero;
+            fgSr.transform.localScale = Vector3.one;
+            fgSr.sortingLayerID = backgroundRenderer.sortingLayerID;
+            fgSr.sortingOrder = ForegroundSortingOrder;
+            fgSr.sprite = fgSp;
+        }
+
         void StartHallStar()
         {
             // The atlas contains the clean scenery under the moving stone. The original
@@ -529,7 +577,7 @@ namespace Aoqi.Runtime.World
             starStart = Time.time;
         }
 
-        void StartWorldNpcAtlas(string objName, string atlasBasePath, int sortingOffset = 2)
+        void StartWorldNpcAtlas(string objName, string atlasBasePath, int sortingOffset = 2, bool showFeetNameplate = false)
         {
             var tex = TryLoadExternalTexture(atlasBasePath + ".png", false);
             if (tex == null) return;
@@ -590,6 +638,27 @@ namespace Aoqi.Runtime.World
                     : atlas.SourceFps > 0f ? atlas.SourceFps * 0.5f : 30f,
                 start = Time.time
             });
+
+            if (showFeetNameplate && atlas.AnchorX > 0f && atlas.AnchorY > 0f)
+            {
+                var plateTex = TryLoadExternalTexture(atlasBasePath + "_nameplate.png", false);
+                if (plateTex != null)
+                {
+                    // Nameplate PNG is 2x supersampled (292x84 for 146x42 stage px -> ppu = 200).
+                    var plateSp = Sprite.Create(plateTex, new Rect(0f, 0f, plateTex.width, plateTex.height),
+                        new Vector2(0.5f, 0.5f), 200f, 0, SpriteMeshType.FullRect);
+                    runtimeOwned.Add(plateSp);
+                    var plateSr = new GameObject(objName + "_Nameplate").AddComponent<SpriteRenderer>();
+                    runtimeOwned.Add(plateSr.gameObject);
+                    plateSr.transform.SetParent(backgroundRenderer.transform, false);
+                    plateSr.transform.localPosition = new Vector3(
+                        (atlas.AnchorX - 960f) / 100f,
+                        (560f - (atlas.AnchorY + 28f)) / 100f);
+                    plateSr.sortingLayerID = backgroundRenderer.sortingLayerID;
+                    plateSr.sortingOrder = sr.sortingOrder + 1;
+                    plateSr.sprite = plateSp;
+                }
+            }
         }
 
         void StartSceneEffects(string mapId)

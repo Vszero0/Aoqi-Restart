@@ -156,7 +156,7 @@
       "category": "city_sub",
       "parentMapId": "commercial_street",
       "unlocked": true,
-      "bgAsset": "maps/itemshop.png",
+      "bgAsset": "maps/fx/itemshop/plate.png",
       "obsAsset": "maps/itemshop_obs.png",
       "bgmAsset": "audio/bgm/bgm_business.mp3",
       "description": "商业街内的经典道具店，出售精灵球、经验果与各类冒险补给。",
@@ -307,6 +307,23 @@
         { "targetMapId": "stargod_hall", "label": "返回星神馆", "x": -7.0, "y": -3.2, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 5.6, "targetSpawnY": 0.4 }
       ]
     },
+    {
+      "id": "windbellcrossing",
+      "name": "风铃路口",
+      "region": "清涧森林",
+      "category": "city_sub",
+      "parentMapId": "area_forest",
+      "unlocked": true,
+      "bgAsset": "maps/fx/windbellcrossing/plate.png",
+      "obsAsset": "maps/windbellcrossing_obs.png",
+      "bgmAsset": "audio/bgm/bgm_qiaoqiaocun.mp3",
+      "description": "清涧森林入口处的宁静风铃小径，常有小土猪等初代野生精灵出没。",
+      "spawnX": 0.0,
+      "spawnY": -2.4,
+      "portals": [
+        { "targetMapId": "aoqi_square", "label": "返回奥奇广场", "x": -7.6, "y": -2.2, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 0.0, "targetSpawnY": -1.8 }
+      ]
+    },
     { "id": "area_destinystreet", "name": "命运长街", "region": "命运长街", "category": "island", "unlocked": false, "description": "命运长街片区（已拉取官方区域地图资源，子场景即将接入）。" },
     { "id": "area_galaxy", "name": "星神系", "region": "星神系", "category": "island", "unlocked": false, "description": "星神系片区（已拉取官方区域子图，子场景即将接入）。" },
     { "id": "area_icefirecity", "name": "冰火迷城", "region": "冰火迷城", "category": "island", "unlocked": false, "description": "冰火迷城片区（龙炎试炼区，已拉取官方区域子图）。" },
@@ -315,7 +332,7 @@
     { "id": "area_sacredheaven", "name": "奇迹之地", "region": "奇迹之地", "category": "island", "unlocked": false, "description": "奇迹之地片区（已拉取官方区域子图）。" },
     { "id": "area_callmaster", "name": "召唤师大陆", "region": "召唤师大陆", "category": "island", "unlocked": false, "description": "召唤师大陆片区（已拉取官方区域子图）。" },
     { "id": "area_arena", "name": "竞技空间", "region": "竞技空间", "category": "island", "unlocked": false, "description": "竞技空间片区（已拉取官方区域子图，战斗接入后开放）。" },
-    { "id": "area_forest", "name": "清润森林", "region": "清润森林", "category": "island", "unlocked": false, "description": "清润森林片区（初代草原/森林野生精灵栖息地，已拉取官方区域子图）。" },
+    { "id": "area_forest", "name": "清涧森林", "region": "清涧森林", "category": "island", "unlocked": true, "description": "清涧森林片区（初代草原/森林野生精灵栖息地，风铃路口已开放）。" },
     { "id": "area_park", "name": "精灵乐园", "region": "精灵乐园", "category": "island", "unlocked": false, "description": "精灵乐园片区（梦之队与经典乐园，已拉取官方区域子图）。" },
     { "id": "area_holyarea", "name": "灵界圣域", "region": "灵界圣域", "category": "island", "unlocked": false, "description": "灵界圣域片区（已拉取官方区域子图）。" },
     { "id": "area_spiritsworld", "name": "万灵世界", "region": "万灵世界", "category": "island", "unlocked": false, "description": "万灵世界片区（已拉取官方区域子图）。" },

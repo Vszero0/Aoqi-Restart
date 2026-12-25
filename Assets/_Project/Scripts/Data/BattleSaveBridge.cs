@@ -11,6 +11,9 @@ namespace Aoqi.Data
             IReadOnlyList<int> teamAUnitIds, IReadOnlyList<int> teamBUnitIds, IReadOnlyList<int> teamBLevels, uint seed,
             CultivationConfigs cultivation = null)
         {
+            // Le Fei's scripted battles use level-scaled stats so random talents cannot change the lesson.
+            bool tutorial = save.PrologueStep is PrologueStep.FirstBattleWin or PrologueStep.SecondBattleLose
+                or PrologueStep.RematchAndGraduate;
             var allies = new List<UnitSpec>();
             var enemies = new List<UnitSpec>();
             for (int i = 0; i < teamAUnitIds.Count; i++)
@@ -20,7 +23,7 @@ namespace Aoqi.Data
                 if (id == 0 || pet?.CurrentHp == 0) continue;
                 int scale = pet == null ? 10000 : ComputeStatScaleBP(cfg, id, pet.Level);
                 int? hp = pet != null && pet.CurrentHp < pet.MaxHp ? pet.CurrentHp : null;
-                var stats = pet == null ? null : PetStatCalculator.Compute(save, pet, catalog, cfg, cultivation);
+                var stats = tutorial || pet == null ? null : PetStatCalculator.Compute(save, pet, catalog, cfg, cultivation);
                 allies.Add(new UnitSpec(i + 1, id, statScaleBP: scale, initialHp: hp, finalStats: stats?.FinalStats,
                     rateBonusesBP: stats?.RateBonusesBP ?? default, startingMomentumBonus: stats?.StartingMomentumBonus ?? 0));
             }

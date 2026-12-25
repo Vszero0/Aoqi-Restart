@@ -34,18 +34,21 @@ namespace Aoqi.Runtime.UI
         readonly Dictionary<string, (Sprite label, Sprite icon)> signs = new();
         PetAssetCache signCache;
         RectTransform hospital;
+        RectTransform itemshop;
         float mapEnteredAt;
         bool questWasOpen;
         PetCollectionPanelController dictPanel;
         WildCapturePanelController wildPanel;
         PetChallengePanelController challengePanel;
+        ItemShopPanelController shopPanel;
         CollectionAssetStore store;
         string defaultHabitatId;
 
         public bool QuestOpen => questPanel != null && questPanel.HasActiveOverlay;
         public bool DictionaryOpen => dictPanel != null && dictPanel.IsOpen;
         public bool HasAnyOpenOverlay => QuestOpen || DictionaryOpen
-            || (wildPanel != null && wildPanel.IsOpen) || (challengePanel != null && challengePanel.IsOpen);
+            || (wildPanel != null && wildPanel.IsOpen) || (challengePanel != null && challengePanel.IsOpen)
+            || (shopPanel != null && shopPanel.IsOpen);
 
         public void ConfigureAssets(TextAsset quests, TextAsset questLayout, QuestBoundSprite[] questSprites,
             TextAsset collection, TextAsset wild, TextAsset challenges, TextAsset layout, TextAsset bossLayout,
@@ -104,9 +107,11 @@ namespace Aoqi.Runtime.UI
             dictPanel = stageRoot.gameObject.AddComponent<PetCollectionPanelController>();
             wildPanel = stageRoot.gameObject.AddComponent<WildCapturePanelController>();
             challengePanel = stageRoot.gameObject.AddComponent<PetChallengePanelController>();
+            shopPanel = stageRoot.gameObject.AddComponent<ItemShopPanelController>();
             dictPanel.Bind(stageRoot, store, colCat, save);
             wildPanel.Bind(stageRoot, store, colCat, wildCat, save, HandleSaveChanged);
             challengePanel.Bind(stageRoot, store, chalCat, bossLayout, save, HandleSaveChanged);
+            shopPanel.Bind(stageRoot, cnFont, flow, HandleSaveChanged);
             dictPanel.OnGoToWildHabitat += OpenWildCapture;
             dictPanel.OnGoToChallenge += OpenBossChallenge;
             wildPanel.OnReturnToDictionary += () => OpenDictionary();
@@ -114,6 +119,7 @@ namespace Aoqi.Runtime.UI
             dictPanel.OnClosed += hud.RefreshMovementLock;
             wildPanel.OnClosed += hud.RefreshMovementLock;
             challengePanel.OnClosed += hud.RefreshMovementLock;
+            shopPanel.OnClosed += hud.RefreshMovementLock;
             flow.OnSaveUpdated += HandleExternalSaveUpdated;
             BuildHud(stageRoot, cache);
 
@@ -154,6 +160,7 @@ namespace Aoqi.Runtime.UI
             mapEnteredAt = Time.unscaledTime;
             RefreshWorldNpcs();
             hospital.gameObject.SetActive(map.Id == "pet_hospital");
+            if (itemshop != null) itemshop.gameObject.SetActive(map.Id == "itemshop");
             OnMapEntered?.Invoke(map.Id);
         }
 
@@ -209,6 +216,7 @@ namespace Aoqi.Runtime.UI
             dictPanel.UpdateSave(save);
             wildPanel.UpdateSave(save);
             challengePanel.UpdateSave(save);
+            shopPanel?.Refresh();
             hud.RefreshMovementLock();
         }
 
@@ -233,7 +241,8 @@ namespace Aoqi.Runtime.UI
         public bool HandleEscape()
         {
             if (questPanel != null && questPanel.HandleEscape()) return true;
-            if (wildPanel != null && wildPanel.IsOpen) wildPanel.Close();
+            if (shopPanel != null && shopPanel.IsOpen) shopPanel.Close();
+            else if (wildPanel != null && wildPanel.IsOpen) wildPanel.Close();
             else if (challengePanel != null && challengePanel.IsOpen) challengePanel.Close();
             else if (DictionaryOpen) dictPanel.Close();
             else return false;
@@ -244,10 +253,20 @@ namespace Aoqi.Runtime.UI
         {
             if (!HasAnyOpenOverlay) return false;
             if (QuestOpen) questPanel.CloseAll();
+            if (shopPanel != null && shopPanel.IsOpen) shopPanel.Close();
             if (DictionaryOpen) dictPanel.Close();
             if (wildPanel.IsOpen) wildPanel.Close();
             if (challengePanel.IsOpen) challengePanel.Close();
             return true;
+        }
+
+        public void OpenItemShop()
+        {
+            if (DictionaryOpen) dictPanel.Close();
+            if (wildPanel != null && wildPanel.IsOpen) wildPanel.Close();
+            if (challengePanel != null && challengePanel.IsOpen) challengePanel.Close();
+            shopPanel?.Open();
+            hud.RefreshMovementLock();
         }
 
         public void OpenQuest()
@@ -345,9 +364,29 @@ namespace Aoqi.Runtime.UI
                 () => hud.HospitalMessage("孵蛋器正在维护升级中，敬请期待后续开放哦！"));
             Hotspot(hospital, "npc_lele", 1518, 662, 1682, 902, 1660, 558, () =>
             {
-                flow.HealAllBagPetsAndSave();
+                flow.HealAllBagPetsFreeAndSave();
                 hud.HospitalMessage("乐乐：欢迎来到精灵医院！已经帮你把背包里的精灵都治好啦～");
             });
+
+            itemshop = CollectionAssetStore.Node(stage, "ItemShopHotspots", 0, 0, 1920, 1120);
+            itemshop.SetAsFirstSibling();
+            itemshop.gameObject.SetActive(CurrentMapId == "itemshop");
+            // Unified WorldHoverSignTrigger matching DingDing / LeLe / LeFei standard.
+            Hotspot(itemshop, "npc_linlinqi", 931, 214, 1103, 434, 1017, 175, () =>
+            {
+                var claim = flow.ClaimPrologueNoviceBalls();
+                if (!claim.AlreadyClaimed)
+                {
+                    hud.ShowModal("林林奇", "欢迎来到道具店！这是送给奥奇学院新生的 5 颗初级精灵球，快去清涧森林试试吧～");
+                }
+                else
+                {
+                    int balls = flow.ActiveSave.GetItemCount("ball_1");
+                    hud.ShowModal("林林奇", $"欢迎光临道具店！你当前拥有 {balls} 颗初级精灵球，点击左侧的【精灵球商店】机器可以购买更多精灵球与经验果哦～");
+                }
+            });
+            // Official btnBuyBall capsule machine on the left (exact 2x stage bbox 354,250..663,569).
+            Hotspot(itemshop, "itemshop", 354, 250, 663, 569, 458, 198, OpenItemShop);
         }
 
         // Stage bounds of the outer disc are (458,330)..(1012,536).

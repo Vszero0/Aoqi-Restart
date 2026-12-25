@@ -1,0 +1,154 @@
+using System.IO;
+using System.Linq;
+using Aoqi.Core;
+using Aoqi.Data;
+using Newtonsoft.Json.Linq;
+using NUnit.Framework;
+
+namespace Aoqi.Tests.EditMode
+{
+    [TestFixture]
+    public sealed class PrologueInfrastructureTests
+    {
+        static string Config(string name) => File.ReadAllText($"Assets/_Project/Configs/{name}.json");
+        UnitCatalog catalog;
+        PetProgressionConfig progression;
+
+        [OneTimeSetUp]
+        public void Load()
+        {
+            catalog = WorldConfigReader.ParseCombinedRoster(RosterFile.Read(),
+                Config("world-roster-overlay"), Config("evolution-roster-overlay"));
+            progression = PetProgressionService.ParseConfig(Config("pet-progression"));
+        }
+
+        PlayerSaveProfile NewSave(int starter = 1) =>
+            PlayerSaveProfile.CreatePrologueSave(1, "训练师", progression, catalog, starterUnitId: starter);
+
+        [Test]
+        public void RosterProgressionAndBiosCoverSameUnits()
+        {
+            Assert.AreEqual(42, catalog.Count);
+            CollectionAssert.AreEquivalent(catalog.Keys, progression.Units.Keys);
+            var bios = JObject.Parse(Config("pet-dictionary-bio"))["entries"];
+            CollectionAssert.AreEquivalent(catalog.Keys, bios.Select(b => (int)b["unitId"]));
+            foreach (var id in new[] { 10, 11, 25, 26, 28, 29, 119, 120, 137, 138 })
+            {
+                var edge = progression.Evolutions.Single(e => e.FromUnitId == id);
+                Assert.AreEqual(id + 1, edge.ToUnitId);
+                Assert.AreEqual(id is 10 or 25 or 28 or 119 or 137 ? 20 : 50, edge.RequiredLevel);
+            }
+        }
+
+        [Test]
+        public void OnlyOptInSavesBeginPrologue()
+        {
+            Assert.AreEqual(PrologueStep.Completed, PlayerSaveProfile.FromJson("{}").PrologueStep);
+            Assert.AreEqual(PrologueStep.Completed, PlayerSaveProfile.CreateNew(1, "开发").PrologueStep);
+            var save = PlayerSaveProfile.FromJson(NewSave().ToJson());
+            Assert.AreEqual(PrologueStep.IntroVision, save.PrologueStep);
+            Assert.AreEqual("pet_center", save.CurrentMapId);
+            Assert.AreEqual(0, save.Gold);
+            Assert.AreEqual(10, save.OwnedPets.Single().Level);
+        }
+
+        [TestCase(1, 4, 53)]
+        [TestCase(4, 7, 56)]
+        [TestCase(7, 1, 34)]
+        public void TutorialBattles(int starter, int practice, int counter)
+        {
+            var save = NewSave(starter);
+            var pet = save.OwnedPets.Single();
+            void Fight(int enemy, int level, string formation, uint seed, Winner winner)
+            {
+                var slots = save.Tactics.SlotPetInstanceIds;
+                var input = BattleSaveBridge.BuildCampaignInput(save, catalog, RuleSetFactory.CreateFiveKingsV1(),
+                    progression, "P", formation, slots, save.GetTeamUnitIds(), new[] { enemy }, new[] { level }, seed);
+                var engine = new BattleEngine(input);
+                engine.Start();
+                Assert.AreEqual(4, engine.State.TeamA.Units[0].Cell);
+                if (save.OwnedPets.Count == 2) Assert.AreEqual(5, engine.State.TeamA.Units[1].Cell);
+                while (!engine.Finished) engine.Step();
+                Assert.AreEqual(winner, engine.Result.Winner, $"enemy {enemy}");
+                Assert.AreEqual(2, engine.State.Round, $"enemy {enemy}");
+                save.SyncPostBattleHp(BattleSaveBridge.ExtractRemainingHp(engine.Result.Events, slots));
+            }
+
+            save.PrologueStep = PrologueStep.FirstBattleWin;
+            Fight(practice, 8, "G", 20120427, Winner.A);
+            save.HealAllBagPets();
+            save.PrologueStep = PrologueStep.SecondBattleLose;
+            Fight(counter, 12, "P", 20120428, Winner.B);
+            Assert.AreEqual(0, pet.CurrentHp);
+            save.HealAllBagPets();
+            var pig = save.AddPet(28, 10, PetProgressionService.ComputeMaxHp(progression, catalog, 28, 10));
+            save.DeployPetToSlot(pet.InstanceId, 3);
+            save.DeployPetToSlot(pig.InstanceId, 0);
+            save.PrologueStep = PrologueStep.RematchAndGraduate;
+            Fight(counter, 12, "P", 20120428, Winner.A);
+            Assert.AreEqual(pet.MaxHp, pet.CurrentHp);
+        }
+
+        [Test]
+        public void BagChargesOnlyInjuredPetsAndHospitalIsFree()
+        {
+            var save = NewSave();
+            var pet = save.OwnedPets.Single();
+            pet.CurrentHp = 0;
+            var pig = save.AddPet(28, initialHp: 1);
+            Assert.IsFalse(save.TryHealAllBagPetsPaid(out int healed, out int cost));
+            Assert.AreEqual(200, cost);
+            Assert.AreEqual(0, healed);
+            Assert.AreEqual(0, pet.CurrentHp);
+            Assert.AreEqual(1, pig.CurrentHp);
+            Assert.AreEqual(2, save.HealAllBagPets());
+            Assert.AreEqual(0, save.Gold);
+            pet.CurrentHp--;
+            save.Gold = 100;
+            Assert.IsTrue(save.TryHealAllBagPetsPaid(out healed, out cost));
+            Assert.AreEqual(1, healed);
+            Assert.AreEqual(100, cost);
+            Assert.AreEqual(0, save.Gold);
+            Assert.IsTrue(save.TryHealAllBagPetsPaid(out healed, out cost));
+            Assert.AreEqual(0, healed);
+            Assert.AreEqual(0, cost);
+        }
+
+        [Test]
+        public void ShopUsesBothInventoriesAndPersistsNoviceClaim()
+        {
+            var save = NewSave();
+            Assert.IsFalse(ItemShopService.TryBuyItem(save, "ball_1", 1, out _, out _));
+            Assert.IsFalse(ItemShopService.ClaimPrologueNoviceBalls(save).AlreadyClaimed);
+            save = PlayerSaveProfile.FromJson(save.ToJson());
+            Assert.IsTrue(ItemShopService.ClaimPrologueNoviceBalls(save).AlreadyClaimed);
+            Assert.AreEqual(5, save.GetItemCount("ball_1"));
+            save.Gold = 210;
+            Assert.IsTrue(ItemShopService.TryBuyItem(save, "ball_1", 2, out int cost, out _));
+            Assert.AreEqual(10, cost);
+            Assert.AreEqual(7, save.GetItemCount("ball_1"));
+            Assert.IsTrue(ItemShopService.TryBuyItem(save, "228", 2, out _, out _));
+            Assert.AreEqual(2, save.ItemInventory[228]);
+            Assert.AreEqual(0, save.Gold);
+        }
+
+        [Test]
+        public void OnlyFirstPigDuringCatchStepIsGuaranteed()
+        {
+            var save = NewSave();
+            var pig = CollectionService.ParseWildHabitats(Config("wild-encounters")).Habitats
+                .Single(h => h.Id == "habitat_forest").Encounters.Single(e => e.UnitId == 28);
+            var ball = CollectionService.ParseCatalog(Config("pet-collection-catalog")).Balls.Single(b => b.ItemId == "ball_1");
+            int Chance() => CollectionService.ComputeCaptureBreakdown(pig, null, ball, save: save).FinalChancePct;
+            Assert.AreEqual(65, Chance());
+            save.PrologueStep = PrologueStep.CatchPigAndArrange;
+            ItemShopService.ClaimPrologueNoviceBalls(save);
+            Assert.AreEqual(100, Chance());
+            var capture = CollectionService.TryCaptureWildPet(save, pig, null, ball, 1);
+            Assert.IsTrue(capture.Success);
+            Assert.AreEqual(100, capture.FinalChancePct);
+            Assert.AreEqual(4, save.GetItemCount("ball_1"));
+            Assert.AreEqual(65, Chance());
+        }
+    }
+}

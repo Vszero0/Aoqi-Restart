@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 using UnityEngine.Networking;
+using UnityEngine.SceneManagement;
 
 namespace Aoqi.Runtime.Flow
 {
@@ -45,6 +46,31 @@ namespace Aoqi.Runtime.Flow
             source.loop = true;
             source.playOnAwake = false;
             source.volume = 0.55f;
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        void OnDestroy()
+        {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            if (Instance == this) Instance = null;
+        }
+
+        void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.IsValid() && string.Equals(scene.name, GameFlowManager.BattleSceneName, StringComparison.Ordinal))
+                StopBgm();
+        }
+
+        public void StopBgm()
+        {
+            if (loadRoutine != null)
+            {
+                StopCoroutine(loadRoutine);
+                loadRoutine = null;
+            }
+            currentRelPath = null;
+            if (source != null)
+                source.Stop();
         }
 
         public void ToggleMute()

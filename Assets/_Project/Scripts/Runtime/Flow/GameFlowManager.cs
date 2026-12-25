@@ -381,7 +381,33 @@ namespace Aoqi.Runtime.Flow
             GrantRewards(entries, claimFlagId: null);
         }
 
-        public int HealAllBagPetsAndSave()
+        public bool TryBuyItem(string itemId, int quantity, out int totalCost, out string error)
+        {
+            EnsureDefaultDevSave();
+            if (!ItemShopService.TryBuyItem(ActiveSave, itemId, quantity, out totalCost, out error)) return false;
+            SaveActive();
+            return true;
+        }
+
+        public RewardGrantResult ClaimPrologueNoviceBalls()
+        {
+            EnsureDefaultDevSave();
+            var result = ItemShopService.ClaimPrologueNoviceBalls(ActiveSave);
+            if (!result.AlreadyClaimed) SaveActive();
+            return result;
+        }
+
+        public bool TryHealAllBagPetsPaidAndSave(out int healedCount, out int goldCost)
+        {
+            EnsureDefaultDevSave();
+            if (!ActiveSave.TryHealAllBagPetsPaid(out healedCount, out goldCost)) return false;
+            if (healedCount > 0) SaveActive();
+            return true;
+        }
+
+        public int HealAllBagPetsAndSave() => HealAllBagPetsFreeAndSave();
+
+        public int HealAllBagPetsFreeAndSave()
         {
             EnsureDefaultDevSave();
             int healed = ActiveSave.HealAllBagPets();

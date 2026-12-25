@@ -81,12 +81,17 @@ namespace Aoqi.Runtime.UI
             { "zhanshenshengdian", "ares_hall" },
             { "zhaohuanshengdi", "summon_sanctuary" },
             { "xingguangdadao", "starlight_avenue" },
+            { "itemshop", "itemshop" },
+            { "formationcenter", "formationcenter" },
+            { "academy", "academy" },
+            { "windbellcrossing", "windbellcrossing" },
         };
 
         sealed class MiniMapSceneDef
         {
             public string SceneId;
             public string DisplayName;
+            public string IconFile;
             public Rect Rect;
             public Rect LabelRect;
         }
@@ -120,11 +125,43 @@ namespace Aoqi.Runtime.UI
         Image miniMapMarkerImage;
         Texture2D miniMapAreaTexture;
         Sprite miniMapAreaSprite;
+        readonly List<UnityEngine.Object> miniMapSceneOwned = new();
         Coroutine miniMapOpenRoutine;
         Coroutine miniMapCloseRoutine;
         Vector2 miniMapRestoreOffset;
+        bool directMiniMapMode;
 
-        public bool IsOpen => overlayRoot != null && overlayRoot.activeSelf;
+        public bool IsOpen => (overlayRoot != null && overlayRoot.activeSelf)
+                           || (directMiniMapMode && miniMapLayer != null && miniMapLayer.activeSelf);
+
+        public bool OpenAreaMiniMapDirect(string areaId)
+        {
+            if (overlayRoot == null || string.IsNullOrEmpty(areaId)) return false;
+            EnsureMiniMapLayer();
+            if (miniMapLayer == null) return false;
+
+            if (overlayRoot.activeSelf) overlayRoot.SetActive(false);
+            directMiniMapMode = true;
+            if (overlayRoot.transform.parent != null)
+                miniMapLayer.transform.SetParent(overlayRoot.transform.parent, false);
+            miniMapLayer.transform.SetAsLastSibling();
+
+            if (!TryOpenMiniMap(areaId))
+            {
+                RestoreMiniMapParent();
+                directMiniMapMode = false;
+                return false;
+            }
+            if (playerController != null)
+                playerController.SetMovementLocked(true);
+            return true;
+        }
+
+        void RestoreMiniMapParent()
+        {
+            if (miniMapLayer != null && overlayRoot != null && miniMapLayer.transform.parent != overlayRoot.transform)
+                miniMapLayer.transform.SetParent(overlayRoot.transform, false);
+        }
 
         public void Configure(
             GameObject root,
@@ -197,6 +234,11 @@ namespace Aoqi.Runtime.UI
         {
             if (overlayRoot == null) return;
             CloseMiniMapContent();
+            if (directMiniMapMode)
+            {
+                directMiniMapMode = false;
+                RestoreMiniMapParent();
+            }
             overlayRoot.SetActive(open);
             if (playerController != null)
                 playerController.SetMovementLocked(open);
@@ -484,6 +526,7 @@ namespace Aoqi.Runtime.UI
                             {
                                 SceneId = so.Value<string>("scene") ?? string.Empty,
                                 DisplayName = so.Value<string>("name") ?? string.Empty,
+                                IconFile = so.Value<string>("icon") ?? string.Empty,
                                 Rect = ParseRectArray(so["rect"]),
                                 LabelRect = ParseRectArray(so["label"]),
                             });
@@ -601,7 +644,7 @@ namespace Aoqi.Runtime.UI
         {
             EnsureMiniMapLayer();
             if (miniMapLayer == null) return false;
-            CloseMiniMapContent();
+            CloseMiniMapContent(preserveDirectMode: true);
 
             string dir = Path.Combine(GameFlowManager.ResolveExternalBasePackDir(), MiniMapRelDir.Replace('/', Path.DirectorySeparatorChar));
             miniMapAreaTexture = LoadMiniMapTexture(Path.Combine(dir, def.File));
@@ -659,28 +702,15 @@ namespace Aoqi.Runtime.UI
                 string sceneId = sc.SceneId;
                 string sceneName = string.IsNullOrEmpty(sc.DisplayName) ? sc.SceneId : sc.DisplayName;
 
-                // Invisible clickable hit area over the official scene icon.
-                if (sc.Rect.width > 0f && sc.Rect.height > 0f)
-                {
-                    var hitGo = new GameObject($"WM_MiniMapHit_{sceneId}", typeof(RectTransform), typeof(Image), typeof(Button));
-                    var hitRt = hitGo.GetComponent<RectTransform>();
-                    hitRt.SetParent(scenesLayerRt, false);
-                    PlaceMiniMapRect(hitRt, sc.Rect);
-                    var hitImg = hitGo.GetComponent<Image>();
-                    hitImg.color = new Color(1f, 1f, 1f, 0.001f);
-                    hitImg.raycastTarget = true;
-                    var hitBtn = hitGo.GetComponent<Button>();
-                    hitBtn.transition = Selectable.Transition.None;
-                    hitBtn.onClick.AddListener(() => OnMiniMapSceneClicked(sceneId, sceneName));
-                }
-
-                // Official blue label plate + crisp project TMP text.
+                // Official blue label plate + crisp project TMP text (with smooth hover-scale).
+                MiniMapNodeHoverScale labelHover = null;
                 if (sc.LabelRect.width > 0f && sc.LabelRect.height > 0f)
                 {
                     var labelGo = new GameObject($"WM_MiniMapLabel_{sceneId}", typeof(RectTransform), typeof(Image), typeof(Button));
                     var labelRt = labelGo.GetComponent<RectTransform>();
                     labelRt.SetParent(labelsRt, false);
                     PlaceMiniMapRect(labelRt, sc.LabelRect);
+                    OfficialUiHoverManager.CenterPivotWithoutMoving(labelRt);
                     var plateImg = labelGo.GetComponent<Image>();
                     plateImg.sprite = miniMapPlateSprite;
                     plateImg.type = Image.Type.Sliced;
@@ -691,6 +721,9 @@ namespace Aoqi.Runtime.UI
                     labelBtn.transition = Selectable.Transition.None;
                     labelBtn.targetGraphic = plateImg;
                     labelBtn.onClick.AddListener(() => OnMiniMapSceneClicked(sceneId, sceneName));
+
+                    labelHover = labelGo.AddComponent<MiniMapNodeHoverScale>();
+                    labelHover.Configure(labelRt, plateImg, 1.10f, 2f);
 
                     var txtGo = new GameObject("Name", typeof(RectTransform), typeof(TextMeshProUGUI));
                     var txtRt = txtGo.GetComponent<RectTransform>();
@@ -708,6 +741,60 @@ namespace Aoqi.Runtime.UI
                     txt.enableWordWrapping = false;
                     txt.overflowMode = TextOverflowModes.Overflow;
                     txt.raycastTarget = false;
+                }
+
+                // Official scene icon (separate transparent sprite -> BOTH icon and label scale smoothly together!).
+                if (sc.Rect.width > 0f && sc.Rect.height > 0f)
+                {
+                    var hitGo = new GameObject($"WM_MiniMapHit_{sceneId}", typeof(RectTransform), typeof(Image), typeof(Button));
+                    var hitRt = hitGo.GetComponent<RectTransform>();
+                    hitRt.SetParent(scenesLayerRt, false);
+                    PlaceMiniMapRect(hitRt, sc.Rect);
+                    OfficialUiHoverManager.CenterPivotWithoutMoving(hitRt);
+                    var hitImg = hitGo.GetComponent<Image>();
+
+                    Sprite iconSp = null;
+                    if (!string.IsNullOrEmpty(sc.IconFile))
+                    {
+                        var iconTex = LoadMiniMapTexture(Path.Combine(dir, sc.IconFile.Replace('/', Path.DirectorySeparatorChar)));
+                        if (iconTex != null)
+                        {
+                            miniMapSceneOwned.Add(iconTex);
+                            iconSp = Sprite.Create(iconTex, new Rect(0, 0, iconTex.width, iconTex.height), new Vector2(0.5f, 0.5f), 100f);
+                            miniMapSceneOwned.Add(iconSp);
+                        }
+                    }
+
+                    if (iconSp != null)
+                    {
+                        hitImg.sprite = iconSp;
+                        hitImg.color = Color.white;
+                        hitImg.preserveAspect = true;
+                    }
+                    else
+                    {
+                        hitImg.color = new Color(1f, 1f, 1f, 0.001f);
+                    }
+                    hitImg.raycastTarget = true;
+
+                    var hitBtn = hitGo.GetComponent<Button>();
+                    hitBtn.transition = Selectable.Transition.None;
+                    hitBtn.onClick.AddListener(() => OnMiniMapSceneClicked(sceneId, sceneName));
+
+                    if (iconSp != null)
+                    {
+                        var iconHover = hitGo.AddComponent<MiniMapNodeHoverScale>();
+                        iconHover.Configure(hitRt, hitImg, 1.14f, 4f);
+                        if (labelHover != null)
+                        {
+                            iconHover.LinkedPeer = labelHover;
+                            labelHover.LinkedPeer = iconHover;
+                        }
+                    }
+                    else if (labelHover != null)
+                    {
+                        hitGo.AddComponent<MiniMapNodeHoverForwarder>().Target = labelHover;
+                    }
                 }
             }
 
@@ -777,7 +864,17 @@ namespace Aoqi.Runtime.UI
             miniMapAnimRoot.localScale = new Vector3(MiniMapStartScale, MiniMapStartScale, 1f);
             miniMapAnimRoot.anchoredPosition = startOffset;
             if (miniMapOpenRoutine != null) StopCoroutine(miniMapOpenRoutine);
-            miniMapOpenRoutine = StartCoroutine(PlayMiniMapOpenAnim());
+            if (isActiveAndEnabled)
+            {
+                miniMapOpenRoutine = StartCoroutine(PlayMiniMapOpenAnim());
+            }
+            else
+            {
+                miniMapAnimRoot.localScale = Vector3.one;
+                miniMapAnimRoot.anchoredPosition = Vector2.zero;
+                if (miniMapCurtainImage != null)
+                    miniMapCurtainImage.color = MiniMapCurtainColor;
+            }
             return true;
         }
 
@@ -851,10 +948,15 @@ namespace Aoqi.Runtime.UI
 
         void OnMiniMapSceneClicked(string sceneId, string sceneName)
         {
-            if (SceneToMapId.TryGetValue(sceneId, out string mapId) && worldMapController != null)
+            if (worldMapController != null)
             {
-                worldMapController.TransitionToMap(mapId, null, () => SetOpen(false));
-                return;
+                string mapId = SceneToMapId.TryGetValue(sceneId, out var mapped) ? mapped : sceneId;
+                var def = worldMapController.Catalog?.FindById(mapId);
+                if (def != null && def.Unlocked)
+                {
+                    worldMapController.TransitionToMap(mapId, null, () => SetOpen(false));
+                    return;
+                }
             }
 
             string title = string.IsNullOrEmpty(sceneName) ? sceneId : sceneName;
@@ -878,10 +980,13 @@ namespace Aoqi.Runtime.UI
             }
             if (miniMapAnimCanvasGroup != null)
                 miniMapAnimCanvasGroup.blocksRaycasts = false;
-            miniMapCloseRoutine = StartCoroutine(PlayMiniMapCloseAnim());
+            if (isActiveAndEnabled)
+                miniMapCloseRoutine = StartCoroutine(PlayMiniMapCloseAnim());
+            else
+                CloseMiniMapContent();
         }
 
-        void CloseMiniMapContent()
+        void CloseMiniMapContent(bool preserveDirectMode = false)
         {
             if (miniMapOpenRoutine != null)
             {
@@ -911,8 +1016,18 @@ namespace Aoqi.Runtime.UI
                 Destroy(miniMapAreaTexture);
                 miniMapAreaTexture = null;
             }
+            for (int i = miniMapSceneOwned.Count - 1; i >= 0; i--)
+                if (miniMapSceneOwned[i] != null) Destroy(miniMapSceneOwned[i]);
+            miniMapSceneOwned.Clear();
             if (miniMapLayer != null)
                 miniMapLayer.SetActive(false);
+            if (directMiniMapMode && !preserveDirectMode)
+            {
+                directMiniMapMode = false;
+                RestoreMiniMapParent();
+                if (playerController != null)
+                    playerController.SetMovementLocked(false);
+            }
         }
 
         static void PlaceMiniMapRect(RectTransform rt, Rect r)
@@ -930,6 +1045,77 @@ namespace Aoqi.Runtime.UI
             rt.anchorMax = Vector2.one;
             rt.offsetMin = new Vector2(padX, padY);
             rt.offsetMax = new Vector2(-padX, -padY);
+        }
+
+        sealed class MiniMapNodeHoverScale : MonoBehaviour,
+            UnityEngine.EventSystems.IPointerEnterHandler,
+            UnityEngine.EventSystems.IPointerExitHandler
+        {
+            public MiniMapNodeHoverScale LinkedPeer;
+
+            RectTransform rt;
+            Image targetImg;
+            Vector2 basePos;
+            float hoverScale = 1.12f;
+            float liftY = 3f;
+            int hoverCount;
+            float blend;
+
+            public void Configure(RectTransform targetRt, Image img, float scale, float lift)
+            {
+                rt = targetRt;
+                targetImg = img;
+                basePos = targetRt.anchoredPosition;
+                hoverScale = scale;
+                liftY = lift;
+            }
+
+            public void AddHover() => hoverCount++;
+            public void RemoveHover() => hoverCount = Mathf.Max(0, hoverCount - 1);
+
+            public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData eventData)
+            {
+                AddHover();
+                LinkedPeer?.AddHover();
+            }
+
+            public void OnPointerExit(UnityEngine.EventSystems.PointerEventData eventData)
+            {
+                RemoveHover();
+                LinkedPeer?.RemoveHover();
+            }
+
+            void OnDisable()
+            {
+                hoverCount = 0;
+                blend = 0f;
+                if (rt != null)
+                {
+                    rt.localScale = Vector3.one;
+                    rt.anchoredPosition = basePos;
+                }
+                if (targetImg != null) targetImg.color = Color.white;
+            }
+
+            void Update()
+            {
+                if (rt == null) return;
+                blend = Mathf.MoveTowards(blend, hoverCount > 0 ? 1f : 0f, Time.unscaledDeltaTime * 9f);
+                float s = Mathf.Lerp(1f, hoverScale, blend);
+                rt.localScale = new Vector3(s, s, 1f);
+                rt.anchoredPosition = basePos + new Vector2(0f, liftY * blend);
+                if (targetImg != null)
+                    targetImg.color = Color.Lerp(Color.white, new Color(1.08f, 1.06f, 0.96f, 1f), blend);
+            }
+        }
+
+        sealed class MiniMapNodeHoverForwarder : MonoBehaviour,
+            UnityEngine.EventSystems.IPointerEnterHandler,
+            UnityEngine.EventSystems.IPointerExitHandler
+        {
+            public MiniMapNodeHoverScale Target;
+            public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData eventData) => Target?.AddHover();
+            public void OnPointerExit(UnityEngine.EventSystems.PointerEventData eventData) => Target?.RemoveHover();
         }
     }
 }

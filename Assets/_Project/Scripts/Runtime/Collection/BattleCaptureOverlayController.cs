@@ -114,14 +114,14 @@ namespace Aoqi.Runtime.Collection
                 Destroy(strip.gameObject);
             }
             strip = Node(core, "BallSelection", 0, 0, 1920, 1120);
-            var rates = CollectionService.ComputeCaptureBreakdown(encounter, performance, selected);
+            var rates = CollectionService.ComputeCaptureBreakdown(encounter, performance, selected, save: Save);
             store.Tip(strip, "", 80, 824, 610, 246);
             int y = 839;
             foreach (var line in rates.Lines)
             {
                 bool ballLine = line.Label.StartsWith("精灵球加成", StringComparison.Ordinal);
                 string name = ballLine ? "精灵球加成" : line.Label;
-                string value = ballLine && rates.IsGuaranteed ? "必定成功" :
+                string value = (ballLine || name == "序章必中保底") && rates.IsGuaranteed ? "必定成功" :
                     !line.Triggered && !ballLine ? "未触发" :
                     (y == 839 ? "" : "+") + line.DeltaPct + "%";
                 store.Label(strip, $"{name}    {value}", 90, y, 590, 43, 25,

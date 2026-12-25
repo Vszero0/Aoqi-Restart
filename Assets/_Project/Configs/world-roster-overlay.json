@@ -171,5 +171,405 @@
       ]
     },
     "passive": []
+  },
+  {
+    "id": 28,
+    "officialPetId": 28,
+    "name": "小土猪",
+    "era": "初代精灵 (2012)",
+    "element": "土",
+    "role": "肉盾",
+    "isBoss": false,
+    "loreSummary": "健康的肤色和阳光的笑容是我的最佳标识。哼哼。",
+    "baseStats": {
+      "hp": 2320,
+      "pAtk": 980,
+      "mAtk": 480,
+      "pDef": 1160,
+      "mDef": 980,
+      "sAtk": 1760,
+      "sDef": 1120,
+      "speed": 152
+    },
+    "normalSkill": {
+      "name": "撞头",
+      "loreDescription": "对单个敌人造成物攻伤害。提升自身物防，持续2回合。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pDef",
+          "amountBP": 1000,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "碎土",
+      "loreDescription": "对单个敌人造成超杀伤害。为自己添加护盾。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 13500
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "powerBP": 1200
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 34,
+    "officialPetId": 34,
+    "name": "伊雷",
+    "era": "初代精灵 (2012)",
+    "element": "电",
+    "role": "利爪",
+    "isBoss": false,
+    "loreSummary": "伊雷小时候总是不懂，为什么自己身上会发电，总是不小心电伤其它的精灵，因此大家都不敢和它一起玩。",
+    "baseStats": {
+      "hp": 1680,
+      "pAtk": 1180,
+      "mAtk": 560,
+      "pDef": 700,
+      "mDef": 700,
+      "sAtk": 2280,
+      "sDef": 760,
+      "speed": 236
+    },
+    "normalSkill": {
+      "name": "一掌",
+      "loreDescription": "对单个敌人造成物攻伤害。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "电球",
+      "loreDescription": "对单个敌人造成超杀伤害。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14500
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 53,
+    "officialPetId": 53,
+    "name": "弹仔",
+    "era": "初代精灵 (2012)",
+    "element": "土",
+    "role": "平衡",
+    "isBoss": false,
+    "loreSummary": "可爱和憨厚是它的代名词，纯洁的眼神，似乎时刻向你透露一个信息，快给我波板糖吃！",
+    "baseStats": {
+      "hp": 1820,
+      "pAtk": 1280,
+      "mAtk": 540,
+      "pDef": 860,
+      "mDef": 800,
+      "sAtk": 2220,
+      "sDef": 840,
+      "speed": 225
+    },
+    "normalSkill": {
+      "name": "拳头",
+      "loreDescription": "对单个敌人造成物攻伤害。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "小八卦掌",
+      "loreDescription": "对单个敌人造成超杀伤害。提升自身格挡2回合。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "block",
+          "amountBP": 3000,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 56,
+    "officialPetId": 56,
+    "name": "阿问",
+    "era": "初代精灵 (2012)",
+    "element": "火",
+    "role": "利爪",
+    "isBoss": false,
+    "loreSummary": "聪明伶俐，天赋极高，调皮好动，从小就梦想自己长大成为一个顶天立地的男子汉",
+    "baseStats": {
+      "hp": 1740,
+      "pAtk": 1360,
+      "mAtk": 520,
+      "pDef": 720,
+      "mDef": 680,
+      "sAtk": 2320,
+      "sDef": 740,
+      "speed": 230
+    },
+    "normalSkill": {
+      "name": "棍击",
+      "loreDescription": "对单个敌人造成物攻伤害。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "烧火棍",
+      "loreDescription": "提升自身物攻2回合，对单个敌人造成超杀伤害。",
+      "effects": [
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 2000,
+          "turns": 2
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14500
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 10,
+    "officialPetId": 10,
+    "name": "一叶兽",
+    "era": "初代野生精灵 (2012)",
+    "element": "草",
+    "role": "射击",
+    "isBoss": false,
+    "loreSummary": "捉迷藏的时候谁也找不到它。一叶，二叶，三四叶，飞入草丛看不见。",
+    "baseStats": {
+      "hp": 1380,
+      "pAtk": 1190,
+      "mAtk": 520,
+      "pDef": 620,
+      "mDef": 620,
+      "sAtk": 2180,
+      "sDef": 760,
+      "speed": 196
+    },
+    "normalSkill": {
+      "name": "吐刺",
+      "loreDescription": "一叶兽靠身上的刺来进行攻击。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "飞针",
+      "loreDescription": "一片叶子飞出，攻击对手。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14000
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 25,
+    "officialPetId": 25,
+    "name": "粉嘟嘟",
+    "era": "初代野生精灵 (2012)",
+    "element": "草",
+    "role": "平衡",
+    "isBoss": false,
+    "loreSummary": "许多粉嘟嘟会一起出现，在晴天里随风前往新的树林。带来每个树林的不同故事。",
+    "baseStats": {
+      "hp": 1820,
+      "pAtk": 1140,
+      "mAtk": 500,
+      "pDef": 820,
+      "mDef": 760,
+      "sAtk": 1860,
+      "sDef": 820,
+      "speed": 180
+    },
+    "normalSkill": {
+      "name": "撞击",
+      "loreDescription": "粉嘟嘟将小豌豆的技能改进，由头击改成撞击。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "粉红球",
+      "loreDescription": "可爱的粉嘟嘟连超杀技都这么可爱，攻击对手并提升自身物防。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pDef",
+          "amountBP": 1000,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 119,
+    "officialPetId": 119,
+    "name": "小果宝",
+    "era": "初代稀有野生精灵 (2012)",
+    "element": "草",
+    "role": "魔法",
+    "isBoss": false,
+    "loreSummary": "小果宝真可谓是一只神奇的精灵，只见它目光迥异，骨骼惊奇，长大定是天赋异禀的武学奇才呀。",
+    "baseStats": {
+      "hp": 1440,
+      "pAtk": 540,
+      "mAtk": 1420,
+      "pDef": 640,
+      "mDef": 1060,
+      "sAtk": 2220,
+      "sDef": 720,
+      "speed": 178
+    },
+    "normalSkill": {
+      "name": "甩豆豆",
+      "loreDescription": "小果宝甩出自己心爱的零食，对对手造成魔攻伤害。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "magic",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "闪避",
+      "loreDescription": "释放超杀攻击对手，同时提升自身闪避率20%，持续2回合。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "dodge",
+          "amountBP": 2000,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 137,
+    "officialPetId": 137,
+    "name": "牙牙罐",
+    "era": "初代野生精灵 (2012)",
+    "element": "土",
+    "role": "利爪",
+    "isBoss": false,
+    "loreSummary": "身高很矮，体型笨重，有脚有脸，如你所见牙牙罐就是这种变态的精灵。",
+    "baseStats": {
+      "hp": 1420,
+      "pAtk": 1340,
+      "mAtk": 500,
+      "pDef": 600,
+      "mDef": 580,
+      "sAtk": 2060,
+      "sDef": 620,
+      "speed": 212
+    },
+    "normalSkill": {
+      "name": "尾击",
+      "loreDescription": "罐子居然有尾巴，不信你看。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "罐罐击",
+      "loreDescription": "类似于丢沙包，只是沙包变成了罐罐。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14200
+        }
+      ]
+    },
+    "passive": []
   }
 ]

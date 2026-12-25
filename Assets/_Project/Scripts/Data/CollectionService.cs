@@ -197,7 +197,7 @@ namespace Aoqi.Data
             WildEncounterEntry encounter,
             BattleCaptureSummary battleSummary,
             CaptureBallDef ball,
-            int timingBonusPct = 0)
+            int timingBonusPct = 0, PlayerSaveProfile save = null)
         {
             int baseRate = encounter != null ? Math.Max(5, Math.Min(95, encounter.BaseCaptureRatePct)) : 35;
             var bd = new CaptureRateBreakdown
@@ -248,12 +248,14 @@ namespace Aoqi.Data
                 Triggered = elemAdv
             });
 
-            if (ball?.Guaranteed == true)
+            bool firstPig = save?.PrologueStep == PrologueStep.CatchPigAndArrange &&
+                encounter?.UnitId == 28 && !save.CollectedUnitIds.Contains(28);
+            if (firstPig || ball?.Guaranteed == true)
             {
                 bd.IsGuaranteed = true;
                 bd.Lines.Add(new CaptureBonusLine
                 {
-                    Label = $"精灵球加成（{ball.Name}）", Detail = "必定成功",
+                    Label = firstPig ? "序章必中保底" : $"精灵球加成（{ball.Name}）", Detail = "必定成功",
                     DeltaPct = Math.Max(0, 100 - total), Triggered = true
                 });
                 bd.FinalChancePct = 100;
@@ -319,7 +321,7 @@ namespace Aoqi.Data
                 return res;
             }
 
-            var breakdown = ComputeCaptureBreakdown(encounter, battleSummary, ball, timingBonusPct);
+            var breakdown = ComputeCaptureBreakdown(encounter, battleSummary, ball, timingBonusPct, save);
             res.FinalChancePct = breakdown.FinalChancePct;
 
             save.AddItem(ball.ItemId, -1);

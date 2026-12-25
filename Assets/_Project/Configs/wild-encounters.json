@@ -4,14 +4,16 @@
   "habitats": [
     {
       "id": "habitat_forest",
-      "name": "清润森林",
+      "name": "清涧森林 · 风铃路口",
       "region": "清润森林片区",
-      "mapBgAsset": "maps/wild_fallingstargrass.png",
-      "description": "初代草系与治愈系野生精灵栖息地，击败野生精灵后可根据战斗压制表现获得额外捕捉率加成。",
+      "mapBgAsset": "maps/windbellcrossing.png",
+      "description": "清涧森林入口处的风铃路口，出没官方初代野生精灵（一叶兽、粉嘟嘟、牙牙罐、稀有小果宝）与序章野生精灵小土猪。",
       "encounters": [
-        { "id": "wild_xiaoku", "unitId": 4, "name": "小酷", "element": "草", "role": "平衡", "spawnX": 490, "spawnY": 704, "minLevel": 10, "maxLevel": 16, "baseCaptureRatePct": 55, "isRare": false, "formationId": "P", "escortUnitIds": [4, 0, 0, 0, 0] },
-        { "id": "wild_aixin", "unitId": 1006, "name": "爱心梦梦", "element": "水", "role": "治疗", "spawnX": 1010, "spawnY": 617, "minLevel": 22, "maxLevel": 30, "baseCaptureRatePct": 42, "isRare": false, "formationId": "M", "escortUnitIds": [1006, 4, 0, 0, 0] },
-        { "id": "wild_qiannianwan", "unitId": 1011, "name": "千鸟丸", "element": "风", "role": "利爪", "spawnX": 1490, "spawnY": 838, "minLevel": 28, "maxLevel": 36, "baseCaptureRatePct": 32, "isRare": true, "formationId": "C", "escortUnitIds": [1011, 5, 0, 0, 0] }
+        { "id": "wild_yiyeshou", "unitId": 10, "name": "一叶兽", "element": "草", "role": "射击", "spawnX": 452, "spawnY": 824, "minLevel": 5, "maxLevel": 5, "baseCaptureRatePct": 65, "isRare": false, "formationId": "P", "escortUnitIds": [10, 0, 0, 0, 0] },
+        { "id": "wild_fendudu", "unitId": 25, "name": "粉嘟嘟", "element": "草", "role": "平衡", "spawnX": 754, "spawnY": 428, "minLevel": 6, "maxLevel": 6, "baseCaptureRatePct": 60, "isRare": false, "formationId": "M", "escortUnitIds": [25, 0, 0, 0, 0] },
+        { "id": "wild_yayaguan", "unitId": 137, "name": "牙牙罐", "element": "土", "role": "利爪", "spawnX": 1298, "spawnY": 794, "minLevel": 5, "maxLevel": 5, "baseCaptureRatePct": 65, "isRare": false, "formationId": "G", "escortUnitIds": [137, 0, 0, 0, 0] },
+        { "id": "wild_xiaoguobao", "unitId": 119, "name": "小果宝", "element": "草", "role": "魔法", "spawnX": 1134, "spawnY": 408, "minLevel": 5, "maxLevel": 5, "baseCaptureRatePct": 35, "isRare": true, "formationId": "C", "escortUnitIds": [119, 0, 0, 0, 0] },
+        { "id": "wild_xiaotuzhu", "unitId": 28, "name": "小土猪", "element": "土", "role": "肉盾", "spawnX": 1042, "spawnY": 886, "minLevel": 10, "maxLevel": 10, "baseCaptureRatePct": 65, "isRare": false, "formationId": "G", "escortUnitIds": [28, 0, 0, 0, 0] }
       ]
     },
     {

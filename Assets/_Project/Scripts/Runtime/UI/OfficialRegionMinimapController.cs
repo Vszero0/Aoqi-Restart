@@ -258,13 +258,26 @@ namespace Aoqi.Runtime.UI
                 return;
             }
             if (worldMapOverlay != null && worldMapOverlay.IsOpen)
+            {
                 worldMapOverlay.SetOpen(false);
+                return;
+            }
 
             OpenRegion(ResolveCurrentRegionId());
         }
 
         public void OpenRegion(string regionId)
         {
+            // For all 18 official external areas (e.g. area_forest), delegate directly to WorldMapOverlayController's
+            // official area minimap (single official Back button, all labels, interactive scene icons, TouXiang marker).
+            if (!string.IsNullOrEmpty(regionId)
+                && !string.Equals(regionId, "aoqi_city", StringComparison.OrdinalIgnoreCase)
+                && worldMapOverlay != null
+                && worldMapOverlay.OpenAreaMiniMapDirect(regionId))
+            {
+                return;
+            }
+
             EnsureOverlayBuilt();
             if (overlayRoot == null || minimapConfig == null) return;
 
@@ -385,8 +398,8 @@ namespace Aoqi.Runtime.UI
                 SetOpen(false);
                 return;
             }
-            if (mapCtrl != null && mapCtrl.LoadMap(targetMapId))
-                SetOpen(false);
+            if (mapCtrl != null)
+                mapCtrl.TransitionToMap(targetMapId, null, () => SetOpen(false));
         }
 
         public void SetOpen(bool open)
@@ -402,11 +415,16 @@ namespace Aoqi.Runtime.UI
             if (mapCtrl?.CurrentMap == null) return "aoqi_city";
             string id = mapCtrl.CurrentMap.Id ?? "";
             string cat = mapCtrl.CurrentMap.Category ?? "";
+            string parentId = mapCtrl.CurrentMap.ParentMapId ?? "";
+
+            var regions = minimapConfig?["regions"] as JObject;
+            // If this sub-scene belongs to an external area (e.g. windbellcrossing -> area_forest), open that official area minimap!
+            if (regions != null && !string.IsNullOrEmpty(parentId) && parentId.StartsWith("area_", StringComparison.OrdinalIgnoreCase) && regions[parentId] != null)
+                return parentId;
 
             if (cat == "core" || cat == "city_sub")
                 return "aoqi_city";
 
-            var regions = minimapConfig?["regions"] as JObject;
             if (regions != null)
             {
                 if (regions[id] != null) return id;
