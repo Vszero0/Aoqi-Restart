@@ -63,14 +63,16 @@
 
 ## 4. 项目文档与 Skill 索引（按需阅读，勿满仓盲搜）
 
-### 设计与契约文档 (`docs/design/`)
-- `docs/design/system-map.md` — 当前全项目模块地图、场景流转、`Assets/_Project/Configs/*.json` 总表与 Editor 菜单清单
-- `docs/design/prologue-onboarding.md` — 5–10 分钟序章新手引导与前期玩法闭环定稿（9 拍状态机、三线教学战校验与素材清单）
-- `docs/design/save-and-progression.md` — 存档 Schema v2（`PlayerSaveProfile`）、背包/仓库/阵型不变量、经验进化、战斗桥接与通用奖励契约
-- `docs/design/architecture.md` — `Aoqi.Core` 纯战斗引擎类关系、xorshift32 RNG 约定、事件头与回放指纹规范
-- `docs/design/battle-rules.md` — 3×3 九宫格、气势、攻防公式、暴击/格挡/闪避、状态与效果结算规则
-- `docs/design/asset-pipeline.md` — 外部素材包（`ExternalData/packs/base`）目录结构、图集/帧事件/音频规范
-- `docs/design/mvp-roster.md` & `mvp-roster.json` — 初代五王时代基础精灵名册与模板值
+### 设计与契约文档 (`docs/` — 总索引见 `docs/README.md`)
+- `docs/architecture/system-map.md` — 当前全项目模块地图、场景流转、`Assets/_Project/Configs/*.json` 总表与 Editor 菜单清单
+- `docs/battle/engine-architecture.md` — `Aoqi.Core` 纯战斗引擎类关系、xorshift32 RNG 约定、事件头与回放指纹规范
+- `docs/battle/rules.md` — 3×3 九宫格、阵型、气势、攻防公式、暴击/格挡/闪避、状态与效果结算规则
+- `docs/battle/visual-spec.md` — 官方 Flash 战斗演出规范与本地改造蓝图（暴击红边、蓄力光爆、5 级大招体系、多段连击、顶栏出手顺序与九宫格站位密度）
+- `docs/progression/save-and-progression.md` — 存档 Schema v2（`PlayerSaveProfile`）、背包/仓库/阵型不变量、经验进化、战斗桥接与通用奖励契约
+- `docs/progression/cultivation.md` — 精灵培养数值架构（等级/经验池、天赋、经典星神、猎星与战力快照）
+- `docs/progression/roster-contract.md` & `docs/design/mvp-roster.json` — 精灵名册三层合并架构、校验契约与基础精灵模板值
+- `docs/world/prologue-onboarding.md` — 5–10 分钟序章新手引导与前期玩法闭环定稿（9 拍状态机、三线教学战校验与素材清单）
+- `docs/pipeline/asset-pipeline.md` — 外部素材包（`ExternalData/packs/base`）目录结构、图集/帧事件/音频规范
 
 ### 流程型 Skill (`.agents/skills/`)
 - `aoqi-codex-and-verify` — **唯一权威**的无侵入 Roslyn+MonoRunner 编译单测脚本（任何 C# 改动交付前必跑）、Worktree 校验与 `codex exec` 派单验收 SOP（**所有模块适用**）
@@ -87,4 +89,4 @@
 1. **踩坑即沉淀**：同类错犯第 2 次、或排查超过 10 分钟的隐蔽坑，立刻追加 1–3 行到本文件或对应 `SKILL.md`。
 2. **大阶段收尾或上下文偏重（>150K）**：先把新确立的契约/踩坑写回 `docs/` 或 `SKILL.md`，并主动提示用户是否执行 `aoqi-session-handoff` **一键换新短对话**（优先于在巨型老对话里反复 `/compact`）。
 3. **分支合并收口**：功能分支（如 `feat/quest-core`）合回 `master` 时，同步更新 `system-map.md` / 契约文档中变动的配置文件与模块入口。
-4. **保持精简**：本文件超过 150 行时将细节下沉至 `docs/design/` 或具体 `SKILL.md`。
+4. **保持精简**：本文件超过 150 行时将细节下沉至 `docs/` 对应模块目录或具体 `SKILL.md`。

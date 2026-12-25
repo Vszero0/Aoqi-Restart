@@ -75,7 +75,7 @@ codex exec -m gpt-6.3-astra -c model_reasoning_effort=medium -s workspace-write 
 ### Coordinator Checklist
 
 1. **Before Launching (`Prompt Contract`)**:
-   - Explicitly point Codex to `AGENTS.md`, relevant `docs/design/*.md` contracts, and any domain `SKILL.md`.
+   - Explicitly point Codex to `AGENTS.md`, relevant `docs/**/*.md` contracts (see `docs/README.md`), and any domain `SKILL.md`.
    - Declare an explicit **File Write Whitelist** (exact files/folders Codex is allowed to create or edit) so parallel conversations never collide on shared files (`MainHudController.cs`, `GameFlowManager.cs`, `SaveProfileModels.cs`, etc.).
    - Explicitly constrain Codex: **no over-defensive boilerplate and no redundant tests** — write lean, idiomatic code with focused high-value tests only.
    - State concrete **Acceptance Criteria** (exact behavior, focused EditMode NUnit tests, and passing `verify_unity_build.ps1`).
@@ -93,6 +93,6 @@ codex exec -m gpt-6.3-astra -c model_reasoning_effort=medium -s workspace-write 
 
 Before running `/compact` or closing a long module conversation to start a fresh short chat:
 
-1. Record any newly established cross-module data contract or schema change in `docs/design/save-and-progression.md` or `docs/design/system-map.md`.
+1. Record any newly established cross-module data contract or schema change in `docs/progression/save-and-progression.md` or `docs/architecture/system-map.md`.
 2. Record any repeatable pitfall (Rule of Two or >10 min debugging cost) as a 1–3 line bullet in `AGENTS.md` or the relevant `SKILL.md`.
 3. Verify `verify_unity_build.ps1` passes and `git status --short` is clean (or clearly documented for the next session).

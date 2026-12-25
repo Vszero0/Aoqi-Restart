@@ -53,7 +53,7 @@
 - **属性缩放（BP 基点，10000 = 1.0x）**：
   - `Raw(lv) = baseOffsetBP + perLevelBP * lv`（当前为 `4500 + 110 * lv`）。
   - `ComputeStatScaleBP(cfg, unitId, level)` 以该精灵的 `referenceLevel` 为基准计算比例并钳制在 `[1000, 50000]`。
-  - `ComputeMaxHp` 计算等级基础生命。实际存档与战斗使用 [培养快照](cultivation-architecture.md) 的 `FinalStats[(int)Stat.Hp]`。
+  - `ComputeMaxHp` 计算等级基础生命。实际存档与战斗使用 [培养快照](./cultivation.md) 的 `FinalStats[(int)Stat.Hp]`。
 - **战斗经验与自动进化**：
   - `ComputeBattleExp` 按敌方各槽 `unitId` 与等级累加（BOSS 乘 `bossMultiplierBP = 25000`，战败乘 `defeatRatioBP = 2500`，非空敌方最低保底 10 经验）。
   - `ApplyBattleExpAndEvolution` 仅对 `StorageZone == Bag` 的参战精灵生效：先加经验并循环升级至 `maxLevel`，再按 `cfg.Evolutions` 循环检查是否达到 `requiredLevel` 且目标 `ToUnitId` 已存在于 `UnitCatalog`，满足则原地切换 `pet.UnitId`、记录图鉴并按新形态重算 `MaxHp`（存活时同步增加上限差值）。

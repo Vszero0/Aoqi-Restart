@@ -23,7 +23,7 @@
 Aoqi-Restart/
 ├── AGENTS.md                        # Agent 协作铁律与知识索引
 ├── .agents/skills/                  # 项目专项 Skill（场景/UI面板/素材管线/战斗数值/编译验证/会话交接）
-├── docs/design/                     # 系统地图、战斗规则、存档、序章、培养与素材管线文档
+├── docs/                            # 按模块分类的设计文档（architecture/battle/progression/world/pipeline，索引见 docs/README.md）
 ├── LocalAssets/                     # [Git 忽略] 官方原始冷库（raw/）与离线加工脚本（work/）
 ├── ExternalData/packs/base/         # [Git 忽略] Unity 运行时动态加载的标准外部表现包
 └── Assets/_Project/

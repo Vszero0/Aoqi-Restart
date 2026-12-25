@@ -3,7 +3,7 @@
 > **文档状态**：定稿（v1.0）  
 > **目标体验时长**：5–10 分钟（强节奏序章垂直切片）  
 > **适用时代定位**：《奥奇传说》初代五王时代（2012–2013）单机同人重制  
-> **关联契约**：[system-map.md](./system-map.md) · [battle-rules.md](./battle-rules.md) · [save-and-progression.md](./save-and-progression.md) · [asset-pipeline.md](./asset-pipeline.md)
+> **关联契约**：[system-map.md](../architecture/system-map.md) · [rules.md](../battle/rules.md) · [save-and-progression.md](../progression/save-and-progression.md) · [asset-pipeline.md](../pipeline/asset-pipeline.md)
 
 ---
 
@@ -59,7 +59,7 @@
 
 ## 4. 三主宠战斗编排与数值验证（基于 `Aoqi.Core` 精确公式）
 
-所有数值均严格按 [battle-rules.md](./battle-rules.md) 定点伤害公式与 [pet-progression.json](../../Assets/_Project/Configs/pet-progression.json) 缩放公式（`Raw(lv) = 4500 + 110 * lv`）模拟校验通过。
+所有数值均严格按 [rules.md](../battle/rules.md) 定点伤害公式与 [pet-progression.json](../../Assets/_Project/Configs/pet-progression.json) 缩放公式（`Raw(lv) = 4500 + 110 * lv`）模拟校验通过。
 
 ### 4.1 四场序章战斗全览
 

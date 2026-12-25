@@ -40,6 +40,7 @@ namespace Aoqi.Data
         [JsonProperty("element")] public string Element { get; set; } = "";
         [JsonProperty("role")] public string Role { get; set; } = "";
         [JsonProperty("category")] public string Category { get; set; } = "";
+        [JsonProperty("isBossKiller")] public bool IsBossKiller { get; set; }
         [JsonProperty("acquireMode")] public string AcquireModeRaw { get; set; } = "WildCapture";
         [JsonProperty("acquireLabel")] public string AcquireLabel { get; set; } = "";
         [JsonProperty("targetId")] public string TargetId { get; set; } = "";

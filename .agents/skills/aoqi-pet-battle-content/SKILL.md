@@ -98,7 +98,7 @@ Every formation code (currently 10: `P, M, G, C, E, H, D, S, W, Q`) MUST stay sy
 1. **Determinism Iron Rules**:
    - Zero `UnityEngine`, `System.Random`, wall-clock time, or static mutable state in `Aoqi.Core`.
    - Never iterate a `Dictionary` to decide execution order; use fixed slot order or sorted keys.
-   - Document any RNG draw changes in `docs/design/architecture.md` and `docs/design/battle-rules.md`, and update golden replay tests if rule version changes.
+   - Document any RNG draw changes in `docs/battle/engine-architecture.md` and `docs/battle/rules.md`, and update golden replay tests if rule version changes.
 2. **Event & HP Bridge Contract**:
    - If you add a new `EventKind` that changes unit HP, update **both** `BattleStageView`/`BattlePlaybackController` AND `BattleSaveBridge.ExtractRemainingHp(...)` so out-of-battle HP persistence stays exact!
 

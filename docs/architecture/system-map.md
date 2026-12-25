@@ -1,6 +1,6 @@
 # Aoqi-Restart 全项目系统地图 (`system-map.md`)
 
-本页记录 `Aoqi-Restart` 当前实际落地的**全模块架构、场景流转、配置总表与 Editor 构建入口**；纯战斗引擎底层规范见 [architecture.md](./architecture.md)，存档/成长/奖励/战斗桥接契约见 [save-and-progression.md](./save-and-progression.md)，外部素材包目录与脚本协议见 [asset-pipeline.md](./asset-pipeline.md)。
+本页记录 `Aoqi-Restart` 当前实际落地的**全模块架构、场景流转、配置总表与 Editor 构建入口**；纯战斗引擎底层规范见 [engine-architecture.md](../battle/engine-architecture.md)，存档/成长/奖励/战斗桥接契约见 [save-and-progression.md](../progression/save-and-progression.md)，外部素材包目录与脚本协议见 [asset-pipeline.md](../pipeline/asset-pipeline.md)。
 
 ---
 
@@ -56,7 +56,7 @@
 | `docs/design/mvp-roster.json` | `GameFlowManager` / `ExternalAssetProvider` / Tests | 15 只初代五王时代核心精灵与 Boss 基础名册 |
 | `Assets/_Project/Configs/world-roster-overlay.json` | `GameFlowManager.LoadProjectCatalog()` | 大世界、御三家、序章与风铃路口基础形态名册叠加层（`1, 4, 7, 10, 25, 28, 34, 53, 56, 119, 137`） |
 | `Assets/_Project/Configs/evolution-roster-overlay.json` | `GameFlowManager.LoadProjectCatalog()` | 官方进化形态名册叠加层（`2, 3, 5, 6, 8, 9, 11, 12, 26, 27, 29, 30, 120, 121, 138, 139`，合并总计 **42 宠**） |
-| `Assets/_Project/Configs/stargod-classic.json`、`cultivation-items.json` | `CultivationConfigs` / `PetCultivationService` / `PetStatCalculator` | [精灵培养与战力快照](cultivation-architecture.md) |
+| `Assets/_Project/Configs/stargod-classic.json`、`cultivation-items.json` | `CultivationConfigs` / `PetCultivationService` / `PetStatCalculator` | [精灵培养与战力快照](../progression/cultivation.md) |
 | `Assets/_Project/Configs/pet-progression.json` | `PetProgressionService` / `GameFlowManager` | 全量 42 宠经验曲线、等级属性缩放、战斗经验奖励与 8 条 20/50 级官方进化链 |
 | `Assets/_Project/Configs/pet-dictionary-bio.json` | `PetAssetCache.GetPetBio()` | 全量 42 宠官方图鉴字段（身高/体重/喜好/出生地/成长故事） |
 | `Assets/_Project/Configs/world-maps.json` | `WorldMapController` / `WorldPortalLayer` / `WorldMapOverlayController` | **20 个已开放场景**（奥奇城 18 场景 + 清涧森林 `area_forest` + 风铃路口 `windbellcrossing`）+ 21 个待开放外域节点定义 |
@@ -94,7 +94,8 @@
 ---
 
 ## 5. 专项设计文档索引
-- **序章新手引导与前期闭环定稿**：[prologue-onboarding.md](./prologue-onboarding.md)
-- **培养与战力快照架构**：[cultivation-architecture.md](./cultivation-architecture.md)
-- **存档与成长契约**：[save-and-progression.md](./save-and-progression.md)
-- **战斗引擎与规则**：[architecture.md](./architecture.md)、[battle-rules.md](./battle-rules.md)
+- **序章新手引导与前期闭环定稿**：[prologue-onboarding.md](../world/prologue-onboarding.md)
+- **培养与战力快照架构**：[cultivation.md](../progression/cultivation.md)
+- **存档与成长契约**：[save-and-progression.md](../progression/save-and-progression.md)
+- **战斗引擎、规则与视觉演出**：[engine-architecture.md](../battle/engine-architecture.md)、[rules.md](../battle/rules.md)、[visual-spec.md](../battle/visual-spec.md)
+- **精灵名册契约**：[roster-contract.md](../progression/roster-contract.md)

@@ -68,6 +68,7 @@ namespace Aoqi.Data
                 {
                     if (acquireFilter == "野外捕捉" && e.AcquireMode != PetAcquireMode.WildCapture) continue;
                     if (acquireFilter == "精灵挑战" && e.AcquireMode != PetAcquireMode.BossChallenge) continue;
+                    if (acquireFilter == "BOSS克星" && !e.IsBossKiller) continue;
                     if (acquireFilter == "初始/进化" && e.AcquireMode != PetAcquireMode.Starter && e.AcquireMode != PetAcquireMode.Evolution) continue;
                 }
                 if (onlyCollected && (save == null || !save.CollectedUnitIds.Contains(e.UnitId)))

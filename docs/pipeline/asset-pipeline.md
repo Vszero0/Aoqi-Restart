@@ -35,7 +35,8 @@ ExternalData/packs/base/                  # [Git 忽略] Unity 运行时直接�
   units/<unitId>/                         # 标准 7 件套（全名册 42/42 已覆盖）
     actions_atlas.png + actions_atlas.json# 2× MSAA 动作图集（idle/hurt/normal/super + 帧事件）
     vfx_atlas.png + vfx_atlas.json        # 普攻/超杀特效图集
-    portrait.png, avatar.png              # 静态立绘与方形头像（pad4 对齐）
+    pet_large.png + pet_large.json        # 背包/仓库 2× MSAA 官方 Flash LARGE 高清待机动画
+    portrait.png, avatar.png              # 静态立绘与官方 Flash 2× MSAA 矢量高清头像（peticon<id>_A）
     super_name.png                        # 官方超杀艺术字名牌
   maps/                                   # 1920×1120 场景底图、<id>_obs.png 碰撞遮罩、动态 NPC 图集
     fx/<mapId>/                           # plate.png + manifest.json + fx_*.png + 可选 foreground.png

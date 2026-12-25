@@ -15,7 +15,7 @@ namespace Aoqi.Runtime.Collection
     {
         static readonly string[] ElementOptions = { "全部", "火", "水", "草", "光", "暗", "电", "风", "土", "武", "机械", "龙" };
         static readonly string[] RoleOptions = { "全部", "利爪", "平衡", "肉盾", "魔法", "射击", "治疗" };
-        static readonly string[] AcquireOptions = { "全部", "野外捕捉", "精灵挑战", "初始/进化" };
+        static readonly string[] AcquireOptions = { "全部", "野外捕捉", "精灵挑战", "BOSS克星" };
 
         const int PageSize = 9;
 
@@ -32,6 +32,7 @@ namespace Aoqi.Runtime.Collection
         int elementIdx;
         int roleIdx;
         int acquireIdx;
+        int openFilterMenu = -1; // -1=none, 0=属性, 1=职业, 2=类型
         bool onlyCollected;
         string searchKeyword = "";
         int currentPage;
@@ -73,6 +74,7 @@ namespace Aoqi.Runtime.Collection
 
         public void Close()
         {
+            openFilterMenu = -1;
             if (panelRoot != null) panelRoot.gameObject.SetActive(false);
             OnClosed?.Invoke();
         }
@@ -96,10 +98,10 @@ namespace Aoqi.Runtime.Collection
             var inputBg = store.PlaceBox(staticGroup, "SearchInputBox", input.X, input.Y, input.W, input.H, Color.clear, true);
             inputBg.gameObject.AddComponent<RectMask2D>();
             searchInput = inputBg.gameObject.AddComponent<InputField>();
-            var textLbl = store.Label(inputBg.transform, "", 0, 0, input.W, input.H, 20, CollectionAssetStore.Hex(0x3c240e), TextAnchor.MiddleLeft);
+            var textLbl = store.Label(inputBg.transform, "", 0, 0, input.W, input.H, 23, CollectionAssetStore.Hex(0x3c240e), TextAnchor.MiddleLeft, true);
             textLbl.supportRichText = false;
             textLbl.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var phLbl = store.Label(inputBg.transform, "输入精灵名/序号", 0, 0, input.W, input.H, 20, CollectionAssetStore.Hex(0x87725e), TextAnchor.MiddleLeft);
+            var phLbl = store.Label(inputBg.transform, "输入精灵名/序号", 0, 0, input.W, input.H, 23, CollectionAssetStore.Hex(0x87725e), TextAnchor.MiddleLeft);
             searchInput.textComponent = textLbl;
             searchInput.placeholder = phLbl;
             searchInput.onValueChanged.AddListener(val =>
@@ -135,25 +137,10 @@ namespace Aoqi.Runtime.Collection
             var closeImg = store.PlaceSprite(coreGroup, "btn_close", true);
             if (closeImg != null) store.BindClick(closeImg, Close);
 
-            // Top 3 official filter buttons
-            PlaceFilterButton("btn_filter_attr", () =>
-            {
-                elementIdx = (elementIdx + 1) % ElementOptions.Length;
-                currentPage = 0;
-                Rebuild();
-            });
-            PlaceFilterButton("btn_filter_role", () =>
-            {
-                roleIdx = (roleIdx + 1) % RoleOptions.Length;
-                currentPage = 0;
-                Rebuild();
-            });
-            PlaceFilterButton("btn_filter_type", () =>
-            {
-                acquireIdx = (acquireIdx + 1) % AcquireOptions.Length;
-                currentPage = 0;
-                Rebuild();
-            });
+            // Top 3 official filter buttons -> toggle their official popup selector sub-UI
+            PlaceFilterButton("btn_filter_attr", 0, elementIdx > 0 ? store.GetElementIcon(ElementOptions[elementIdx]) : null);
+            PlaceFilterButton("btn_filter_role", 1, roleIdx > 0 ? store.GetRoleIcon(RoleOptions[roleIdx]) : null);
+            PlaceFilterButton("btn_filter_type", 2, null, acquireIdx > 0);
 
             // Search trigger & "Only Collected" toggle
             var searchBtn = store.PlaceSprite(coreGroup, "btn_search", true);
@@ -163,16 +150,16 @@ namespace Aoqi.Runtime.Collection
             if (toggleBtn != null)
                 store.BindClick(toggleBtn, () => { onlyCollected = !onlyCollected; currentPage = 0; Rebuild(); });
             var toggle = store.Entry("btn_online");
-            store.Label(coreGroup, "只看已收集", toggle.X + toggle.W + 6, toggle.Y, 155, toggle.H, 22,
-                CollectionAssetStore.Hex(0x482810), TextAnchor.MiddleLeft);
+            store.Label(coreGroup, "只看已收集", toggle.X + toggle.W + 6, toggle.Y, 165, toggle.H, 24,
+                CollectionAssetStore.Hex(0x482810), TextAnchor.MiddleLeft, true);
 
             var filters = new List<string>();
             if (elementIdx != 0) filters.Add(ElementOptions[elementIdx]);
             if (roleIdx != 0) filters.Add(RoleOptions[roleIdx]);
             if (acquireIdx != 0) filters.Add(AcquireOptions[acquireIdx]);
             if (filters.Count > 0)
-                store.Label(coreGroup, "筛选    " + string.Join(" · ", filters), 1050, 722, 520, 30, 20,
-                    CollectionAssetStore.Hex(0x854318), TextAnchor.MiddleLeft);
+                store.Label(coreGroup, "当前筛选：" + string.Join(" · ", filters), 1050, 588, 520, 38, 24,
+                    CollectionAssetStore.Hex(0x9e3d0a), TextAnchor.MiddleLeft, true);
 
             // Left page 3x3 official pet slots
             int startIdx = currentPage * PageSize;
@@ -223,7 +210,7 @@ namespace Aoqi.Runtime.Collection
                     store.PlaceSpriteAt(coreGroup, "ball_1", slotRect.X + slotRect.W - 36, slotRect.Y + 6, 30, 30, true, false);
 
                 // Name bar at bottom of slot
-                store.Label(coreGroup, entry.Name, slotRect.X + 4, slotRect.Y + slotRect.H + 10, slotRect.W - 8, 30, 21,
+                store.Label(coreGroup, entry.Name, slotRect.X + 4, slotRect.Y + slotRect.H + 8, slotRect.W - 8, 34, 24,
                     isSelected ? CollectionAssetStore.Hex(0xb83a00) : CollectionAssetStore.Hex(0x3c240e),
                     TextAnchor.MiddleCenter, true);
             }
@@ -241,32 +228,143 @@ namespace Aoqi.Runtime.Collection
                 nextBtn.color = currentPage < totalPages - 1 ? Color.white : new Color(1, 1, 1, 0.4f);
                 store.BindClick(nextBtn, () => { if (currentPage < totalPages - 1) { currentPage++; Rebuild(); } });
             }
-            Field("txtPage", $"{currentPage + 1} / {totalPages}", 24, true);
+            Field("txtPage", $"{currentPage + 1} / {totalPages}", 26, true);
 
             // Right page: Detailed official dossier + 「去获得」 Go-To button
             var selected = filtered.Find(e => e.UnitId == selectedUnitId);
             if (selected != null) BuildRightPage(selected);
             else store.Label(coreGroup, "未找到符合条件的精灵", 1020, 550, 520, 60, 28, CollectionAssetStore.Hex(0x6b4b2a), TextAnchor.MiddleCenter, true);
+
+            // Official popup filter sub-UI (rendered on top of book contents so it never gets occluded)
+            if (openFilterMenu >= 0)
+                BuildFilterPopup(openFilterMenu);
         }
 
-        void PlaceFilterButton(string spriteKey, Action onClick)
+        void PlaceFilterButton(string spriteKey, int menuIdx, Sprite activeBadgeIcon = null, bool showActiveDot = false)
         {
             var img = store.PlaceSprite(coreGroup, spriteKey, true);
             if (img == null) return;
-            store.BindClick(img, onClick);
+            store.BindClick(img, () =>
+            {
+                openFilterMenu = openFilterMenu == menuIdx ? -1 : menuIdx;
+                Rebuild();
+            });
+
+            var entry = store.Entry(spriteKey);
+            if (entry == null) return;
+            if (activeBadgeIcon != null)
+            {
+                var badgeRt = CollectionAssetStore.Node(coreGroup, spriteKey + "_Badge", entry.X + entry.W - 42, entry.Y + (entry.H - 34) * 0.5f, 34, 34);
+                var badgeImg = badgeRt.gameObject.AddComponent<Image>();
+                badgeImg.sprite = activeBadgeIcon;
+                badgeImg.preserveAspect = true;
+                badgeImg.raycastTarget = false;
+            }
+            else if (showActiveDot)
+            {
+                store.Label(coreGroup, "●", entry.X + entry.W - 34, entry.Y + 4, 28, entry.H - 8, 18,
+                    CollectionAssetStore.Hex(0xd9480f), TextAnchor.MiddleCenter, true);
+            }
         }
 
-        void Field(string key, string value, int size, bool centered = false, float top = 0)
+        void BuildFilterPopup(int menuIdx)
+        {
+            // Click anywhere outside the popup to dismiss cleanly
+            var dismiss = store.PlaceBox(coreGroup, "FilterPopupDismiss", 0, 0, CollectionAssetStore.StageWidth, CollectionAssetStore.StageHeight, new Color(0, 0, 0, 0.01f), true);
+            store.BindClick(dismiss, () =>
+            {
+                openFilterMenu = -1;
+                Rebuild();
+            });
+
+            string anchorKey = menuIdx == 0 ? "btn_filter_attr" : menuIdx == 1 ? "btn_filter_role" : "btn_filter_type";
+            var anchor = store.Entry(anchorKey);
+            float originX = anchor != null ? anchor.X : 284f;
+            float originY = anchor != null ? anchor.Y + anchor.H + 4f : 264f;
+
+            string[] options = menuIdx == 0 ? ElementOptions : menuIdx == 1 ? RoleOptions : AcquireOptions;
+            int currentIdx = menuIdx == 0 ? elementIdx : menuIdx == 1 ? roleIdx : acquireIdx;
+            int cols = menuIdx == 0 ? 3 : menuIdx == 1 ? 2 : 1;
+            float cellW = menuIdx == 0 ? 132f : menuIdx == 1 ? 148f : 196f;
+            float cellH = 48f;
+            float gap = 8f;
+            float pad = 14f;
+            int rows = (options.Length + cols - 1) / cols;
+            float panelW = pad * 2 + cols * cellW + (cols - 1) * gap;
+            float panelH = pad * 2 + rows * cellH + (rows - 1) * gap;
+
+            // Keep popup neatly inside the left book page area
+            float panelX = Mathf.Clamp(originX, 240f, 940f - panelW);
+            float panelY = originY;
+
+            // Outer warm wood border + inner parchment card matching the V1 open-book palette
+            var border = store.PlaceBox(coreGroup, "FilterPopupBorder", panelX - 3, panelY - 3, panelW + 6, panelH + 6, CollectionAssetStore.Hex(0x8c5928), true);
+            border.raycastTarget = true;
+            var card = store.PlaceBox(coreGroup, "FilterPopupCard", panelX, panelY, panelW, panelH, CollectionAssetStore.Hex(0xfff5e0), true);
+            card.raycastTarget = true;
+
+            for (int i = 0; i < options.Length; i++)
+            {
+                int captured = i;
+                int col = i % cols;
+                int row = i / cols;
+                float x = panelX + pad + col * (cellW + gap);
+                float y = panelY + pad + row * (cellH + gap);
+                bool isSel = i == currentIdx;
+
+                Color bgColor = isSel ? CollectionAssetStore.Hex(0xffd78c) : CollectionAssetStore.Hex(0xf3e2bf);
+                var itemBorder = store.PlaceBox(coreGroup, $"FilterOptBorder_{i}", x - 1, y - 1, cellW + 2, cellH + 2,
+                    isSel ? CollectionAssetStore.Hex(0xc45314) : CollectionAssetStore.Hex(0xcab084), false);
+                itemBorder.raycastTarget = false;
+
+                var itemBg = store.PlaceBox(coreGroup, $"FilterOpt_{i}", x, y, cellW, cellH, bgColor, true);
+                store.BindClick(itemBg, () =>
+                {
+                    if (menuIdx == 0) elementIdx = captured;
+                    else if (menuIdx == 1) roleIdx = captured;
+                    else acquireIdx = captured;
+                    currentPage = 0;
+                    openFilterMenu = -1;
+                    Rebuild();
+                });
+
+                Sprite icon = null;
+                if (i > 0)
+                    icon = menuIdx == 0 ? store.GetElementIcon(options[i]) : menuIdx == 1 ? store.GetRoleIcon(options[i]) : null;
+
+                if (icon != null)
+                {
+                    var icRt = CollectionAssetStore.Node(coreGroup, $"FilterOptIcon_{i}", x + 10, y + (cellH - 32) * 0.5f, 32, 32);
+                    var icImg = icRt.gameObject.AddComponent<Image>();
+                    icImg.sprite = icon;
+                    icImg.preserveAspect = true;
+                    icImg.raycastTarget = false;
+
+                    store.Label(coreGroup, options[i], x + 46, y, cellW - 52, cellH, 21,
+                        isSel ? CollectionAssetStore.Hex(0x9e2d00) : CollectionAssetStore.Hex(0x482810),
+                        TextAnchor.MiddleLeft, isSel);
+                }
+                else
+                {
+                    store.Label(coreGroup, options[i], x + 6, y, cellW - 12, cellH, 21,
+                        isSel ? CollectionAssetStore.Hex(0x9e2d00) : CollectionAssetStore.Hex(0x482810),
+                        TextAnchor.MiddleCenter, isSel);
+                }
+            }
+        }
+
+        void Field(string key, string value, int size, bool centered = false, float top = 0, bool bold = true)
         {
             var r = store.Layout.DictAnchors[key];
-            var color = key == "txtName" ? Color.white : CollectionAssetStore.Hex(key == "txtZdl" ? 0xab3400 : 0x482810);
+            var color = key == "txtName" ? Color.white : CollectionAssetStore.Hex(key == "txtZdl" ? 0xab3400 : 0x3b1f0b);
             var label = store.Label(coreGroup, value ?? "", r.X, r.Y + top, r.W, r.H - top, size, color,
-                centered ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft);
+                centered ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft, bold);
             label.supportRichText = false;
             label.verticalOverflow = VerticalWrapMode.Truncate;
             label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = 15;
+            label.resizeTextMinSize = 19;
             label.resizeTextMaxSize = size;
+            label.lineSpacing = 1.15f;
         }
 
         void PlacePortrait(int unitId)
@@ -274,20 +372,22 @@ namespace Aoqi.Runtime.Collection
             var sprite = store.GetPetPortrait(unitId);
             if (sprite == null) return;
             var circle = store.Layout.DictAnchors["stageCircle"];
-            var clip = CollectionAssetStore.Node(coreGroup, "StageCircle", circle.X, circle.Y, circle.W, circle.H);
-            clip.gameObject.AddComponent<RectMask2D>();
-
-            // Starter textures have asymmetric transparent padding. Fit only visible pixels
-            // into a square inscribed in the ring, converting top-left bounds to Unity UVs.
             var tex = sprite.texture;
-            if (!store.Layout.PortraitBounds.TryGetValue(unitId, out var b))
-                b = new CollectionRect { W = tex.width, H = tex.height };
-            float scale = 0.70f * Mathf.Min(circle.W / b.W, circle.H / b.H);
+            if (!store.Layout.PortraitBounds.TryGetValue(unitId, out var b) || b.W <= 0 || b.H <= 0)
+                b = new CollectionRect { X = 0, Y = 0, W = tex.width, H = tex.height };
+
+            // Fit cropped visible pixels cleanly inside the magic circle (centered, no clipping of wings/horns).
+            float boxW = circle.W * 0.90f;
+            float boxH = circle.H * 0.90f;
+            float scale = Mathf.Min(boxW / b.W, boxH / b.H);
             float w = b.W * scale, h = b.H * scale;
-            var rt = CollectionAssetStore.Node(clip, "Portrait", (circle.W - w) / 2, (circle.H - h) / 2, w, h);
+            float px = circle.X + (circle.W - w) * 0.5f;
+            float py = circle.Y + (circle.H - h) * 0.5f;
+
+            var rt = CollectionAssetStore.Node(coreGroup, "Portrait", px, py, w, h);
             var image = rt.gameObject.AddComponent<RawImage>();
             image.texture = tex;
-            image.uvRect = new Rect(b.X / tex.width, 1 - (b.Y + b.H) / tex.height, b.W / tex.width, b.H / tex.height);
+            image.uvRect = new Rect(b.X / tex.width, 1f - (b.Y + b.H) / tex.height, b.W / tex.width, b.H / tex.height);
             image.raycastTarget = false;
         }
 
@@ -297,28 +397,21 @@ namespace Aoqi.Runtime.Collection
             var bio = PetAssetCache.GetPetBio(entry.UnitId, entry.OfficialPetId);
 
             PlacePortrait(entry.UnitId);
-            Field("txtName", entry.Name, 23, true);
-            Field("txtJob", entry.Role, 22);
-            Field("txtAtt", entry.Element, 22);
-            Field("txtWeight", bio?.Weight, 20);
-            Field("txtHeight", bio?.Height, 20);
-            Field("txtHobby", bio?.Favour, 20);
-            Field("txtZdl", entry.RecommendedPower.ToString(), 23, true);
-            Field("txtGetWay", entry.AcquireLabel, 21);
+            Field("txtName", entry.Name, 27, true);
+            Field("txtJob", entry.Role, 26);
+            Field("txtAtt", entry.Element, 26);
+            Field("txtWeight", bio?.Weight, 24);
+            Field("txtHeight", bio?.Height, 24);
+            Field("txtHobby", bio?.Favour, 24);
+            Field("txtZdl", entry.RecommendedPower.ToString(), 27, true);
+            Field("txtGetWay", entry.AcquireLabel, 24);
             // The Flash field includes the baked heading row. Start below that row.
-            Field("txtStory", bio?.Desc, 20, top: 36);
+            Field("txtStory", bio?.Desc, 23, top: 40, bold: false);
 
             var progress = CollectionService.GetCollectionProgress(catalog, activeSave);
             var status = isCollected ? "已收集" : "未收集";
-            var details = new[] {
-                $"图鉴收集  {progress.Collected} / {progress.Total}      {status}    No.{entry.OfficialPetId:D4}",
-                "时代分类    " + entry.Category,
-                "推荐学习力    " + entry.RecommendStudy,
-                "推荐星神    " + entry.RecommendStarGods
-            };
-            for (int i = 0; i < details.Length; i++)
-                store.Label(coreGroup, details[i], 1050, 521 + 54 * i, 520, 36, 23,
-                    CollectionAssetStore.Hex(0x482810), TextAnchor.MiddleLeft);
+            store.Label(coreGroup, $"图鉴收集  {progress.Collected} / {progress.Total}      {status}      No.{entry.OfficialPetId:D4}",
+                1050, 528, 520, 42, 26, CollectionAssetStore.Hex(0x482810), TextAnchor.MiddleLeft, true);
 
             var goImg = store.PlaceSprite(coreGroup, "btn_go", true);
             if (goImg != null)
