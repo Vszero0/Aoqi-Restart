@@ -13,11 +13,11 @@ Use this skill for **any** `Aoqi-Restart` module whenever you need to compile/te
 
 ---
 
-## 1. Non-Invasive Build & EditMode Test Verification
+## 1. Non-Invasive Build & EditMode Test Verification (Single Authoritative Script)
 
 **NEVER** kill a running Unity Editor or invoke `Unity.exe -batchmode` while `Temp/UnityLockfile` exists.
 
-Instead, run the bundled Roslyn + MonoRunner script from the active repo/worktree root:
+Instead, **after ANY C# or config change** (including quick solo AGY fixes, not just Codex runs), run this single authoritative Roslyn + MonoRunner script from the active repo/worktree root:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-codex-and-verify/scripts/verify_unity_build.ps1"

@@ -77,10 +77,12 @@ Always disable Windows system proxy in Python (`session.trust_env = False; sessi
   - URL: `https://aoqi.100bt.com/play/<name>~<ver>.swf`
   - Header: `Referer: https://aoqi.100bt.com/play/play.html`
   - Cache into `LocalAssets/raw/aoqi-flash/{ui_panels,ui_core,scenes,map_areas,music,common,buffers}/`.
-- **Pet battle SWFs** (also see proven reference `LocalAssets/work/download_flash_swfs.py`):
-  - Action: `battleaction/action{petId}.swf` → `LocalAssets/raw/aoqi-flash/action/`
-  - Normal VFX: `battleeffect/effect{100000 + petId}.swf` → `LocalAssets/raw/aoqi-flash/effect_normal/`
-  - Super VFX + Nameplate: `battleeffect/effect{200000 + petId}.swf` → `LocalAssets/raw/aoqi-flash/effect_super/`
+- **Unversioned direct-link core & pet SWFs** (not always listed in `flash_version_manifest.xml`):
+  - Battle action: `battleaction/action{petId}.swf` → `LocalAssets/raw/aoqi-flash/action/`
+  - Normal / Super VFX + Nameplate: `battleeffect/effect{100000 + petId}.swf` & `effect{200000 + petId}.swf` → `effect_normal/` & `effect_super/`
+  - Bag/warehouse large icon: `peticon/peticon{petId}.swf` → `LocalAssets/raw/aoqi-flash/peticon/`
+  - **Scene-walking wild/follow pet (12-frame 4-dir)**: `skin/a{petId + 20000:06d}.swf` (`PetClothesMap.getClothesId`) → `LocalAssets/raw/aoqi-flash/scene_pets/`
+  - **Core client shared SWFs**: `play.swf`, `play_res.swf` (`mmo.play_res.Shadow`), `pet/wildpetservice_res.swf` (`FightIcon`, `McWildPet`, `McRarePet`) → `LocalAssets/raw/aoqi-flash/ui_core/`
 
 ### B. H5 Static Configs & Pet PNGs (`https://aoqi.100bt.com/h5/`)
 - URL: `https://aoqi.100bt.com/h5/<key>` (Header: `Referer: https://aoqi.100bt.com/h5/`).
@@ -101,12 +103,12 @@ Always disable Windows system proxy in Python (`session.trust_env = False; sessi
   - Export 2× vector sprites: `java -jar LocalAssets/tools/ffdec/ffdec.jar -zoom 2 -export sprite <out_dir> <in.swf>`
 
 ### Target Active Pack Layout (`ExternalData/packs/base/`)
-- **Pet Unit (`units/{unitId}/`)** — Follow proven template `LocalAssets/work/pack_starter_evos.py` (writes only the target unit folder without touching other units). Every active unit MUST contain all 7 files:
+- **Pet Unit (`units/{unitId}/`)** — Run the bundled parameterized 2× MSAA packer [scripts/pack_units.py](./scripts/pack_units.py) (e.g., `python .agents/skills/aoqi-asset-pipeline/scripts/pack_units.py --ids 10,11,12` or `1001:496`; automatically updates `LocalAssets/id-map.json` without touching other units). Every active unit MUST contain all 7 files:
   - `actions_atlas.png` + `actions_atlas.json`
   - `vfx_atlas.png` + `vfx_atlas.json`
   - `portrait.png`, `avatar.png`, `super_name.png`
   - Orientation rule: face **right** (Side B flips horizontally at runtime); bottom-center foot pivot `(0.5, 0)`.
-- **World Maps (`maps/`)**: `<mapId>.png` + `<mapId>_obs.png` (registered in `Assets/_Project/Configs/world-maps.json`).
+- **World Maps, FX, Hover Signs & Wild Pets**: See `aoqi-world-scene` skill (`maps/<id>.png`, `maps/<id>_obs.png`, `maps/fx/<id>/`, `maps/signs/sign_<key>_{label,icon}.png`, `ui/wildpet/`, `ui/minimaps/`, `ui/scene_name_movies/`).
 - **Audio (`audio/{bgm,sfx}/`)**: MP3/WAV referenced by `world-maps.json` / `BattleAudio`.
 - **Cutscene Movies (`quest/movies/*.mp4`) — Anti-Jitter & Anti-Stutter Iron Rules**:
   - **NEVER** rely on `alpha=1/255` 2-frame calibration dots for large-canvas SWF movies or posters: FFDec quantization can drop `alpha=1` pixels (`cbb=None`), falling back to `(0, 0)` and causing severe frame jitter. Use FFDec `-export frame` locked directly to the `960×560` stage at 2× (`1920×1120`) for 0.00px stability.

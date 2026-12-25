@@ -35,7 +35,8 @@
    - **绝不**在默认 inactive 对象的 `Start()` 里订阅跨面板或 `GameFlowManager` 事件；统一挂在常驻激活对象（如 `MainHudController`）上。
    - 动态创建的 `Texture2D` / `Sprite` / `RenderTexture` 必须在 `OnDestroy()` 中显式 `Destroy()` / `Release()`，防止切场景内存泄漏。
    - 官方面板 Hierarchy 必须维持 `01_Frame_Static` / `02_Core_Classic` / `03_Modern_Optional` 三层结构，且运行时代码对 `03_Modern_Optional` 引用必须完全判空（允许用户在 Hierarchy 直接删除）。
-   - 编辑已有场景优先提供**单面板非破坏性** `Aoqi/World Flow/Update <Panel>` 菜单，避免误用会覆写整张场景的 Danger 菜单。
+   - **Prefab 冻结纪律**：6 大核心 UI 面板已冻结为 `Assets/_Project/Prefabs/UI/` 下的独立 Prefab（Bootstrap Once → Freeze Prefab → Hand-Polish）；日常修改走 Prefab Mode 或运行时脚本，**切勿**误用会覆写手工布局的旧版重建/Danger 菜单。
+   - 场景可交互建筑与常驻 NPC 统一采用 `WorldHoverSign` 悬浮招牌规范（入场 3 秒 + 悬停复现 + 精确热区），不保留重复静态按钮或双层名牌；详细见 `aoqi-world-scene` Skill。
 4. **C# 常见语法红线**：
    - C# 字符串插值格式说明符用 `{id:D2}` / `{seq:D4}`，**绝不**写 Python 风格的 `{id:02d}`。
    - 任何影响战斗确定性的代码禁止依赖 `Dictionary` 遍历顺序或未受 `BattleRng` 控制的随机源。
@@ -72,10 +73,11 @@
 - `docs/design/mvp-roster.md` & `mvp-roster.json` — 初代五王时代基础精灵名册与模板值
 
 ### 流程型 Skill (`.agents/skills/`)
-- `aoqi-codex-and-verify` — 通用无侵入 Roslyn+MonoRunner 编译单测脚本、Worktree 校验、以及 `codex exec` 派单与验收 SOP（**所有模块适用**）
-- `aoqi-flash-ui-panel` — 官方 Flash SWF → 1:1 Stage-Space 0px 导出 → 视觉 QA → 三层减法 uGUI 面板重建 SOP（**UI 面板专项**）
-- `aoqi-pet-battle-content` — 新增/修改精灵、进化链、阵型、英雄技/被动/DOT 时的多处同步清单与确定性校验 SOP（**战斗与数值内容专项**）
-- `aoqi-asset-pipeline` — 四层实时查库（`audit_local_assets.py`）、Flash/H5 官方 CDN 拉取、FFDec 解包与 `ExternalData/packs/base/` 打包 SOP（**外部资源管理专项**）
+- `aoqi-codex-and-verify` — **唯一权威**的无侵入 Roslyn+MonoRunner 编译单测脚本（任何 C# 改动交付前必跑）、Worktree 校验与 `codex exec` 派单验收 SOP（**所有模块适用**）
+- `aoqi-world-scene` — 1:1 大世界场景 6 层建设规范：地形/碰撞/BGM、分层动态 FX、传送门/入场播报/区域小地图、统一 `WorldHoverSign` 交互物与 NPC 悬停招牌、1:1 官方野外刷怪生态与 `audit_world_scenes.py` 巡检（**大世界场景专项**）
+- `aoqi-flash-ui-panel` — 官方 Flash SWF → 1:1 Stage-Space 0px 导出 → 视觉 QA → 三层减法 Prefab uGUI 面板重建 SOP（**UI 面板专项**）
+- `aoqi-pet-battle-content` — 新增/修改精灵、进化链、阵型、英雄技/被动/DOT 时的 6 表 + 打包 + 单测同步清单与官方枚举速查（**战斗与数值内容专项**）
+- `aoqi-asset-pipeline` — 四层实时查库（`audit_local_assets.py`）、Flash/H5 官方 CDN 拉取、FFDec 2× MSAA 通用打包（`pack_units.py`）与 `ExternalData/packs/base/` 管理 SOP（**外部资源管理专项**）
 - `aoqi-session-handoff` — 一键生成动态交接单（`LocalAssets/work/handoffs/`）并自动拉起干净新短对话（**防长对话膨胀与 `/compact` 失忆**）
 
 ---

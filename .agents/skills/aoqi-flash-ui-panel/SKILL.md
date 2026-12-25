@@ -47,18 +47,19 @@ This skill encodes the battle-tested workflow for reconstructing 《奥奇传说
    - Inspect EVERY tab and EVERY state (populated, empty, selected, elite, released/restore, hover tooltip, filter popup) — not just the first tab.
    - Ensure text contrast on every background (dark brown `#3C240E` on cream/parchment; bold white with dark outline `>= 0.34f` over bright pet avatars).
    - Never use Python format specifiers (`{id:02d}`) in C# interpolated strings — use `{id:D2}`!
-5. **Hierarchy Organized for User Subtraction (`01 / 02 / 03`)**:
+5. **Hierarchy Organized for User Subtraction (`01 / 02 / 03`) & Prefab-Freeze Discipline**:
    - Every panel root MUST contain three top-level groups:
      - `01_Frame_Static` — Backdrop dimmer + static panel backgrounds/cards
      - `02_Core_Classic` — Core playable初代五王 features & controls
      - `03_Modern_Optional` — Later-era optional buttons/tabs/dropdowns that the user can delete in Unity Hierarchy with **zero visual holes and zero NullReferenceExceptions** at runtime!
-   - Always provide a single-panel non-destructive Unity Editor menu item: `Aoqi/World Flow/Update <PanelName> (...)` that rebuilds ONLY that panel and rebinds `MainHudController` without disturbing other panels.
+   - **Bootstrap Once → Freeze Prefab → Hand-Polish**: The 6 core panels (`OfficialPetBagPanel`, `OfficialPetWarehousePanel`, `OfficialTacticsPanel`, `OfficialTalentReformPanel`, `OfficialStarHuntPanel`, `OfficialRewardModal`) are now frozen prefabs under `Assets/_Project/Prefabs/UI/` (managed via `Aoqi/Prefabs/` menus). After a panel is frozen as a Prefab, polish layout directly in Prefab Mode or update runtime controller logic—**NEVER** tell the user to run legacy overwrite menus (`Update Warehouse Panel`, `Install Phase 2 Panels`) unless they explicitly ask to discard hand-edits via `Aoqi/Prefabs/Rebuild Single Prefab (Bootstrap Overwrite)/…`!
 6. **Unity Lifecycle Safety**:
    - Never deactivate `panelRoot` inside `Start()` (causes first-click open failure!). Bind listeners idempotently via `EnsureBound()` called from both `Awake()` and `Open()`.
    - Never attach cross-panel event subscriptions inside `Start()` of an initially-inactive GameObject; subscribe on active `MainHudController`.
 7. **Non-Invasive Verification & Git Hygiene**:
    - Never kill Unity Editor or run `Unity.exe -batchmode` while `Temp/UnityLockfile` exists.
-   - Always run [verify_unity_build.ps1](./scripts/verify_unity_build.ps1) (compiles all 5 assemblies via Unity's bundled Roslyn into gitignored `LocalAssets/work/verify_build/` + runs all NUnit tests via MonoRunner).
+   - Always run the single authoritative verification script in `aoqi-codex-and-verify`:
+     `powershell -NoProfile -ExecutionPolicy Bypass -File "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-codex-and-verify/scripts/verify_unity_build.ps1"`
    - Never commit `LocalAssets/*`, `ExternalData/*`, or `*.swf`.
 
 ---
@@ -96,41 +97,21 @@ This skill encodes the battle-tested workflow for reconstructing 《奥奇传说
   10. Interactive UX naturalness (e.g., real popup/dropdown filter selector rather than blind cycling where appropriate; click-select → click-place in tactics).
 - Fix ALL findings and re-render `*_qa.png` until >= 98% fidelity before touching C#.
 
-### Phase 4: Runtime Controller & Editor Builder Implementation
+### Phase 4: Runtime Controller & Prefab/Builder Implementation
 1. Update the panel's runtime `*PanelController.cs` under `Assets/_Project/Scripts/Runtime/UI/`:
    - Null-safe for every `03_Modern_Optional` reference (user may delete any optional node in Unity Hierarchy!).
    - Clean proportional bitmap digit layout helper (`RenderProportionalBitmapNumber`) so narrow `1` never leaves ugly gaps.
    - Real official sub-UI (e.g., filter popups, skill icon cards, tab switching, empty-state handling).
-2. Update `Assets/_Project/Scripts/Editor/Phase2WorldPanelBuilder.cs`:
-   - Configure all sprites in the panel folder + `Icons/Elements` + `Icons/Roles` as `Sprite / Single / Uncompressed / maxTextureSize >= 2048`.
-   - Build exact `01_Frame_Static` / `02_Core_Classic` / `03_Modern_Optional` hierarchy strictly from `<panel>-layout.json`.
-   - Add/update single-panel menu item `Aoqi/World Flow/Update <Panel> (...)` + rebind `MainHudController`.
+2. For **brand-new** panels (or explicit bootstrap rebuilds): update `Phase2WorldPanelBuilder.cs` / `PanelPrefabWorkflow.cs` to configure sprites as `Sprite / Single / Uncompressed / maxTextureSize >= 2048`, build exact `01 / 02 / 03` hierarchy from `<panel>-layout.json`, and freeze into `Assets/_Project/Prefabs/UI/` via `Aoqi/Prefabs/`. For already-frozen prefabs, prefer runtime controller updates or targeted Prefab Mode edits over destructive builder overwrites.
 
 ### Phase 5: Automated Compile, Test & Asset Audit
-1. Run:
+1. Run the shared verifier from `aoqi-codex-and-verify`:
    ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-flash-ui-panel/scripts/verify_unity_build.ps1"
+   powershell -NoProfile -ExecutionPolicy Bypass -File "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-codex-and-verify/scripts/verify_unity_build.ps1"
    ```
    Must exit `0` with **0 errors, 0 warnings** across all 5 assemblies and **all EditMode NUnit tests passing**.
-2. Run a quick Python asset audit verifying every PNG referenced in `<panel>-layout.json` and `Phase2WorldPanelBuilder.cs` exists on disk (**0 missing**).
+2. Verify every PNG referenced in `<panel>-layout.json` exists on disk (**0 missing**).
 
 ### Phase 6: Final Review & User Handoff
-- Provide clickable `file:///` links to the QA image and modified files, list every verified change, and give the exact single Unity menu item for the user to click and test in Play mode.
-
----
-
-## Codex CLI `exec` Delegation Protocol (Coordinator Runbook)
-
-When delegating panel work to Codex CLI (`gpt-6.3-astra`, medium reasoning):
-
-```powershell
-codex exec -m gpt-6.3-astra -c model_reasoning_effort=medium -s workspace-write -C "$(git rev-parse --show-toplevel)" -i "<optional_reference_or_screenshot_png>" "<prompt>"
-```
-
-**Coordinator Checklist before & after `codex exec`**:
-1. **Before**: Specify the exact skill path (`.agents/skills/aoqi-flash-ui-panel/SKILL.md`), target SWF/XML/AS3 paths, allowed write files (whitelist to avoid colliding with concurrent sessions), and concrete acceptance criteria.
-2. **During**: Let Codex run the entire extract → compile → QA-render → C# edit → `verify_unity_build.ps1` loop autonomously.
-3. **After**: Coordinator MUST independently verify:
-   - Inspect Codex's generated `*_qa.png` via isolated `research` subagent (never trust text-only self-reports).
-   - Check `git status --short` / `git diff --stat` to confirm scope hygiene (no unintended edits, no tracked SWFs/LocalAssets).
-   - Confirm `verify_unity_build.ps1` passes cleanly before handing off to the user.
+- Provide clickable `file:///` links to the QA image and modified files, list every verified change, and give the exact non-destructive Unity verification step (e.g. `Aoqi/Prefabs/Validate All UI Prefabs & WorldScene Bindings` or Play mode).
+- For Codex CLI delegation rules, pre-flight write whitelists, and independent post-run verification, follow `.agents/skills/aoqi-codex-and-verify/SKILL.md` (and always inspect Codex's `*_qa.png` via an isolated `research` subagent before handoff).

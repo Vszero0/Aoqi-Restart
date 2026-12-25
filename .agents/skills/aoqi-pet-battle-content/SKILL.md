@@ -61,18 +61,31 @@ All JSON fields are strictly validated by `CatalogReader` (`StrictJson` rejects 
   - `Dispel`: `value` (`+1` for enemy target, `-1` for ally target)
 - **HeroSkill**: `name`, `loreDescription`, `requiredFaction`, `minCount` (`1..5`), `effects` (requires matching `faction` string on participating units).
 
+### Official `petdictionarydata.json` Numeric Enum Lookup (NEVER Guess Role/Element!)
+Always verify from `LocalAssets/raw/aoqi-h5/petdictionarydata.json` (`row[8]` = element, `row[9]` = role) and cross-check `petdata.json` `BaseStatuses`:
+- **Classic Role (`row[9]`)**: `1 = 利爪`, `2 = 魔法`, `3 = 射击`, `4 = 治疗`, `5 = 平衡`, `6 = 肉盾`
+- **Classic Element (`row[8]`)**: `2 = 草`, `3 = 水`, `4 = 火`, `5 = 风`, `6 = 电`, `7 = 土`, `8 = 暗`, `9 = 龙`, `11 = 光`, `13 = 机械`, `14 = 武` *(later fused/modern IDs like `16/18/20` map back to their classic Five-Kings base element: `16 → 光`, `18 → 暗`, `20 → 火`)*
+- **`expType` in `pet-progression.json`**: Our `expTables` defines curves `1`, `2`, `3` only; official H5 `ExpType=0` maps to `"expType": 1`.
+
 ---
 
 ## 3. Multi-Layer Sync Checklists (Avoid Partial Wiring)
 
-### A. Adding or Updating a Pet / Evolution Line
-1. **Roster JSON**: Add/update unit entry in `world-roster-overlay.json` or `evolution-roster-overlay.json` (keep `id` unique; set `officialPetId`).
+### A. Adding or Updating a Pet / Evolution Line (Complete 6-Config + Pack + Test Checklist)
+1. **Roster Overlay JSON**: Add base form to `Assets/_Project/Configs/world-roster-overlay.json` and evolutions to `Assets/_Project/Configs/evolution-roster-overlay.json` (unique `id`, exact `officialPetId`, verified official `element`/`role`, skills from `skill_desc_config.json`).
 2. **Progression Config (`Assets/_Project/Configs/pet-progression.json`)**:
-   - Add entry under `"units"` (`expType`, `basicExp`, `referenceLevel`, optional `fallbackVisualUnitId`).
-   - Add evolution edge under `"evolutions"` (`fromUnitId`, `toUnitId`, `requiredLevel`, `method`).
+   - Add entry under `"units"` (`expType` ∈ `{1,2,3}`, `basicExp`, `referenceLevel`, optional `fallbackVisualUnitId`).
+   - Add evolution edges under `"evolutions"` (`fromUnitId`, `toUnitId`, `requiredLevel`, `method`).
 3. **Dictionary Bio (`Assets/_Project/Configs/pet-dictionary-bio.json`)**:
-   - Add `unitId`, `officialPetId`, `name`, `height`, `weight`, `favour`, `birthPlace`, `desc` so Bag/Warehouse/Info tabs never display `"未知"` or fallback text.
-4. **External Visuals (if testing locally)**: Ensure `ExternalData/packs/base/units/{unitId}/` has `avatar.png` / `portrait.png` (or set `fallbackVisualUnitId` in `pet-progression.json`).
+   - Add exact official `height`, `weight`, `favour`, `birthPlace`, `desc` from `petdictionarydata.json` (every roster unit MUST have a bio entry!).
+4. **Collection Catalog (`Assets/_Project/Configs/pet-collection-catalog.json`)**:
+   - Add collectable pets & evolutions with matching `acquireMode` (`WildCapture` / `Evolution` / `BossChallenge`) and valid `targetId`.
+5. **Wild Habitat Config (`Assets/_Project/Configs/wild-encounters.json`)** *(if catchable in the wild)*:
+   - Register spawn coordinates (`obs_alpha == 0`), level range, `isRare`, `baseCaptureRatePct`, `formationId`, `escortUnitIds`, and export official 12-frame walking sheet via `aoqi-world-scene/scripts/export_scenepets_official.py` if available.
+6. **Runtime 7-File Visual Pack & ID Map**:
+   - Run `python .agents/skills/aoqi-asset-pipeline/scripts/pack_units.py --ids <list>` to pack all 7 files into `ExternalData/packs/base/units/{unitId}/` and update `LocalAssets/id-map.json`, then verify `MISSING visuals: 0` via `audit_local_assets.py`.
+7. **EditMode Regression Assertions**:
+   - Update exact count assertions in `Assets/_Project/Tests/EditMode/PrologueInfrastructureTests.cs` (`catalog.Count` + evolution chain assertions), `SaveProfileTests.cs` (`mvp+world` count & `mvp+world+evo` count), and `CollectionSystemTests.cs` (`catalog.Entries.Count`).
 
 ### B. Adding or Changing a Formation (4-Place Sync!)
 Every formation code (currently 10: `P, M, G, C, E, H, D, S, W, Q`) MUST stay synchronized across **all four** layers:
