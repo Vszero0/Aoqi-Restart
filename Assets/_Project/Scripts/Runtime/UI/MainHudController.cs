@@ -575,11 +575,40 @@ namespace Aoqi.Runtime.UI
                 musicToggleButton.targetGraphic.color = muted ? new Color(0.5f, 0.5f, 0.5f, 0.65f) : Color.white;
         }
 
+        internal void PlaySceneNameBroadcast(string mapId)
+        {
+            if (sceneNameBroadcast != null && !string.IsNullOrEmpty(mapId))
+                sceneNameBroadcast.Play(mapId);
+        }
+
+        internal void SetPlayerVisible(bool visible)
+        {
+            if (playerController != null)
+                playerController.SetAvatarVisible(visible);
+        }
+
+        internal void ApplyPlayerCharacter(string displayName, int gender)
+        {
+            if (playerController != null)
+                playerController.ApplyCharacter(displayName, gender);
+        }
+
+        internal Vector2 GetPlayerStagePosition()
+        {
+            if (playerController == null)
+                return new Vector2(960f, 700f);
+            Vector3 p = playerController.transform.position;
+            float sx = (p.x + WorldPlayerController.StageHalfW) * 100f;
+            float sy = (WorldPlayerController.StageHalfH - p.y) * 100f;
+            return new Vector2(sx, sy);
+        }
+
         void HandleMapChanged(WorldMapDef map)
         {
             if (currentMapNameText != null && map != null)
                 currentMapNameText.text = map.Name;
-            if (sceneNameBroadcast != null && map != null)
+            bool suppressBroadcast = worldLoopHost != null && worldLoopHost.SuppressSceneNameBroadcast;
+            if (sceneNameBroadcast != null && map != null && !suppressBroadcast)
                 sceneNameBroadcast.Play(map.Id);
             if (aresHallInteractRoot != null)
                 aresHallInteractRoot.SetActive(map != null && string.Equals(map.Id, "ares_hall", StringComparison.Ordinal));

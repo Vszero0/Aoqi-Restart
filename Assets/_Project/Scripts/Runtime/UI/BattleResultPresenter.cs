@@ -106,7 +106,7 @@ namespace Aoqi.Runtime
                 $"贡献: {result.MvpDamage}",
                 $"回合数: {result.Rounds}\n我方存活: {result.TeamAAlive}/{result.TeamATotal} · 敌方存活: {result.TeamBAlive}/{result.TeamBTotal}\n" +
                 $"我方总输出: {result.TeamATotalDamage} · 敌方总输出: {result.TeamBTotalDamage}",
-                !campaign ? "再来一局" : victory ? "" : "再战一次",
+                !campaign ? "再来一局" : "",
                 !campaign ? "返回布阵" : canReturnToMap ? "知道了" : "返回沙盒",
                 showReplay: !campaign);
             audio.Play(victory ? "victory" : "defeat");

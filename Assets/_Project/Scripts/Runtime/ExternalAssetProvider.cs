@@ -292,6 +292,20 @@ namespace Aoqi.Runtime
 
         internal Sprite LoadUiSprite(string relativePath) => Loose(shared, "ui/" + relativePath);
 
+        internal ActionClip LoadUiClip(string relativeAtlasKey, string clipName = "play")
+        {
+            string key = "ui/" + relativeAtlasKey;
+            string cacheKey = clipName + "@" + key;
+            if (!shared.Effects.TryGetValue(cacheKey, out var cached))
+            {
+                var temp = new Dictionary<string, ActionClip>();
+                LoadAtlas(shared, key, temp, compress: false);
+                temp.TryGetValue(clipName, out cached);
+                shared.Effects[cacheKey] = cached;
+            }
+            return cached;
+        }
+
         void LoadAtlas(Bundle owner, string key, Dictionary<string, ActionClip> clips, bool compress = true)
         {
             try { SliceAtlas(owner, key, clips, compress); }

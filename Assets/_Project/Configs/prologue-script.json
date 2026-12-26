@@ -2,7 +2,7 @@
   "schema": 1,
   "comment": "序章（Beat 0 - Beat 8）全量可编辑文本配置。支持占位符：{starterName}、{practiceName}、{counterName}。npc 编号：4=乐飞(表情1常态/2抱小土猪/3严肃)、3=乐乐(表情5)、2=林林奇(表情14)、13=奇奇(表情1)。",
   "introCaption": "圣光指引而来的奥奇，欢迎你来到奥奇世界。",
-  "introHint": "（点击屏幕进入五王星光试炼幻象）",
+  "introHint": "（点击屏幕继续）",
   "visionBattleTitle": "序章 · 神属五王 vs 暗影大帝",
   "battle1Title": "序章 · 乐飞热身切磋",
   "battle2Title": "序章 · 逆属性实战体验",

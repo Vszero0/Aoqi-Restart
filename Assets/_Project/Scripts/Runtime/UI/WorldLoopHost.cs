@@ -51,6 +51,7 @@ namespace Aoqi.Runtime.UI
             || (wildPanel != null && wildPanel.IsOpen) || (challengePanel != null && challengePanel.IsOpen)
             || (shopPanel != null && shopPanel.IsOpen)
             || (prologueDirector != null && prologueDirector.HasBlockingOverlay);
+        public bool SuppressSceneNameBroadcast => prologueDirector != null && prologueDirector.SuppressSceneNameBroadcast;
 
         public void ConfigureAssets(TextAsset quests, TextAsset questLayout, QuestBoundSprite[] questSprites,
             TextAsset collection, TextAsset wild, TextAsset challenges, TextAsset layout, TextAsset bossLayout,

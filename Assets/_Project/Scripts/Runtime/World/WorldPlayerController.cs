@@ -48,6 +48,14 @@ namespace Aoqi.Runtime.World
                 avatarRenderer.sprite = (gender == 1 && girlSprite != null) ? girlSprite : boySprite;
         }
 
+        public void SetAvatarVisible(bool visible)
+        {
+            if (avatarRenderer != null)
+                avatarRenderer.enabled = visible;
+            if (nameLabel != null)
+                nameLabel.gameObject.SetActive(visible);
+        }
+
         public void SetMovementLocked(bool locked)
         {
             movementLocked = locked;

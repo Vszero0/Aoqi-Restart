@@ -1,13 +1,42 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.TextCore.LowLevel;
 
 namespace Aoqi.Runtime.UI
 {
     internal static class RuntimeChineseFont
     {
         static TMP_FontAsset cachedFallback;
+        static TMP_FontAsset cachedBoldUiFont;
         static TMP_FontAsset cachedMapBadgeFont;
+
+        /// <summary>
+        /// High-resolution 72px Bold SDF font (2048x2048 atlas, 8px SDF spread) so TMP outlines
+        /// and drop shadows stay razor-sharp and bold at any screen resolution.
+        /// </summary>
+        internal static TMP_FontAsset GetBoldUiFont()
+        {
+            if (cachedBoldUiFont != null) return cachedBoldUiFont;
+
+            var osFont = Font.CreateDynamicFontFromOSFont(
+                new[] { "Microsoft YaHei Bold", "微软雅黑 Bold", "Microsoft YaHei", "SimHei", "PingFang SC Semibold", "Noto Sans CJK SC Bold" },
+                72);
+            if (osFont == null) return GetUiFont();
+
+            cachedBoldUiFont = TMP_FontAsset.CreateFontAsset(osFont, 72, 8, GlyphRenderMode.SDFAA, 2048, 2048);
+            if (cachedBoldUiFont == null) return GetUiFont();
+
+            cachedBoldUiFont.name = "RuntimeChineseBold72_SDF";
+            Object.DontDestroyOnLoad(cachedBoldUiFont);
+            return cachedBoldUiFont;
+        }
+
+        internal static TMP_FontAsset GetUiFont()
+        {
+            if (cachedFallback == null) RegisterFallback();
+            return cachedFallback;
+        }
 
         /// <summary>
         /// Returns a distinct, high-clarity display Chinese font for the ControlBar current-map badge
