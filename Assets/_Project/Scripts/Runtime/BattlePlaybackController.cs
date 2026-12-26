@@ -21,7 +21,10 @@ namespace Aoqi.Runtime
         readonly System.Random visualRng = new System.Random(20120427);
         string animationKey, castKey, pendingMovie, skillName;
         float[] hitPulses;
-        float lastPulse;
+        SkillTimeline timeline;
+        float lastPulse, approachStart, returnStart, contact;
+        bool awaitingContact, composite;
+        readonly List<BattleEvent> pendingDeaths = new();
         sealed class HitTotal
         {
             internal int Hp, Shield;
@@ -35,9 +38,15 @@ namespace Aoqi.Runtime
         ActionClip clip, skill;
         int cursor, nextFrame;
         const float ReturnTime = .10f;
-        float elapsed, hold, windup;
+        const float ShowcasePause = .34f;
+        const float ShowcaseFastPause = .10f;
+        const int ShowcaseFastRate = 3;
+        float elapsed, hold, windup, intermission;
         bool single, healing, dash, super;
+        bool fastForward;
         Vector2 travel;
+        // Scripted Prologue Vision showcase: readable beat between actions and skip = fast-play.
+        internal bool Showcase { get; set; }
         internal bool Finished { get; private set; }
         internal bool Paused { get; private set; }
         internal IReadOnlyList<BattleEvent> Events => events;
@@ -103,6 +112,13 @@ namespace Aoqi.Runtime
             BattleEnded?.Invoke(result);
         }
 
+        // Showcase skip button never teleports: it switches the playback into a sustained fast act.
+        internal void Fasten()
+        {
+            if (Finished) return;
+            fastForward = true;
+        }
+
         internal void SkipToEnd()
         {
             if (Finished) return;
@@ -143,6 +159,7 @@ namespace Aoqi.Runtime
             }
             super = castKey == "super";
             var vc = actor.VisualConfig;
+            timeline = super ? vc.SuperTimeline : vc.NormalTimeline;
             hitPulses = super ? vc.SuperHits : vc.NormalHits;
             var info = (Cast)cast.Payload;
             targets.Clear();
@@ -154,9 +171,13 @@ namespace Aoqi.Runtime
             foreach (var target in targets)
                 if (target != actor) target.Highlight(false);
             actor.Highlight(true);
-            dash = actor.Melee && targets.Count > 0 && targets[0].Team != actor.Team;
+            dash = (timeline == null ? actor.Melee : timeline.Jump > 0) && targets.Count > 0 && targets[0].Team != actor.Team;
             travel = dash ? targets[0].Home - actor.Home - Vector2.right * (.75f * actor.Facing) : Vector2.zero;
-            windup = dash ? .10f : 0f;
+            windup = dash && timeline == null ? ReturnTime : 0f;
+            approachStart = dash && timeline != null
+                ? (float)timeline.Frame(timeline.Jump, clip.Timing.FrameCount) / clip.Timing.Fps : -windup;
+            returnStart = clip.Duration;
+            awaitingContact = composite = false;
             elapsed = -windup;
             lastPulse = 0;
             skillName = info.Name;
@@ -167,7 +188,7 @@ namespace Aoqi.Runtime
                 if (vc.SuperBlackScreen) stage.SetSuperBlackScreen(true);
                 if (vc.SuperHideOther) stage.HideOthersForSuper(actor, targets);
                 elapsed -= stage.PlaySuperCharge(actor, vc.SuperBlackScreen);
-                pendingMovie = vc.SuperMovie;
+                if (timeline == null || timeline.Hide == 0) pendingMovie = vc.SuperMovie;
             }
             nextFrame = 0;
             healing = false;
@@ -204,8 +225,18 @@ namespace Aoqi.Runtime
                 delta -= frozen;
                 if (delta <= 0) return;
             }
-            delta = Mathf.Min(delta, .1f) * rate;
+            delta = Mathf.Min(delta, .1f) * rate * (fastForward ? ShowcaseFastRate : 1);
             if (Finished) { stage.Tick(delta); return; }
+            // Directed beat between showcase actions: keep the stage alive (idle/fx) while holding
+            // the next Begin; fast-forward drains this pause proportionally.
+            if (Showcase && intermission > 0f)
+            {
+                float consumed = Mathf.Min(intermission, delta);
+                intermission -= consumed;
+                stage.Tick(consumed);
+                delta -= consumed;
+                if (delta <= 0f) return;
+            }
             if (clip == null) Begin();
             // Consume the charge up to the movie boundary before starting the approach.
             if (!string.IsNullOrEmpty(pendingMovie) && elapsed + delta >= -windup)
@@ -216,7 +247,8 @@ namespace Aoqi.Runtime
                 pendingMovie = null;
             }
             var timing = clip.Timing;
-            int hit = timing.HitFrame ?? timing.FrameCount / 2;
+            int hit = timeline == null ? timing.HitFrame ?? timing.FrameCount / 2
+                : timeline.Frame(timeline.Effect, timing.FrameCount);
             float until = elapsed + delta;
             while (nextFrame < timing.FrameCount && (float)nextFrame / timing.Fps <= until)
             {
@@ -224,34 +256,58 @@ namespace Aoqi.Runtime
                 Advance((float)current / timing.Fps);
                 if (current == 0)
                 {
-                    if (super) stage.ShowSkillName(actor, skillName);
+                    if (super && (timeline == null || timeline.Hide == 0)) stage.ShowSkillName(actor, skillName);
                     actor.Play(animationKey);
                 }
-                if (!dash && current == Mathf.Max(0, hit - 2))
+                if (timeline != null && timeline.Hide > 0 && !string.IsNullOrEmpty(actor.VisualConfig.SuperMovie))
+                {
+                    int hide = timeline.Frame(timeline.Hide, timing.FrameCount);
+                    int show = timeline.Frame(timeline.Show, timing.FrameCount);
+                    if (current == hide && stage.PlaySuperMovie(actor.VisualConfig.SuperMovie, actor.Team,
+                        (float)(show - hide) / timing.Fps) > 0)
+                    {
+                        actor.SetCastHidden(true);
+                        foreach (var target in targets) target.SetCastHidden(true);
+                    }
+                    if (current == show) RestoreCast();
+                }
+                if (timeline == null && !dash && current == Mathf.Max(0, hit - 2))
                     foreach (var target in targets)
                         stage.Bolt(actor.Center, target.Center, (float)(hit - current) / timing.Fps, healing);
-                if (current == (timing.SfxFrame ?? hit))
+                if (timeline == null && current == (timing.SfxFrame ?? hit))
                     sound(AttackSound);
-                if (current == hit) Impact();
-                else if (current > hit && events[cursor].Kind != EventKind.ActionEnded)
+                if (current == hit) StartEffect();
+                else if (!awaitingContact && current > hit && events[cursor].Kind != EventKind.ActionEnded)
                     foreach (int extra in timing.ExtraHitFrames)
-                        if (current == extra) { sound(AttackSound); Impact(); break; }
+                        if (current == extra) { sound(AttackSound); StartEffect(); break; }
                 if (hold > 0) return;
             }
             // Impact can extend this action past both the clip and the return dash in this very tick.
-            float endTime = Mathf.Max(lastPulse, clip.Duration + (dash ? ReturnTime : 0f));
+            float endTime = Mathf.Max(lastPulse, returnStart + (dash || composite ? ReturnTime : 0f));
             Advance(Mathf.Min(until, endTime));
-            if (elapsed < endTime) return;
+            // A single late contact can schedule its final pulse after the last action frame.
+            if (elapsed < endTime || elapsed < lastPulse) return;
             while (events[cursor].Kind != EventKind.ActionEnded) Apply(events[cursor++]);
             cursor++;
             FinishAction();
             BetweenActions();
+            if (Showcase && !Finished)
+                intermission = fastForward ? ShowcaseFastPause : ShowcasePause;
             Paused = single && !Finished;
             single = false;
         }
 
+        void RestoreCast()
+        {
+            actor?.SetCastHidden(false);
+            foreach (var target in targets) target.SetCastHidden(false);
+        }
+
         void FinishAction()
         {
+            RestoreCast();
+            foreach (var death in pendingDeaths) stage[death.TargetId].Apply(death, animate: false);
+            pendingDeaths.Clear();
             foreach (var target in targets)
                 if (target != actor) target.Finish(false);
             actor?.Finish(true);
@@ -264,19 +320,73 @@ namespace Aoqi.Runtime
 
         void Advance(float time)
         {
+            if (awaitingContact && time >= contact)
+            {
+                awaitingContact = false;
+                stage.Tick(contact - elapsed);
+                elapsed = contact;
+                sound(AttackSound);
+                Impact();
+            }
             stage.Tick(time - elapsed);
             elapsed = time;
             if (time < -windup) return;
-            if (dash && (time < 0 || time > clip.Duration))
+            if (composite && time >= returnStart)
             {
-                float p = Mathf.Clamp01(time < 0 ? 1f + time / windup : (time - clip.Duration) / ReturnTime);
-                actor.Move(travel * (time < 0 ? p : 1f - p));
-                actor.SetBlinkAlpha(Mathf.Abs(1f - 2f * p));
+                actor.Move(Vector2.zero);
+                actor.SetCastHidden(false);
+                actor.SetBlinkAlpha(Mathf.Clamp01((time - returnStart) / ReturnTime));
+                return;
+            }
+            if (!dash) return;
+            bool returning = time >= returnStart;
+            float p = Mathf.Clamp01((time - (returning ? returnStart : approachStart)) / ReturnTime);
+            actor.Move(travel * (returning ? 1f - p : p));
+            actor.SetBlinkAlpha(Mathf.Abs(1f - 2f * p));
+        }
+
+        void StartEffect()
+        {
+            var vc = actor.VisualConfig;
+            bool atFeet = (super ? vc.SuperPos : vc.NormalPos) == 10;
+            if (timeline != null && skill != null && timeline.CastWidth > 0 && targets.Count > 0)
+            {
+                // These effects include the attacker. Draw one composite even for area hits.
+                float width = timeline.CastWidth;
+                var anchor = targets[0].Center;
+                var offset = timeline.ImpactOffset;
+                if (timeline.BeamStart > 0)
+                {
+                    // The beam ends at the right edge of the source canvas. Extend past the viewport.
+                    width = Mathf.Max(width, (stage.ViewHalfWidth + .18f - anchor.x * actor.Facing) / (.5f - offset.x));
+                }
+                var origin = anchor - new Vector2(offset.x * actor.Facing, offset.y) * width;
+                composite = true;
+                actor.SetCastHidden(true);
+                // Hold the first full-width beam through the two cropped lead-in frames.
+                stage.Effect(skill, origin, width, actor.Facing, firstFrame: Mathf.Max(0, timeline.BeamStart - 1));
             }
             else
             {
-                actor.Move(travel);
-                actor.SetBlinkAlpha(1f);
+                foreach (var target in targets)
+                {
+                    // The packed effects use center pivots even for ground-registered Flash clips.
+                    float size = timeline?.EffectSize ?? (super ? 2.72f : 1.64f);
+                    var point = atFeet ? target.Home : target.Center;
+                    if (atFeet && timeline != null && skill != null)
+                        point.y += timeline.GroundLift * size * skill.SourceHeight / skill.SourceMaxSide;
+                    stage.Effect(skill, point, size, actor.Facing);
+                }
+            }
+            if (timeline == null) { Impact(); return; }
+            float duration = skill?.Duration ?? 0f;
+            returnStart = Mathf.Max(returnStart, elapsed + duration);
+            contact = elapsed + (hitPulses.Length > 0 ? hitPulses[0] * duration : 0f);
+            awaitingContact = contact > elapsed;
+            if (!awaitingContact)
+            {
+                sound(AttackSound);
+                Impact();
             }
         }
 
@@ -285,10 +395,7 @@ namespace Aoqi.Runtime
             var vc = actor.VisualConfig;
             var totals = hitPulses.Length > 1 ? new Dictionary<UnitActorView, HitTotal>() : null;
             impactWords.Clear();
-            bool atFeet = (super ? vc.SuperPos : vc.NormalPos) == 10;
             bool connected = false, critical = false, blocked = false;
-            foreach (var target in targets)
-                stage.Effect(skill, atFeet ? target.Home : target.Center, super ? 2.72f : 1.64f, actor.Facing);
             int end = impacts.Count > 0 ? impacts.Dequeue() : events.Count;
             while (cursor < end && events[cursor].Kind != EventKind.ActionEnded)
             {
@@ -300,6 +407,13 @@ namespace Aoqi.Runtime
                     critical |= roll.Critical;
                     blocked |= roll.Blocked;
                 }
+                if (totals != null && entry.Kind == EventKind.Died && totals.ContainsKey(stage[entry.TargetId]))
+                {
+                    pendingDeaths.Add(entry);
+                    continue;
+                }
+                if (entry.Kind == EventKind.Revived)
+                    pendingDeaths.RemoveAll(death => death.TargetId == entry.TargetId);
                 Apply(entry, entry.SourceId == actor.Id && entry.SkillKey == castKey ? totals : null);
             }
             if (totals != null && totals.Count > 0) ScheduleHits(totals, hitPulses);
@@ -342,25 +456,32 @@ namespace Aoqi.Runtime
                 total.Hp = total.Shield = 0;
             }
             string cue = AttackSound;
-            float span = skill?.Duration ?? .55f;
+            float span = skill?.Duration ?? (timeline == null ? .55f : 0f);
+            float first = timeline == null ? 0f : hits[0];
             for (int i = 0; i < hits.Length; i++)
             {
                 int index = i;
-                float delay = hits[i] * span;
-                lastPulse = Mathf.Max(lastPulse, elapsed + delay);
+                float delay = (hits[i] - first) * span;
+                float fade = Showcase && pendingDeaths.Count > 0 ? UnitActorView.DeathDuration : 0f;
+                lastPulse = Mathf.Max(lastPulse, elapsed + delay + fade);
                 stage.Schedule(delay, () =>
                 {
-                    stage.FlashRedScreen();
+                    if (index == hits.Length - 1 && (super || timeline == null)) stage.FlashRedScreen();
                     if (index > 0) sound(cue);
                     foreach (var (target, total) in totals)
                     {
-                        if (target.Alive) target.Play("hurt");
+                        if (target.Alive || pendingDeaths.Exists(death => death.TargetId == target.Id)) target.Play("hurt");
                         int hp = total.HpParts[index], shield = total.ShieldParts[index];
                         total.Hp += hp;
                         total.Shield += shield;
                         if (hp > 0) stage.Number(target, total.Palette, "-" + hp, total.Tint, total.Scale);
                         if (shield > 0) stage.Number(target, "shield", "-" + shield, Color.cyan, .56f, -1, true);
                         if (index > 0) stage.ShowMultiHit(target, index + 1, total.Hp, total.Shield);
+                    }
+                    if (index == hits.Length - 1)
+                    {
+                        foreach (var death in pendingDeaths) Apply(death);
+                        pendingDeaths.Clear();
                     }
                 });
             }
@@ -377,6 +498,7 @@ namespace Aoqi.Runtime
             }
             if (entry.TargetId == null) return;
             var target = stage[entry.TargetId];
+            if (Showcase) target.SuppressControlVfx = true;
             target.Apply(entry, deferHurt: totals != null);
             void ImpactWord(string kind, string text, int lane = 0)
             {
@@ -405,6 +527,9 @@ namespace Aoqi.Runtime
                     break;
                 case EventKind.ActionSkipped:
                     var control = (Stat)entry.Payload;
+                    // In the directed showcase the root is an off-screen sequencing device, not a
+                    // gameplay status: never show a stun word over the Shadow Emperor.
+                    if (Showcase) break;
                     stage.StatusWord(target, control);
                     log($"<color=#5CE1FF>[{target.Name}]</color> 陷入 <color=#C59CFF>{StatName(control)}</color>，无法行动");
                     break;
@@ -450,7 +575,8 @@ namespace Aoqi.Runtime
                         _ => ("yellow", SandboxWidgets.Gold)
                     };
                     float scale = isCrit ? .78f : .62f;
-                    if (totals == null) stage.Number(target, palette, "-" + damage.Loss, tint, scale);
+                    // A scripted SurviveLethal reset can yield Loss 0; never pop a "-0" digit.
+                    if (totals == null && damage.Loss > 0) stage.Number(target, palette, "-" + damage.Loss, tint, scale);
                     else if (damage.Loss > 0)
                     {
                         var total = Total();
@@ -497,8 +623,12 @@ namespace Aoqi.Runtime
                         var st = statusChange.After.Value;
                         if (UnitActorView.SpecialKey(st.Key) != null)
                         {
-                            stage.StatusWord(target, st.Key);
-                            log($"<color=#5CE1FF>[{target.Name}]</color> 获得 <color=#FFD459>{StatName(st.Key)}（{st.Turns}回合）</color>");
+                            // Showcase root status (boss stun) stays invisible to the audience.
+                            if (!Showcase)
+                            {
+                                stage.StatusWord(target, st.Key);
+                                log($"<color=#5CE1FF>[{target.Name}]</color> 获得 <color=#FFD459>{StatName(st.Key)}（{st.Turns}回合）</color>");
+                            }
                             break;
                         }
                         bool up = st.Value >= 0;

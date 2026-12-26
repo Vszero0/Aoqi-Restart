@@ -155,9 +155,23 @@ namespace Aoqi.Runtime.Quest
             return Mathf.Max(0, available - 6);
         }
 
+        static string PreventWesternWordWrap(string text)
+        {
+            if (string.IsNullOrEmpty(text) || text.IndexOf(' ') < 0) return text;
+            var chars = text.ToCharArray();
+            bool inTag = false;
+            for (int i = 0; i < chars.Length; i++)
+            {
+                if (chars[i] == '<') inTag = true;
+                else if (chars[i] == '>') inTag = false;
+                else if (!inTag && chars[i] == ' ') chars[i] = '\u00A0';
+            }
+            return new string(chars);
+        }
+
         void Paginate(OfficialDialogueLine line)
         {
-            string remaining = QuestStory.ConvertFlashRichText(line.Text ?? "");
+            string remaining = PreventWesternWordWrap(QuestStory.ConvertFlashRichText(line.Text ?? ""));
             float finalHeight = BodyHeight(line.Choices);
             float pageHeight = ChoiceBottom - store.Layout.Talk.TextY - 12;
             float width = store.Layout.Talk.Width;

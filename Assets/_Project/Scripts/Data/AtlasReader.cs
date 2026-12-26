@@ -45,14 +45,19 @@ namespace Aoqi.Data
         public int SourceWidth { get; }
         public int SourceHeight { get; }
         public int RefHeight { get; }
+        public string MovieLayout { get; }
+        public float PixelsPerUnit { get; }
         public IReadOnlyList<AtlasFrame> Frames { get; }
 
-        internal AtlasClip(FrameEvents timing, int width, int height, int reference, AtlasFrame[] frames)
+        internal AtlasClip(FrameEvents timing, int width, int height, int reference, AtlasFrame[] frames,
+            string movieLayout = null, float pixelsPerUnit = 100f)
         {
             Timing = timing;
             SourceWidth = width;
             SourceHeight = height;
             RefHeight = reference;
+            MovieLayout = movieLayout;
+            PixelsPerUnit = pixelsPerUnit > 0 ? pixelsPerUnit : 100f;
             Frames = Array.AsReadOnly(frames);
         }
     }
@@ -135,12 +140,21 @@ namespace Aoqi.Data
             AtlasClip Clip(JToken token)
             {
                 var clip = Object(token, "fps", "frameCount", "superCutinFrame", "sfxFrame", "hitFrame",
-                    "extraHitFrames", "sourceSize", "refHeight", "frames");
+                    "extraHitFrames", "sourceSize", "refHeight", "frames", "movieLayout", "ppu");
                 var timing = FrameEventsReader.ReadTiming(clip);
                 var size = List(Field(clip, "sourceSize"), 2, 2);
                 var frames = List(Field(clip, "frames"), timing.FrameCount, timing.FrameCount);
+                string layout = null;
+                if (clip["movieLayout"] is JToken layoutToken && layoutToken.Type != JTokenType.Null)
+                    layout = Text(layoutToken);
+                float ppu = 100f;
+                if (clip["ppu"] is JToken ppuToken && ppuToken.Type != JTokenType.Null)
+                {
+                    ppu = Pivot(ppuToken);
+                    if (ppu <= 0f) throw Error(ppuToken, "expected positive ppu");
+                }
                 return new AtlasClip(timing, Number(size[0], 1), Number(size[1], 1),
-                    Number(Field(clip, "refHeight"), 1), frames.Select(Frame).ToArray());
+                    Number(Field(clip, "refHeight"), 1), frames.Select(Frame).ToArray(), layout, ppu);
             }
 
             Dictionary<string, T> Map<T>(string key, Func<JToken, T> parse)

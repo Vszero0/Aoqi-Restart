@@ -43,6 +43,7 @@ namespace Aoqi.Runtime.UI
             [JsonProperty("qiqiEvents")] public Dictionary<string, string> QiqiEvents = new();
             [JsonProperty("qiqiHints")] public Dictionary<string, string> QiqiHints = new();
             [JsonProperty("banners")] public Dictionary<string, string> Banners = new();
+            [JsonProperty("starterMeetup")] public PrologueStarterMeetup.MeetupScriptConfig StarterMeetup = null;
         }
 
         [Serializable]
@@ -77,14 +78,15 @@ namespace Aoqi.Runtime.UI
         TextMeshProUGUI bannerText;
         Button bannerActionBtn;
         TextMeshProUGUI bannerActionLabel;
-        Image guideFrameImg;
         GameObject captionCurtain;
         GameObject comicViewerPanel;
         GameObject roleCreatePanel;
         GameObject starterPickPanel;
         GameObject arrivalCurtain;
+        PrologueStarterMeetup starterMeetup;
         bool busy;
         bool inArrivalSequence;
+        bool pendingBeat7FormationDone;
         bool initialized;
         readonly List<UnityEngine.Object> ownedAssets = new();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -98,6 +100,7 @@ namespace Aoqi.Runtime.UI
             IsActive && (flow.ActiveSave.PrologueStep == PrologueStep.IntroVision || inArrivalSequence);
         public bool HasBlockingOverlay =>
             inArrivalSequence
+            || (starterMeetup != null && starterMeetup.gameObject.activeInHierarchy)
             || (captionCurtain != null && captionCurtain.activeSelf)
             || (comicViewerPanel != null && comicViewerPanel.activeSelf)
             || (roleCreatePanel != null && roleCreatePanel.activeSelf)
@@ -127,6 +130,7 @@ namespace Aoqi.Runtime.UI
             if (qiqi != null) qiqi.PrologueHintProvider = GetCurrentQiqiHint;
             flow.OnSaveUpdated += HandleSaveUpdated;
             if (maps != null) maps.OnMapChanged += HandleMapChanged;
+            if (hud != null) hud.OnTacticsClosed += HandleTacticsClosed;
 
             BuildOverlay();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -153,6 +157,7 @@ namespace Aoqi.Runtime.UI
         void OnDestroy()
         {
             hud?.SetPlayerVisible(true);
+            if (hud != null) hud.OnTacticsClosed -= HandleTacticsClosed;
             if (flow != null) flow.OnSaveUpdated -= HandleSaveUpdated;
             if (maps != null) maps.OnMapChanged -= HandleMapChanged;
             if (qiqi != null && qiqi.PrologueHintProvider == GetCurrentQiqiHint)
@@ -251,8 +256,9 @@ namespace Aoqi.Runtime.UI
                 ("Beat 0 · 直进神属五王幻象战", "beat0_battle"),
                 ("Beat 0b · 战后漫画 → 创角 → 传送", "beat0_comeout"),
                 ("Beat 1a · 创角 → 光柱传送 → 播报", "beat1_role"),
-                ("Beat 1b · 乐飞欢迎+选三主宠", "beat1"),
-                ("Beat 1c · 直开三主宠展示", "beat1_starter_only"),
+                ("Beat 1b · 乐飞欢迎+三宠见面会", "beat1"),
+                ("Beat 1c · 直开三宠见面会互动", "beat1_meetup_only"),
+                ("Beat 1d · 直开三主宠卡片页", "beat1_starter_only"),
                 ("Beat 2 · 乐飞热身首战(赢)", "beat2"),
                 ("Beat 3 · 逆属性次战(输)", "beat3"),
                 ("Beat 3b · 乐飞抱小土猪复盘", "beat3_debrief"),
@@ -309,12 +315,14 @@ namespace Aoqi.Runtime.UI
             StopAllCoroutines();
             busy = false;
             inArrivalSequence = false;
+            pendingBeat7FormationDone = false;
             hud?.SetPlayerVisible(true);
             script = LoadScript();
             if (captionCurtain != null) captionCurtain.SetActive(false);
             if (comicViewerPanel != null) comicViewerPanel.SetActive(false);
             if (roleCreatePanel != null) roleCreatePanel.SetActive(false);
             if (starterPickPanel != null) starterPickPanel.SetActive(false);
+            if (starterMeetup != null) { starterMeetup.CleanupVisuals(); Destroy(starterMeetup.gameObject); starterMeetup = null; }
             if (arrivalCurtain != null) { Destroy(arrivalCurtain); arrivalCurtain = null; }
             var staleFx = overlayRoot != null ? overlayRoot.Find("ComeOutFx") : null;
             if (staleFx != null) Destroy(staleFx.gameObject);
@@ -368,10 +376,16 @@ namespace Aoqi.Runtime.UI
                     RunBeat1PickStarter();
                     break;
 
+                case "beat1_meetup_only":
+                    if (maps != null && maps.CurrentMap?.Id != "pet_center") maps.LoadMap("pet_center");
+                    SetStep(PrologueStep.PickStarter);
+                    LaunchStarterMeetupStage();
+                    break;
+
                 case "beat1_starter_only":
                     if (maps != null && maps.CurrentMap?.Id != "pet_center") maps.LoadMap("pet_center");
                     SetStep(PrologueStep.PickStarter);
-                    OpenStarterSelectionPanel(() =>
+                    OpenStarterSelectionPanel(_ =>
                     {
                         SetStep(PrologueStep.FirstBattleWin);
                         RunBeat2FirstBattle();
@@ -482,6 +496,23 @@ namespace Aoqi.Runtime.UI
             }
         }
 
+        public bool TryHandleLinLinQiClick()
+        {
+            if (!IsActive || busy || flow.ActiveSave.PrologueStep != PrologueStep.ItemshopClaimBalls)
+                return false;
+
+            busy = true;
+            // Play ONLY Linlinqi's dialogue first; grant the 5 Pokeballs (and show the reward popup) after dialogue closes.
+            ShowBeat("beat6ItemshopDone", () =>
+            {
+                SetStep(PrologueStep.CatchPigAndArrange);
+                busy = false;
+                flow.ClaimPrologueNoviceBalls();
+                RefreshBannerAndHud();
+            });
+            return true;
+        }
+
         void HandleMapChanged(WorldMapDef map)
         {
             if (!IsActive) return;
@@ -524,14 +555,45 @@ namespace Aoqi.Runtime.UI
             {
                 if (BattleSaveBridge.IsPrologueFormationReady(save))
                 {
-                    busy = true;
-                    SetStep(PrologueStep.RematchAndGraduate);
-                    ShowBeat("beat7FormationDone", () => { busy = false; RefreshBannerAndHud(); });
+                    if (hud != null && hud.IsTacticsOpen)
+                    {
+                        pendingBeat7FormationDone = true;
+                        RefreshBannerAndHud();
+                        return;
+                    }
+                    CompleteBeat7Formation();
                     return;
                 }
+                pendingBeat7FormationDone = false;
             }
 
             RefreshBannerAndHud();
+        }
+
+        void HandleTacticsClosed()
+        {
+            if (!IsActive || busy || !pendingBeat7FormationDone) return;
+            var save = flow?.ActiveSave;
+            if (save == null || save.PrologueStep != PrologueStep.CatchPigAndArrange)
+            {
+                pendingBeat7FormationDone = false;
+                return;
+            }
+            if (!BattleSaveBridge.IsPrologueFormationReady(save))
+            {
+                pendingBeat7FormationDone = false;
+                RefreshBannerAndHud();
+                return;
+            }
+            CompleteBeat7Formation();
+        }
+
+        void CompleteBeat7Formation()
+        {
+            pendingBeat7FormationDone = false;
+            busy = true;
+            SetStep(PrologueStep.RematchAndGraduate);
+            ShowBeat("beat7FormationDone", () => { busy = false; RefreshBannerAndHud(); });
         }
 
         void RefreshUiAndResume(BattleTransitionResult lastResult)
@@ -845,8 +907,10 @@ namespace Aoqi.Runtime.UI
             var seq = (JArray)meta["sequence"];
 
             Vector2 playerStage = hud != null ? hud.GetPlayerStagePosition() : new Vector2(960f, 700f);
-            float fxLeft = Mathf.Clamp(playerStage.x - canvasW * 0.5f, 0f, CollectionAssetStore.StageWidth - canvasW);
-            float fxTop = Mathf.Clamp(playerStage.y - (canvasH - 110f), 0f, CollectionAssetStore.StageHeight - canvasH);
+            // Ground impact rings & sparkles sit around y = canvasH - 120 in come_out_atlas;
+            // do not clamp fxTop >= 0, otherwise the 954px beam gets pushed ~104px below the player's feet.
+            float fxLeft = playerStage.x - canvasW * 0.5f;
+            float fxTop = playerStage.y - (canvasH - 120f);
 
             var fxRt = CollectionAssetStore.Node(overlayRoot, "ComeOutFx", fxLeft, fxTop, canvasW, canvasH);
             var frameRt = CollectionAssetStore.Node(fxRt, "Frame", 0, 0, canvasW, canvasH);
@@ -875,7 +939,8 @@ namespace Aoqi.Runtime.UI
                     int x = c.Value<int>("x"), y = c.Value<int>("y");
                     int w = c.Value<int>("w"), h = c.Value<int>("h");
                     int ox = c.Value<int>("ox"), oy = c.Value<int>("oy");
-                    var sp = Sprite.Create(tex, new Rect(x, tex.height - y - h, w, h), new Vector2(0.5f, 0.5f), 100f);
+                    // come_out_atlas.json already stores cell y in Unity bottom-up coordinates.
+                    var sp = Sprite.Create(tex, new Rect(x, y, w, h), new Vector2(0.5f, 0.5f), 100f);
                     ownedAssets.Add(sp);
                     img.sprite = sp;
                     img.enabled = true;
@@ -911,12 +976,66 @@ namespace Aoqi.Runtime.UI
             ShowBeat("beat1PickStarter", () =>
             {
                 busy = false;
-                OpenStarterSelectionPanel(() =>
-                {
-                    SetStep(PrologueStep.FirstBattleWin);
-                    RunBeat2FirstBattle();
-                });
+                LaunchStarterMeetupStage();
             });
+        }
+
+        void LaunchStarterMeetupStage()
+        {
+            SetHudChromeVisible(false);
+            if (overlayRoot != null) overlayRoot.gameObject.SetActive(true);
+            if (starterMeetup != null)
+            {
+                starterMeetup.CleanupVisuals();
+                Destroy(starterMeetup.gameObject);
+                starterMeetup = null;
+            }
+
+            var hostGo = new GameObject("PrologueStarterMeetupHost");
+            hostGo.transform.SetParent(transform, false);
+            starterMeetup = hostGo.AddComponent<PrologueStarterMeetup>();
+            hud?.RefreshMovementLock();
+
+            starterMeetup.Launch(
+                overlayRoot,
+                assetCache,
+                RuntimeChineseFont.GetUiFont() ?? cnFont,
+                script?.StarterMeetup,
+                initialUnitId =>
+                {
+                    starterMeetup.SetInteractiveVisible(false);
+                    OpenStarterSelectionPanel(
+                        chosenId =>
+                        {
+                            if (starterMeetup != null)
+                            {
+                                starterMeetup.PlayChoiceCelebration(chosenId, () =>
+                                {
+                                    if (starterMeetup != null)
+                                    {
+                                        Destroy(starterMeetup.gameObject);
+                                        starterMeetup = null;
+                                    }
+                                    hud?.RefreshMovementLock();
+                                    SetStep(PrologueStep.FirstBattleWin);
+                                    RunBeat2FirstBattle();
+                                });
+                            }
+                            else
+                            {
+                                SetStep(PrologueStep.FirstBattleWin);
+                                RunBeat2FirstBattle();
+                            }
+                        },
+                        initialUnitId,
+                        onBackToMeetup: () =>
+                        {
+                            if (starterMeetup != null) starterMeetup.SetInteractiveVisible(true);
+                        });
+                });
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (debugToggleBtn != null) debugToggleBtn.SetAsLastSibling();
+#endif
         }
 
         static readonly string[] RandomNicknames =
@@ -1169,7 +1288,7 @@ namespace Aoqi.Runtime.UI
             });
         }
 
-        void OpenStarterSelectionPanel(Action onDone)
+        void OpenStarterSelectionPanel(Action<int> onDone, int initialUnitId = 0, Action onBackToMeetup = null)
         {
             if (starterPickPanel != null) Destroy(starterPickPanel);
             SetHudChromeVisible(false);
@@ -1255,7 +1374,9 @@ namespace Aoqi.Runtime.UI
             };
 
             int pickedIdx = 0;
-            int savedId = flow?.ActiveSave != null ? ClassicStarterIds.Normalize(flow.ActiveSave.StarterUnitId) : ClassicStarterIds.XiaoBao;
+            int savedId = initialUnitId > 0
+                ? ClassicStarterIds.Normalize(initialUnitId)
+                : (flow?.ActiveSave != null ? ClassicStarterIds.Normalize(flow.ActiveSave.StarterUnitId) : ClassicStarterIds.XiaoBao);
             for (int i = 0; i < starters.Length; i++)
                 if (starters[i].id == savedId) pickedIdx = i;
 
@@ -1428,15 +1549,45 @@ namespace Aoqi.Runtime.UI
             }
 
             // Sleek bottom confirmation dock
-            var dockRt = CollectionAssetStore.Node(root, "StarterDock", 0, 0, 740, 124);
+            float dockW = onBackToMeetup != null ? 920f : 740f;
+            var dockRt = CollectionAssetStore.Node(root, "StarterDock", 0, 0, dockW, 124);
             dockRt.pivot = new Vector2(0.5f, 0.5f);
             dockRt.anchoredPosition = new Vector2(960f, -1012f);
             var dockImg = dockRt.gameObject.AddComponent<Image>();
-            dockImg.sprite = CreateRoundedRectSprite(740, 124, 34f, 3f,
+            dockImg.sprite = CreateRoundedRectSprite((int)dockW, 124, 34f, 3f,
                 new Color32(14, 32, 68, 212), new Color32(158, 220, 255, 220));
             dockImg.raycastTarget = false;
 
-            var summaryLbl = CollectionAssetStore.Node(dockRt, "Summary", 34, 24, 414, 76).gameObject.AddComponent<TextMeshProUGUI>();
+            float summaryLeft = 34f;
+            if (onBackToMeetup != null)
+            {
+                var backRt = CollectionAssetStore.Node(dockRt, "BackToMeetupBtn", 0, 0, 168, 58);
+                backRt.pivot = new Vector2(0.5f, 0.5f);
+                backRt.anchoredPosition = new Vector2(114f, -62f);
+                var backImg = backRt.gameObject.AddComponent<Image>();
+                backImg.sprite = CreateRoundedRectSprite(168, 58, 20f, 2.5f,
+                    new Color32(28, 56, 108, 228), new Color32(142, 208, 255, 220));
+                var backBtn = backRt.gameObject.AddComponent<Button>();
+                backBtn.targetGraphic = backImg;
+                backBtn.navigation = new Navigation { mode = Navigation.Mode.None };
+                var backLbl = CollectionAssetStore.Node(backRt, "Lbl", 0, 0, 168, 58).gameObject.AddComponent<TextMeshProUGUI>();
+                backLbl.font = regularFont;
+                backLbl.fontSize = 21f;
+                backLbl.fontStyle = FontStyles.Bold;
+                backLbl.color = new Color32(226, 242, 255, 255);
+                backLbl.alignment = TextAlignmentOptions.Center;
+                backLbl.text = "回去再逗逗";
+                backLbl.raycastTarget = false;
+                backBtn.onClick.AddListener(() =>
+                {
+                    Destroy(starterPickPanel);
+                    starterPickPanel = null;
+                    onBackToMeetup.Invoke();
+                });
+                summaryLeft = 222f;
+            }
+
+            var summaryLbl = CollectionAssetStore.Node(dockRt, "Summary", summaryLeft, 24, 414, 76).gameObject.AddComponent<TextMeshProUGUI>();
             summaryLbl.font = regularFont;
             summaryLbl.fontSize = 24f;
             summaryLbl.color = new Color32(236, 245, 255, 255);
@@ -1445,7 +1596,9 @@ namespace Aoqi.Runtime.UI
 
             var okRt = CollectionAssetStore.Node(dockRt, "OkBtn", 0, 0, 244, 92);
             okRt.pivot = new Vector2(0.5f, 0.5f);
-            okRt.anchoredPosition = new Vector2(586f, -62f);
+            // btn_ok.png (444x196) has its visible blue plate in y=2..115 (center 58.5 vs 98) with a bottom drop shadow;
+            // offset down by ~18px so the visible button plate sits dead-center vertically inside the 124px dock.
+            okRt.anchoredPosition = new Vector2(dockW - 154f, -80f);
             var okImg = okRt.gameObject.AddComponent<Image>();
             okImg.sprite = assetCache?.LoadExternalSprite("prologue/create_role/btn_ok.png");
             okImg.preserveAspect = true;
@@ -1479,10 +1632,11 @@ namespace Aoqi.Runtime.UI
 
             okBtn.onClick.AddListener(() =>
             {
-                flow.SwitchPrologueStarter(starters[pickedIdx].id);
+                int chosenId = starters[pickedIdx].id;
+                flow.SwitchPrologueStarter(chosenId);
                 Destroy(starterPickPanel);
                 starterPickPanel = null;
-                onDone?.Invoke();
+                onDone?.Invoke(chosenId);
             });
         }
 
@@ -1564,6 +1718,7 @@ namespace Aoqi.Runtime.UI
             ShowBeat("beat8Rematch", () =>
             {
                 busy = false;
+                flow.HealAllBagPetsFreeAndSave();
                 var req = flow.CreateBattleRequestFromSave(
                     RematchChallengeId, script.RematchTitle, "pet_center",
                     "P", new[] { counterId }, new[] { 12 }, seed: 20120428);
@@ -1577,21 +1732,36 @@ namespace Aoqi.Runtime.UI
         {
             if (busy) return;
             busy = true;
-            var rewards = new List<RewardEntry>
-            {
-                RewardEntry.Currency(CurrencyIds.Gold, 3000, "金币"),
-                RewardEntry.Item("ball_1", 5, "初级精灵球"),
-                RewardEntry.Item("228", 5, "迷你经验果")
-            };
-            flow.GrantRewards(rewards, claimFlagId: GraduationClaimFlag);
-            SetStep(PrologueStep.Completed);
-            SetHudChromeVisible(true);
-            if (overlayRoot != null) overlayRoot.gameObject.SetActive(false);
-
+            // Play LeFei's full graduation speech FIRST; grant rewards & pop official RewardModal AFTER he finishes!
             ShowBeat("beat8Graduate", () =>
             {
+                var rewards = new List<RewardEntry>
+                {
+                    RewardEntry.Currency(CurrencyIds.Gold, 3000, "金币"),
+                    RewardEntry.Item("ball_1", 5, "初级精灵球"),
+                    RewardEntry.Item("228", 5, "迷你经验果")
+                };
+                SetStep(PrologueStep.Completed);
+                SetHudChromeVisible(true);
+                if (overlayRoot != null) overlayRoot.gameObject.SetActive(false);
                 busy = false;
-                qiqi?.Say(TextOf(script.QiqiEvents, "afterGraduate", "恭喜毕业！开启自由探索之旅吧！"), "happy", 9.0f);
+
+                var granted = flow.GrantRewards(rewards, claimFlagId: GraduationClaimFlag);
+                string farewell = TextOf(script.QiqiEvents, "afterGraduate", "恭喜毕业！开启自由探索之旅吧！");
+                if (hud != null && granted != null && !granted.AlreadyClaimed && granted.Granted.Count > 0)
+                {
+                    Action onClosed = null;
+                    onClosed = () =>
+                    {
+                        hud.OnRewardModalClosed -= onClosed;
+                        qiqi?.Say(farewell, "happy", 10.0f);
+                    };
+                    hud.OnRewardModalClosed += onClosed;
+                }
+                else
+                {
+                    qiqi?.Say(farewell, "happy", 10.0f);
+                }
             });
         }
 
@@ -1651,7 +1821,6 @@ namespace Aoqi.Runtime.UI
             {
                 SetHudChromeVisible(true);
                 if (bannerRoot != null) bannerRoot.gameObject.SetActive(false);
-                if (guideFrameImg != null) guideFrameImg.gameObject.SetActive(false);
                 return;
             }
 
@@ -1663,15 +1832,11 @@ namespace Aoqi.Runtime.UI
             bool showBanner = step >= PrologueStep.HospitalHeal && step <= PrologueStep.RematchAndGraduate;
             if (bannerRoot != null) bannerRoot.gameObject.SetActive(showBanner);
             if (!showBanner)
-            {
-                if (guideFrameImg != null) guideFrameImg.gameObject.SetActive(false);
                 return;
-            }
 
             string text = "";
             string btnLabel = "";
             Action btnAction = null;
-            bool highlightTactics = false;
 
             switch (step)
             {
@@ -1709,10 +1874,11 @@ namespace Aoqi.Runtime.UI
                     }
                     else
                     {
-                        text = TextOf(script.Banners, "ArrangeFormation", "打开战术将小土猪放前排、主宠放后排");
+                        text = pendingBeat7FormationDone
+                            ? "阵型已摆好！关闭【战术】面板即可进入下一步"
+                            : TextOf(script.Banners, "ArrangeFormation", "序章指引：打开【战术】，把小土猪放前排扛伤、主宠放后排输出");
                         btnLabel = "打开战术";
                         btnAction = () => hud?.OpenTactics();
-                        highlightTactics = true;
                     }
                     break;
 
@@ -1734,22 +1900,6 @@ namespace Aoqi.Runtime.UI
                 bannerActionBtn.onClick.RemoveAllListeners();
                 if (btnAction != null) bannerActionBtn.onClick.AddListener(() => btnAction());
             }
-
-            if (guideFrameImg != null)
-            {
-                guideFrameImg.gameObject.SetActive(highlightTactics);
-                if (highlightTactics) PositionGuideFrameOnTactics();
-            }
-        }
-
-        void PositionGuideFrameOnTactics()
-        {
-            var tacticsBtn = stageRoot.Find("OfficialControlBar/CB_btn_tactics") as RectTransform
-                ?? stageRoot.Find("OfficialControlBar/CB_btn_pet") as RectTransform;
-            if (tacticsBtn == null || guideFrameImg == null) return;
-            var rt = guideFrameImg.rectTransform;
-            rt.position = tacticsBtn.position;
-            rt.sizeDelta = new Vector2(138f, 138f);
         }
 
         void SetHudChromeVisible(bool visible)
@@ -1759,6 +1909,8 @@ namespace Aoqi.Runtime.UI
             if (bar != null) bar.gameObject.SetActive(visible);
             var story = stageRoot.Find("StoryJourney");
             if (story != null) story.gameObject.SetActive(visible && !IsActive);
+            var portals = stageRoot.Find("WorldPortalLayer");
+            if (portals != null) portals.gameObject.SetActive(visible);
         }
 
         void ShowBeat(string beatKey, Action finished, Action<int> select = null)
@@ -1780,6 +1932,7 @@ namespace Aoqi.Runtime.UI
             var lines = new List<OfficialDialogueLine>(beat.Lines.Count);
             foreach (var raw in beat.Lines)
             {
+                if (raw == null) continue;
                 string body = (raw.Text ?? "")
                     .Replace("{starterName}", starterName)
                     .Replace("{practiceName}", practiceName)
@@ -1805,45 +1958,44 @@ namespace Aoqi.Runtime.UI
                 CollectionAssetStore.StageWidth, CollectionAssetStore.StageHeight);
             overlayRoot.SetAsLastSibling();
 
-            bannerRoot = CollectionAssetStore.Node(overlayRoot, "PrologueBanner", 420, 14, 1080, 68);
+            // Clean, compact dark-navy frosted rounded guide bar (replaces stretched yellow bubble)
+            bannerRoot = CollectionAssetStore.Node(overlayRoot, "PrologueBanner", 440, 18, 1040, 64);
             var bg = bannerRoot.gameObject.AddComponent<Image>();
-            bg.sprite = assetCache?.LoadExternalSprite("prologue/guide_tip_bg.png");
-            if (bg.sprite == null) bg.color = new Color32(28, 42, 78, 224);
+            bg.sprite = CreateRoundedRectSprite(1040, 64, 28f, 3f,
+                new Color32(10, 24, 54, 236), new Color32(255, 216, 114, 242));
             bg.raycastTarget = false;
 
-            var txtRt = CollectionAssetStore.Node(bannerRoot, "Text", 26, 6, 860, 56);
+            var txtRt = CollectionAssetStore.Node(bannerRoot, "Text", 30, 4, 826, 56);
             bannerText = txtRt.gameObject.AddComponent<TextMeshProUGUI>();
-            bannerText.font = cnFont;
-            bannerText.fontSize = 23;
-            bannerText.color = new Color32(255, 245, 200, 255);
+            bannerText.fontSize = 24f;
+            bannerText.enableAutoSizing = true;
+            bannerText.fontSizeMin = 18f;
+            bannerText.fontSizeMax = 24f;
+            bannerText.color = new Color32(255, 248, 218, 255);
             bannerText.alignment = TextAlignmentOptions.MidlineLeft;
-            bannerText.outlineWidth = 0.2f;
-            bannerText.outlineColor = new Color32(24, 16, 8, 255);
+            bannerText.enableWordWrapping = false;
+            bannerText.overflowMode = TextOverflowModes.Overflow;
             bannerText.raycastTarget = false;
+            RuntimeChineseFont.ApplyCrispStyle(bannerText, useBoldFace: true, withOutline: true,
+                outlineColor: new Color(0.03f, 0.06f, 0.16f, 0.96f), outlineWidth: 0.14f, withShadow: true);
 
-            var actRt = CollectionAssetStore.Node(bannerRoot, "ActionBtn", 900, 11, 160, 46);
+            var actRt = CollectionAssetStore.Node(bannerRoot, "ActionBtn", 868, 10, 156, 44);
             var actImg = actRt.gameObject.AddComponent<Image>();
-            actImg.color = new Color32(242, 174, 46, 255);
+            actImg.sprite = CreateRoundedRectSprite(156, 44, 18f, 2.5f,
+                new Color32(236, 124, 22, 255), new Color32(255, 236, 148, 255));
             bannerActionBtn = actRt.gameObject.AddComponent<Button>();
             bannerActionBtn.targetGraphic = actImg;
             bannerActionBtn.navigation = new Navigation { mode = Navigation.Mode.None };
 
-            var actLblRt = CollectionAssetStore.Node(actRt, "Label", 0, 0, 160, 46);
+            var actLblRt = CollectionAssetStore.Node(actRt, "Label", 0, 0, 156, 44);
             bannerActionLabel = actLblRt.gameObject.AddComponent<TextMeshProUGUI>();
-            bannerActionLabel.font = cnFont;
-            bannerActionLabel.fontSize = 22;
-            bannerActionLabel.color = new Color32(58, 26, 4, 255);
-            bannerActionLabel.fontStyle = FontStyles.Bold;
+            bannerActionLabel.fontSize = 22f;
+            bannerActionLabel.color = Color.white;
             bannerActionLabel.alignment = TextAlignmentOptions.Center;
             bannerActionLabel.raycastTarget = false;
+            RuntimeChineseFont.ApplyCrispStyle(bannerActionLabel, useBoldFace: true, withOutline: true,
+                outlineColor: new Color(0.28f, 0.08f, 0.02f, 0.96f), outlineWidth: 0.16f, withShadow: true);
             bannerRoot.gameObject.SetActive(false);
-
-            var gfRt = CollectionAssetStore.Node(overlayRoot, "GuideFrame", 0, 0, 138, 138);
-            guideFrameImg = gfRt.gameObject.AddComponent<Image>();
-            guideFrameImg.sprite = assetCache?.LoadExternalSprite("prologue/guide_frame.png");
-            guideFrameImg.preserveAspect = true;
-            guideFrameImg.raycastTarget = false;
-            guideFrameImg.gameObject.SetActive(false);
         }
 
         static Image CreateFullScreenBlackBackdrop(RectTransform parent, string name, Color color)

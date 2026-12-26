@@ -19,9 +19,11 @@ namespace Aoqi.Runtime
         readonly float bodyHeightUnits, sizeRatio, barOffsetY;
         readonly ActionClip idle, flameClip, goldClip;
         ActionClip motion, lastClip;
+        SkillTimeline motionTimeline;
         int lastFrameIndex = -1, lastFlameIndex = -1;
         bool hurt, flashing, charged, dying;
         float elapsed, auraTime, deathFade, slideTime, blinkAlpha = 1f;
+        internal const float DeathDuration = .80f;
         int overlayHideCount;
         bool spendingQi;
         internal BattleVisualEntry VisualConfig => assets.VisualConfig(template);
@@ -39,7 +41,10 @@ namespace Aoqi.Runtime
         internal int Shield => shield;
         internal int Qi => qi;
         internal float BarOffsetY => barOffsetY;
+        // World-unit height of the rendered idle body; feedback rig offsets scale with this so 2.2x bosses get proportionate anchors.
+        internal float BodyHeightUnits => bodyHeightUnits;
         internal bool Alive => hp > 0;
+        internal bool SuppressControlVfx { get; set; }
         internal int StatusVersion { get; private set; }
         internal IReadOnlyDictionary<Stat, Status> ActiveStatuses => statuses;
         internal readonly string Name;
@@ -189,7 +194,10 @@ namespace Aoqi.Runtime
             Stat selected = default;
             if (Alive)
                 foreach (var stat in Priority)
+                {
+                    if (SuppressControlVfx && StatusMeta.IsControl(stat)) continue;
                     if (statuses.ContainsKey(stat)) { selected = stat; break; }
+                }
             if (selected == activeEffect) return;
             activeEffect = selected;
             var next = selected == default ? null : assets.Effect("status_" + SpecialKey(selected));
@@ -288,6 +296,8 @@ namespace Aoqi.Runtime
             elapsed = 0;
             hurt = action == "hurt";
             motion = Action(action);
+            motionTimeline = action == "super" ? VisualConfig.SuperTimeline :
+                action == "normal" ? VisualConfig.NormalTimeline : null;
             UpdateMotion(0);
         }
 
@@ -337,7 +347,7 @@ namespace Aoqi.Runtime
                     dying = animate;
                     if (!animate) root.gameObject.SetActive(false);
                     slideTime = 0;
-                    deathFade = .80f;
+                    deathFade = DeathDuration;
                     if (animate)
                         stage.Effect(assets.Effect("death_wing"), Home + Vector2.up * barOffsetY, 1.15f, 1f);
                     break;
@@ -358,6 +368,9 @@ namespace Aoqi.Runtime
             if (animate) Refresh(entry.Kind is EventKind.StatusSet or EventKind.StatusExpired or EventKind.StatusDispelled
                 or EventKind.ShieldChanged or EventKind.Died or EventKind.Revived);
         }
+
+        // Keep the action clock running while the movie or a composite effect draws the caster.
+        internal void SetCastHidden(bool hidden) => root.localScale = hidden ? Vector3.zero : Vector3.one;
 
         internal void SetSuperHidden(bool hidden)
         {
@@ -413,7 +426,7 @@ namespace Aoqi.Runtime
                     root.gameObject.SetActive(false);
                     return;
                 }
-                float alpha = Mathf.Clamp01(deathFade / .80f);
+                float alpha = Mathf.Clamp01(deathFade / DeathDuration);
                 art.color = new Color(1, 1, 1, alpha);
                 return;
             }
@@ -463,6 +476,12 @@ namespace Aoqi.Runtime
                 art.transform.localScale = new Vector3(Facing * scale, scale, 1);
                 lastClip = clip;
             }
+            // Only the baked light burst uses a black matte. Return to normal blending for hurt/idle.
+            bool light = motion != null && motionTimeline != null && motionTimeline.AddFrom > 0
+                && index >= motionTimeline.Frame(motionTimeline.AddFrom, clip.Timing.FrameCount)
+                && index < motionTimeline.Frame(motionTimeline.AddUntil, clip.Timing.FrameCount);
+            var material = light && assets.AdditiveMaterial ? assets.AdditiveMaterial : assets.SpriteMaterial;
+            if (art.sharedMaterial != material) art.sharedMaterial = material;
             art.sprite = clip.FrameAt(lastFrameIndex = index);
         }
     }

@@ -1491,19 +1491,10 @@
       "superHideOther": false,
       "superMovie": "battlemovie200496",
       "superMovieTiming": "ssnc",
-      "normalHits": [
-        0.087,
-        0.348,
-        0.522
-      ],
-      "superHits": [
-        0.0,
-        0.094,
-        0.25,
-        0.375,
-        0.469,
-        0.656
-      ]
+      "normalHits": [0.087, 0.348, 0.522],
+      "superHits": [0.0, 0.094, 0.25, 0.375, 0.469, 0.656],
+      "normalTimeline": {"frames": 40, "jump": 0, "effect": 13},
+      "superTimeline": {"frames": 61, "jump": 0, "effect": 28}
     },
     {
       "unitId": 1002,
@@ -1516,16 +1507,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [
-        0.222,
-        0.5,
-        0.778
-      ],
-      "superHits": [
-        0.04,
-        0.28,
-        0.64
-      ]
+      "normalHits": [0.222, 0.5, 0.778],
+      "superHits": [0.04, 0.28, 0.64],
+      "normalTimeline": {"frames": 43, "jump": 0, "effect": 17},
+      "superTimeline": {"frames": 61, "jump": 2, "effect": 9}
     },
     {
       "unitId": 1003,
@@ -1538,8 +1523,10 @@
       "superHideOther": false,
       "superMovie": "battlemovie200714",
       "superMovieTiming": "ssnc",
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.2],
+      "superHits": [0.2222],
+      "normalTimeline": {"frames": 43, "jump": 0, "effect": 24},
+      "superTimeline": {"frames": 40, "jump": 0, "effect": 23}
     },
     {
       "unitId": 1004,
@@ -1552,8 +1539,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.2],
+      "superHits": [0.16],
+      "normalTimeline": {"frames": 36, "jump": 4, "effect": 19},
+      "superTimeline": {"frames": 50, "jump": 0, "effect": 27}
     },
     {
       "unitId": 1005,
@@ -1566,8 +1555,10 @@
       "superHideOther": true,
       "superMovie": "battlemovie200739",
       "superMovieTiming": "bac",
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.1818],
+      "superHits": [0.4286],
+      "normalTimeline": {"frames": 33, "jump": 3, "effect": 11},
+      "superTimeline": {"frames": 42, "jump": 11, "effect": 15}
     },
     {
       "unitId": 1006,
@@ -1800,12 +1791,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": [
-        0.073,
-        0.4,
-        0.709
-      ]
+      "normalHits": [0.275],
+      "superHits": [0.073, 0.4, 0.709],
+      "normalTimeline": {"frames": 59, "jump": 0, "effect": 26},
+      "superTimeline": {"frames": 91, "jump": 0, "effect": 37, "effectSize": 5.2, "groundLift": 0.29}
     },
     {
       "unitId": 9902,
@@ -1816,14 +1805,12 @@
       "superShock": true,
       "superBlackScreen": true,
       "superHideOther": true,
-      "superMovie": null,
+      "superMovie": "vision1448_cut",
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": [
-        0.08,
-        0.4,
-        0.64
-      ]
+      "normalHits": [0.0],
+      "superHits": [0.08, 0.4, 0.64],
+      "normalTimeline": {"frames": 20, "jump": 3, "effect": 9},
+      "superTimeline": {"frames": 65, "jump": 5, "effect": 41, "hide": 5, "show": 30, "castWidth": 10.6, "impactX": 0.13, "impactY": 0.025, "beamStart": 3}
     },
     {
       "unitId": 9903,
@@ -1834,14 +1821,12 @@
       "superShock": true,
       "superBlackScreen": true,
       "superHideOther": true,
-      "superMovie": null,
+      "superMovie": "vision1308_cut",
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": [
-        0.094,
-        0.312,
-        0.562
-      ]
+      "normalHits": [0.2609],
+      "superHits": [0.094, 0.312, 0.562],
+      "normalTimeline": {"frames": 44, "jump": 0, "effect": 22, "addFrom": 22, "addUntil": 38},
+      "superTimeline": {"frames": 78, "jump": 0, "effect": 48, "addFrom": 48, "addUntil": 58, "hide": 16, "show": 44}
     },
     {
       "unitId": 9904,
@@ -1852,10 +1837,12 @@
       "superShock": true,
       "superBlackScreen": true,
       "superHideOther": true,
-      "superMovie": null,
+      "superMovie": "vision1339_cut",
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.0],
+      "superHits": [0.0],
+      "normalTimeline": {"frames": 28, "jump": 3, "effect": 15},
+      "superTimeline": {"frames": 69, "jump": 0, "effect": 50, "hide": 7, "show": 31, "castWidth": 4.5, "impactX": 0.21, "impactY": -0.045}
     },
     {
       "unitId": 9905,
@@ -1866,18 +1853,12 @@
       "superShock": true,
       "superBlackScreen": true,
       "superHideOther": true,
-      "superMovie": null,
+      "superMovie": "vision1369_fx",
       "superMovieTiming": null,
-      "normalHits": [
-        0.129,
-        0.452
-      ],
-      "superHits": [
-        0.057,
-        0.314,
-        0.514,
-        0.743
-      ]
+      "normalHits": [0.129, 0.452],
+      "superHits": [0.057, 0.314, 0.514, 0.743],
+      "normalTimeline": {"frames": 45, "jump": 11, "effect": 19},
+      "superTimeline": {"frames": 73, "jump": 37, "effect": 43, "castWidth": 5.4, "impactX": 0.16, "impactY": 0}
     },
     {
       "unitId": 9906,
@@ -1886,13 +1867,15 @@
       "superPos": 10,
       "normalShock": false,
       "superShock": true,
-      "superBlackScreen": true,
+      "superBlackScreen": false,
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": [],
-      "visualScale": 2.2
+      "normalHits": [0.5714],
+      "superHits": [0.6364],
+      "visualScale": 2.2,
+      "normalTimeline": {"frames": 32, "jump": 0, "effect": 15},
+      "superTimeline": {"frames": 32, "jump": 0, "effect": 15}
     }
   ]
 }

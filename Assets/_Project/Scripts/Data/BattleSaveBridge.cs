@@ -44,7 +44,11 @@ namespace Aoqi.Data
 
         public static BattleInput BuildPrologueVisionInput(UnitCatalog catalog, RuleSet rules, uint seed = 20120427)
         {
-            // God-Evo Five Kings (9901..9905) all open at 100 Qi vs Giant Boss Shadow Emperor (9906).
+            // Scripted showcase: the God-Evo Five Kings (9901..9905) all open at 100 Qi, so their
+            // very first action is each one's super. Shadow Emperor (9906) is rooted by its
+            // BattleStart stun passive and skips its only turn; its HP multiplier (168000 HP at the
+            // fixed seed) leaves ~55.7k for Noah's closing 56.8k super, so the sequence is exactly
+            // five king supers -> the fifth super kills the Boss -> Victory in round 1.
             var kings = new[]
             {
                 new UnitSpec(1, 9904, startingMomentumBonus: 50),
@@ -55,7 +59,7 @@ namespace Aoqi.Data
             };
             var giantBoss = new[]
             {
-                new UnitSpec(2, 9906, isBossEncounter: true, bossHpMultiplierBP: 52000)
+                new UnitSpec(2, 9906, isBossEncounter: true, bossHpMultiplierBP: 76364)
             };
             return new BattleInput(new TeamSpec("P", kings), new TeamSpec("G", giantBoss), rules, catalog, seed);
         }
@@ -63,9 +67,9 @@ namespace Aoqi.Data
         public static (int practiceUnitId, int counterUnitId) GetPrologueMatchup(int starterUnitId) =>
             ClassicStarterIds.Normalize(starterUnitId) switch
             {
-                ClassicStarterIds.XiaoKu => (ClassicStarterIds.XiaoLan, 56),
-                ClassicStarterIds.XiaoLan => (ClassicStarterIds.XiaoBao, 25),
-                _ => (ClassicStarterIds.XiaoKu, 13)
+                ClassicStarterIds.XiaoKu => (ClassicStarterIds.XiaoLan, ClassicStarterIds.XiaoBao),
+                ClassicStarterIds.XiaoLan => (ClassicStarterIds.XiaoBao, ClassicStarterIds.XiaoKu),
+                _ => (ClassicStarterIds.XiaoKu, ClassicStarterIds.XiaoLan)
             };
 
         public static bool IsPrologueFormationReady(PlayerSaveProfile save)
@@ -78,7 +82,20 @@ namespace Aoqi.Data
                 if (pet.UnitId == 28) pigSlot = slot;
                 else if (pet.UnitId == save.StarterUnitId || ClassicStarterIds.IsValid(pet.UnitId)) starterSlot = slot;
             }
-            return pigSlot >= 0 && pigSlot <= 2 && starterSlot >= 3;
+            if (pigSlot < 0 || starterSlot < 0) return false;
+
+            // Real Aoqi nine-grid tanking: Pig must be in a strictly forward column AND on the same row
+            // (or higher-priority row) so enemy attacks always hit Pig before Starter!
+            var rules = RuleSetFactory.CreateFiveKingsV1();
+            string fid = string.IsNullOrEmpty(save.Tactics?.ActiveFormationId) ? "P" : save.Tactics.ActiveFormationId;
+            if (!rules.Formations.TryGetValue(fid, out var formation))
+                formation = rules.Formations["P"];
+
+            int pigCell = formation.Cells[pigSlot];
+            int starterCell = formation.Cells[starterSlot];
+            int pigRow = (pigCell - 1) / 3, pigCol = (pigCell - 1) % 3;
+            int starterRow = (starterCell - 1) / 3, starterCol = (starterCell - 1) % 3;
+            return pigCol < starterCol && pigRow <= starterRow;
         }
 
         public static Dictionary<string, int> ExtractRemainingHp(IReadOnlyList<BattleEvent> events,

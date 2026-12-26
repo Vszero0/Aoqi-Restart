@@ -52,9 +52,9 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual(10, save.OwnedPets.Single().Level);
         }
 
-        [TestCase(1, 4, 13, 2)]
-        [TestCase(4, 7, 56, 1)]
-        [TestCase(7, 1, 25, 1)]
+        [TestCase(1, 4, 7, 2)]
+        [TestCase(4, 7, 1, 1)]
+        [TestCase(7, 1, 4, 1)]
         public void TutorialBattles(int starter, int practice, int counter, int practiceRounds)
         {
             var save = NewSave(starter);
@@ -87,8 +87,71 @@ namespace Aoqi.Tests.EditMode
             save.DeployPetToSlot(pet.InstanceId, 3);
             save.DeployPetToSlot(pig.InstanceId, 0);
             save.PrologueStep = PrologueStep.RematchAndGraduate;
-            Fight(counter, 12, "P", 20120428, Winner.A, 2);
+            Fight(counter, 12, "P", 20120428, Winner.A, starter == 1 ? 1 : 2);
             Assert.AreEqual(pet.MaxHp, pet.CurrentHp);
+        }
+
+        [TestCase(1)]
+        [TestCase(4)]
+        [TestCase(7)]
+        public void AllThreeStartersReliablyBeatLv5WildPigAndRematchWithLv5Pig(int starter)
+        {
+            var pigDef = CollectionService.ParseWildHabitats(Config("wild-encounters")).Habitats
+                .Single(h => h.Id == "habitat_forest").Encounters.Single(e => e.UnitId == 28);
+            Assert.AreEqual(5, pigDef.MinLevel);
+            Assert.AreEqual(5, pigDef.MaxLevel);
+
+            var rules = RuleSetFactory.CreateFiveKingsV1();
+            var (_, counterId) = BattleSaveBridge.GetPrologueMatchup(starter);
+
+            // 1) All 3 starters at Lv.10 must reliably beat Lv.5 wild Little Earth Pig across 10 seeds
+            for (uint seed = 1001; seed <= 1010; seed++)
+            {
+                var save = NewSave(starter);
+                var slots = save.Tactics.SlotPetInstanceIds;
+                var input = BattleSaveBridge.BuildCampaignInput(save, catalog, rules,
+                    progression, "P", pigDef.FormationId, slots, save.GetTeamUnitIds(),
+                    new[] { 28 }, new[] { pigDef.MinLevel }, seed);
+                var engine = new BattleEngine(input);
+                engine.Start();
+                while (!engine.Finished) engine.Step();
+                Assert.AreEqual(Winner.A, engine.Result.Winner,
+                    $"Starter {starter} lost to Lv.{pigDef.MinLevel} wild pig on seed {seed}");
+            }
+
+            // 2) Caught Lv.5 Little Earth Pig directly in front of Lv.10 starter on the SAME ROW (real Aoqi nine-grid tanking!)
+            foreach (var fid in new[] { "P", "G", "M", "C", "E", "S" })
+            {
+                var formation = rules.Formations[fid];
+                for (int frontSlot = 0; frontSlot < formation.Cells.Count; frontSlot++)
+                {
+                    int fCell = formation.Cells[frontSlot];
+                    int fRow = (fCell - 1) / 3, fCol = (fCell - 1) % 3;
+                    for (int backSlot = 0; backSlot < formation.Cells.Count; backSlot++)
+                    {
+                        if (backSlot == frontSlot) continue;
+                        int bCell = formation.Cells[backSlot];
+                        int bRow = (bCell - 1) / 3, bCol = (bCell - 1) % 3;
+                        if (fRow != bRow || fCol >= bCol) continue;
+
+                        var rematchSave = NewSave(starter);
+                        rematchSave.PrologueStep = PrologueStep.RematchAndGraduate;
+                        rematchSave.SetFormation(fid);
+                        var starterPet = rematchSave.OwnedPets.Single();
+                        var caughtPig = rematchSave.AddPet(28, 5, PetProgressionService.ComputeMaxHp(progression, catalog, 28, 5));
+                        rematchSave.DeployPetToSlot(caughtPig.InstanceId, frontSlot, fid);
+                        rematchSave.DeployPetToSlot(starterPet.InstanceId, backSlot, fid);
+                        var rematchInput = BattleSaveBridge.BuildCampaignInput(rematchSave, catalog, rules,
+                            progression, fid, "P", rematchSave.Tactics.SlotPetInstanceIds, rematchSave.GetTeamUnitIds(),
+                            new[] { counterId }, new[] { 12 }, 20120428);
+                        var rematchEngine = new BattleEngine(rematchInput);
+                        rematchEngine.Start();
+                        while (!rematchEngine.Finished) rematchEngine.Step();
+                        Assert.AreEqual(Winner.A, rematchEngine.Result.Winner,
+                            $"Starter {starter} + Lv.5 pig SAME-ROW in formation {fid} (front={frontSlot} cell={fCell}, back={backSlot} cell={bCell}) lost Beat 8 rematch vs Lv.12 counter {counterId}");
+                    }
+                }
+            }
         }
 
         [Test]
@@ -154,8 +217,12 @@ namespace Aoqi.Tests.EditMode
         }
 
         [Test]
-        public void PrologueVisionBattleSweepsInRoundOneAndFormationCheckValidatesFrontTank()
+        public void PrologueVisionShowcaseUnleashesFiveSupersAndLastKillsBoss()
         {
+            // Directed showcase: all five kings open at 100 Qi and cast their super in speed order;
+            // the Shadow Emperor is rooted by its BattleStart stun and skips its only turn. Its HP
+            // is tuned to the fixed seed so the fifth king's super is a real killing blow: the
+            // battle ends in round 1 with Winner.A / Elimination (no draw, no survive-lock).
             var rules = RuleSetFactory.CreateFiveKingsV1();
             var visionCatalog = CatalogReader.Merge(catalog, Config("prologue-vision-roster"));
             var vision = BattleSaveBridge.BuildPrologueVisionInput(visionCatalog, rules);
@@ -166,17 +233,22 @@ namespace Aoqi.Tests.EditMode
             var boss = engine.State.TeamB.Units[0];
             Assert.AreEqual(9906, boss.Template.Id);
             Assert.IsTrue(boss.IsBossEncounter);
-            Assert.Greater(boss.MaxHp, 100000);
-            int supersCast = 0;
-            while (!engine.Finished)
-            {
-                foreach (var ev in engine.Step())
-                    if (ev.Kind == EventKind.ActionStarted && ev.SkillKey == "super" && ev.SourceId.StartsWith("A"))
-                        supersCast++;
-            }
+            Assert.AreEqual(168000, boss.MaxHp);
+            while (!engine.Finished) engine.Step();
+
+            var started = engine.Result.Events.Where(e => e.Kind == EventKind.ActionStarted).ToList();
+            CollectionAssert.AreEqual(new[] { "A1", "A2", "A3", "A4", "A5" },
+                started.Select(e => e.SourceId).ToArray(),
+                "The five kings must act consecutively with no boss action interleaved.");
+            Assert.IsTrue(started.All(e => e.SkillKey == "super"), "Every king action must be its opening super.");
+            Assert.AreEqual(1, engine.Result.Events.Count(e => e.Kind == EventKind.ActionSkipped && e.SourceId == "B2"),
+                "The rooted boss must skip its single turn.");
+            Assert.AreEqual(0, engine.Result.Events.Count(e => e.Kind == EventKind.LethalPrevented),
+                "No survive-lock may fire: the boss dies for real.");
+            Assert.IsFalse(boss.Alive, "Shadow Emperor must be defeated by the fifth super.");
             Assert.AreEqual(Winner.A, engine.Result.Winner);
+            Assert.AreEqual(EndReason.Elimination, engine.Result.Reason);
             Assert.AreEqual(1, engine.State.Round);
-            Assert.GreaterOrEqual(supersCast, 4, "At least 4 God-Evo Five Kings should unleash their supers against Giant Shadow Emperor.");
 
             var save = NewSave(1);
             Assert.IsFalse(BattleSaveBridge.IsPrologueFormationReady(save));
@@ -185,6 +257,17 @@ namespace Aoqi.Tests.EditMode
             save.DeployPetToSlot(starter.InstanceId, 3);
             save.DeployPetToSlot(pig.InstanceId, 0);
             Assert.IsTrue(BattleSaveBridge.IsPrologueFormationReady(save));
+
+            // Block formation ("G": cells 4,2,5,8,6): Pig in front slot 0 (cell 4, col 0), Starter right behind in slot 2 (cell 5, col 1)
+            save.SetFormation("G");
+            save.DeployPetToSlot(pig.InstanceId, 0, "G");
+            save.DeployPetToSlot(starter.InstanceId, 2, "G");
+            Assert.IsTrue(BattleSaveBridge.IsPrologueFormationReady(save));
+
+            // Reversed (Starter in front of Pig) must be false
+            save.DeployPetToSlot(starter.InstanceId, 0, "G");
+            save.DeployPetToSlot(pig.InstanceId, 2, "G");
+            Assert.IsFalse(BattleSaveBridge.IsPrologueFormationReady(save));
         }
     }
 }

@@ -347,7 +347,18 @@ namespace Aoqi.Runtime.UI
                 Hotspot(center, "npc_lefei", 374, 238, 633, 534, 222, 204, () =>
                 {
                     if (prologueDirector != null && prologueDirector.TryHandleLeFeiClick()) return;
-                    reform.onClick.Invoke();
+                    string line = flow.ActiveSave?.PrologueStep switch
+                    {
+                        PrologueStep.HospitalHeal => "主宠体力耗尽啦！先去隔壁【精灵医院】找乐乐或魔术之泉免费恢复体力吧！",
+                        PrologueStep.ItemshopClaimBalls => "去商业街的【道具店】找林林奇领5颗新生初级精灵球，再去清涧森林抓小土猪吧！",
+                        PrologueStep.CatchPigAndArrange => "快去【风铃路口】抓一只肉盾小土猪，然后在底栏【战术】里把小土猪放到主宠身前，摆好阵型就来找我再战！",
+                        _ => "欢迎回到精灵中心！想提升精灵实力的话，可以试试旁边发光的【天赋改造阵】，或者点右侧的【精灵图鉴】查看伙伴资料哦～"
+                    };
+                    var lines = new List<OfficialDialogueLine>
+                    {
+                        new() { Speaker = "乐飞", Npc = 4, Text = line }
+                    };
+                    questPanel.ShowExternalDialogue(lines, null, null, null, 1);
                 });
                 Hotspot(center, "pokedex", 1574, 390, 1850, 616, 1573, 280, () => hud.OpenPetDictionary());
             }
@@ -378,16 +389,22 @@ namespace Aoqi.Runtime.UI
             // Unified WorldHoverSignTrigger matching DingDing / LeLe / LeFei standard.
             Hotspot(itemshop, "npc_linlinqi", 931, 214, 1103, 434, 1017, 175, () =>
             {
-                var claim = flow.ClaimPrologueNoviceBalls();
-                if (!claim.AlreadyClaimed)
+                if (prologueDirector != null && prologueDirector.TryHandleLinLinQiClick())
+                    return;
+
+                bool alreadyClaimed = flow.ActiveSave.ClaimedRewardFlags.Contains(ItemShopService.PrologueNoviceBallsFlag);
+                int balls = flow.ActiveSave.GetItemCount("ball_1");
+                string line = alreadyClaimed
+                    ? $"欢迎光临道具店！你当前拥有{balls}颗初级精灵球，点击左侧的【精灵球商店】机器可以购买更多精灵球与经验果哦～"
+                    : "欢迎来到道具店！这5颗初级精灵球是送给奥奇学院新生的见面礼，收下后快去清涧森林试试吧！";
+                var lines = new List<OfficialDialogueLine>
                 {
-                    hud.ShowModal("林林奇", "欢迎来到道具店！这是送给奥奇学院新生的 5 颗初级精灵球，快去清涧森林试试吧～");
-                }
-                else
+                    new() { Speaker = "林林奇", Npc = 2, Text = line }
+                };
+                questPanel.ShowExternalDialogue(lines, () =>
                 {
-                    int balls = flow.ActiveSave.GetItemCount("ball_1");
-                    hud.ShowModal("林林奇", $"欢迎光临道具店！你当前拥有 {balls} 颗初级精灵球，点击左侧的【精灵球商店】机器可以购买更多精灵球与经验果哦～");
-                }
+                    if (!alreadyClaimed) flow.ClaimPrologueNoviceBalls();
+                }, null, null, 14);
             });
             // Official btnBuyBall capsule machine on the left (exact 2x stage bbox 354,250..663,569).
             Hotspot(itemshop, "itemshop", 354, 250, 663, 569, 458, 198, OpenItemShop);

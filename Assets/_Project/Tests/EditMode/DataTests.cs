@@ -169,5 +169,38 @@ namespace Aoqi.Tests.EditMode
         [TestCase("'fps':1,'frameCount':1")]
         [TestCase("\"fps\":1,/*x*/\"frameCount\":1")]
         public void RejectsInvalidFrames(string fields) => Assert.Throws<FormatException>(() => FrameEventsReader.Parse("{" + fields + "}"));
+
+        [Test]
+        public void AtlasReaderParsesOptionalMovieLayoutAndPpu()
+        {
+            const string json = "{\"schemaVersion\":2,\"image\":\"a.png\",\"width\":64,\"height\":64,\"clips\":{"
+                + "\"play\":{\"fps\":25,\"frameCount\":1,\"superCutinFrame\":null,\"sfxFrame\":null,\"hitFrame\":null,"
+                + "\"extraHitFrames\":[],\"sourceSize\":[64,64],\"refHeight\":64,\"movieLayout\":\"center\",\"ppu\":29.246,"
+                + "\"frames\":[{\"rect\":[0,0,64,64],\"pivot\":[0.5,0.5]}]}},\"sprites\":{}}";
+            var atlas = AtlasReader.ParseAtlas(json);
+            Assert.AreEqual("center", atlas.Clips["play"].MovieLayout);
+            Assert.AreEqual(29.246f, atlas.Clips["play"].PixelsPerUnit, 0.001f);
+            Assert.Throws<FormatException>(() => AtlasReader.ParseAtlas(json.Replace("29.246", "0")));
+            Assert.Throws<FormatException>(() => AtlasReader.ParseAtlas(json.Replace("\"ppu\":29.246", "\"unknown\":1")));
+
+            string basePack = System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), "ExternalData", "packs", "base");
+            if (System.IO.Directory.Exists(basePack))
+            {
+                string[] visionPaths =
+                {
+                    "units/9901/actions_atlas.json", "units/9902/actions_atlas.json", "units/9903/actions_atlas.json",
+                    "units/9904/actions_atlas.json", "units/9905/actions_atlas.json", "units/9906/actions_atlas.json",
+                    "vfx/battlemovies/vision1308_cut.json", "vfx/battlemovies/vision1339_cut.json",
+                    "vfx/battlemovies/vision1369_fx.json", "vfx/battlemovies/vision1448_cut.json"
+                };
+                foreach (string rel in visionPaths)
+                {
+                    string full = System.IO.Path.Combine(basePack, rel);
+                    if (!System.IO.File.Exists(full)) continue;
+                    var parsed = AtlasReader.ParseAtlas(System.IO.File.ReadAllText(full));
+                    Assert.IsNotEmpty(parsed.Clips, rel);
+                }
+            }
+        }
     }
 }

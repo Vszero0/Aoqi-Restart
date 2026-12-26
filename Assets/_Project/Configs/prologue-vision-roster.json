@@ -93,6 +93,14 @@
     "innateRatesBP": { "hit": 500, "dodge": 0, "break": 0, "block": 0, "crit": 0, "antiCrit": 0 },
     "normalSkill": { "name": "暗影侵蚀", "loreDescription": "释放暗影能量侵蚀敌方。", "effects": [{ "type": "damage", "target": "enemy", "channel": "magic", "powerBP": 9000 }] },
     "superSkill": { "name": "暗影吞噬", "loreDescription": "掀起暗影风暴吞噬全场。", "effects": [{ "type": "damage", "target": "enemy", "channel": "super", "powerBP": 12000 }] },
-    "passive": []
+    "passive": [
+      {
+        "hook": "battleStart",
+        "name": "暗影压制",
+        "loreDescription": "表演战编排：暗影大帝被五王的神属气势定身，全程无法出手，只能依次承受五王的必杀。",
+        "maxTriggers": 1,
+        "effects": [{ "type": "inflictStatus", "target": "self", "stat": "stun", "value": 1, "turns": 10 }]
+      }
+    ]
   }
 ]

@@ -10,7 +10,7 @@ namespace Aoqi.Runtime
         readonly BattleAudio audio;
         readonly Queue<string> lines = new();
         BattlePlaybackController playback;
-        bool expanded, logAllowed = true, paused, audible;
+        bool expanded, logAllowed = true, paused, audible, showcase;
         internal int Rate { get; private set; } = 1;
 
         internal BattleHudPresenter(BattleHudView view, BattleAudio audio, Action back)
@@ -18,16 +18,29 @@ namespace Aoqi.Runtime
             this.view = view;
             this.audio = audio;
             view.Pause += () => playback?.Toggle();
-            view.Speed += () => { Rate = Rate == 4 ? 1 : Rate * 2; RefreshControls(); };
-            view.Skip += () => playback?.SkipToEnd();
+            view.Speed += () =>
+            {
+                // The scripted Vision showcase is authored at 1x; skip acts as the fast-play lever.
+                if (showcase) return;
+                Rate = Rate == 4 ? 1 : Rate * 2;
+                RefreshControls();
+            };
+            view.Skip += () =>
+            {
+                if (showcase) playback?.Fasten();
+                else playback?.SkipToEnd();
+            };
             view.Audio += audio.ToggleMute;
             view.Back += back;
             view.Fold += () => { expanded = !expanded; RefreshLog(); };
         }
 
-        internal void Bind(BattlePlaybackController controller, BattleLaunchConfig config, bool isCampaign)
+        internal void Bind(BattlePlaybackController controller, BattleLaunchConfig config, bool isCampaign,
+            bool isShowcase = false)
         {
             playback = controller;
+            showcase = isShowcase;
+            if (showcase) Rate = 1;
             logAllowed = !isCampaign;
             expanded = false;
             view.SetLogAllowed(logAllowed);
@@ -81,7 +94,7 @@ namespace Aoqi.Runtime
         {
             paused = playback?.Paused ?? false;
             audible = audio.Audible;
-            view.Controls(paused, Rate, audible);
+            view.Controls(paused, showcase ? 1 : Rate, audible);
         }
 
         internal void Tick(float delta)

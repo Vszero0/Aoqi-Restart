@@ -17,6 +17,7 @@ namespace Aoqi.Runtime
         internal readonly FrameEvents Timing;
         internal readonly Sprite[] Frames;
         internal readonly int RefHeight, SourceWidth, SourceHeight;
+        internal readonly string MovieLayout;
         internal int SourceMaxSide => Math.Max(SourceWidth, SourceHeight);
         internal float Duration => (float)Timing.FrameCount / Timing.Fps;
 
@@ -27,6 +28,7 @@ namespace Aoqi.Runtime
             RefHeight = clip.RefHeight;
             SourceWidth = clip.SourceWidth;
             SourceHeight = clip.SourceHeight;
+            MovieLayout = clip.MovieLayout;
         }
 
         internal ActionClip(Sprite placeholder)
@@ -49,8 +51,38 @@ namespace Aoqi.Runtime
         internal Sprite Frame(float time) => FrameAt(FrameIndex(time));
     }
 
+    // Source action labels are one-based. Older atlases sample only part of the source frames.
+    internal sealed class SkillTimeline
+    {
+        internal readonly int Jump, Effect, Hide, Show, BeamStart, AddFrom, AddUntil;
+        internal readonly float CastWidth, GroundLift;
+        internal readonly float? EffectSize;
+        internal readonly Vector2 ImpactOffset;
+        readonly int frames;
+
+        internal SkillTimeline(JToken data)
+        {
+            frames = (int)data["frames"];
+            Jump = (int)data["jump"];
+            Effect = (int)data["effect"];
+            Hide = (int?)data["hide"] ?? 0;
+            Show = (int?)data["show"] ?? 0;
+            BeamStart = (int?)data["beamStart"] ?? 0;
+            AddFrom = (int?)data["addFrom"] ?? 0;
+            AddUntil = (int?)data["addUntil"] ?? 0;
+            EffectSize = (float?)data["effectSize"];
+            GroundLift = (float?)data["groundLift"] ?? .40f;
+            CastWidth = (float?)data["castWidth"] ?? 0;
+            ImpactOffset = new Vector2((float?)data["impactX"] ?? 0, (float?)data["impactY"] ?? 0);
+        }
+
+        internal int Frame(int label, int count) =>
+            Mathf.Clamp(Mathf.RoundToInt((label - 1f) * count / frames), 0, count - 1);
+    }
+
     internal readonly struct BattleVisualEntry
     {
+        internal readonly SkillTimeline NormalTimeline, SuperTimeline;
         internal readonly int NormalPos, SuperPos;
         internal readonly bool NormalShock, SuperShock, SuperBlackScreen, SuperHideOther;
         internal readonly string SuperMovie, SuperMovieTiming;
@@ -59,6 +91,8 @@ namespace Aoqi.Runtime
 
         internal BattleVisualEntry(JToken unit)
         {
+            NormalTimeline = unit?["normalTimeline"] is JToken normal ? new SkillTimeline(normal) : null;
+            SuperTimeline = unit?["superTimeline"] is JToken special ? new SkillTimeline(special) : null;
             NormalPos = (int?)unit?["normalPos"] ?? 5;
             SuperPos = (int?)unit?["superPos"] ?? 5;
             NormalShock = (bool?)unit?["normalShock"] ?? false;
@@ -116,6 +150,7 @@ namespace Aoqi.Runtime
         internal string Error { get; private set; }
         internal long TotalVramBytes => shared.Bytes + units.Values.Sum(bundle => bundle.Bytes);
         internal Material SpriteMaterial { get; }
+        internal Material AdditiveMaterial { get; }
         internal Sprite Pixel { get; }
         internal Sprite LeftPixel { get; }
         internal Sprite Ring { get; }
@@ -183,6 +218,12 @@ namespace Aoqi.Runtime
             LoadedPacks = string.Join(" > ", names);
             SpriteMaterial = new Material(Shader.Find("Sprites/Default"));
             shared.Owned.Add(SpriteMaterial);
+            var additive = Resources.Load<Shader>("Shaders/SpriteAdditive");
+            if (additive && additive.isSupported)
+            {
+                AdditiveMaterial = new Material(additive);
+                shared.Owned.Add(AdditiveMaterial);
+            }
             var pixel = Generate(1, 1, (_, _) => Color.white);
             Pixel = shared.Slice(pixel, new Rect(0, 0, 1, 1), Center, 1);
             LeftPixel = shared.Slice(pixel, new Rect(0, 0, 1, 1), new Vector2(0, .5f), 1);
@@ -321,11 +362,15 @@ namespace Aoqi.Runtime
             string image = ResolveFile(dir + data.Image);
             if (image == null) throw new FileNotFoundException("缺少合图: " + key);
             var texture = Decode(owner, image, data, compress);
-            Sprite Slice(AtlasFrame frame, Vector4 border = default) => owner.Slice(texture, new Rect(frame.X, frame.Y, frame.W, frame.H),
-                new Vector2(frame.PivotX, frame.PivotY), 100, border);
+            Sprite Slice(AtlasFrame frame, float pixelsPerUnit = 100f, Vector4 border = default) => owner.Slice(texture, new Rect(frame.X, frame.Y, frame.W, frame.H),
+                new Vector2(frame.PivotX, frame.PivotY), pixelsPerUnit, border);
             foreach (var pair in data.Clips)
-                clips[pair.Key] = new ActionClip(pair.Value, pair.Value.Frames.Select(f => Slice(f)).ToArray());
-            foreach (var pair in data.Sprites) owner.Sprites[pair.Key] = Slice(pair.Value, UiBorder(pair.Key));
+            {
+                var clipData = pair.Value;
+                clips[pair.Key] = new ActionClip(clipData,
+                    clipData.Frames.Select(f => Slice(f, clipData.PixelsPerUnit)).ToArray());
+            }
+            foreach (var pair in data.Sprites) owner.Sprites[pair.Key] = Slice(pair.Value, 100f, UiBorder(pair.Key));
         }
 
         static Vector4 UiBorder(string name) => name switch

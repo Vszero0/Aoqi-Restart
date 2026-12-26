@@ -37,6 +37,7 @@ namespace Aoqi.Runtime.Collection
         CaptureAttemptResult attempt;
         RectTransform root, core, strip, anchor;
         Action<float> onTargetFade;
+        Action onAbandonToSettlement;
         Vector2 home;
         uint seed;
         bool busy, picked, leaving;
@@ -45,7 +46,7 @@ namespace Aoqi.Runtime.Collection
         static Color Gold => Hex(0xffdf78);
 
         internal static void Show(BattleTransitionRequest request, BattleCaptureSummary summary, Vector2 feet,
-            Action<float> onTargetFade = null)
+            Action<float> onTargetFade = null, Action onAbandonToSettlement = null)
         {
             var go = new GameObject("BattleCapture", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var canvas = go.GetComponent<Canvas>();
@@ -57,6 +58,7 @@ namespace Aoqi.Runtime.Collection
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             var overlay = go.AddComponent<BattleCaptureOverlayController>();
             overlay.onTargetFade = onTargetFade;
+            overlay.onAbandonToSettlement = onAbandonToSettlement;
             overlay.Open(request, summary, feet);
         }
 
@@ -152,7 +154,7 @@ namespace Aoqi.Runtime.Collection
             {
                 store.Tip(strip, "投掷 " + selected.Name, 1440, 914, 406, 74, 27, Throw, true);
             }
-            store.Tip(strip, "放弃捕捉（直接结算）", 1440, 1002, 406, 68, 24, Leave);
+            store.Tip(strip, "放弃捕捉（直接结算）", 1440, 1002, 406, 68, 24, AbandonToSettlement);
             if (notice.Length > 0) store.Tip(strip, notice, 80, 752, 610, 60, 24, gold: true);
         }
 
@@ -275,6 +277,17 @@ namespace Aoqi.Runtime.Collection
                 store.PlaceSpriteAt(help.transform, entry.Key, 960 - entry.W / 2f, 560 - entry.H / 2f, entry.W, entry.H);
                 store.BindClick(help, () => Destroy(help.gameObject), false);
             });
+        }
+
+        void AbandonToSettlement()
+        {
+            if (leaving || busy) return;
+            leaving = true;
+            var cb = onAbandonToSettlement;
+            onAbandonToSettlement = null;
+            Destroy(gameObject);
+            if (cb != null) cb.Invoke();
+            else Flow.ReturnToWorldMap(request.ReturnMapId);
         }
 
         void Leave()

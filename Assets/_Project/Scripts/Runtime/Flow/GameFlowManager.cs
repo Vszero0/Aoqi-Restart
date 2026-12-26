@@ -451,7 +451,11 @@ namespace Aoqi.Runtime.Flow
         {
             EnsureDefaultDevSave();
             var result = ItemShopService.ClaimPrologueNoviceBalls(ActiveSave);
-            if (!result.AlreadyClaimed) SaveActive();
+            if (!result.AlreadyClaimed)
+            {
+                SaveActive();
+                OnRewardsGranted?.Invoke(result);
+            }
             return result;
         }
 

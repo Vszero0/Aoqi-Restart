@@ -42,6 +42,8 @@ namespace Aoqi.Runtime
                 string visionPath = System.IO.Path.Combine(UnityEngine.Application.dataPath, "_Project", "Configs", "prologue-vision-roster.json");
                 if (System.IO.File.Exists(visionPath))
                     visionCatalog = CatalogReader.Merge(Catalog, System.IO.File.ReadAllText(visionPath));
+                // The showcase sequence (five opening supers, rooted boss, tuned killing HP) is
+                // fully data-driven in the Vision roster JSON and BuildPrologueVisionInput.
                 input = BattleSaveBridge.BuildPrologueVisionInput(visionCatalog, Rules, request.Seed);
             }
             else

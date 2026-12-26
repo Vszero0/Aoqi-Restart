@@ -79,6 +79,10 @@ namespace Aoqi.Runtime.UI
         [SerializeField] Button sysSwitchSaveButton;
         [SerializeField] Button sysDemoGrantButton;
 
+        internal bool IsTacticsOpen => tacticsPanel != null && tacticsPanel.IsOpen;
+        internal event Action OnTacticsClosed;
+        internal event Action OnRewardModalClosed;
+
         public void Configure(
             WorldMapController mapCtrl,
             WorldPlayerController playerCtrl,
@@ -215,12 +219,12 @@ namespace Aoqi.Runtime.UI
             }
             if (tacticsPanel != null)
             {
-                tacticsPanel.OnClosed += RefreshMovementLock;
+                tacticsPanel.OnClosed += HandleTacticsClosed;
                 tacticsPanel.OnOpenBagRequested += OpenPetBag;
             }
             if (rewardModal != null)
             {
-                rewardModal.OnClosed += RefreshMovementLock;
+                rewardModal.OnClosed += HandleRewardModalClosed;
             }
 
             if (talentReformPanel != null)
@@ -573,6 +577,18 @@ namespace Aoqi.Runtime.UI
         {
             if (musicToggleButton != null && musicToggleButton.targetGraphic != null)
                 musicToggleButton.targetGraphic.color = muted ? new Color(0.5f, 0.5f, 0.5f, 0.65f) : Color.white;
+        }
+
+        void HandleTacticsClosed()
+        {
+            RefreshMovementLock();
+            OnTacticsClosed?.Invoke();
+        }
+
+        void HandleRewardModalClosed()
+        {
+            RefreshMovementLock();
+            OnRewardModalClosed?.Invoke();
         }
 
         internal void PlaySceneNameBroadcast(string mapId)

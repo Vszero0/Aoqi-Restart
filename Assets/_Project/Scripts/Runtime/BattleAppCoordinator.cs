@@ -210,10 +210,14 @@ namespace Aoqi.Runtime
         {
             WithAssets(input, () =>
             {
-                playback = new BattlePlaybackController(input, stage, hud.Log, audio.Play);
+                bool showcase = session.IsCampaign && session.ActiveTransition?.IsPrologueVision == true;
+                playback = new BattlePlaybackController(input, stage, hud.Log, audio.Play)
+                {
+                    Showcase = showcase
+                };
                 session.RecordLaunch(input);
                 debugView.SetSeed(input.Seed);
-                hud.Bind(playback, session.Current, session.IsCampaign);
+                hud.Bind(playback, session.Current, session.IsCampaign, showcase);
                 playback.BattleEnded += OnBattleEnded;
                 SetState(BattleFlowState.InBattle);
                 if (single) playback.Step();
@@ -249,7 +253,8 @@ namespace Aoqi.Runtime
                     wildActor.ShowForCapture();
                     SetState(BattleFlowState.Settlement);
                     resultView.SetVisible(false);
-                    Collection.BattleCaptureOverlayController.Show(request, performance, wildActor.Home, wildActor.SetCaptureAlpha);
+                    Collection.BattleCaptureOverlayController.Show(request, performance, wildActor.Home, wildActor.SetCaptureAlpha,
+                        () => result.Show(summary, flow.LastBattleResult, canReturnToMap: !request.IsSimulatedInSandbox));
                     return;
                 }
                 result.Show(summary, flow.LastBattleResult, canReturnToMap: !request.IsSimulatedInSandbox);
@@ -349,8 +354,13 @@ namespace Aoqi.Runtime
                     stage.Tick(delta);
                     break;
                 case BattleFlowState.InBattle:
+                    bool wasCutin = stage.IsCutinActive;
                     playback.Tick(delta, hud.Rate);
-                    hud.Tick(delta);
+                    // Settlement can take ownership of the UI inside playback.Tick.
+                    if (session.State != BattleFlowState.InBattle) break;
+                    bool cutin = stage.IsCutinActive;
+                    if (cutin != wasCutin) hudView.SetVisible(!cutin);
+                    if (!cutin) hud.Tick(delta);
                     break;
                 case BattleFlowState.Settlement:
                     stage.Tick(delta);

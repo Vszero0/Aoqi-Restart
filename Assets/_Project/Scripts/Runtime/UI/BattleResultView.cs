@@ -67,7 +67,7 @@ namespace Aoqi.Runtime
             label.color = color;
             label.alignment = TextAlignmentOptions.Midline;
             label.enableWordWrapping = false;
-            label.overflowMode = TextOverflowModes.Ellipsis;
+            label.overflowMode = minSize > 0 ? TextOverflowModes.Ellipsis : TextOverflowModes.Overflow;
             label.raycastTarget = false;
             if (minSize > 0)
             {
@@ -176,9 +176,9 @@ namespace Aoqi.Runtime
                 slotLevels[i] = ExpLabel(lvBg.transform, "", 0, 81, 18, 12.5f, cream, bold: true, minSize: 9);
 
                 // Align the two values to the printed wells at y=246 and 329 on the 372px card.
-                ExpLabel(content, "获得经验", -12, 104, 17, 12, ink, spacing: 5);
+                ExpLabel(content, "获得经验", -12, 108, 22, 12.5f, ink, bold: true, minSize: 9.5f, spacing: 3);
                 slotGained[i] = ExpLabel(content, "", -29, 66, 20, 16, cream, bold: true, minSize: 9);
-                slotNextLabels[i] = ExpLabel(content, "升级还需", -48, 104, 17, 12, ink, spacing: 5);
+                slotNextLabels[i] = ExpLabel(content, "升级还需", -48, 108, 22, 12.5f, ink, bold: true, minSize: 9.5f, spacing: 3);
                 slotNext[i] = ExpLabel(content, "", -68, 66, 20, 15, cream, bold: true, minSize: 9);
             }
 

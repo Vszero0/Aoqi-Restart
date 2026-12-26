@@ -29,6 +29,7 @@ namespace Aoqi.Runtime
         float shakeTime, strength;
 
         internal Transform Board => board;
+        internal float ViewHalfWidth => camera.orthographicSize * camera.aspect;
         internal UnitActorView this[string id] => actors[id];
         internal bool IsCutinActive => activeMovie && activeMovie.gameObject.activeInHierarchy;
         internal static Color TeamColor(Side side) => side == Side.A ? new Color(.31f, .89f, 1) : new Color(1, .56f, .41f);
@@ -258,20 +259,48 @@ namespace Aoqi.Runtime
             return clip?.Duration ?? .35f;
         }
 
-        internal float PlaySuperMovie(string movieName, Side team)
+        internal float PlaySuperMovie(string movieName, Side team, float window = 0)
         {
             var clip = assets.BattleMovie(movieName);
             if (clip == null) return 0;
-            bool fullWidth = clip.Frames[0].rect.width >= clip.SourceWidth;
+            bool hasLettering = movieName is "vision1308_cut" or "vision1448_cut";
+            float direction = team == Side.B && !hasLettering ? -1f : 1f;
+            var movie = Draw(board, "SuperMovie", null, BattleStageLayers.FullscreenMovie, Vector2.zero, Vector2.one, Color.white);
+            SetMovie(movie);
+            // Fixed bounds of the settled art on a 320 x 180 reference canvas (top-left origin).
+            // Include the authored letterbox, exclude transparent travel margins. Never re-fit per pose.
+            bool centerLayout = clip.MovieLayout == "center";
+            Rect content = movieName switch
+            {
+                "vision1308_cut" => Rect.MinMaxRect(22, 14, 298, 171),
+                "vision1339_cut" => Rect.MinMaxRect(83, 44, 245, 154),
+                "vision1369_fx" => Rect.MinMaxRect(53, 7, 267, 173),
+                "vision1448_cut" => Rect.MinMaxRect(21, 5, 296, 163),
+                _ => new Rect(0, 0, 320, 180)
+            };
+            bool fullWidth = !centerLayout && clip.Frames[0].rect.width >= clip.SourceWidth;
             float stageWidth = clip.SourceWidth / clip.Frames[0].pixelsPerUnit;
             float stageHeight = clip.SourceHeight / clip.Frames[0].pixelsPerUnit;
             float scale = Mathf.Min(9.6f / stageWidth, 5.4f / stageHeight);
-            float direction = team == Side.B ? -1f : 1f;
-            var movie = Draw(board, "SuperMovie", null, BattleStageLayers.FullscreenMovie, Vector2.zero, Vector2.one, Color.white);
-            SetMovie(movie);
-            Animate(movie.transform, clip.Duration, p =>
+            float duration = window > 0 ? window : clip.Duration;
+            Animate(movie.transform, duration, p =>
             {
                 movie.sprite = clip.Frame(p * clip.Duration);
+                if (centerLayout)
+                {
+                    float cover = Mathf.Max(2f * ViewHalfWidth / content.width,
+                        2f * camera.orthographicSize / content.height);
+                    var focus = content.center;
+                    // Keep the upper lettering in view on ultrawide displays.
+                    if (hasLettering)
+                        focus.y = Mathf.Min(focus.y, content.yMin + camera.orthographicSize / cover + 3f);
+                    // Narrow windows must retain both columns of baked-in text.
+                    float horizontal = hasLettering ? 2f * ViewHalfWidth / content.width : cover;
+                    movie.transform.localScale = new Vector3(direction * horizontal * 320f / stageWidth,
+                        cover * 180f / stageHeight, 1);
+                    movie.transform.position = new Vector3(direction * (160f - focus.x) * horizontal, (focus.y - 90f) * cover, 0);
+                    return;
+                }
                 float pixel = 2f * camera.orthographicSize / Mathf.Max(1, camera.pixelHeight);
                 float halfWidth = camera.orthographicSize * camera.aspect + pixel;
                 float scaleX = fullWidth ? 2f * halfWidth / stageWidth : scale;
@@ -279,7 +308,7 @@ namespace Aoqi.Runtime
                 movie.transform.localScale = new Vector3(direction * scaleX, scale, 1);
                 movie.transform.position = new Vector3(direction * offset, 0, 0);
             }, onComplete: () => SetMovie(null));
-            return clip.Duration;
+            return duration;
         }
 
         void SetMovie(SpriteRenderer movie)
@@ -312,7 +341,7 @@ namespace Aoqi.Runtime
             });
         }
 
-        internal void Effect(ActionClip clip, Vector2 center, float size, float facing, int order = BattleStageLayers.SkillVfx)
+        internal void Effect(ActionClip clip, Vector2 center, float size, float facing, int order = BattleStageLayers.SkillVfx, int firstFrame = 0)
         {
             if (clip == null) return;
             float scale = size / (clip.SourceMaxSide / 100f);
@@ -320,7 +349,8 @@ namespace Aoqi.Runtime
             int last = -1;
             Animate(effect.transform, clip.Duration, progress =>
             {
-                int index = clip.FrameIndex(progress * clip.Duration);
+                int index = Mathf.Clamp(Mathf.FloorToInt(progress * clip.Frames.Length),
+                    Mathf.Min(firstFrame, clip.Frames.Length - 1), clip.Frames.Length - 1);
                 if (index != last) effect.sprite = clip.FrameAt(last = index);
             });
         }
