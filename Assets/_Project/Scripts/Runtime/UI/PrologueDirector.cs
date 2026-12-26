@@ -1182,102 +1182,304 @@ namespace Aoqi.Runtime.UI
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (debugToggleBtn != null) debugToggleBtn.SetAsLastSibling();
 #endif
+            var cg = root.gameObject.AddComponent<CanvasGroup>();
 
-            var bgImg = CollectionAssetStore.Node(root, "Bg", 0, 0, 1920, 1120).gameObject.AddComponent<Image>();
+            // Official sky-island backdrop with gentle breathing zoom
+            var bgRt = CollectionAssetStore.Node(root, "Bg", 0, 0, 1920, 1120);
+            bgRt.pivot = new Vector2(0.5f, 0.5f);
+            bgRt.anchoredPosition = new Vector2(960f, -560f);
+            var bgImg = bgRt.gameObject.AddComponent<Image>();
             bgImg.sprite = assetCache?.LoadExternalSprite("prologue/create_role/bg.png");
             if (bgImg.sprite == null) bgImg.color = new Color32(14, 34, 76, 255);
 
-            var hdr = CollectionAssetStore.Node(root, "Header", 460, 40, 1000, 74).gameObject.AddComponent<TextMeshProUGUI>();
-            ApplyInteractiveBadgeStyle(hdr, 50f, "挑选你的初代初始伙伴",
+            // Soft top & bottom atmospheric vignettes so header & dock pop cleanly
+            var topGlow = CollectionAssetStore.Node(root, "TopVignette", 0, 0, 1920, 165).gameObject.AddComponent<Image>();
+            topGlow.sprite = CreateVerticalGradientSprite(new Color32(8, 20, 50, 165), new Color32(8, 20, 50, 0));
+            topGlow.raycastTarget = false;
+            var botGlow = CollectionAssetStore.Node(root, "BotVignette", 0, 920, 1920, 200).gameObject.AddComponent<Image>();
+            botGlow.sprite = CreateVerticalGradientSprite(new Color32(8, 20, 50, 0), new Color32(8, 20, 50, 150));
+            botGlow.raycastTarget = false;
+
+            // Floating ambient starlight motes
+            var moteLayer = CollectionAssetStore.Node(root, "StarlightMotes", 0, 0, 1920, 1120);
+            var glowDot = CreateSoftGlowSprite(64);
+            var motes = new List<RoleCreateAnimator.Mote>(18);
+            for (int i = 0; i < 18; i++)
+            {
+                float sz = UnityEngine.Random.Range(10f, 24f);
+                var mrt = CollectionAssetStore.Node(moteLayer, $"Mote_{i}",
+                    UnityEngine.Random.Range(80f, 1840f), UnityEngine.Random.Range(60f, 1060f), sz, sz);
+                var mimg = mrt.gameObject.AddComponent<Image>();
+                mimg.sprite = glowDot;
+                mimg.color = (i % 3 == 0) ? new Color(0.70f, 0.94f, 1f, 0.72f) : new Color(1f, 0.92f, 0.58f, 0.75f);
+                mimg.raycastTarget = false;
+                motes.Add(new RoleCreateAnimator.Mote
+                {
+                    Rect = mrt,
+                    Image = mimg,
+                    BaseX = mrt.anchoredPosition.x,
+                    SpeedY = UnityEngine.Random.Range(22f, 52f),
+                    Phase = UnityEngine.Random.Range(0f, Mathf.PI * 2f),
+                    Sway = UnityEngine.Random.Range(14f, 34f),
+                    MaxAlpha = UnityEngine.Random.Range(0.42f, 0.82f)
+                });
+            }
+
+            var hdrRt = CollectionAssetStore.Node(root, "Header", 460, 24, 1000, 74);
+            var hdr = hdrRt.gameObject.AddComponent<TextMeshProUGUI>();
+            ApplyInteractiveBadgeStyle(hdr, 52f, "挑选你的初代初始伙伴",
                 new Color(1f, 1f, 1f, 1f), new Color(1f, 0.90f, 0.58f, 1f));
 
-            var starters = new (int id, string name, string desc, Color32 accent)[]
+            var ringSprite = assetCache?.LoadExternalSprite("prologue/create_role/pedestal_ring.png");
+            var regularFont = RuntimeChineseFont.GetUiFont() ?? cnFont;
+
+            var starters = new (
+                int id, string name, string traitTag, string roleLine, string desc, string quote,
+                int[] evoIds, Color32 cardTint, Color32 borderActive, Color32 borderIdle, Color nameBottom)[]
             {
-                (ClassicStarterIds.XiaoBao, "小爆", "火系 · 利爪\n高爆发物理输出，超杀附带灼烧！", new Color32(255, 116, 66, 255)),
-                (ClassicStarterIds.XiaoKu,  "小酷", "草系 · 平衡\n攻守兼备稳健全能，超杀附带中毒！", new Color32(82, 220, 110, 255)),
-                (ClassicStarterIds.XiaoLan, "小蓝", "水系 · 射击\n精准暴击远程射手，超杀附带冻伤！", new Color32(76, 178, 255, 255)),
+                (ClassicStarterIds.XiaoBao, "小爆", "热血先锋", "火系 · 利爪",
+                    "高爆发物理输出，超杀附带灼烧！", "「燃起来了！选我一起冲在最前面吧！」",
+                    new[] { 1, 2, 3 },
+                    new Color32(46, 22, 30, 214), new Color32(255, 166, 78, 255), new Color32(255, 168, 124, 118),
+                    new Color(1f, 0.78f, 0.46f, 1f)),
+                (ClassicStarterIds.XiaoKu, "小酷", "沉稳全能", "草系 · 平衡",
+                    "攻守兼备稳健全能，超杀附带中毒！", "「哼，眼光不错，以后就由我来掩护你！」",
+                    new[] { 4, 5, 6 },
+                    new Color32(18, 42, 36, 214), new Color32(104, 238, 146, 255), new Color32(138, 228, 174, 118),
+                    new Color(0.68f, 1f, 0.74f, 1f)),
+                (ClassicStarterIds.XiaoLan, "小蓝", "灵动狙击", "水系 · 射击",
+                    "精准暴击远程射手，超杀附带冻伤！", "「咻咻～放心吧，我的水弹百发百中哦！」",
+                    new[] { 7, 8, 9 },
+                    new Color32(18, 34, 62, 214), new Color32(102, 206, 255, 255), new Color32(142, 212, 255, 118),
+                    new Color(0.66f, 0.90f, 1f, 1f)),
             };
 
-            int pickedId = flow?.ActiveSave != null ? ClassicStarterIds.Normalize(flow.ActiveSave.StarterUnitId) : ClassicStarterIds.XiaoBao;
-            var borders = new Image[3];
-            var cards = new RectTransform[3];
+            int pickedIdx = 0;
+            int savedId = flow?.ActiveSave != null ? ClassicStarterIds.Normalize(flow.ActiveSave.StarterUnitId) : ClassicStarterIds.XiaoBao;
+            for (int i = 0; i < starters.Length; i++)
+                if (starters[i].id == savedId) pickedIdx = i;
+
+            var cardSlots = new StarterPickAnimator.CardSlot[3];
 
             for (int i = 0; i < 3; i++)
             {
                 int idx = i;
                 var st = starters[i];
-                float cx = 180 + i * 540;
+                const float cardW = 500f;
+                const float cardH = 748f;
+                float centerX = 390f + i * 570f;
+                float centerY = -514f;
 
-                var borderRt = CollectionAssetStore.Node(root, $"StarterBorder_{st.id}", cx - 6, 154, 492, 742);
-                var borderImg = borderRt.gameObject.AddComponent<Image>();
-                borderImg.color = st.accent;
-                borders[i] = borderImg;
+                var cardRt = CollectionAssetStore.Node(root, $"StarterCard_{st.id}", 0, 0, cardW, cardH);
+                cardRt.pivot = new Vector2(0.5f, 0.5f);
+                cardRt.anchoredPosition = new Vector2(centerX, centerY);
 
-                var cardRt = CollectionAssetStore.Node(root, $"StarterCard_{st.id}", cx, 160, 480, 730);
-                cards[i] = cardRt;
+                var idleBgSp = CreateRoundedRectSprite(500, 748, 34f, 3f, st.cardTint, st.borderIdle);
+                var activeTint = new Color32(
+                    (byte)Mathf.Min(255, st.cardTint.r + 16),
+                    (byte)Mathf.Min(255, st.cardTint.g + 16),
+                    (byte)Mathf.Min(255, st.cardTint.b + 18),
+                    236);
+                var activeBgSp = CreateRoundedRectSprite(500, 748, 34f, 5f, activeTint, st.borderActive);
+
                 var cardImg = cardRt.gameObject.AddComponent<Image>();
-                cardImg.color = new Color32(18, 34, 68, 232);
+                cardImg.sprite = idleBgSp;
                 var btn = cardRt.gameObject.AddComponent<Button>();
                 btn.targetGraphic = cardImg;
-                btn.onClick.AddListener(() =>
-                {
-                    pickedId = st.id;
-                    RefreshStarterCards();
-                });
+                btn.navigation = new Navigation { mode = Navigation.Mode.None };
 
-                // Live 2x MSAA animated pet_large showcase!
-                var petRt = CollectionAssetStore.Node(cardRt, "PetAnim", 240, 420, 320, 320);
-                var petImg = petRt.gameObject.AddComponent<Image>();
-                petImg.raycastTarget = false;
-                var anim = petRt.gameObject.AddComponent<PetIdleAnimator>();
-                anim.Play(petImg, assetCache, st.id, new Vector2(240f, -450f), 2.1f, 380f, 360f);
+                // Subtle element-colored inner radial aura behind starter
+                var auraRt = CollectionAssetStore.Node(cardRt, "Aura", 40, 82, 420, 390);
+                var auraImg = auraRt.gameObject.AddComponent<Image>();
+                auraImg.sprite = glowDot;
+                auraImg.color = new Color(st.borderActive.r / 255f, st.borderActive.g / 255f, st.borderActive.b / 255f, 0.42f);
+                auraImg.raycastTarget = false;
 
-                // Official element + role icons
+                // Pedestal magic circle beneath starter feet
+                var pRingRt = CollectionAssetStore.Node(cardRt, "PedestalRing", 0, 0, 380, 118);
+                pRingRt.pivot = new Vector2(0.5f, 0.5f);
+                pRingRt.anchoredPosition = new Vector2(cardW * 0.5f, -388f);
+                var pRingImg = pRingRt.gameObject.AddComponent<Image>();
+                pRingImg.sprite = ringSprite ?? glowDot;
+                pRingImg.preserveAspect = true;
+                pRingImg.color = new Color(st.borderActive.r / 255f, st.borderActive.g / 255f, st.borderActive.b / 255f, 0.75f);
+                pRingImg.raycastTarget = false;
+
+                // Top header bar inside card: Official Element + Role icons (left) + Personality Pill (right)
                 var tpl = PetAssetCache.GetTemplate(st.id);
                 if (tpl != null && assetCache != null)
                 {
-                    var elemRt = CollectionAssetStore.Node(cardRt, "ElemIcon", 24, 22, 54, 54);
+                    var elemRt = CollectionAssetStore.Node(cardRt, "ElemIcon", 24, 20, 52, 52);
                     var eImg = elemRt.gameObject.AddComponent<Image>();
                     eImg.sprite = assetCache.GetElementIcon(tpl.Element);
                     eImg.preserveAspect = true; eImg.raycastTarget = false;
 
-                    var roleRt = CollectionAssetStore.Node(cardRt, "RoleIcon", 88, 22, 54, 54);
+                    var roleRt = CollectionAssetStore.Node(cardRt, "RoleIcon", 84, 20, 52, 52);
                     var rImg = roleRt.gameObject.AddComponent<Image>();
                     rImg.sprite = assetCache.GetRoleIcon(tpl.Role);
                     rImg.preserveAspect = true; rImg.raycastTarget = false;
                 }
 
-                var nameLbl = CollectionAssetStore.Node(cardRt, "Name", 20, 474, 440, 58).gameObject.AddComponent<TextMeshProUGUI>();
-                ApplyInteractiveBadgeStyle(nameLbl, 42f, st.name,
-                    new Color(1f, 1f, 1f, 1f), new Color(1f, 0.90f, 0.58f, 1f));
+                var tagRt = CollectionAssetStore.Node(cardRt, "TraitPill", 328, 26, 146, 40);
+                var tagImg = tagRt.gameObject.AddComponent<Image>();
+                tagImg.sprite = CreateRoundedRectSprite(146, 40, 20f, 2f,
+                    new Color32(10, 20, 42, 185), st.borderActive);
+                tagImg.raycastTarget = false;
+                var tagLbl = CollectionAssetStore.Node(tagRt, "Lbl", 0, 0, 146, 40).gameObject.AddComponent<TextMeshProUGUI>();
+                tagLbl.font = regularFont;
+                tagLbl.fontSize = 21f;
+                tagLbl.fontStyle = FontStyles.Bold;
+                tagLbl.color = st.borderActive;
+                tagLbl.alignment = TextAlignmentOptions.Center;
+                tagLbl.text = st.traitTag;
+                tagLbl.raycastTarget = false;
 
-                var descLbl = CollectionAssetStore.Node(cardRt, "Desc", 28, 544, 424, 150).gameObject.AddComponent<TextMeshProUGUI>();
-                descLbl.font = cnFont; descLbl.fontSize = 24;
-                descLbl.color = new Color32(226, 238, 255, 255); descLbl.alignment = TextAlignmentOptions.Top;
-                descLbl.text = st.desc; descLbl.raycastTarget = false;
-            }
+                // Live 2x MSAA animated pet_large showcase!
+                var petRt = CollectionAssetStore.Node(cardRt, "PetAnim", 250, 396, 320, 320);
+                var petImg = petRt.gameObject.AddComponent<Image>();
+                petImg.raycastTarget = false;
+                var idleAnim = petRt.gameObject.AddComponent<PetIdleAnimator>();
+                idleAnim.Play(petImg, assetCache, st.id, new Vector2(250f, -412f), 2.15f, 380f, 360f);
 
-            void RefreshStarterCards()
-            {
-                for (int i = 0; i < 3; i++)
+                // Name + Role + Description
+                var nameLbl = CollectionAssetStore.Node(cardRt, "Name", 20, 434, 460, 56).gameObject.AddComponent<TextMeshProUGUI>();
+                ApplyInteractiveBadgeStyle(nameLbl, 44f, st.name, Color.white, st.nameBottom);
+
+                var roleLbl = CollectionAssetStore.Node(cardRt, "RoleLine", 24, 494, 452, 34).gameObject.AddComponent<TextMeshProUGUI>();
+                roleLbl.font = regularFont;
+                roleLbl.fontSize = 22f;
+                roleLbl.fontStyle = FontStyles.Bold;
+                roleLbl.color = st.borderActive;
+                roleLbl.alignment = TextAlignmentOptions.Center;
+                roleLbl.text = st.roleLine;
+                roleLbl.raycastTarget = false;
+
+                var descLbl = CollectionAssetStore.Node(cardRt, "Desc", 28, 530, 444, 40).gameObject.AddComponent<TextMeshProUGUI>();
+                descLbl.font = regularFont;
+                descLbl.fontSize = 21f;
+                descLbl.color = new Color32(228, 240, 255, 245);
+                descLbl.alignment = TextAlignmentOptions.Center;
+                descLbl.text = st.desc;
+                descLbl.raycastTarget = false;
+
+                // Personality quote pill
+                var quoteRt = CollectionAssetStore.Node(cardRt, "QuoteBox", 26, 574, 448, 46);
+                var quoteImg = quoteRt.gameObject.AddComponent<Image>();
+                quoteImg.sprite = CreateRoundedRectSprite(448, 46, 16f, 1.5f,
+                    new Color32(8, 16, 34, 155), new Color32(255, 255, 255, 55));
+                quoteImg.raycastTarget = false;
+                var quoteLbl = CollectionAssetStore.Node(quoteRt, "Lbl", 10, 0, 428, 46).gameObject.AddComponent<TextMeshProUGUI>();
+                quoteLbl.font = regularFont;
+                quoteLbl.fontSize = 19f;
+                quoteLbl.color = new Color32(255, 242, 198, 250);
+                quoteLbl.alignment = TextAlignmentOptions.Center;
+                quoteLbl.text = st.quote;
+                quoteLbl.raycastTarget = false;
+
+                // Crisp evolution line preview strip (3 official circular HD avatars)
+                var evoStrip = CollectionAssetStore.Node(cardRt, "EvoStrip", 36, 634, 428, 92);
+                var evoBg = evoStrip.gameObject.AddComponent<Image>();
+                evoBg.sprite = CreateRoundedRectSprite(428, 92, 20f, 1.5f,
+                    new Color32(8, 18, 38, 130), new Color32(255, 255, 255, 40));
+                evoBg.raycastTarget = false;
+
+                var evoCap = CollectionAssetStore.Node(evoStrip, "EvoCap", 14, 24, 62, 44).gameObject.AddComponent<TextMeshProUGUI>();
+                evoCap.font = regularFont;
+                evoCap.fontSize = 17f;
+                evoCap.color = new Color32(182, 204, 236, 225);
+                evoCap.alignment = TextAlignmentOptions.Center;
+                evoCap.text = "成长\n路线";
+                evoCap.raycastTarget = false;
+
+                for (int e = 0; e < st.evoIds.Length; e++)
                 {
-                    bool sel = starters[i].id == pickedId;
-                    borders[i].color = sel ? new Color32(255, 222, 92, 255) : new Color32(68, 96, 146, 140);
-                    cards[i].localScale = sel ? Vector3.one * 1.03f : Vector3.one * 0.96f;
-                }
-            }
-            RefreshStarterCards();
+                    float ex = 88f + e * 116f;
+                    var avRt = CollectionAssetStore.Node(evoStrip, $"Evo_{st.evoIds[e]}", ex, 12, 68, 68);
+                    var avImg = avRt.gameObject.AddComponent<Image>();
+                    avImg.sprite = assetCache?.LoadExternalSprite($"units/{st.evoIds[e]}/avatar.png");
+                    avImg.preserveAspect = true;
+                    avImg.raycastTarget = false;
 
-            var okRt = CollectionAssetStore.Node(root, "OkBtn", 810, 948, 300, 112);
+                    if (e < st.evoIds.Length - 1)
+                    {
+                        var arrLbl = CollectionAssetStore.Node(evoStrip, $"Arr_{e}", ex + 72f, 22, 38, 44).gameObject.AddComponent<TextMeshProUGUI>();
+                        arrLbl.font = regularFont;
+                        arrLbl.fontSize = 24f;
+                        arrLbl.color = st.borderActive;
+                        arrLbl.alignment = TextAlignmentOptions.Center;
+                        arrLbl.text = "→";
+                        arrLbl.raycastTarget = false;
+                    }
+                }
+
+                cardSlots[i] = new StarterPickAnimator.CardSlot
+                {
+                    Rect = cardRt,
+                    CardImage = cardImg,
+                    IdleSprite = idleBgSp,
+                    ActiveSprite = activeBgSp,
+                    AuraImage = auraImg,
+                    RingRect = pRingRt,
+                    RingImage = pRingImg,
+                    QuoteRect = quoteRt,
+                    Accent = st.borderActive,
+                    HomePos = new Vector2(centerX, centerY)
+                };
+            }
+
+            // Sleek bottom confirmation dock
+            var dockRt = CollectionAssetStore.Node(root, "StarterDock", 0, 0, 740, 124);
+            dockRt.pivot = new Vector2(0.5f, 0.5f);
+            dockRt.anchoredPosition = new Vector2(960f, -1012f);
+            var dockImg = dockRt.gameObject.AddComponent<Image>();
+            dockImg.sprite = CreateRoundedRectSprite(740, 124, 34f, 3f,
+                new Color32(14, 32, 68, 212), new Color32(158, 220, 255, 220));
+            dockImg.raycastTarget = false;
+
+            var summaryLbl = CollectionAssetStore.Node(dockRt, "Summary", 34, 24, 414, 76).gameObject.AddComponent<TextMeshProUGUI>();
+            summaryLbl.font = regularFont;
+            summaryLbl.fontSize = 24f;
+            summaryLbl.color = new Color32(236, 245, 255, 255);
+            summaryLbl.alignment = TextAlignmentOptions.MidlineLeft;
+            summaryLbl.raycastTarget = false;
+
+            var okRt = CollectionAssetStore.Node(dockRt, "OkBtn", 0, 0, 244, 92);
+            okRt.pivot = new Vector2(0.5f, 0.5f);
+            okRt.anchoredPosition = new Vector2(586f, -62f);
             var okImg = okRt.gameObject.AddComponent<Image>();
             okImg.sprite = assetCache?.LoadExternalSprite("prologue/create_role/btn_ok.png");
             okImg.preserveAspect = true;
             if (okImg.sprite == null) okImg.color = new Color32(242, 174, 46, 255);
             var okBtn = okRt.gameObject.AddComponent<Button>();
             okBtn.targetGraphic = okImg;
+            okBtn.navigation = new Navigation { mode = Navigation.Mode.None };
+            OfficialUiHoverManager.AttachJuicyButton(okBtn, 1.07f, 0.95f, 1.5f, null, centerPivot: true, brightOnHover: true, preserveAspect: true);
+
+            void RefreshSummary()
+            {
+                var cur = starters[pickedIdx];
+                summaryLbl.text = $"已选择初始伙伴：<color=#{ColorUtility.ToHtmlStringRGB(cur.borderActive)}><b>{cur.name}</b></color>\n<size=20><color=#B8D4F6>{cur.roleLine} · {cur.traitTag}</color></size>";
+            }
+
+            var pickAnim = root.gameObject.AddComponent<StarterPickAnimator>();
+            pickAnim.Configure(cg, bgRt, hdrRt, dockRt, cardSlots, motes, pickedIdx);
+            RefreshSummary();
+
+            for (int i = 0; i < 3; i++)
+            {
+                int idx = i;
+                var btn = cardSlots[i].Rect.GetComponent<Button>();
+                btn.onClick.AddListener(() =>
+                {
+                    pickedIdx = idx;
+                    pickAnim.Select(idx);
+                    RefreshSummary();
+                });
+            }
+
             okBtn.onClick.AddListener(() =>
             {
-                flow.SwitchPrologueStarter(pickedId);
+                flow.SwitchPrologueStarter(starters[pickedIdx].id);
                 Destroy(starterPickPanel);
                 starterPickPanel = null;
                 onDone?.Invoke();
@@ -1996,6 +2198,145 @@ namespace Aoqi.Runtime.UI
             {
                 Color targetLbl = active ? Color.white : (hovered ? new Color(0.92f, 0.95f, 1f, 0.95f) : new Color(0.72f, 0.78f, 0.88f, 0.82f));
                 lbl.color = Color.Lerp(lbl.color, targetLbl, lerpK);
+            }
+        }
+    }
+
+    sealed class StarterPickAnimator : MonoBehaviour
+    {
+        public sealed class CardSlot
+        {
+            public RectTransform Rect;
+            public Image CardImage;
+            public Sprite IdleSprite;
+            public Sprite ActiveSprite;
+            public Image AuraImage;
+            public RectTransform RingRect;
+            public Image RingImage;
+            public RectTransform QuoteRect;
+            public Color32 Accent;
+            public Vector2 HomePos;
+            public bool Hovered;
+        }
+
+        CanvasGroup rootCg;
+        RectTransform bgRt, hdrRt, dockRt;
+        CardSlot[] slots;
+        List<RoleCreateAnimator.Mote> motes;
+        Vector2 hdrHome, dockHome;
+        int selected;
+        float elapsed;
+        float switchPopTimer;
+
+        public void Configure(CanvasGroup cg, RectTransform bg, RectTransform hdr, RectTransform dock,
+            CardSlot[] cardSlots, List<RoleCreateAnimator.Mote> starMotes, int initialIdx)
+        {
+            rootCg = cg;
+            bgRt = bg;
+            hdrRt = hdr;
+            dockRt = dock;
+            slots = cardSlots;
+            motes = starMotes;
+            selected = initialIdx;
+            if (hdr != null) hdrHome = hdr.anchoredPosition;
+            if (dock != null) dockHome = dock.anchoredPosition;
+
+            for (int i = 0; i < slots.Length; i++)
+            {
+                int idx = i;
+                var trig = slots[i].Rect.gameObject.AddComponent<UnityEngine.EventSystems.EventTrigger>();
+                var enter = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerEnter };
+                enter.callback.AddListener(_ => slots[idx].Hovered = true);
+                var exit = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerExit };
+                exit.callback.AddListener(_ => slots[idx].Hovered = false);
+                trig.triggers.Add(enter);
+                trig.triggers.Add(exit);
+            }
+            ApplyImmediate();
+        }
+
+        public void Select(int idx)
+        {
+            selected = idx;
+            switchPopTimer = 0.32f;
+            for (int i = 0; i < slots.Length; i++)
+                slots[i].CardImage.sprite = i == selected ? slots[i].ActiveSprite : slots[i].IdleSprite;
+        }
+
+        void ApplyImmediate()
+        {
+            for (int i = 0; i < slots.Length; i++)
+            {
+                slots[i].CardImage.sprite = i == selected ? slots[i].ActiveSprite : slots[i].IdleSprite;
+                slots[i].Rect.localScale = Vector3.one * (i == selected ? 1.035f : 0.95f);
+            }
+        }
+
+        void Update()
+        {
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            elapsed += dt;
+            if (switchPopTimer > 0f) switchPopTimer = Mathf.Max(0f, switchPopTimer - dt);
+
+            float intro = Mathf.Clamp01(elapsed / 0.45f);
+            float ease = 1f - Mathf.Pow(1f - intro, 3f);
+            if (rootCg != null) rootCg.alpha = ease;
+            if (bgRt != null) bgRt.localScale = Vector3.one * (1.015f + 0.01f * Mathf.Sin(elapsed * 0.45f));
+            if (hdrRt != null) hdrRt.anchoredPosition = hdrHome + new Vector2(0f, (1f - ease) * 28f);
+            if (dockRt != null) dockRt.anchoredPosition = dockHome + new Vector2(0f, -(1f - ease) * 44f);
+
+            if (motes != null)
+            {
+                for (int i = 0; i < motes.Count; i++)
+                {
+                    var m = motes[i];
+                    var pos = m.Rect.anchoredPosition;
+                    pos.y += m.SpeedY * dt;
+                    if (pos.y > -40f) pos.y = -1120f;
+                    pos.x = m.BaseX + Mathf.Sin(elapsed * 1.1f + m.Phase) * m.Sway;
+                    m.Rect.anchoredPosition = pos;
+                    var col = m.Image.color;
+                    col.a = m.MaxAlpha * (0.45f + 0.55f * Mathf.Sin(elapsed * 2.4f + m.Phase)) * ease;
+                    m.Image.color = col;
+                }
+            }
+
+            float lerpK = Mathf.Clamp01(dt * 11f);
+            float pop = switchPopTimer > 0f ? Mathf.Sin((1f - switchPopTimer / 0.32f) * Mathf.PI) * 18f : 0f;
+
+            for (int i = 0; i < slots.Length; i++)
+            {
+                var s = slots[i];
+                bool active = i == selected;
+                float stagger = Mathf.Clamp01((elapsed - i * 0.07f) / 0.38f);
+                float cardEase = 1f - Mathf.Pow(1f - stagger, 3f);
+
+                float targetScale = active ? 1.04f : (s.Hovered ? 0.99f : 0.945f);
+                float curScale = Mathf.Lerp(s.Rect.localScale.x, targetScale, lerpK);
+                s.Rect.localScale = Vector3.one * curScale;
+
+                float liftY = (active ? 14f + pop : (s.Hovered ? 6f : 0f)) - (1f - cardEase) * 54f;
+                s.Rect.anchoredPosition = Vector2.Lerp(s.Rect.anchoredPosition, s.HomePos + new Vector2(0f, liftY), lerpK);
+
+                if (s.AuraImage != null)
+                {
+                    float aAlpha = active ? (0.48f + 0.14f * Mathf.Sin(elapsed * 3.0f + i)) : (s.Hovered ? 0.32f : 0.16f);
+                    s.AuraImage.color = new Color(s.Accent.r / 255f, s.Accent.g / 255f, s.Accent.b / 255f, aAlpha);
+                }
+
+                if (s.RingRect != null && s.RingImage != null)
+                {
+                    float rScale = active ? (1.03f + 0.05f * Mathf.Sin(elapsed * 3.2f + i)) : 0.90f;
+                    s.RingRect.localScale = Vector3.Lerp(s.RingRect.localScale, Vector3.one * rScale, lerpK);
+                    float rAlpha = active ? 0.92f : (s.Hovered ? 0.55f : 0.28f);
+                    s.RingImage.color = new Color(s.Accent.r / 255f, s.Accent.g / 255f, s.Accent.b / 255f, rAlpha);
+                }
+
+                if (s.QuoteRect != null)
+                {
+                    float qScale = active && switchPopTimer > 0f ? (1f + 0.06f * Mathf.Sin((1f - switchPopTimer / 0.32f) * Mathf.PI)) : 1f;
+                    s.QuoteRect.localScale = Vector3.one * qScale;
+                }
             }
         }
     }

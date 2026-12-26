@@ -326,7 +326,11 @@ namespace Aoqi.Runtime
             debug.Error(error.GetType().Name + ": " + error.Message);
         }
 
-        internal void Dispose() => hudView?.Dispose();
+        internal void Dispose()
+        {
+            hudView?.Dispose();
+            resultView?.Dispose();
+        }
 
         internal void Tick(float delta)
         {

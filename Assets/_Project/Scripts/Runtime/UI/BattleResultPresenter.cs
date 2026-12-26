@@ -34,7 +34,7 @@ namespace Aoqi.Runtime
                 if (!string.IsNullOrEmpty(entry.DisplayName)) label = entry.DisplayName;
                 return $"{label} ×{entry.Amount}";
             });
-            return "获得物品：" + string.Join("  ·  ", parts);
+            return string.Join("  ·  ", parts);
         }
 
         List<BattleExpCardData> BuildExpCards(BattleTransitionResult transition, out bool hasUnderMaxLevel)
@@ -68,8 +68,9 @@ namespace Aoqi.Runtime
                     Avatar = assets.Avatar(ch.AfterUnitId, Side.A),
                     Name = ch.AfterName,
                     LevelText = lvText,
-                    ExpGainedText = ch.ExpGained > 0 ? ch.ExpGained.ToString() : "0",
+                    ExpGainedText = ch.ExpGained > 0 ? "+" + ch.ExpGained : "0",
                     NextLevelExpText = curLevel >= maxLevel ? "已满级" : nextNeed.ToString(),
+                    AtMaxLevel = curLevel >= maxLevel,
                     HighlightLevelUp = leveledUp || ch.Evolved
                 });
             }
