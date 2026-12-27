@@ -4,7 +4,7 @@
 
 ## 路线 B 数值真源对齐（官方 `petdata.json` 接管规划）
 
-- **当前已落地（Phase 1 基线）**：基于 `pet-progression.json` 的 `ComputeStatScaleBP` 缩放模板 `baseStats`、8 维 0–62 天赋星级百分比加成、经典 1–6 级星神加成与下方战力预算公式（54 宠已跑通 46 项 `CultivationTests`）。
+- **Phase 1 初始实现基线**：基于 `pet-progression.json` 的 `ComputeStatScaleBP` 缩放模板 `baseStats`、8 维 0–62 天赋星级百分比加成、经典 1–6 级星神加成与下方战力预算公式（当时以 54 宠跑通 46 项 `CultivationTests`）。
 - **路线 B · Stage 1 升级目标**：
   - 模板基础面板统一由离线脚本从本地 `LocalAssets/raw/aoqi-h5/petdata.json`（18 维 `BaseStatuses` + `BasicZhanDouLi`）按官方 Flash `ComputableBattleProperty.as` 公式生成（详见 [rules.md](../battle/rules.md) 第 2 节），替代手工填写；
   - `PetStatCalculator.Compute` 将同步汇入模板的**先天六维概率**（`BaseStatuses[12..17]`）并与星神概率叠加；
@@ -15,6 +15,18 @@
 从仓库根目录运行 `python LocalAssets/work/build_cultivation_configs.py`，由本地 `LocalAssets/raw/aoqi-h5/stargodconfig.json` 提取白名单 ID、名称、供给经验和首条经典效果，输出 `Assets/_Project/Configs/stargod-classic.json` 与 `cultivation-items.json`。脚本与原表留在 Git 忽略目录。运行时只读项目配置，`CultivationConfigs.Parse` 检查字段、类型、ID、品质、长度、单调性、转换权限和掉率范围。
 
 Flash 的 LevelSubModule、SwitchExpItemPanel、ItemConfig 对应经验分流，GeniusReformConfig 提供星级边界及费用。金色满级目标、天赋加成与战力预算采用本阶段约定。以下总分档位、洗练分布、战力系数、星神成长曲线、低品质上限、掉率和兑换价格是项目校准值，未认定为历史服务器公式。
+
+### 王者之路的培养实测（待实测）
+
+本文给出可复现的计算基线。各阶段能获得多少资源、单宠实际可达到的强度范围、不同培养方式的收益与追赶时间，仍要通过[王者之路第一页](../world/kingroad-page1.md)校准。先保留现行公式与配置，用同一序章存档连续推进，记录每关入场等级、进化形态、天赋、星神、金币及可用经验。
+
+| 取样节点 | 实测方法 | 需要判断 |
+|---|---|---|
+| 首次兑换（暂按第 4–5 关） | 从兑换 1 级守关者到首次能完成战术任务，记录经验果、金币、换装、额外战斗和时间 | 正常积累的资源能否让新宠赶上下一关？ |
+| 寒冰骑士 | 同一存档分两次试玩，分别投入相近时间和资源捕捉培养克制宠、强化原主力 | 属性克制的收益能否抵消追赶成本？ |
+| 暗影所罗 | 保持阵型和队伍不变，分别比较等级、天赋、星神变化前后的关键行动 | 哪项投入影响最大？是否出现只能靠单项堆叠才能过关的情况？ |
+
+若追赶过慢，先检查经验果结余、星神转移成本与资源产出，再分别试验兑换附赠经验、提高初始等级或低等级追赶加成。只在实测后选择方案，避免多项补偿同时生效掩盖原因。
 
 ## 等级与经验
 

@@ -66,6 +66,8 @@
 | `Assets/_Project/Configs/pet-challenges.json` | `CollectionService` / `PetChallengePanelController` | 已清空所有占位假精灵挑战（`topics: []`），战神圣殿挑战入口暂锁 |
 | `Assets/_Project/Configs/flash-ui-layout.json`、`phase2-ui-layout.json`、`petbag-v1-layout.json`、`tactics-1to1-layout.json`、`warehouse-v1-layout.json`、`talent-reform-layout.json`、`starhunt-layout.json` | `WorldFlowSceneBuilder` / `Phase2WorldPanelBuilder` | 1:1 官方 Flash 界面与各核心面板 Stage-Space 精确坐标配置 |
 | `Assets/_Project/Configs/official-main-quests.json`、`quest-battles.json`、`quest-interactions.json`、`world-quest-npcs.json`、`quest-ui-1to1-layout.json` | `QuestService` / `QuestPanelController` / `WorldQuestNpcLayer` | 官方 65/65 神迹前主线任务、17 场任务战、21 处轻交互、大世界任务 NPC 与 1:1 任务界面配置 |
+| `Assets/_Project/Configs/prologue-script.json`、`prologue-vision-roster.json` | 序章引导流程 / 五王表演战 | 9 拍序章新手引导剧本与开场五王表演战展示名册（已进入封板阶段，见 [prologue-onboarding.md](../world/prologue-onboarding.md)） |
+| `Assets/_Project/Configs/battle-visual-config.json` | `BattleStageView` / `UnitActorView` | 单位战斗动画参数、受击/技能表现与演出节奏配置（见 [visual-spec.md](../battle/visual-spec.md)） |
 | `Assets/_Project/Configs/pet-collection-v1-layout.json`、`boss-challenge-panels-layout.json` | `CollectionAssetStore` / `WorldLoopHost` / `CollectionPreviewHost` | 1:1 官方 V1 图鉴、战后捕捉/拾取与 9/9 Boss 独立挑战面板坐标配置 |
 
 > **名册合并顺序**：`mvp-roster.json` → `world-roster-overlay.json` → `evolution-roster-overlay.json` → `ExternalData/packs/base/data/roster.json`（同 `id` 后者覆盖前者）。
@@ -95,6 +97,7 @@
 
 ## 5. 专项设计文档索引
 - **序章新手引导与前期闭环定稿**：[prologue-onboarding.md](../world/prologue-onboarding.md)
+- **序章后首个自由玩法**：[王者之路 · 第一页](../world/kingroad-page1.md)。优先验证普通七关的 M1 战斗可读性、M2 调阵收益、M3 精灵替代性与 M4 培养兑换。关卡表 `kingroad-stages.json` 和玩法 UI 待接入，暂不列入现有配置清单。精英、英雄及战斗实验室均属后续规划。
 - **培养与战力快照架构**：[cultivation.md](../progression/cultivation.md)
 - **存档与成长契约**：[save-and-progression.md](../progression/save-and-progression.md)
 - **战斗引擎、规则与视觉演出**：[engine-architecture.md](../battle/engine-architecture.md)、[rules.md](../battle/rules.md)、[visual-spec.md](../battle/visual-spec.md)

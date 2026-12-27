@@ -73,6 +73,7 @@
 - `docs/progression/cultivation.md` — 精灵培养数值架构（等级/经验池、8 维天赋、经典星神、猎星与官方 `petdata` 接管规划）
 - `docs/progression/roster-contract.md` & `docs/design/mvp-roster.json` — 精灵名册合并架构、校验契约与 Boss 覆写规范
 - `docs/world/prologue-onboarding.md` — 5–10 分钟序章新手引导与前期玩法闭环定稿（9 拍状态机、三线教学战校验与素材清单）
+- `docs/world/kingroad-page1.md` — 序章后首个自由玩法「王者之路 · 第一页（经典 7 关纯 5v5 破阵）」设计定稿、官方 SWF 清单与 M1–M4 落地路线
 - `docs/pipeline/asset-pipeline.md` — 外部素材包（`ExternalData/packs/base`）目录结构、图集/帧事件/音频规范
 
 ### 流程型 Skill (`.agents/skills/`)

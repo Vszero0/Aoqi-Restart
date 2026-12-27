@@ -208,6 +208,8 @@ namespace Aoqi.Runtime.Flow
 
         string SlotPath(int slotIndex) => Path.Combine(SaveDir, $"slot_{slotIndex}.json");
 
+        public bool HasSlotFile(int slotIndex) => File.Exists(SlotPath(slotIndex));
+
         public PlayerSaveProfile LoadSlot(int slotIndex)
         {
             string path = SlotPath(slotIndex);

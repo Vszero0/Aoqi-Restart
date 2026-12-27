@@ -244,8 +244,8 @@ namespace Aoqi.Runtime.UI
 
                 if (nm == "Btn_AQLogin" || nm == "Btn_Register" || nm == "Btn_OtherDelete")
                 {
-                    Sprite overSp = GetButtonOverSprite(nm);
-                    AttachJuicyButton(btn, 1.05f, 0.97f, 2f, overSp, centerPivot: true, brightOnHover: true, preserveAspect: true);
+                    // The title controller sets the final positions and draws live text after scene load.
+                    AttachJuicyButton(btn, 1.04f, 0.97f, 0f, null, centerPivot: true, brightOnHover: false, preserveAspect: false);
                 }
                 else if (nm == "BtnConfirmCreate" || nm == "BtnCancelCreate" || nm == "PickBoyButton" || nm == "PickGirlButton")
                 {

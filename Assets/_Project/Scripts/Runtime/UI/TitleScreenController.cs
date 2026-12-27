@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace Aoqi.Runtime.UI
 {
-    public sealed class TitleScreenController : MonoBehaviour
+    public sealed partial class TitleScreenController : MonoBehaviour
     {
         [System.Serializable]
         public sealed class SavePedestalRefs
@@ -54,8 +54,9 @@ namespace Aoqi.Runtime.UI
         [SerializeField] Button cancelCreateButton;
 
         int selectedSlot = 1;
-        int chosenGender = 0;
-        int chosenStarterId = ClassicStarterIds.XiaoBao;
+        int pendingDeleteSlot;
+        Button cancelDelete;
+        TMP_Text deleteMessage;
 
         public void Configure(
             SavePedestalRefs[] slotPedestals,
@@ -100,8 +101,9 @@ namespace Aoqi.Runtime.UI
         void Start()
         {
             selectedSlot = GameFlowManager.EnsureInstance().GetLastPlayedSlotIndex();
-            WorldBgmPlayer.EnsureInstance().PlayBgm("audio/bgm/bgm_home.mp3");
-            if (createModalRoot != null) createModalRoot.SetActive(false);
+            if (WorldBgmPlayer.Instance != null) WorldBgmPlayer.Instance.StopBgm();
+            PrepareLoginLayout();
+            PrepareDeleteDialog();
 
             if (pedestals != null)
             {
@@ -113,117 +115,69 @@ namespace Aoqi.Runtime.UI
                 }
             }
 
-            if (starterOptions != null)
-            {
-                foreach (var opt in starterOptions)
-                {
-                    if (opt?.SelectButton == null) continue;
-                    int uid = opt.UnitId;
-                    opt.SelectButton.onClick.AddListener(() => SetStarter(uid));
-                }
-            }
-
-            if (loginButton != null) loginButton.onClick.AddListener(OnLoginClicked);
-            if (registerButton != null) registerButton.onClick.AddListener(OpenCreateForSelectedSlot);
-            if (switchDeleteButton != null) switchDeleteButton.onClick.AddListener(OnDeleteSelectedSlot);
-
-            if (pickBoyButton != null) pickBoyButton.onClick.AddListener(() => SetGender(0));
-            if (pickGirlButton != null) pickGirlButton.onClick.AddListener(() => SetGender(1));
-            if (confirmCreateButton != null) confirmCreateButton.onClick.AddListener(OnConfirmCreate);
-            if (cancelCreateButton != null) cancelCreateButton.onClick.AddListener(() => SetCreateModal(false));
-
+            loginButton.onClick.AddListener(OnLoginClicked);
+            registerButton.onClick.AddListener(ExitGame);
+            switchDeleteButton.onClick.AddListener(RequestDelete);
             RefreshAll();
         }
 
         void OnPedestalClicked(int slotIndex)
         {
+            if (pendingDeleteSlot != 0) return;
             selectedSlot = slotIndex;
             RefreshAll();
-            var existing = GameFlowManager.EnsureInstance().LoadSlot(slotIndex);
-            if (existing == null)
-                StartNewPrologueSlot(slotIndex);
         }
 
         void OnLoginClicked()
         {
+            if (pendingDeleteSlot != 0) return;
             var flow = GameFlowManager.EnsureInstance();
-            if (flow.LoadSlot(selectedSlot) != null)
+            if (flow.HasSlotFile(selectedSlot))
                 flow.EnterWorldWithSlot(selectedSlot);
             else
-                StartNewPrologueSlot(selectedSlot);
+                flow.EnterWorldWithNewSave(selectedSlot, $"小奥奇{selectedSlot}", 0, ClassicStarterIds.XiaoBao);
         }
 
-        void OpenCreateForSelectedSlot()
+        void ExitGame()
         {
-            StartNewPrologueSlot(selectedSlot);
+            if (pendingDeleteSlot != 0) return;
+            Application.Quit();
         }
 
-        void StartNewPrologueSlot(int slotIndex)
+        void RequestDelete()
         {
-            SetCreateModal(false);
-            GameFlowManager.EnsureInstance().EnterWorldWithNewSave(
-                slotIndex, $"小奥奇{slotIndex}", 0, ClassicStarterIds.XiaoBao);
+            if (pendingDeleteSlot != 0) return;
+            var save = GameFlowManager.EnsureInstance().LoadSlot(selectedSlot);
+            if (save == null) return;
+            pendingDeleteSlot = selectedSlot;
+            deleteMessage.text = $"确定要删除存档 {selectedSlot}「{save.PlayerName}」吗？";
+            SetMenuEnabled(false);
+            createModalRoot.SetActive(true);
+            cancelDelete.Select();
         }
 
-        void OnDeleteSelectedSlot()
+        void CloseDelete(bool confirm)
         {
-            var flow = GameFlowManager.EnsureInstance();
-            if (flow.LoadSlot(selectedSlot) != null)
+            if (pendingDeleteSlot == 0) return;
+            int slot = pendingDeleteSlot;
+            pendingDeleteSlot = 0;
+            createModalRoot.SetActive(false);
+            SetMenuEnabled(true);
+            if (confirm)
             {
-                flow.DeleteSlot(selectedSlot);
-                RefreshAll();
+                try { GameFlowManager.EnsureInstance().DeleteSlot(slot); }
+                catch (System.IO.IOException e) { Debug.LogWarning(e.Message); }
+                catch (System.UnauthorizedAccessException e) { Debug.LogWarning(e.Message); }
             }
-            else
-            {
-                OpenCreateForSelectedSlot();
-            }
+            RefreshAll();
+            if (switchDeleteButton.interactable) switchDeleteButton.Select();
+            else UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(null);
         }
 
-        void SetGender(int gender)
+        void SetMenuEnabled(bool enabled)
         {
-            chosenGender = gender;
-            if (boyHighlight != null) boyHighlight.color = gender == 0 ? Color.white : new Color(0.65f, 0.7f, 0.8f, 0.65f);
-            if (girlHighlight != null) girlHighlight.color = gender == 1 ? Color.white : new Color(0.65f, 0.7f, 0.8f, 0.65f);
-        }
-
-        void SetStarter(int unitId)
-        {
-            chosenStarterId = ClassicStarterIds.Normalize(unitId);
-            if (starterOptions != null)
-            {
-                foreach (var opt in starterOptions)
-                {
-                    if (opt == null) continue;
-                    bool sel = opt.UnitId == chosenStarterId;
-                    if (opt.CardHighlight != null)
-                        opt.CardHighlight.color = sel ? new Color(1f, 0.92f, 0.55f, 1f) : new Color(0.68f, 0.76f, 0.88f, 0.75f);
-                    if (opt.PortraitImage != null)
-                        opt.PortraitImage.color = sel ? Color.white : new Color(0.75f, 0.8f, 0.88f, 0.85f);
-                }
-            }
-
-            if (starterHintText != null)
-            {
-                starterHintText.text = chosenStarterId switch
-                {
-                    ClassicStarterIds.XiaoBao => "初始伙伴：小爆（火系·利爪）—— 普攻热爪，超杀火球附带灼烧！",
-                    ClassicStarterIds.XiaoKu => "初始伙伴：小酷（草系·平衡）—— 普攻草击提防，超杀冲击附带中毒！",
-                    ClassicStarterIds.XiaoLan => "初始伙伴：小蓝（水系·射击）—— 普攻拍水提暴，超杀浪花附带冻伤！",
-                    _ => "请选择你的初代初始伙伴"
-                };
-            }
-        }
-
-        void OnConfirmCreate()
-        {
-            string nick = nameInputField != null ? nameInputField.text : $"小奥奇{selectedSlot}";
-            SetCreateModal(false);
-            GameFlowManager.EnsureInstance().EnterWorldWithNewSave(selectedSlot, nick, chosenGender, chosenStarterId);
-        }
-
-        void SetCreateModal(bool visible)
-        {
-            if (createModalRoot != null) createModalRoot.SetActive(visible);
+            foreach (var p in pedestals) p.SelectButton.interactable = enabled;
+            loginButton.interactable = registerButton.interactable = switchDeleteButton.interactable = enabled;
         }
 
         void RefreshAll()
@@ -236,6 +190,7 @@ namespace Aoqi.Runtime.UI
                     if (p == null) continue;
                     PlayerSaveProfile data = flow.LoadSlot(p.SlotIndex);
                     bool exists = data != null;
+                    bool unreadable = !exists && flow.HasSlotFile(p.SlotIndex);
                     bool isSel = p.SlotIndex == selectedSlot;
 
                     if (p.PedestalHighlight != null)
@@ -248,19 +203,19 @@ namespace Aoqi.Runtime.UI
                     }
 
                     if (p.NameText != null)
-                        p.NameText.text = exists ? data.PlayerName : $"空存档位 {p.SlotIndex}";
+                        p.NameText.text = exists ? data.PlayerName : unreadable ? $"存档 {p.SlotIndex}" : $"空存档位 {p.SlotIndex}";
 
                     if (p.InfoText != null)
                         p.InfoText.text = exists
                             ? $"{MapName(data.CurrentMapId)} · 精灵 {data.OwnedPets.Count} · 金币 {data.Gold}"
-                            : "点击创建新角色";
-                }
-            }
+                            : unreadable ? "存档读取失败" : "开启新的冒险";
 
-            if (selectedSummaryText != null)
-            {
-                var cur = flow.LoadSlot(selectedSlot);
-                selectedSummaryText.text = cur != null ? cur.PlayerName : $"新建存档{selectedSlot}";
+                    if (!isSel) continue;
+                    selectedSummaryText.text = exists ? data.PlayerName : unreadable ? "存档读取失败" : "新建存档";
+                    loginButton.interactable = !unreadable;
+                    switchDeleteButton.interactable = exists;
+                    switchDeleteButton.GetComponent<CanvasGroup>().alpha = exists ? 1f : 0.45f;
+                }
             }
         }
 
@@ -270,10 +225,46 @@ namespace Aoqi.Runtime.UI
             "commercial_street" => "商业街",
             "stargod_hall" => "星神馆",
             "pet_hospital" => "精灵医院",
+            "pet_center" => "精灵中心",
             "ares_hall" => "战神圣殿",
             "summon_sanctuary" => "召唤圣地",
             "starlight_avenue" => "星光大道",
-            _ => mapId
+            "center" => "中心大道",
+            "itemshop" => "道具店",
+            "clothesshop" => "服装店",
+            "bank" => "奥奇银行",
+            "academy" => "奥奇学院",
+            "formationcenter" => "战术教室",
+            "library" => "图书馆",
+            "bazaar" => "妙妙集市",
+            "materialhouse" => "炼金工坊",
+            "mijing" => "星神秘境",
+            "windbellcrossing" => "风铃路口",
+            "shengshouforest" => "圣兽森林",
+            "fallingstargrass" => "流星草原",
+            "area_destinystreet" => "命运长街",
+            "area_galaxy" => "星神系",
+            "area_icefirecity" => "冰火迷城",
+            "area_cliff" => "雷霆大陆",
+            "area_dragoncity" => "万里龙城",
+            "area_sacredheaven" => "奇迹之地",
+            "area_callmaster" => "召唤师大陆",
+            "area_arena" => "竞技空间",
+            "area_forest" => "清涧森林",
+            "area_park" => "精灵乐园",
+            "area_holyarea" => "灵界圣域",
+            "area_spiritsworld" => "万灵世界",
+            "area_yixingzhijie" => "异形之界",
+            "area_skyend" => "天际尽头",
+            "area_islands" => "宝石群岛",
+            "area_valley" => "百慕大峡谷",
+            "area_wonderfield" => "奇迹领域",
+            "area_atlantis" => "亚特兰蒂斯",
+            "area_xugoushenguo" => "虚构神国",
+            "area_huanzhishiyuan" => "寰之始源",
+            "area_oraclemountain" => "天启山麓",
+            "area_bianjiezhidao" => "边界之岛",
+            _ => "未知区域"
         };
     }
 }
