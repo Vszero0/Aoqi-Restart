@@ -254,7 +254,12 @@ namespace Aoqi.Runtime
                     SetState(BattleFlowState.Settlement);
                     resultView.SetVisible(false);
                     Collection.BattleCaptureOverlayController.Show(request, performance, wildActor.Home, wildActor.SetCaptureAlpha,
-                        () => result.Show(summary, flow.LastBattleResult, canReturnToMap: !request.IsSimulatedInSandbox));
+                        () =>
+                        {
+                            // Capture hid the settlement root while the session stayed in Settlement.
+                            resultView.SetVisible(true);
+                            result.Show(summary, flow.LastBattleResult, canReturnToMap: !request.IsSimulatedInSandbox);
+                        });
                     return;
                 }
                 result.Show(summary, flow.LastBattleResult, canReturnToMap: !request.IsSimulatedInSandbox);

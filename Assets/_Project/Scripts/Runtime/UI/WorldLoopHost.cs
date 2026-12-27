@@ -41,6 +41,7 @@ namespace Aoqi.Runtime.UI
         WildCapturePanelController wildPanel;
         PetChallengePanelController challengePanel;
         ItemShopPanelController shopPanel;
+        KingRoadPanelController kingRoadPanel;
         PrologueDirector prologueDirector;
         CollectionAssetStore store;
         string defaultHabitatId;
@@ -50,6 +51,7 @@ namespace Aoqi.Runtime.UI
         public bool HasAnyOpenOverlay => QuestOpen || DictionaryOpen
             || (wildPanel != null && wildPanel.IsOpen) || (challengePanel != null && challengePanel.IsOpen)
             || (shopPanel != null && shopPanel.IsOpen)
+            || (kingRoadPanel != null && kingRoadPanel.IsOpen)
             || (prologueDirector != null && prologueDirector.HasBlockingOverlay);
         public bool SuppressSceneNameBroadcast => prologueDirector != null && prologueDirector.SuppressSceneNameBroadcast;
 
@@ -121,6 +123,10 @@ namespace Aoqi.Runtime.UI
             wildPanel.OnClosed += hud.RefreshMovementLock;
             challengePanel.OnClosed += hud.RefreshMovementLock;
             shopPanel.OnClosed += hud.RefreshMovementLock;
+            kingRoadPanel = stageRoot.gameObject.AddComponent<KingRoadPanelController>();
+            kingRoadPanel.Bind(cache, cnFont, hud, flow);
+            kingRoadPanel.OnClosed += hud.RefreshMovementLock;
+            kingRoadPanel.OnOpenTacticsRequested += hud.OpenTactics;
             flow.OnSaveUpdated += HandleExternalSaveUpdated;
             BuildHud(stageRoot, cache);
 
@@ -243,6 +249,7 @@ namespace Aoqi.Runtime.UI
 
         public bool HandleEscape()
         {
+            if (kingRoadPanel != null && kingRoadPanel.TryHandleEscape()) return true;
             if (questPanel != null && questPanel.HandleEscape()) return true;
             if (shopPanel != null && shopPanel.IsOpen) shopPanel.Close();
             else if (wildPanel != null && wildPanel.IsOpen) wildPanel.Close();
@@ -255,12 +262,19 @@ namespace Aoqi.Runtime.UI
         public bool CloseAll()
         {
             if (!HasAnyOpenOverlay) return false;
+            if (kingRoadPanel != null && kingRoadPanel.IsOpen) kingRoadPanel.Close();
             if (QuestOpen) questPanel.CloseAll();
             if (shopPanel != null && shopPanel.IsOpen) shopPanel.Close();
             if (DictionaryOpen) dictPanel.Close();
             if (wildPanel.IsOpen) wildPanel.Close();
             if (challengePanel.IsOpen) challengePanel.Close();
             return true;
+        }
+
+        public void OpenKingRoad()
+        {
+            kingRoadPanel.Open();
+            hud.RefreshMovementLock();
         }
 
         public void OpenItemShop()
@@ -300,7 +314,8 @@ namespace Aoqi.Runtime.UI
         void BuildHud(RectTransform stage, PetAssetCache cache)
         {
             var overlay = stage.Find("OfficialWorldMapOverlay");
-            var story = CollectionAssetStore.Node(stage, "StoryJourney", 1677, 20, 219, 114);
+            const int storyX = 1677, entryTop = 20, entryWidth = 219, entryHeight = 114, gap = 16;
+            var story = CollectionAssetStore.Node(stage, "StoryJourney", storyX, entryTop, entryWidth, entryHeight);
             if (overlay != null) story.SetSiblingIndex(overlay.GetSiblingIndex());
             var face = story.gameObject.AddComponent<Image>();
             face.sprite = cache.LoadExternalSprite("ui/world_hud/story.png", new Rect(68, 15, 219, 114));
@@ -324,6 +339,31 @@ namespace Aoqi.Runtime.UI
             // This button is created after the static HUD scan on some scene loads.
             OfficialUiHoverManager.AttachJuicyButton(quest, 1.12f, .97f, 2f, null,
                 centerPivot: true, brightOnHover: true, preserveAspect: true);
+            // kingroad_icon.swf, symbol 18 frame 1 at 2x. Trim transparent margins only.
+            const string roadPath = "ui/world_hud/kingroad_icon.png";
+            var icon = cache.LoadExternalSprite(roadPath, new Rect(10, 6, 106, 94));
+            if (icon == null)
+            {
+                Debug.LogWarning($"Missing King Road HUD sprite: {roadPath}", this);
+            }
+            else
+            {
+                // Match the visible artwork height, keeping the label and emblem proportional.
+                float roadWidth = entryHeight * icon.rect.width / icon.rect.height;
+                var road = CollectionAssetStore.Node(stage, "KingRoadEntry",
+                    storyX - gap - roadWidth, entryTop, roadWidth, entryHeight);
+                if (overlay != null) road.SetSiblingIndex(overlay.GetSiblingIndex());
+                var roadFace = road.gameObject.AddComponent<Image>();
+                roadFace.sprite = icon;
+                roadFace.preserveAspect = true;
+                var roadButton = road.gameObject.AddComponent<Button>();
+                roadButton.targetGraphic = roadFace;
+                roadButton.navigation = new Navigation { mode = Navigation.Mode.None };
+                roadButton.onClick.AddListener(OpenKingRoad);
+                OfficialUiHoverManager.AttachJuicyButton(roadButton, 1.12f, .97f, 2f, null,
+                    centerPivot: true, brightOnHover: true, preserveAspect: true);
+            }
+
             var pet = stage.Find("OfficialControlBar/CB_btn_pet") as RectTransform;
             if (pet != null)
                 pet.gameObject.AddComponent<PetDockMenu>().Bind(pet, cache, cnFont, hud);

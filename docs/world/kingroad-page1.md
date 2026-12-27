@@ -4,13 +4,13 @@
 
 | 状态 | 范围 |
 |---|---|
-| **已确定** | 七关普通 5v5 破阵、自由调阵、勋章兑换、不限次重复挑战、M1–M4 实测。战斗实验室延后。 |
+| **已确定** | 七关普通 5v5 破阵、自由调阵、概率掉蛋与精魄保底换蛋、不限次重复挑战、M1–M4 实测。战斗实验室延后。 |
 | **待实测** | 敌方阵容与等级、实际可用的解法、培养收益、首兑时点、勋章收支、新宠追赶成本。 |
 | **后续规划** | 精英与英雄难度、三星、战后统计、战斗实验室、宫殿残局。首版可独立完成。 |
 
 ## 1. 玩家目标与设计原则（已确定）
 
-玩家在野外捕捉、培养精灵，预览敌阵后决定调站位、换阵型或补练新宠。首通拿勋章，兑换的守关者可以帮助攻克后续关卡。通关后仍可带新宠回来试阵、补资源。
+玩家在野外捕捉、培养精灵，预览敌阵后决定调站位、换阵型或补练新宠。破阵有机会拿到守关者蛋，也可攒精魄保底换蛋，孵化后培养上阵。通关后仍可带新宠回来试阵、补资源。
 
 开发时用这七关回答两个问题。玩家能否看出**为什么输、下一次可以改什么**？为了过关去练一只新宠，付出的时间和资源是否值得？
 
@@ -32,7 +32,7 @@
   - 核心面板：`kingroadnewservice_res.swf`（3 页大地图）、`kingroadnewservice_fightres.swf`（战前敌方 9 宫格阵型预览 + 策略提示 + 奖励面板）、`kingroadnewservice_exchangeres.swf`（王者兑换商店）、`kingroadnewservice_tipsres.swf`（规则提示）、`kingroad_icon.swf`（主城入口图标）、`kingroadguarder.swf`（守关者交互）
   - 扩展与过场动画：`kingroadnewservice_palace.swf`、`kingroadnewservice_palacemovie.swf`、`kingroadnewservice_strengthenres.swf`、`kingroadnewservice_sweepsres.swf`、`kingroadnew_comicres.swf`、`kingroadnewpagemov_res.swf`、`kingroadnewmov_res.swf`
 - **专属道具图标**：`LocalAssets/raw/aoqi-flash/items/view1141.swf`（王者精魄/勋章）、`view1265.swf`（王者入场券）
-- **待核验**：七枚守关精灵蛋图标未单独确认。道具图标与精灵头像不能证明蛋图标齐备。
+- **守关者蛋**已核验七枚。由 `LocalAssets/raw/aoqi-flash/petegg/egg{eggId}.swf` 以 FFDec 2×、4×4 MSAA 导出至 `ExternalData/packs/base/ui/kingroad/eggs/egg_{eggId}.png`，对应关系见第 4 节。
 
 ### 单机化保留与减法边界
 | 保留（精华 · `02_Core_Classic`） | 裁减 / 移入 `03_Modern_Optional` |
@@ -40,7 +40,7 @@
 | 第 1 页 7 关递进地图（预留 2/3 页翻页占位） | 每日扫荡次数限制（`MAX_SWEEP_COUNT`） |
 | 战前敌方 9 宫格阵型可视化预览 + 官方 `FORMATION_DESC` 破阵提示 | 每日挑战门票 / 体力限制（`TICKET_ID`） |
 | **推荐战力软提示**（允许靠策略以弱胜强，不做硬战力门槛锁死） | 后期神属进化系统（`afterGodRaceId` / `God_Item_Conf`） |
-| 首通奖励 + 重复挑战少量勋章 + 王者勋章兑换守关精灵 | `palace` 日常刷金币玩法（首版暂不开启） |
+| 概率掉蛋 + 每胜资源 + 首通加奖 + 精魄保底换蛋 | `palace` 日常刷金币玩法（首版暂不开启） |
 
 ### 七位守关者的素材状态（2 只已入包，5 只待打包）
 | 序号 | 守关者 | `officialPetId` | 现役包状态 (`ExternalData/packs/base/units/`) |
@@ -75,26 +75,41 @@
 
 ## 4. 奖励、兑换与复刷
 
-**已确定的奖励规则** 首通发金币、经验果和王者勋章，重复胜利提供少量勋章。无门票、无每日次数限制。推进新关承担主要收益，复刷可补足兑换差额，也方便带新宠回到熟悉的敌阵做对照。
+普通难度无门票、无每日次数限制。每次破阵胜利都结算以下前两项，首次胜利再加发首通奖励。
 
-**首轮试算** 首通每关 20–40 枚、重复胜利 5 枚、80–120 枚兑换一只 1 级守关者均为试算值。用同一份序章存档记录实际收支，避免把首通、重复和未来的满星奖励合并计算。
+1. **概率掉蛋**。有机会直接获得本关 Boss 蛋，可前往精灵医院孵化。
+2. **稳定产出**。每次胜利必得养成资源和王者精魄，即使没有掉蛋也能推进兑换进度。
+3. **首通加奖**。每关首次破阵额外获得金币、经验果和王者精魄。
+4. **保底兑换**。在精魄兑换商店选择目标蛋，支付对应数量的王者精魄。兑换和掉落使用相同的蛋与孵化流程。
+
+| 关次 | 守关者 | officialPetId | eggId |
+|---|---|---:|---:|
+| 1 | 撒古特 | 61 | 10 |
+| 2 | 爆甲吉斯 | 64 | 11 |
+| 3 | 蓝波蒂 | 67 | 12 |
+| 4 | 怨毒灵宝 | 70 | 13 |
+| 5 | 卡雅公主 | 73 | 16 |
+| 6 | 寒冰骑士 | 106 | 24 |
+| 7 | 暗影所罗 | 322 | 41 |
+
+**首轮试算**　每胜 5 枚精魄，首通额外 20–40 枚，保底兑换每枚蛋消耗 80–120 枚精魄。数量和掉率待实测。分别记录每胜产出、首通加奖、直接掉蛋和兑换消耗，按全程未掉蛋的情况核算保底所需场次。
 
 | 试玩问题 | 观察与调整方向 |
 |---|---|
-| 第 4–5 关能否首次兑换？ | 逐关记录累计勋章、已开放商品与差额。即使余额足够，也要有当时可换且对后续有用的精灵。 |
-| 新宠多久能上场？ | 从兑换到首次有效参战，记录经验果、金币、换装和额外练级时间。与继续强化原队比较，详见[培养实测](../progression/cultivation.md)。 |
-| 是否只刷撒古特最划算？ | 同队计入重试、结算和重新开战时间，比较各关每分钟勋章。若首关长期占优，可试后关递增或整页通关奖励。 |
+| 第 4–5 关能否首次兑换？ | 逐关记录累计精魄、已开放商品与差额。即使余额足够，也要有当时可换且对后续有用的精灵。 |
+| 新宠多久能上场？ | 从获得蛋、医院孵化到首次有效参战，记录经验果、金币、换装和额外练级时间。与继续强化原队比较，详见[培养实测](../progression/cultivation.md)。 |
+| 是否只刷撒古特最划算？ | 同队计入重试、结算和重新开战时间，比较各关每分钟精魄。若首关长期占优，可试后关递增或整页通关奖励。 |
 | 是否被迫反复刷同一关？ | 记录首次兑换前必要的重复次数和卡关原因。先检查首通供给、兑换价格与培养消耗，保留玩家自愿复刷的空间。 |
 
 ## 5. 首版数据与交互方案（待接入）
 
 1. **新增纯数据配置**：`Assets/_Project/Configs/kingroad-stages.json`
-   - 字段包含：`schema`、`medalItemId`（`"kingroad_medal"`）、`pages[]`（每页 7 关：`stageId`、`challengeId`、`page`、`index`、`guarderUnitId`、`placeName`、`recommendedPower`、`strategyTip`、`enemyFormation`、`enemyUnitIds[5]`、`enemyLevels[5]`、`firstClearRewards[]`、`repeatMedalAmount`）与 `exchangeShop[]`（`exchangeId`、`unitId`、`costMedals`、`grantLevel`）。
+   - 字段包含：`schema`、`medalItemId`（`"kingroad_medal"`）、`pages[]`（每页 7 关：`stageId`、`challengeId`、`page`、`index`、`guarderUnitId`、`placeName`、`recommendedPower`、`strategyTip`、`enemyFormation`、`enemyUnitIds[5]`、`enemyLevels[5]`、`firstClearRewards[]`、`victoryRewards[]`、`eggId`、`eggDropChance`）与 `exchangeShop[]`（`exchangeId`、`eggId`、`costMedals`）。
 2. **复用现有运行期链路（零 `Aoqi.Core` 架构改动）**：
    - 发起挑战：`GameFlowManager.CreateBattleRequestFromSave(...)` + `LaunchBattleScene(...)`
    - 通关记录：`ActiveSave.ClearedChallengeIds`（键名 `kingroad_p1_s1`..`kingroad_p1_s7`）
-   - 王者勋章使用命名道具 `kingroad_medal`，通过 `RewardEntry.Item` 和 `RewardService.GrantRewards` 发放，用 `ActiveSave.GetItemCount("kingroad_medal")` 查询。兑换时先校验余额与可领取条件，再用 `AddItem` 扣减，遵循[存档与奖励契约](../progression/save-and-progression.md)。
-   - 首通奖励使用独立的 `claimFlagId`（如 `kingroad_p1_s1_first`），重复胜利走独立奖励分支。读档后复挑战应只发重复奖励。
+   - 王者精魄使用命名道具 `kingroad_medal`，通过 `RewardEntry.Item` 和 `RewardService.GrantRewards` 发放，用 `ActiveSave.GetItemCount("kingroad_medal")` 查询。兑换时先校验余额与可领取条件，再用 `AddItem` 扣减，遵循[存档与奖励契约](../progression/save-and-progression.md)。
+   - 首通奖励使用独立的 `claimFlagId`（如 `kingroad_p1_s1_first`），读档后再次获胜仍发每胜资源并判定掉蛋，已领取的首通奖励不再发放。
 3. **战前交互体验要求**：
    - 战前预览面板（`FightPanel_Res`）必须直观展示**敌方 9 宫格站位、头像、属性/职业与官方策略提示**；
    - 提供**「调整阵型」**快捷按钮（直接唤起 `TacticsPanelController`，关掉后立刻回到战前预览继续开战），消除战败后反复切面板的摩擦。
@@ -136,7 +151,7 @@
 | 精英 | 用熟悉的精灵重新组队 | 改变站位和技能协同，例如给治疗位增加保护，要求重新安排突破顺序 |
 | 英雄 | 检验成型队伍和高难破阵能力 | 组合先手、承伤与超杀节奏，在培养边界明确后验证多种可靠解法 |
 
-- **收集与补给**。兑换守关者、补图鉴，差少量资源时回到熟悉的关卡。若加入满星奖励，按一次性收益重新核算首兑节奏。
+- **收集与补给**。兑换守关者蛋、补图鉴，差少量资源时回到熟悉的关卡。若加入满星奖励，按一次性收益重新核算首兑节奏。
 - **三星与纪录**。一星通关即可推进，二星考察回合或存活，三星设关卡专属挑战，例如少人通关。允许先过关、换队后再补星。
 - **新宠验阵**。在相同关卡和难度下比较伤害、承伤、治疗、回合、存活与历史最佳阵容，让玩家看见新宠或换装的贡献。
 - **宫殿残局**。可探索从固定候选宠中选队破阵，隔离个人练度。首版不依赖宫殿、三星或战后统计。

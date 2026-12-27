@@ -1,0 +1,1425 @@
+{
+  "guarders": [
+    {
+      "name": "撒古特",
+      "officialPetId": 61,
+      "eggId": 10,
+      "egg": "eggs/egg_10.png",
+      "place": "乔乔森林",
+      "formationDesc": "第一行放置利爪，魔法特长等高输出精灵，优先击杀敌阵第一行精灵，第三行可放肉盾抵挡伤害，撒古特输出能力较低，可留在后面处理",
+      "portrait": "guarders/61.png",
+      "face": "guarders/61_face.png",
+      "power": 25000,
+      "cost": 80,
+      "reward": 20
+    },
+    {
+      "name": "爆甲吉斯",
+      "officialPetId": 64,
+      "eggId": 11,
+      "egg": "eggs/egg_11.png",
+      "place": "末日山",
+      "formationDesc": "针对敌阵薄弱的地方发动攻击，先击杀敌阵输出高的精灵——火箭鸡，第二行可放置肉盾抵挡伤害",
+      "portrait": "guarders/64.png",
+      "face": "guarders/64_face.png",
+      "power": 27000,
+      "cost": 80,
+      "reward": 20
+    },
+    {
+      "name": "蓝波蒂",
+      "officialPetId": 67,
+      "eggId": 12,
+      "egg": "eggs/egg_12.png",
+      "place": "蓝龙湾",
+      "formationDesc": "第一行和第三行放置利爪，射击等高输出精灵，清除对手高输出精灵，第二行可放置肉盾抵挡伤害，最后剩下的低输出精灵就很好解决了",
+      "portrait": "guarders/67.png",
+      "face": "guarders/67_face.png",
+      "power": 29000,
+      "cost": 90,
+      "reward": 25
+    },
+    {
+      "name": "怨毒灵宝",
+      "officialPetId": 70,
+      "eggId": 13,
+      "egg": "eggs/egg_13.png",
+      "place": "沙之迷城",
+      "formationDesc": "第一行放置肉盾在前排抵挡伤害，肉盾后面可放置高输出精灵负责击杀对手；第三行放置利爪，射击等高输出精灵，击杀对手高输出且防御力较低的精灵",
+      "portrait": "guarders/70.png",
+      "face": "guarders/70_face.png",
+      "power": 31000,
+      "cost": 90,
+      "reward": 25
+    },
+    {
+      "name": "卡雅公主",
+      "officialPetId": 73,
+      "eggId": 16,
+      "egg": "eggs/egg_16.png",
+      "place": "卡雅小筑",
+      "formationDesc": "第三行放置魔法等高输出精灵，优先击杀电刺小子，第二行放置肉盾抵挡伤害",
+      "portrait": "guarders/73.png",
+      "face": "guarders/73_face.png",
+      "power": 33000,
+      "cost": 100,
+      "reward": 30
+    },
+    {
+      "name": "寒冰骑士",
+      "officialPetId": 106,
+      "eggId": 24,
+      "egg": "eggs/egg_24.png",
+      "place": "冰雪方舟",
+      "formationDesc": "击中火力击破敌阵第一行精灵，第二行可放置肉盾抵抗伤害，第三行可放置平衡特长精灵与敌阵的十六对打",
+      "portrait": "guarders/106.png",
+      "face": "guarders/106_face.png",
+      "power": 35000,
+      "cost": 110,
+      "reward": 35
+    },
+    {
+      "name": "暗影所罗",
+      "officialPetId": 322,
+      "eggId": 41,
+      "egg": "eggs/egg_41.png",
+      "place": "流星草原",
+      "formationDesc": "第一行放置高输出精灵，优先击杀对方治疗，第三行放置肉盾抵挡伤害",
+      "portrait": "guarders/322.png",
+      "face": "guarders/322_face.png",
+      "power": 40000,
+      "cost": 120,
+      "reward": 40
+    }
+  ],
+  "nodes": [
+    {
+      "screen": "map",
+      "x": 48,
+      "y": 36,
+      "w": 1830,
+      "h": 1037,
+      "png": "map.png",
+      "layer": 0
+    },
+    {
+      "screen": "map",
+      "x": 1637,
+      "y": 168,
+      "w": 92,
+      "h": 97,
+      "png": "close.png",
+      "action": "close"
+    },
+    {
+      "screen": "map",
+      "x": 1738,
+      "y": 551,
+      "w": 73,
+      "h": 134,
+      "png": "next.png",
+      "action": "next"
+    },
+    {
+      "screen": "map",
+      "x": 114,
+      "y": 551,
+      "w": 73,
+      "h": 134,
+      "png": "prev.png",
+      "action": "prev"
+    },
+    {
+      "screen": "map",
+      "x": 647,
+      "y": 197,
+      "w": 653,
+      "h": 66,
+      "png": "banner.png",
+      "label": "$page",
+      "size": 30
+    },
+    {
+      "screen": "map",
+      "x": 239,
+      "y": 884,
+      "w": 165,
+      "h": 153,
+      "png": "rules.png",
+      "action": "tips"
+    },
+    {
+      "screen": "map",
+      "x": 410,
+      "y": 944,
+      "w": 114,
+      "h": 69,
+      "png": "button.png",
+      "label": "规则",
+      "size": 30,
+      "darkInk": true,
+      "action": "tips"
+    },
+    {
+      "screen": "map",
+      "x": 1390,
+      "y": 245,
+      "w": 58,
+      "h": 65,
+      "png": "item_1141.png"
+    },
+    {
+      "screen": "map",
+      "x": 1447,
+      "y": 245,
+      "w": 120,
+      "h": 65,
+      "label": "$balance",
+      "size": 32,
+      "darkInk": true
+    },
+    {
+      "screen": "map",
+      "x": 1460,
+      "y": 936,
+      "w": 170,
+      "h": 69,
+      "png": "button.png",
+      "label": "兑换",
+      "size": 30,
+      "darkInk": true,
+      "action": "shop"
+    },
+    {
+      "screen": "map",
+      "x": 535,
+      "y": 948,
+      "w": 170,
+      "h": 69,
+      "png": "button.png",
+      "label": "扫荡",
+      "size": 30,
+      "darkInk": true,
+      "action": "later",
+      "layer": 2
+    },
+    {
+      "screen": "map",
+      "x": 725,
+      "y": 948,
+      "w": 170,
+      "h": 69,
+      "png": "button.png",
+      "label": "强化",
+      "size": 30,
+      "darkInk": true,
+      "action": "later",
+      "layer": 2
+    },
+    {
+      "screen": "map",
+      "x": 915,
+      "y": 948,
+      "w": 170,
+      "h": 69,
+      "png": "button.png",
+      "label": "宫殿",
+      "size": 30,
+      "darkInk": true,
+      "action": "later",
+      "layer": 2
+    },
+    {
+      "screen": "map",
+      "x": 331,
+      "y": 455,
+      "w": 154,
+      "h": 163,
+      "png": "node0.png",
+      "label": "撒古特",
+      "size": 27,
+      "action": "fight",
+      "plateHeight": 46
+    },
+    {
+      "screen": "map",
+      "x": 542,
+      "y": 655,
+      "w": 154,
+      "h": 188,
+      "png": "node1.png",
+      "label": "爆甲吉斯",
+      "size": 27,
+      "action": "fight",
+      "index": 1,
+      "plateHeight": 46
+    },
+    {
+      "screen": "map",
+      "x": 862,
+      "y": 769,
+      "w": 154,
+      "h": 153,
+      "png": "node2.png",
+      "label": "蓝波蒂",
+      "size": 27,
+      "action": "fight",
+      "index": 2,
+      "plateHeight": 46
+    },
+    {
+      "screen": "map",
+      "x": 812,
+      "y": 436,
+      "w": 154,
+      "h": 169,
+      "png": "node3.png",
+      "label": "怨毒灵宝",
+      "size": 27,
+      "action": "fight",
+      "index": 3,
+      "plateHeight": 46
+    },
+    {
+      "screen": "map",
+      "x": 1150,
+      "y": 289,
+      "w": 154,
+      "h": 187,
+      "png": "node4.png",
+      "label": "卡雅公主",
+      "size": 27,
+      "action": "fight",
+      "index": 4,
+      "plateHeight": 46
+    },
+    {
+      "screen": "map",
+      "x": 1048,
+      "y": 598,
+      "w": 154,
+      "h": 177,
+      "png": "node5.png",
+      "label": "寒冰骑士",
+      "size": 27,
+      "action": "fight",
+      "index": 5,
+      "plateHeight": 46
+    },
+    {
+      "screen": "map",
+      "x": 1267,
+      "y": 779,
+      "w": 154,
+      "h": 172,
+      "png": "node6.png",
+      "label": "暗影所罗",
+      "size": 27,
+      "action": "fight",
+      "index": 6,
+      "plateHeight": 46
+    },
+    {
+      "screen": "future",
+      "x": 48,
+      "y": 36,
+      "w": 1830,
+      "h": 1037,
+      "png": "empty.png",
+      "layer": 0
+    },
+    {
+      "screen": "future",
+      "x": 1637,
+      "y": 168,
+      "w": 92,
+      "h": 97,
+      "png": "close.png",
+      "action": "close"
+    },
+    {
+      "screen": "future",
+      "x": 1738,
+      "y": 551,
+      "w": 73,
+      "h": 134,
+      "png": "next.png",
+      "action": "next"
+    },
+    {
+      "screen": "future",
+      "x": 114,
+      "y": 551,
+      "w": 73,
+      "h": 134,
+      "png": "prev.png",
+      "action": "prev"
+    },
+    {
+      "screen": "future",
+      "x": 647,
+      "y": 197,
+      "w": 653,
+      "h": 66,
+      "png": "banner.png",
+      "label": "$page",
+      "size": 30
+    },
+    {
+      "screen": "future",
+      "x": 239,
+      "y": 884,
+      "w": 165,
+      "h": 153,
+      "png": "rules.png",
+      "action": "tips"
+    },
+    {
+      "screen": "future",
+      "x": 410,
+      "y": 944,
+      "w": 114,
+      "h": 69,
+      "png": "button.png",
+      "label": "规则",
+      "size": 30,
+      "darkInk": true,
+      "action": "tips"
+    },
+    {
+      "screen": "future",
+      "x": 1390,
+      "y": 245,
+      "w": 58,
+      "h": 65,
+      "png": "item_1141.png"
+    },
+    {
+      "screen": "future",
+      "x": 1447,
+      "y": 245,
+      "w": 120,
+      "h": 65,
+      "label": "$balance",
+      "size": 32,
+      "darkInk": true
+    },
+    {
+      "screen": "future",
+      "x": 1460,
+      "y": 936,
+      "w": 170,
+      "h": 69,
+      "png": "button.png",
+      "label": "兑换",
+      "size": 30,
+      "darkInk": true,
+      "action": "shop"
+    },
+    {
+      "screen": "future",
+      "x": 535,
+      "y": 948,
+      "w": 170,
+      "h": 69,
+      "png": "button.png",
+      "label": "扫荡",
+      "size": 30,
+      "darkInk": true,
+      "action": "later",
+      "layer": 2
+    },
+    {
+      "screen": "future",
+      "x": 725,
+      "y": 948,
+      "w": 170,
+      "h": 69,
+      "png": "button.png",
+      "label": "强化",
+      "size": 30,
+      "darkInk": true,
+      "action": "later",
+      "layer": 2
+    },
+    {
+      "screen": "future",
+      "x": 915,
+      "y": 948,
+      "w": 170,
+      "h": 69,
+      "png": "button.png",
+      "label": "宫殿",
+      "size": 30,
+      "darkInk": true,
+      "action": "later",
+      "layer": 2
+    },
+    {
+      "screen": "future",
+      "x": 715,
+      "y": 458,
+      "w": 490,
+      "h": 190,
+      "png": "box.png",
+      "label": "敬请期待",
+      "size": 46
+    },
+    {
+      "screen": "fight",
+      "x": 46,
+      "y": 44,
+      "w": 1830,
+      "h": 1023,
+      "png": "fight.png",
+      "layer": 0
+    },
+    {
+      "screen": "fight",
+      "x": 1628,
+      "y": 165,
+      "w": 88,
+      "h": 93,
+      "png": "back.png",
+      "action": "close"
+    },
+    {
+      "screen": "fight",
+      "x": 739,
+      "y": 961,
+      "w": 470,
+      "h": 83,
+      "png": "challenge.png",
+      "action": "challenge"
+    },
+    {
+      "screen": "fight",
+      "x": 295,
+      "y": 234,
+      "w": 101,
+      "h": 100,
+      "png": "guarders/61_face.png",
+      "action": "fight"
+    },
+    {
+      "screen": "fight",
+      "x": 482,
+      "y": 234,
+      "w": 101,
+      "h": 100,
+      "png": "guarders/64_face.png",
+      "action": "fight",
+      "index": 1
+    },
+    {
+      "screen": "fight",
+      "x": 670,
+      "y": 234,
+      "w": 101,
+      "h": 100,
+      "png": "guarders/67_face.png",
+      "action": "fight",
+      "index": 2
+    },
+    {
+      "screen": "fight",
+      "x": 857,
+      "y": 234,
+      "w": 101,
+      "h": 100,
+      "png": "guarders/70_face.png",
+      "action": "fight",
+      "index": 3
+    },
+    {
+      "screen": "fight",
+      "x": 1044,
+      "y": 234,
+      "w": 101,
+      "h": 100,
+      "png": "guarders/73_face.png",
+      "action": "fight",
+      "index": 4
+    },
+    {
+      "screen": "fight",
+      "x": 1232,
+      "y": 234,
+      "w": 101,
+      "h": 100,
+      "png": "guarders/106_face.png",
+      "action": "fight",
+      "index": 5
+    },
+    {
+      "screen": "fight",
+      "x": 1419,
+      "y": 234,
+      "w": 101,
+      "h": 100,
+      "png": "guarders/322_face.png",
+      "action": "fight",
+      "index": 6
+    },
+    {
+      "screen": "fight",
+      "x": 278,
+      "y": 365,
+      "w": 332,
+      "h": 302,
+      "png": "$portrait"
+    },
+    {
+      "screen": "fight",
+      "x": 296,
+      "y": 675,
+      "w": 304,
+      "h": 50,
+      "label": "$place",
+      "size": 29
+    },
+    {
+      "screen": "fight",
+      "x": 296,
+      "y": 779,
+      "w": 304,
+      "h": 95,
+      "label": "$name",
+      "size": 37
+    },
+    {
+      "screen": "fight",
+      "x": 446,
+      "y": 933,
+      "w": 190,
+      "h": 60,
+      "label": "$power",
+      "size": 30
+    },
+    {
+      "screen": "fight",
+      "x": 655,
+      "y": 854,
+      "w": 152,
+      "h": 69,
+      "png": "button.png",
+      "label": "普通",
+      "size": 30,
+      "darkInk": true,
+      "action": "difficulty"
+    },
+    {
+      "screen": "fight",
+      "x": 824,
+      "y": 854,
+      "w": 152,
+      "h": 69,
+      "png": "button.png",
+      "label": "精英",
+      "size": 30,
+      "darkInk": true,
+      "action": "difficulty",
+      "index": 1
+    },
+    {
+      "screen": "fight",
+      "x": 993,
+      "y": 854,
+      "w": 152,
+      "h": 69,
+      "png": "button.png",
+      "label": "英雄",
+      "size": 30,
+      "darkInk": true,
+      "action": "difficulty",
+      "index": 2
+    },
+    {
+      "screen": "fight",
+      "x": 703,
+      "y": 375,
+      "w": 121,
+      "h": 121,
+      "label": "·",
+      "size": 38
+    },
+    {
+      "screen": "fight",
+      "x": 851,
+      "y": 375,
+      "w": 121,
+      "h": 121,
+      "label": "·",
+      "size": 38
+    },
+    {
+      "screen": "fight",
+      "x": 999,
+      "y": 375,
+      "w": 121,
+      "h": 121,
+      "label": "·",
+      "size": 38
+    },
+    {
+      "screen": "fight",
+      "x": 703,
+      "y": 523,
+      "w": 121,
+      "h": 121,
+      "label": "·",
+      "size": 38
+    },
+    {
+      "screen": "fight",
+      "x": 851,
+      "y": 523,
+      "w": 121,
+      "h": 121,
+      "png": "$face"
+    },
+    {
+      "screen": "fight",
+      "x": 999,
+      "y": 523,
+      "w": 121,
+      "h": 121,
+      "label": "·",
+      "size": 38
+    },
+    {
+      "screen": "fight",
+      "x": 703,
+      "y": 671,
+      "w": 121,
+      "h": 121,
+      "label": "·",
+      "size": 38
+    },
+    {
+      "screen": "fight",
+      "x": 851,
+      "y": 671,
+      "w": 121,
+      "h": 121,
+      "label": "·",
+      "size": 38
+    },
+    {
+      "screen": "fight",
+      "x": 999,
+      "y": 671,
+      "w": 121,
+      "h": 121,
+      "label": "·",
+      "size": 38
+    },
+    {
+      "screen": "fight",
+      "x": 1245,
+      "y": 380,
+      "w": 435,
+      "h": 45,
+      "label": "首通丰厚奖励",
+      "size": 32
+    },
+    {
+      "screen": "fight",
+      "x": 1254,
+      "y": 428,
+      "w": 228,
+      "h": 46,
+      "label": "金币、经验果",
+      "size": 28
+    },
+    {
+      "screen": "fight",
+      "x": 1477,
+      "y": 426,
+      "w": 44,
+      "h": 49,
+      "png": "item_1141.png"
+    },
+    {
+      "screen": "fight",
+      "x": 1521,
+      "y": 428,
+      "w": 126,
+      "h": 46,
+      "label": "$reward",
+      "size": 29
+    },
+    {
+      "screen": "fight",
+      "x": 1257,
+      "y": 491,
+      "w": 111,
+      "h": 111,
+      "png": "$egg"
+    },
+    {
+      "screen": "fight",
+      "x": 1368,
+      "y": 485,
+      "w": 307,
+      "h": 41,
+      "label": "每次破阵得养成资源",
+      "size": 26
+    },
+    {
+      "screen": "fight",
+      "x": 1368,
+      "y": 526,
+      "w": 307,
+      "h": 39,
+      "label": "及王者精魄",
+      "size": 26
+    },
+    {
+      "screen": "fight",
+      "x": 1359,
+      "y": 566,
+      "w": 320,
+      "h": 46,
+      "label": "$drop",
+      "size": 26
+    },
+    {
+      "screen": "fight",
+      "x": 1250,
+      "y": 657,
+      "w": 425,
+      "h": 49,
+      "label": "破阵提示",
+      "size": 31
+    },
+    {
+      "screen": "fight",
+      "x": 1259,
+      "y": 706,
+      "w": 407,
+      "h": 188,
+      "label": "$tip",
+      "size": 24
+    },
+    {
+      "screen": "fight",
+      "x": 1320,
+      "y": 922,
+      "w": 79,
+      "h": 92,
+      "png": "tactics.png",
+      "action": "tactics"
+    },
+    {
+      "screen": "fight",
+      "x": 1405,
+      "y": 934,
+      "w": 194,
+      "h": 69,
+      "png": "button.png",
+      "label": "调整阵型",
+      "size": 30,
+      "darkInk": true,
+      "action": "tactics"
+    },
+    {
+      "screen": "shop",
+      "x": 225,
+      "y": 108,
+      "w": 1456,
+      "h": 931,
+      "png": "store.png",
+      "layer": 0
+    },
+    {
+      "screen": "shop",
+      "x": 793,
+      "y": 95,
+      "w": 334,
+      "h": 90,
+      "png": "heading.png"
+    },
+    {
+      "screen": "shop",
+      "x": 1563,
+      "y": 138,
+      "w": 90,
+      "h": 95,
+      "png": "close.png",
+      "action": "close"
+    },
+    {
+      "screen": "shop",
+      "x": 320,
+      "y": 161,
+      "w": 58,
+      "h": 65,
+      "png": "item_1141.png"
+    },
+    {
+      "screen": "shop",
+      "x": 377,
+      "y": 161,
+      "w": 120,
+      "h": 65,
+      "label": "$balance",
+      "size": 32
+    },
+    {
+      "screen": "shop",
+      "x": 366,
+      "y": 219,
+      "w": 216,
+      "h": 216,
+      "png": "card.png"
+    },
+    {
+      "screen": "shop",
+      "x": 384,
+      "y": 234,
+      "w": 180,
+      "h": 180,
+      "png": "eggs/egg_10.png",
+      "action": "buy"
+    },
+    {
+      "screen": "shop",
+      "x": 329,
+      "y": 434,
+      "w": 290,
+      "h": 47,
+      "label": "撒古特蛋",
+      "size": 31
+    },
+    {
+      "screen": "shop",
+      "x": 413,
+      "y": 480,
+      "w": 43,
+      "h": 48,
+      "png": "item_1141.png"
+    },
+    {
+      "screen": "shop",
+      "x": 451,
+      "y": 478,
+      "w": 90,
+      "h": 50,
+      "label": "80",
+      "size": 30
+    },
+    {
+      "screen": "shop",
+      "x": 389,
+      "y": 530,
+      "w": 170,
+      "h": 69,
+      "png": "button.png",
+      "label": "保底兑换",
+      "size": 30,
+      "darkInk": true,
+      "action": "buy"
+    },
+    {
+      "screen": "shop",
+      "x": 690,
+      "y": 219,
+      "w": 216,
+      "h": 216,
+      "png": "card.png"
+    },
+    {
+      "screen": "shop",
+      "x": 708,
+      "y": 234,
+      "w": 180,
+      "h": 180,
+      "png": "eggs/egg_11.png",
+      "action": "buy",
+      "index": 1
+    },
+    {
+      "screen": "shop",
+      "x": 653,
+      "y": 434,
+      "w": 290,
+      "h": 47,
+      "label": "爆甲吉斯蛋",
+      "size": 31
+    },
+    {
+      "screen": "shop",
+      "x": 737,
+      "y": 480,
+      "w": 43,
+      "h": 48,
+      "png": "item_1141.png"
+    },
+    {
+      "screen": "shop",
+      "x": 775,
+      "y": 478,
+      "w": 90,
+      "h": 50,
+      "label": "80",
+      "size": 30
+    },
+    {
+      "screen": "shop",
+      "x": 713,
+      "y": 530,
+      "w": 170,
+      "h": 69,
+      "png": "button.png",
+      "label": "保底兑换",
+      "size": 30,
+      "darkInk": true,
+      "action": "buy",
+      "index": 1
+    },
+    {
+      "screen": "shop",
+      "x": 1014,
+      "y": 219,
+      "w": 216,
+      "h": 216,
+      "png": "card.png"
+    },
+    {
+      "screen": "shop",
+      "x": 1032,
+      "y": 234,
+      "w": 180,
+      "h": 180,
+      "png": "eggs/egg_12.png",
+      "action": "buy",
+      "index": 2
+    },
+    {
+      "screen": "shop",
+      "x": 977,
+      "y": 434,
+      "w": 290,
+      "h": 47,
+      "label": "蓝波蒂蛋",
+      "size": 31
+    },
+    {
+      "screen": "shop",
+      "x": 1061,
+      "y": 480,
+      "w": 43,
+      "h": 48,
+      "png": "item_1141.png"
+    },
+    {
+      "screen": "shop",
+      "x": 1099,
+      "y": 478,
+      "w": 90,
+      "h": 50,
+      "label": "90",
+      "size": 30
+    },
+    {
+      "screen": "shop",
+      "x": 1037,
+      "y": 530,
+      "w": 170,
+      "h": 69,
+      "png": "button.png",
+      "label": "保底兑换",
+      "size": 30,
+      "darkInk": true,
+      "action": "buy",
+      "index": 2
+    },
+    {
+      "screen": "shop",
+      "x": 1338,
+      "y": 219,
+      "w": 216,
+      "h": 216,
+      "png": "card.png"
+    },
+    {
+      "screen": "shop",
+      "x": 1356,
+      "y": 234,
+      "w": 180,
+      "h": 180,
+      "png": "eggs/egg_13.png",
+      "action": "buy",
+      "index": 3
+    },
+    {
+      "screen": "shop",
+      "x": 1301,
+      "y": 434,
+      "w": 290,
+      "h": 47,
+      "label": "怨毒灵宝蛋",
+      "size": 31
+    },
+    {
+      "screen": "shop",
+      "x": 1385,
+      "y": 480,
+      "w": 43,
+      "h": 48,
+      "png": "item_1141.png"
+    },
+    {
+      "screen": "shop",
+      "x": 1423,
+      "y": 478,
+      "w": 90,
+      "h": 50,
+      "label": "90",
+      "size": 30
+    },
+    {
+      "screen": "shop",
+      "x": 1361,
+      "y": 530,
+      "w": 170,
+      "h": 69,
+      "png": "button.png",
+      "label": "保底兑换",
+      "size": 30,
+      "darkInk": true,
+      "action": "buy",
+      "index": 3
+    },
+    {
+      "screen": "shop",
+      "x": 528,
+      "y": 609,
+      "w": 216,
+      "h": 216,
+      "png": "card.png"
+    },
+    {
+      "screen": "shop",
+      "x": 546,
+      "y": 624,
+      "w": 180,
+      "h": 180,
+      "png": "eggs/egg_16.png",
+      "action": "buy",
+      "index": 4
+    },
+    {
+      "screen": "shop",
+      "x": 491,
+      "y": 824,
+      "w": 290,
+      "h": 47,
+      "label": "卡雅公主蛋",
+      "size": 31
+    },
+    {
+      "screen": "shop",
+      "x": 575,
+      "y": 870,
+      "w": 43,
+      "h": 48,
+      "png": "item_1141.png"
+    },
+    {
+      "screen": "shop",
+      "x": 613,
+      "y": 868,
+      "w": 90,
+      "h": 50,
+      "label": "100",
+      "size": 30
+    },
+    {
+      "screen": "shop",
+      "x": 551,
+      "y": 920,
+      "w": 170,
+      "h": 69,
+      "png": "button.png",
+      "label": "保底兑换",
+      "size": 30,
+      "darkInk": true,
+      "action": "buy",
+      "index": 4
+    },
+    {
+      "screen": "shop",
+      "x": 852,
+      "y": 609,
+      "w": 216,
+      "h": 216,
+      "png": "card.png"
+    },
+    {
+      "screen": "shop",
+      "x": 870,
+      "y": 624,
+      "w": 180,
+      "h": 180,
+      "png": "eggs/egg_24.png",
+      "action": "buy",
+      "index": 5
+    },
+    {
+      "screen": "shop",
+      "x": 815,
+      "y": 824,
+      "w": 290,
+      "h": 47,
+      "label": "寒冰骑士蛋",
+      "size": 31
+    },
+    {
+      "screen": "shop",
+      "x": 899,
+      "y": 870,
+      "w": 43,
+      "h": 48,
+      "png": "item_1141.png"
+    },
+    {
+      "screen": "shop",
+      "x": 937,
+      "y": 868,
+      "w": 90,
+      "h": 50,
+      "label": "110",
+      "size": 30
+    },
+    {
+      "screen": "shop",
+      "x": 875,
+      "y": 920,
+      "w": 170,
+      "h": 69,
+      "png": "button.png",
+      "label": "保底兑换",
+      "size": 30,
+      "darkInk": true,
+      "action": "buy",
+      "index": 5
+    },
+    {
+      "screen": "shop",
+      "x": 1176,
+      "y": 609,
+      "w": 216,
+      "h": 216,
+      "png": "card.png"
+    },
+    {
+      "screen": "shop",
+      "x": 1194,
+      "y": 624,
+      "w": 180,
+      "h": 180,
+      "png": "eggs/egg_41.png",
+      "action": "buy",
+      "index": 6
+    },
+    {
+      "screen": "shop",
+      "x": 1139,
+      "y": 824,
+      "w": 290,
+      "h": 47,
+      "label": "暗影所罗蛋",
+      "size": 31
+    },
+    {
+      "screen": "shop",
+      "x": 1223,
+      "y": 870,
+      "w": 43,
+      "h": 48,
+      "png": "item_1141.png"
+    },
+    {
+      "screen": "shop",
+      "x": 1261,
+      "y": 868,
+      "w": 90,
+      "h": 50,
+      "label": "120",
+      "size": 30
+    },
+    {
+      "screen": "shop",
+      "x": 1199,
+      "y": 920,
+      "w": 170,
+      "h": 69,
+      "png": "button.png",
+      "label": "保底兑换",
+      "size": 30,
+      "darkInk": true,
+      "action": "buy",
+      "index": 6
+    },
+    {
+      "screen": "confirm",
+      "x": 533,
+      "y": 296,
+      "w": 848,
+      "h": 521,
+      "png": "confirm.png",
+      "layer": 0
+    },
+    {
+      "screen": "confirm",
+      "x": 616,
+      "y": 388,
+      "w": 180,
+      "h": 180,
+      "png": "$egg"
+    },
+    {
+      "screen": "confirm",
+      "x": 814,
+      "y": 408,
+      "w": 464,
+      "h": 70,
+      "label": "$eggName",
+      "size": 38
+    },
+    {
+      "screen": "confirm",
+      "x": 910,
+      "y": 491,
+      "w": 70,
+      "h": 80,
+      "png": "item_1141.png"
+    },
+    {
+      "screen": "confirm",
+      "x": 987,
+      "y": 498,
+      "w": 157,
+      "h": 64,
+      "label": "$cost",
+      "size": 35
+    },
+    {
+      "screen": "confirm",
+      "x": 620,
+      "y": 590,
+      "w": 690,
+      "h": 65,
+      "label": "兑换功能暂未开放",
+      "size": 30
+    },
+    {
+      "screen": "confirm",
+      "x": 739,
+      "y": 689,
+      "w": 179,
+      "h": 69,
+      "png": "button.png",
+      "label": "确定",
+      "size": 30,
+      "darkInk": true,
+      "action": "close"
+    },
+    {
+      "screen": "confirm",
+      "x": 1020,
+      "y": 689,
+      "w": 178,
+      "h": 69,
+      "png": "button.png",
+      "label": "取消",
+      "size": 30,
+      "darkInk": true,
+      "action": "close"
+    },
+    {
+      "screen": "confirm",
+      "x": 1250,
+      "y": 306,
+      "w": 90,
+      "h": 95,
+      "action": "close"
+    },
+    {
+      "screen": "tips",
+      "x": 589,
+      "y": 339,
+      "w": 755,
+      "h": 465,
+      "png": "tips.png",
+      "layer": 0
+    },
+    {
+      "screen": "tips",
+      "x": 680,
+      "y": 380,
+      "w": 560,
+      "h": 64,
+      "label": "王者之路 · 挑战规则",
+      "size": 38
+    },
+    {
+      "screen": "tips",
+      "x": 626,
+      "y": 465,
+      "w": 678,
+      "h": 49,
+      "label": "破阵有机会获得守关 Boss 蛋，可到精灵医院孵化。",
+      "size": 27
+    },
+    {
+      "screen": "tips",
+      "x": 626,
+      "y": 516,
+      "w": 678,
+      "h": 49,
+      "label": "每次破阵必得养成资源和王者精魄。",
+      "size": 27
+    },
+    {
+      "screen": "tips",
+      "x": 626,
+      "y": 567,
+      "w": 678,
+      "h": 49,
+      "label": "首次破阵额外奖励金币、经验果和王者精魄。",
+      "size": 27
+    },
+    {
+      "screen": "tips",
+      "x": 626,
+      "y": 618,
+      "w": 678,
+      "h": 49,
+      "label": "可在兑换商店用王者精魄保底兑换对应的蛋。",
+      "size": 27
+    },
+    {
+      "screen": "tips",
+      "x": 852,
+      "y": 691,
+      "w": 225,
+      "h": 69,
+      "png": "button.png",
+      "label": "知道了",
+      "size": 30,
+      "darkInk": true,
+      "action": "close"
+    },
+    {
+      "screen": "tips",
+      "x": 1220,
+      "y": 345,
+      "w": 103,
+      "h": 100,
+      "action": "close"
+    }
+  ]
+}

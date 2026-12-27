@@ -171,7 +171,7 @@ namespace Aoqi.Runtime.UI
         void BuildDebugToggleButton()
         {
             if (debugToggleBtn != null || stageRoot == null) return;
-            debugToggleBtn = CollectionAssetStore.Node(stageRoot, "PrologueDebugToggleBtn", 1756, 14, 150, 42);
+            debugToggleBtn = CollectionAssetStore.Node(stageRoot, "PrologueDebugToggleBtn", 1756, 180, 150, 42);
             var img = debugToggleBtn.gameObject.AddComponent<Image>();
             img.color = new Color32(28, 52, 98, 224);
             var btn = debugToggleBtn.gameObject.AddComponent<Button>();
@@ -215,7 +215,8 @@ namespace Aoqi.Runtime.UI
 
         void BuildDebugPanel()
         {
-            debugPanel = CollectionAssetStore.Node(stageRoot, "PrologueDebugPanel", 1360, 66, 546, 860);
+            // Leave the toggle clickable to the right and the journey buttons above.
+            debugPanel = CollectionAssetStore.Node(stageRoot, "PrologueDebugPanel", 1194, 156, 546, 860);
             var bg = debugPanel.gameObject.AddComponent<Image>();
             bg.color = new Color32(14, 22, 42, 242);
 
@@ -1909,6 +1910,8 @@ namespace Aoqi.Runtime.UI
             if (bar != null) bar.gameObject.SetActive(visible);
             var story = stageRoot.Find("StoryJourney");
             if (story != null) story.gameObject.SetActive(visible && !IsActive);
+            var kingRoad = stageRoot.Find("KingRoadEntry");
+            if (kingRoad != null) kingRoad.gameObject.SetActive(visible && !IsActive);
             var portals = stageRoot.Find("WorldPortalLayer");
             if (portals != null) portals.gameObject.SetActive(visible);
         }
