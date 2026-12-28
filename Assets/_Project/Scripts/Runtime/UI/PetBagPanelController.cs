@@ -220,6 +220,13 @@ namespace Aoqi.Runtime.UI
                     button.onClick.AddListener(() =>
                     {
                         pending = null;
+                        if (ui.Optional.Length > 6 && button == ui.Optional[6] && ui.DevPanels[3] != null)
+                        {
+                            mode = 1;
+                            devTab = 3;
+                            Refresh();
+                            return;
+                        }
                         Toast($"「{button.name}」暂未开放，敬请期待！");
                     });
             BindHover(ui.NormalCard, false);
@@ -306,7 +313,7 @@ namespace Aoqi.Runtime.UI
             pets = save.GetBagPets();
             pets = sort switch
             {
-                1 => pets.OrderByDescending(PetAssetCache.ComputeCombatPower).ToList(),
+                1 => pets.OrderByDescending(p => SnapshotV1(p).CurrentPower).ToList(),
                 2 => pets.OrderByDescending(p => p.Level).ToList(),
                 3 => pets.OrderBy(OfficialId).ToList(),
                 _ => pets
@@ -342,10 +349,13 @@ namespace Aoqi.Runtime.UI
                 slot.Name.text = PetAssetCache.GetPetName(pet);
                 slot.Name.color = isSel ? new Color32(255, 252, 214, 255) : Color.white;
                 slot.Level.text = $"lv:{pet.Level}";
-                int maxHp = PetAssetCache.Snapshot(pet).FinalStats[(int)Stat.Hp];
-                slot.Health.text = $"{pet.CurrentHp}/{maxHp}";
+                int maxHp = SnapshotV1(pet).Final[6];
+                // Until combat switches to v1 the stored HP may use a legacy maximum.
+                int displayHp = pet.CurrentHp <= 0 ? 0 :
+                    (int)Math.Clamp((long)pet.CurrentHp * maxHp / Math.Max(1, pet.MaxHp), 1L, maxHp);
+                slot.Health.text = $"{displayHp}/{maxHp}";
                 slot.Health.color = isSel ? new Color32(42, 24, 92, 255) : new Color32(230, 242, 255, 255);
-                slot.Hp.fillAmount = Mathf.Clamp01((float)pet.CurrentHp / Math.Max(1, maxHp));
+                slot.Hp.fillAmount = Mathf.Clamp01((float)displayHp / Math.Max(1, maxHp));
                 slot.Deployed.SetActive(save.IsPetDeployed(pet.InstanceId));
             }
             bool hasPet = selected != null;
@@ -397,6 +407,9 @@ namespace Aoqi.Runtime.UI
         static Sprite Icon(Sprite[] icons, int index) =>
             icons != null && (uint)index < icons.Length && icons[index] != null ? icons[index] : null;
 
+        PetSnapshotV1 SnapshotV1(OwnedPetInstance pet) =>
+            PetStatCalculatorV1.ComputeFromSave(Catalog, Save, pet.InstanceId);
+
         void Render(OwnedPetInstance pet)
         {
             var tpl = PetAssetCache.GetTemplate(pet.UnitId);
@@ -410,10 +423,10 @@ namespace Aoqi.Runtime.UI
             SetIcon(ui.Role, tpl == null ? null : Icon(ui.Roles, (int)tpl.Role) ?? cache.GetRoleIcon(tpl.Role));
             ui.Elite.image.sprite = pet.IsElite ? ui.EliteOn : ui.EliteOff;
             var cfg = GameFlowManager.Instance.ProgressionConfig;
-            var snapshot = PetAssetCache.Snapshot(pet);
+            var snapshot = SnapshotV1(pet);
             // Five existing Flash crests share the first sprite between the two lowest tiers.
-            int grade = Math.Max(0, snapshot.TalentTierIndex - 1);
-            ui.Power.Render(snapshot.TotalPower);
+            int grade = Math.Max(0, snapshot.Tier - 1);
+            ui.Power.Render(snapshot.CurrentPower);
             if (ui.ModernInfo != null && ui.ExtremePower?.Cells?.Length > 0)
                 ui.ExtremePower.Render(snapshot.ExtremePower);
             if (mode == 1)
@@ -451,8 +464,8 @@ namespace Aoqi.Runtime.UI
                     }
                 }
 
-                if (ui.DevStarBarFill != null) ui.DevStarBarFill.fillAmount = (float)snapshot.StarGodPower / snapshot.MaxStarGodPower;
-                if (ui.DevStarPowerText != null) ui.DevStarPowerText.text = $"{snapshot.StarGodPower}/{snapshot.MaxStarGodPower}";
+                if (ui.DevStarBarFill != null) ui.DevStarBarFill.fillAmount = (float)snapshot.StarPower / 1050;
+                if (ui.DevStarPowerText != null) ui.DevStarPowerText.text = $"{snapshot.StarPower}/1050";
                 RenderAbility(tpl != null, snapshot);
                 RenderCultivation();
                 return;
@@ -471,12 +484,18 @@ namespace Aoqi.Runtime.UI
                 ui.Exp.fillAmount = progress.Level;
                 ui.ClassicExp.gameObject.SetActive(ui.ModernInfo == null || !ui.ModernInfo.activeSelf);
                 ui.ClassicExp.text = progress.Text;
-                ui.Gift.text = snapshot.TalentTier;
+                if (ui.ModernInfo != null)
+                {
+                    var value = ui.ModernInfo.transform.Find("potentialValue")?.GetComponent<TMP_Text>();
+                    if (value != null) value.text = pet.PotentialSuspended ? "待重选" :
+                        $"{Catalog.PotentialName(pet.BoundPotentialId)} Lv.{pet.PotentialLevel}";
+                }
+                ui.Gift.text = PetStatCalculator.TierName(snapshot.Tier);
                 ui.Crest.sprite = ui.Crests[grade];
                 ui.Talent.fillAmount = (float)snapshot.TalentPower / snapshot.MaxTalentPower;
-                int count = snapshot.StarGodCount;
-                ui.StarCount.text = $"{count}/5";
-                ui.Stars.fillAmount = count / 5f;
+                int count = snapshot.StarCount;
+                ui.StarCount.text = $"{count}/3";
+                ui.Stars.fillAmount = count / 3f;
                 normal = tpl?.NormalSkill;
                 super = tpl?.SuperSkill;
                 ui.NormalName.text = normal?.Name ?? "";
@@ -504,16 +523,19 @@ namespace Aoqi.Runtime.UI
             }
         }
 
-        void RenderAbility(bool hasTemplate, ComputedPetSnapshot snapshot)
+        void RenderAbility(bool hasTemplate, PetSnapshotV1 snapshot)
         {
             for (int i = 0; i < Stats.Length; i++)
             {
-                var stat = Stats[i];
-                ui.Values[i].text = !hasTemplate ? "—" : snapshot.FinalStats[(int)stat].ToString();
+                bool effective = i != snapshot.ExcludedTalent;
+                ui.Values[i].text = !hasTemplate ? "—" : snapshot.Final[i].ToString();
                 var bonus = ui.Values[i].transform.parent.Find("bonus" + i)?.GetComponent<TMP_Text>();
-                if (bonus != null) bonus.text = "+" + snapshot.StarGodBonusStats[(int)stat];
+                if (bonus != null) bonus.text = "+" + snapshot.StarBonus[i];
                 for (int j = 0; j < 5; j++)
-                    ui.TalentStars[i*5+j].sprite = j < snapshot.TalentStars[(int)stat] ? ui.Gold : ui.Blank;
+                {
+                    ui.TalentStars[i*5+j].color = effective ? Color.white : new Color(.5f,.5f,.5f,.65f);
+                    ui.TalentStars[i*5+j].sprite = j < snapshot.TalentStars[i] ? ui.Gold : ui.Blank;
+                }
             }
         }
 

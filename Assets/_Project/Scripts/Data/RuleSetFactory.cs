@@ -10,7 +10,7 @@ using static Aoqi.Core.Element;
 
 namespace Aoqi.Data
 {
-    public static class RuleSetFactory
+    public static partial class RuleSetFactory
     {
         public static RuleSet CreateFiveKingsV1()
         {

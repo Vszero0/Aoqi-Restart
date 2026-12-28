@@ -59,12 +59,17 @@ namespace Aoqi.Runtime.UI
         GameFlowManager Flow => GameFlowManager.Instance;
         PlayerSaveProfile Save => Flow.ActiveSave;
         CultivationConfigs Config => Flow.Cultivation;
-        PetCultivationService cultivation;
+        CultivationV1Catalog Catalog => Flow.CultivationV1;
+        PetCultivationServiceV1 cultivation;
+        Dictionary<int, StarGodDefinition> definitions;
         Dictionary<int, Sprite> icons;
         readonly List<StarGodInstance> tray = new();
         List<OwnedPetInstance> pets;
         OwnedPetInstance pet;
-        StarGodInstance selected;
+        StarGodInstance selected, material;
+        Button fusion;
+        TMP_Text fusionText;
+        bool choosingFood;
         StarGodInstance[] stars, essences;
         StarGodDefinition[] golds;
         StarGodDefinition preview;
@@ -113,16 +118,32 @@ namespace Aoqi.Runtime.UI
                 int index = i;
                 ui.Pets[i].Button.onClick.AddListener(() => SelectPet(firstPet + index));
             }
+            fusion = Instantiate(ui.Equip, ui.Equip.transform.parent, false);
+            fusion.name = "ManualFusion";
+            ((RectTransform)fusion.transform).anchoredPosition = new Vector2(300, -638);
+            fusionText = fusion.GetComponentInChildren<TMP_Text>(true);
+            fusion.onClick.AddListener(ManualFusion);
             ui.Equip.onClick.AddListener(() => ChangeEquipment(-1));
             ui.AutoFusion.onClick.AddListener(() => Feed(null));
             BindSlots(ui.Tray, null);
+            for (int i = 3; i < ui.Wheel.Length; i++) ui.Wheel[i].Button.gameObject.SetActive(false);
+            ((RectTransform)ui.Wheel[1].Button.transform).anchoredPosition = new Vector2(119, -486);
+            ((RectTransform)ui.Wheel[2].Button.transform).anchoredPosition = new Vector2(509, -486);
             BindSlots(ui.Wheel, i =>
             {
                 if (ui.Wheel[i].Star != null) SelectStar(ui.Wheel[i].Star);
                 else if (selected != null && !IsEquipped(selected)) ChangeEquipment(i);
                 else Toast("请先选择背包中的星神！");
             });
-            BindSlots(ui.Stars, i => SelectStar(ui.Stars[i].Star));
+            BindSlots(ui.Stars, i =>
+            {
+                var candidate = ui.Stars[i].Star;
+                if (!choosingFood) { SelectStar(candidate); return; }
+                if (candidate == selected || candidate.Locked) { Toast("请选择其他未锁定的星神。"); return; }
+                material = candidate;
+                fusionText.text = "确认吞噬";
+                ui.Details.text = $"{definitions[selected.ConfigId].Name} Lv.{selected.Level} 将吞噬\n{definitions[material.ConfigId].Name} Lv.{material.Level}（消耗后消失）";
+            });
             BindSlots(ui.Essences, i => Feed(ui.Essences[i].Star));
             BindSlots(ui.GoldCells, i => { preview = ui.GoldCells[i].Definition; RefreshModal(); });
             BindPager(ui.StarPager, delta => { starPage += delta; RefreshGrids(); });
@@ -155,17 +176,27 @@ namespace Aoqi.Runtime.UI
             pager.Next.onClick.AddListener(() => move(1));
         }
 
-        public void Open(bool startInPackage = false)
+        public void Open(bool startInPackage = false, string petId = null)
         {
             EnsureBound();
-            cultivation = new PetCultivationService(Save, Flow.FullUnitCatalog, Flow.ProgressionConfig, Config);
+            cultivation = new PetCultivationServiceV1(Save, Catalog, Flow.ProgressionConfig, Config);
+            definitions = Catalog.Stars.Values.ToDictionary(x => x.Id, x => Present(x, Config));
+            var essence = new CultivationEconomyV1(Catalog).Essence;
+            for (int i = 0; i < essence.Length; i++)
+            {
+                int id = 41 + i;
+                definitions[id] = new StarGodDefinition { Id = id, Name = Config.Stars[id].Name,
+                    Quality = StarQuality.Essence, SupplyExp = essence[i] };
+            }
             pets = Save.GetBagPets();
             pets.AddRange(Save.GetWarehousePets());
-            pet = pets.FirstOrDefault();
+            pet = pets.Find(x => x.InstanceId == petId) ?? pets.FirstOrDefault();
             selected = null;
             tray.Clear();
-            firstPet = starPage = essencePage = goldPage = 0;
-            golds = Config.Stars.Values.Where(x => x.Quality == StarQuality.Gold).OrderBy(x => x.Id).ToArray();
+            tray.AddRange(Save.OwnedStarGods.Where(x => x.AwaitingPickup && !x.CultivationQuarantined && definitions.ContainsKey(x.ConfigId)));
+            firstPet = pet == null ? 0 : pets.IndexOf(pet) / ui.Pets.Length * ui.Pets.Length;
+            starPage = essencePage = goldPage = 0;
+            golds = definitions.Values.Where(x => x.Quality == StarQuality.Gold).OrderBy(x => x.Id).ToArray();
             preview = golds[0];
             gameObject.SetActive(true);
             ShowPackage(startInPackage);
@@ -204,7 +235,20 @@ namespace Aoqi.Runtime.UI
             if (visible) RefreshModal();
         }
 
-        bool Lit(int i) => i == 0 || i == Save.ActiveHuntMentor;
+        // Only the localized labels come from the frozen panel's catalog.
+        internal static StarGodDefinition Present(StarGodV1 star, CultivationConfigs labels)
+        {
+            var label = labels.Stars[star.Id];
+            return new StarGodDefinition
+            {
+                Id = star.Id, Name = label.Name, Stat = label.Stat, Percent = star.ValueKind == "percentBp",
+                Quality = star.Quality switch { "A" => StarQuality.Gold, "B" => StarQuality.Purple, _ => StarQuality.Blue },
+                SupplyExp = star.SupplyExp, Power = star.Levels.Select(x => x.BattlePower).ToArray(),
+                Values = star.Levels.Select(x => x.Value).ToArray()
+            };
+        }
+
+        bool Lit(int i) => cultivation.IsLit(i);
 
         void RefreshHunt()
         {
@@ -216,7 +260,7 @@ namespace Aoqi.Runtime.UI
                 // Dim mentors remain clickable so the player can see how to light them.
                 ui.Mentors[i].image.color = Lit(i) ? Color.white : new Color(.42f, .42f, .48f, 1);
                 ui.Glows[i].enabled = Lit(i);
-                ui.Costs[i].text = $"{Config.Mentors[i].Gold} 金币";
+                ui.Costs[i].text = $"{Catalog.HuntGold[i]} 金币";
             }
             for (int i = 0; i < ui.Tray.Length; i++)
                 Draw(ref ui.Tray[i], tray.ElementAtOrDefault(i));
@@ -229,31 +273,31 @@ namespace Aoqi.Runtime.UI
                 Toast("请先点击已点亮的星神使猎星，有概率点亮更高级星神使！");
                 return;
             }
-            int cost = Config.Mentors[index].Gold;
+            int cost = Catalog.HuntGold[index];
             if (Save.Gold < cost) { Toast($"金币不足！需要 {cost} 金币"); return; }
-            int previous = Save.ActiveHuntMentor;
-            if (tray.Count == ui.Tray.Length) tray.Clear();
+            bool nextWasLit = Lit(index + 1);
+            if (tray.Count >= ui.Tray.Length) { Toast("猎星盘已满，请先收取！"); return; }
             var got = cultivation.Hunt(index);
             if (got == null) { RefreshHunt(); Toast("星神碎片已达上限，请先兑换！"); return; }
             Flow.SaveActive();
             tray.Add(got);
             RefreshHunt();
-            var def = Config.Stars[got.ConfigId];
-            string lit = Save.ActiveHuntMentor > previous ? $"点亮了「{MentorNames[Save.ActiveHuntMentor]}」！" : "";
+            var def = definitions[got.ConfigId];
+            string lit = !nextWasLit && Lit(index + 1) ? $"点亮了「{MentorNames[index + 1]}」！" : "";
             Toast($"获得【{QualityNames[(int)def.Quality]}】{def.Name}！{lit}");
         }
 
         void Burst()
         {
-            if (tray.Count == ui.Tray.Length) tray.Clear();
+            if (tray.Count >= ui.Tray.Length) { Toast("猎星盘已满，请先收取！"); return; }
             int limit = Math.Min(10, ui.Tray.Length - tray.Count);
             int before = Save.StarFragments, count = 0;
             int[] totals = new int[4];
             string reason = "";
             while (count < limit)
             {
-                int m = Save.ActiveHuntMentor;
-                if (Save.Gold < Config.Mentors[m].Gold)
+                int m = Enumerable.Range(0, 5).Last(Lit);
+                if (Save.Gold < Catalog.HuntGold[m])
                 {
                     reason = m == 0 ? "金币不足！" : $"金币不足，已保留「{MentorNames[m]}」！";
                     break;
@@ -261,7 +305,7 @@ namespace Aoqi.Runtime.UI
                 var got = cultivation.Hunt(m);
                 if (got == null) { reason = "请先兑换碎片！"; break; }
                 tray.Add(got);
-                totals[(int)Config.Stars[got.ConfigId].Quality]++;
+                totals[(int)definitions[got.ConfigId].Quality]++;
                 count++;
             }
             if (count > 0) Flow.SaveActive();
@@ -272,8 +316,8 @@ namespace Aoqi.Runtime.UI
 
         void Collect()
         {
-            int count = tray.Count;
-            tray.Clear();
+            int count = tray.RemoveAll(cultivation.Pickup);
+            if (count > 0) Flow.SaveActive();
             RefreshHunt();
             Toast(count == 0 ? "当前猎星盘为空，点击已点亮的星神使开始猎星吧！" : $"已将 {count} 个星神全部收纳至星神背包！");
         }
@@ -282,11 +326,11 @@ namespace Aoqi.Runtime.UI
 
         void RefreshPackage()
         {
-            var idle = Save.OwnedStarGods.Where(x => !IsEquipped(x) && Config.Stars.ContainsKey(x.ConfigId));
-            stars = idle.Where(x => Config.Stars[x.ConfigId].Quality != StarQuality.Essence)
-                .OrderByDescending(x => Config.Stars[x.ConfigId].Quality).ThenByDescending(x => x.Level).ToArray();
-            essences = idle.Where(x => Config.Stars[x.ConfigId].Quality == StarQuality.Essence)
-                .OrderByDescending(x => Config.Stars[x.ConfigId].SupplyExp).ToArray();
+            var idle = Save.OwnedStarGods.Where(x => !x.AwaitingPickup && !x.CultivationQuarantined && !IsEquipped(x) && definitions.ContainsKey(x.ConfigId));
+            stars = idle.Where(x => definitions[x.ConfigId].Quality != StarQuality.Essence)
+                .OrderByDescending(x => definitions[x.ConfigId].Quality).ThenByDescending(x => x.Level).ToArray();
+            essences = idle.Where(x => definitions[x.ConfigId].Quality == StarQuality.Essence)
+                .OrderByDescending(x => definitions[x.ConfigId].SupplyExp).ToArray();
             if (selected != null && !IsEquipped(selected))
                 starPage = Array.IndexOf(stars, selected) / ui.Stars.Length;
             RefreshPet();
@@ -316,13 +360,20 @@ namespace Aoqi.Runtime.UI
             }
             SetIcon(ui.Portrait, pet == null ? null : cache.GetPortrait(pet.UnitId));
             ui.PetName.text = pet == null ? "暂无精灵" : PetAssetCache.GetPetName(pet);
-            ui.PetPower.text = pet == null ? "" : $"战力 {cultivation.Snapshot(pet).TotalPower}";
-            for (int i = 0; i < ui.Wheel.Length; i++)
+            ui.PetPower.text = pet == null ? "" : $"战力 {PetStatCalculatorV1.ComputeFromSave(Catalog, Save, pet.InstanceId).CurrentPower}";
+            var template = pet == null ? null : Catalog.Pets[pet.UnitId];
+            int open = template?.OpenSlots(pet.Level) ?? 0;
+            for (int i = 0; i < 3; i++)
             {
                 string id = pet?.EquippedStarGodIds.ElementAtOrDefault(i);
                 var star = id == null ? null : Save.OwnedStarGods.Find(x => x.InstanceId == id);
                 Draw(ref ui.Wheel[i], star);
-                ui.Wheel[i].Button.interactable = pet != null;
+                ui.Wheel[i].Button.interactable = i < open;
+                if (template != null && i >= open)
+                {
+                    ui.Wheel[i].Label.color = Color.white;
+                    ui.Wheel[i].Label.text = $"{template.StarGodSlotLevels[i]}级解锁";
+                }
             }
             SelectStar(selected);
         }
@@ -351,11 +402,15 @@ namespace Aoqi.Runtime.UI
         }
 
         string Exp(StarGodInstance star) => star.Level == 6 ? "已满级" :
-            $"EXP {star.Exp}/{Config.UpgradeExp[star.Level - 1]}";
+            $"EXP {star.Exp}/{Catalog.Stars[star.ConfigId].Levels[star.Level].Exp}";
 
         void SelectStar(StarGodInstance star)
         {
             selected = star;
+            choosingFood = false;
+            material = null;
+            fusion.interactable = selected != null && selected.Level < 6;
+            fusionText.text = "吞噬星神";
             foreach (var slot in ui.Stars.Concat(ui.Wheel))
                 if (slot.Selection != null) slot.Selection.enabled = star != null && slot.Star == star;
             SetIcon(ui.SelectedIcon, star == null ? null : icons[star.ConfigId]);
@@ -366,7 +421,7 @@ namespace Aoqi.Runtime.UI
                 ui.Details.text = "选择星神可装备或卸下\n点击星元升级，一键合成仅消耗星元";
                 return;
             }
-            var def = Config.Stars[star.ConfigId];
+            var def = definitions[star.ConfigId];
             ui.Details.text = $"{def.Name} Lv.{star.Level}  {def.Describe(star.Level)}\n{Exp(star)}";
         }
 
@@ -381,33 +436,50 @@ namespace Aoqi.Runtime.UI
             }
             else
             {
-                if (slot < 0) slot = Array.FindIndex(ui.Wheel, x => x.Star == null);
-                if (slot < 0) { Toast("星神槽已满，请先卸下一颗星神！"); return; }
+                if (slot < 0) slot = Array.FindIndex(ui.Wheel, 0, 3, x => x.Button.interactable && x.Star == null);
+                if (slot < 0) { Toast("已解锁星神槽已满，请先卸下一颗星神！"); return; }
                 if (!cultivation.Equip(pet, selected, slot)) { Toast("同一精灵不能重复装备相同星神！"); return; }
             }
             Flow.SaveActive();
             RefreshPackage();
-            Toast($"已{(equipped ? "卸下" : "装备")}「{Config.Stars[selected.ConfigId].Name}」！");
+            Toast($"已{(equipped ? "卸下" : "装备")}「{definitions[selected.ConfigId].Name}」！");
+        }
+
+        void ManualFusion()
+        {
+            if (material != null)
+            {
+                if (!cultivation.Devour(selected, material)) { Toast("无法吞噬所选星神。"); return; }
+                Flow.SaveActive();
+                RefreshPackage();
+                Toast($"融合成功，当前 Lv.{selected.Level}！");
+                return;
+            }
+            if (choosingFood) { SelectStar(selected); return; }
+            choosingFood = true;
+            fusionText.text = "取消吞噬";
+            ui.Details.text = "请选择背包中的星神作为材料，确认后材料将消失。";
         }
 
         // The batch iterates a snapshot filtered to idle essences, even as Devour removes inventory entries.
         void Feed(StarGodInstance single)
         {
+            if (choosingFood) { Toast("请先完成或取消吞噬星神。"); return; }
             if (selected == null) { Toast("请先选择要升级的星神！"); return; }
             if (selected.Level >= 6) { Toast("该星神已满级！"); return; }
             int consumed = 0;
             foreach (var food in single == null ? essences : new[] { single })
             {
                 if (selected.Level == 6) break;
-                if (Config.Stars[food.ConfigId].Quality != StarQuality.Essence || !cultivation.Devour(selected, food)) continue;
+                if (definitions[food.ConfigId].Quality != StarQuality.Essence || !cultivation.Devour(selected, food)) continue;
                 tray.Remove(food);
                 consumed++;
             }
             if (consumed == 0) { Toast("暂无可用星元！"); return; }
             Flow.SaveActive();
             RefreshPackage();
-            string source = single == null ? $"{consumed} 个星元" : $"「{Config.Stars[single.ConfigId].Name}」";
-            Toast($"「{Config.Stars[selected.ConfigId].Name}」吞噬{source}，当前 Lv.{selected.Level}！");
+            string source = single == null ? $"{consumed} 个星元" : $"「{definitions[single.ConfigId].Name}」";
+            Toast($"「{definitions[selected.ConfigId].Name}」吞噬{source}，当前 Lv.{selected.Level}！");
         }
 
         void RefreshModal()
@@ -429,16 +501,16 @@ namespace Aoqi.Runtime.UI
             SetIcon(ui.PreviewIcon, icons[preview.Id]);
             ui.PreviewName.text = preview.Name;
             ui.PreviewDesc.text = $"Lv.1：{preview.Describe(1)}\n满级 Lv.6：{preview.Describe(6)}\n满级战力：+{preview.Power[5]}";
-            ui.FragmentCount.text = $"碎片：{Save.StarFragments} / {Config.ExchangeFragments}";
-            ui.FragmentCount.color = Save.StarFragments >= Config.ExchangeFragments ?
+            ui.FragmentCount.text = $"碎片：{Save.StarFragments} / {CultivationEconomyV1.Exchange}";
+            ui.FragmentCount.color = Save.StarFragments >= CultivationEconomyV1.Exchange ?
                 new Color32(15, 111, 42, 255) : new Color32(216, 51, 33, 255);
         }
 
         void Exchange()
         {
-            if (Save.StarFragments < Config.ExchangeFragments)
+            if (Save.StarFragments < CultivationEconomyV1.Exchange)
             {
-                Toast($"星神碎片不足！需要 {Config.ExchangeFragments} 个碎片");
+                Toast($"星神碎片不足！需要 {CultivationEconomyV1.Exchange} 个碎片");
                 return;
             }
             var award = cultivation.ExchangeFragments(preview.Id);
@@ -460,7 +532,7 @@ namespace Aoqi.Runtime.UI
         void Draw(ref Slot slot, StarGodInstance star)
         {
             slot.Star = star;
-            slot.Definition = star == null ? null : Config.Stars[star.ConfigId];
+            slot.Definition = star == null ? null : definitions[star.ConfigId];
             slot.Button.interactable = star != null;
             SetIcon(slot.Icon, star == null ? null : icons[star.ConfigId]);
             if (slot.Selection != null) slot.Selection.enabled = star != null && star == selected;
@@ -476,7 +548,7 @@ namespace Aoqi.Runtime.UI
             var def = slot.Definition;
             if (def == null) return;
             int level = slot.Star == null ? 1 : slot.Star.Level;
-            string progress = slot.Star == null ? $"满级：{def.Describe(6)}" : Exp(slot.Star);
+            string progress = def.Quality == StarQuality.Essence ? "" : slot.Star == null ? $"满级：{def.Describe(6)}" : Exp(slot.Star);
             ui.TipText.text = def.Quality == StarQuality.Essence ?
                 $"<color=#FFFFFF>{def.Name}</color>\n<color=#FFCC00>{def.Describe(level)}\n可被星神吞噬以提升等级</color>" :
                 $"<color=#FFFFFF>{def.Name}  Lv.{level}  【{QualityNames[(int)def.Quality]}】</color>\n<color=#FFCC00>{def.Describe(level)}\n战力 +{def.Power[level - 1]}\n{progress}</color>";

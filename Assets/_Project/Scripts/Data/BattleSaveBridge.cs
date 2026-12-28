@@ -4,7 +4,7 @@ using static Aoqi.Data.PetProgressionService;
 
 namespace Aoqi.Data
 {
-    public static class BattleSaveBridge
+    public static partial class BattleSaveBridge
     {
         public static BattleInput BuildCampaignInput(PlayerSaveProfile save, UnitCatalog catalog, RuleSet rules,
             PetProgressionConfig cfg, string formationA, string formationB, IReadOnlyList<string> teamAPetInstanceIds,

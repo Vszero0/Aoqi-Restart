@@ -20,8 +20,18 @@ namespace Aoqi.Core
             BonusBP = bonusBP;
         }
 
-        public int Modifier(Stat stat) => stat == Bonus ||
-            (stat == Stat.SAtk && (Bonus == Stat.PAtk || Bonus == Stat.MAtk)) ? BonusBP : 0;
+        private readonly Dictionary<Stat,int> modifiers;
+
+        public Formation(IDictionary<Stat,int> bonuses, params int[] cells) : this(Stat.Hp, 0, cells)
+        {
+            modifiers = new Dictionary<Stat,int>(bonuses);
+        }
+
+        public int Modifier(Stat stat)
+        {
+            if (modifiers != null) return modifiers.GetValueOrDefault(stat);
+            return stat == Bonus || (stat == Stat.SAtk && (Bonus == Stat.PAtk || Bonus == Stat.MAtk)) ? BonusBP : 0;
+        }
     }
 
     public readonly struct RoleBonus

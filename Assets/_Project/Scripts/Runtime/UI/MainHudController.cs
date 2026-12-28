@@ -211,6 +211,7 @@ namespace Aoqi.Runtime.UI
                 petBagPanel.OnOpenTacticsRequested += OpenTactics;
                 petBagPanel.OnOpenTalentReformRequested += ShowTalentReform;
                 petBagPanel.OnOpenStarHuntRequested += ShowStarHunt;
+                petBagPanel.OnOpenStarPackageRequested += ShowStarPackage;
             }
             if (petWarehousePanel != null)
             {
@@ -406,7 +407,11 @@ namespace Aoqi.Runtime.UI
             RefreshMovementLock();
         }
 
-        void ShowStarHunt()
+        void ShowStarHunt() => OpenStarHall(false, null);
+
+        void ShowStarPackage(string petId) => OpenStarHall(true, petId);
+
+        void OpenStarHall(bool package, string petId)
         {
             if (starHuntPanel == null)
             {
@@ -416,7 +421,7 @@ namespace Aoqi.Runtime.UI
             if (worldMapController != null && worldMapController.CurrentMap?.Id != "stargod_hall"
                 && !worldMapController.LoadMap("stargod_hall")) return;
             CloseAuxiliaryOverlays();
-            starHuntPanel.Open();
+            starHuntPanel.Open(package, petId);
             RefreshMovementLock();
         }
 
@@ -439,6 +444,7 @@ namespace Aoqi.Runtime.UI
             {
                 petBagPanel.OnOpenTalentReformRequested -= ShowTalentReform;
                 petBagPanel.OnOpenStarHuntRequested -= ShowStarHunt;
+                petBagPanel.OnOpenStarPackageRequested -= ShowStarPackage;
             }
             if (worldMapController != null)
             {

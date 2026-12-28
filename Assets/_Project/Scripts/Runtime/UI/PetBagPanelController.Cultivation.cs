@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Aoqi.Data;
@@ -63,16 +63,18 @@ namespace Aoqi.Runtime.UI
         public event Action OnOpenStarHuntRequested;
         CultivationView Dev => ui.Cultivation;
         CultivationModal modal;
-        PetCultivationService cultivation;
-        int itemPage, starSlot;
-        bool followSelection, restoreOptionalLayer;
+        CultivationV1Catalog Catalog => Flow.CultivationV1;
+        PetCultivationServiceV1 V1 => new(Save, Catalog, Flow.ProgressionConfig, Config);
+        Sprite CultIcon(string name) => cache.GetIcon($"ui/cultivation_v1/{name}.png");
+        int itemPage;
+        bool followSelection;
         readonly CultivationItem[] visibleItems = new CultivationItem[12];
         GameFlowManager Flow => GameFlowManager.Instance;
         PlayerSaveProfile Save => Flow.ActiveSave;
         CultivationConfigs Config => Flow.Cultivation;
 
         Dictionary<int, Sprite> itemIcons, starIcons;
-        Sprite GetItemIcon(int id) => (itemIcons ??= Dev.ItemIcons.ToDictionary(x => x.Id, x => x.Sprite)).GetValueOrDefault(id);
+        Sprite GetItemIcon(int id) => CultIcon($"item_{id}") ?? (itemIcons ??= Dev.ItemIcons.ToDictionary(x => x.Id, x => x.Sprite)).GetValueOrDefault(id);
         Sprite GetStarIcon(int id) => (starIcons ??= Dev.StarGodIcons.ToDictionary(x => x.Id, x => x.Sprite)).GetValueOrDefault(id);
 
         static string ExpText(long value) => PetCultivationService.FormatExpWan(value);
@@ -97,18 +99,6 @@ namespace Aoqi.Runtime.UI
             ShowDetailTooltip(anchor, item.Name, effect + (converting ? "\n使用下方按钮选择转化数量。" : "\n点击使用一个。"));
         }
 
-        string Progress(StarGodInstance star) => star.Level >= 6 ? "已满级" :
-            $"经验 {ExpText(star.Exp)}/{ExpText(Config.UpgradeExp[star.Level - 1])}";
-
-        void StarDetail(RectTransform anchor, StarGodInstance star, bool idle = false)
-        {
-            if (star == null) return;
-            var def = Config.Stars[star.ConfigId];
-            ShowDetailTooltip(anchor, $"{def.Name}  Lv.{star.Level}",
-                $"{def.Describe(star.Level)}\n星神战力：+{def.Power[star.Level - 1]}\n{Progress(star)}\n" +
-                (idle ? "点击装备到当前槽位" : "点击管理装卸与升级"));
-        }
-
         void BindCultivation()
         {
             if (Dev?.SwitchExpModal?.Root == null) return; // Scenes saved before the V1 update.
@@ -123,9 +113,11 @@ namespace Aoqi.Runtime.UI
             Dev.Max.onClick.AddListener(() => Upgrade(Flow.ProgressionConfig.MaxLevel));
             Dev.Fruits.onClick.AddListener(() => { devTab = 4; itemPage = 0; Refresh(); });
             BindSwitchExp();
+            BindFruitTray();
+            talentSummary = PotentialText(ui.DevPanels[1].transform, "", 1110, 536, 648, 46, 24, DeepSea);
             Dev.Reform.onClick.AddListener(() => OnOpenTalentReformRequested?.Invoke(selected.InstanceId));
             Dev.Potion.onClick.AddListener(() => OpenModal(Dev.GiftPotionModal));
-            Dev.Hunt.onClick.AddListener(() => OnOpenStarHuntRequested?.Invoke());
+            BindStarPage();
             Dev.Back.onClick.AddListener(() => { itemPage--; RenderInventory(); });
             Dev.Forward.onClick.AddListener(() => { itemPage++; RenderInventory(); });
             for (int i = 0; i < Dev.Grid.Length; i++)
@@ -134,21 +126,12 @@ namespace Aoqi.Runtime.UI
                 BindDetail(Dev.Grid[i], anchor => ItemDetail(anchor, visibleItems[index]));
                 Dev.Grid[i].onClick.AddListener(() => UseItem(visibleItems[index]));
             }
-            for (int i = 0; i < Dev.Wheel.Length; i++)
-            {
-                int index = i;
-                BindDetail(Dev.Wheel[i], anchor => StarDetail(anchor, Equipped(index)));
-                Dev.Wheel[i].onClick.AddListener(() => { starSlot = index; OpenModal(Dev.StarGodDrawer); });
-            }
-            Dev.Unequip.onClick.AddListener(() =>
-                Finish(cultivation.Unequip(selected, starSlot), "已卸下星神。", "此槽位没有星神。"));
-            Dev.Feed.onClick.AddListener(FeedStar);
-            foreach (var panel in new[] { Dev.GiftPotionModal, Dev.StarGodDrawer })
-                panel.Close.onClick.AddListener(() => CloseCultivationModal());
+            Dev.GiftPotionModal.Close.onClick.AddListener(() => CloseCultivationModal());
         }
 
         public bool CloseCultivationModal()
         {
+            if (ClosePotentialPicker()) return true;
             if (modal == null && !switchOpen) return false;
             HideTip();
             if (switchOpen)
@@ -162,7 +145,6 @@ namespace Aoqi.Runtime.UI
                 modal.Root.SetActive(false);
                 modal = null;
             }
-            if (restoreOptionalLayer && Dev.OptionalLayer != null) Dev.OptionalLayer.SetActive(true);
             return true;
         }
 
@@ -170,8 +152,7 @@ namespace Aoqi.Runtime.UI
         {
             CloseCultivationModal();
             HideTip();
-            restoreOptionalLayer = Dev.OptionalLayer != null && Dev.OptionalLayer.activeSelf;
-            if (restoreOptionalLayer) Dev.OptionalLayer.SetActive(false);
+            // Block input with the foreground modal. DevTabs[3] lives under OptionalLayer.
         }
 
         void OpenModal(CultivationModal panel)
@@ -180,8 +161,10 @@ namespace Aoqi.Runtime.UI
             modal = panel;
             panel.Feedback.text = "";
             panel.Root.SetActive(true);
-            panel.List.StopMovement();
-            panel.List.content.anchoredPosition = Vector2.zero;
+            panel.Root.transform.SetAsLastSibling();
+            potionIndex = Array.FindIndex(PotionIds, id => Config.Items[id].Value > SnapshotV1(selected).Tier
+                && PotionCount(id) > 0);
+            if (potionIndex < 0) potionIndex = 0;
             RenderModal();
         }
 
@@ -201,7 +184,7 @@ namespace Aoqi.Runtime.UI
         {
             string name = PetAssetCache.GetPetName(selected);
             bool capped = selected.Level >= Flow.ProgressionConfig.MaxLevel;
-            bool ok = cultivation.SpendSharedExp(selected, levels);
+            bool ok = V1.SpendSharedExp(selected, Math.Min(selected.Level + levels, Flow.ProgressionConfig.MaxLevel));
             Finish(ok, $"【{name}】升至 Lv.{selected.Level}！", capped ? "已经满级。" : "共享经验池不足，请先转化经验果。");
         }
 
@@ -210,7 +193,7 @@ namespace Aoqi.Runtime.UI
             if (item == null) return;
             string name = PetAssetCache.GetPetName(selected);
             bool potion = item.Kind == CultivationItemKind.Potion;
-            bool ok = potion ? cultivation.UseTalentPotion(selected, item.Id) : cultivation.FeedFruit(selected, item.Id);
+            bool ok = potion ? V1.UseTalentPotion(selected, PotionKey(item.Id)) : V1.FeedFruit(selected, item.Id);
             string result = potion ? $"天赋提升至{selected.TalentTier}" :
                 item.CanConvertToExpPool ? $"获得 {ExpText(item.Value)} 经验，Lv.{selected.Level}" : $"直升至 Lv.{selected.Level}";
             Finish(ok, $"【{name}】使用「{item.Name}」，{result}！",
@@ -233,6 +216,7 @@ namespace Aoqi.Runtime.UI
                 switchOpen = true;
                 fruitPage = 0;
                 ExpView.Root.SetActive(true);
+                ExpView.Root.transform.SetAsLastSibling();
                 RefreshFruits();
             });
             ExpView.Close.onClick.AddListener(() => CloseCultivationModal());
@@ -264,7 +248,7 @@ namespace Aoqi.Runtime.UI
 
         void RefreshFruits()
         {
-            fruits = cultivation.OwnedItems(CultivationItemKind.Exp).ToArray();
+            fruits = Config.Items.Values.Where(x => x.CanConvertToExpPool && Save.ItemInventory.GetValueOrDefault(x.Id) > 0).OrderBy(x => x.Value).ToArray();
             RenderFruits();
         }
 
@@ -311,7 +295,7 @@ namespace Aoqi.Runtime.UI
             foreach (var item in fruits)
             {
                 int count = quantities.GetValueOrDefault(item.Id);
-                if (count > 0) cultivation.ConvertToExpPool(item.Id, count);
+                if (count > 0) V1.ConvertToExpPool(item.Id, count);
             }
             quantities.Clear();
             Flow.SaveActive();
@@ -322,7 +306,7 @@ namespace Aoqi.Runtime.UI
         void RenderInventory()
         {
             HideTip();
-            var entries = cultivation.OwnedItems().ToArray();
+            var entries = Config.Items.Values.Where(x => x.Kind != CultivationItemKind.Potion).OrderBy(x => x.Kind).ThenBy(x => x.Value).ToArray();
             int size = visibleItems.Length;
             int pages = Math.Max(1, (entries.Length + size - 1) / size);
             itemPage = Mathf.Clamp(itemPage, 0, pages - 1);
@@ -335,7 +319,8 @@ namespace Aoqi.Runtime.UI
                 Dev.Grid[i].gameObject.SetActive(item != null);
                 if (item == null) continue;
                 SetIcon(Dev.GridIcons[i], GetItemIcon(item.Id));
-                Dev.Counts[i].text = Save.ItemInventory[item.Id].ToString();
+                Dev.Counts[i].text = Save.ItemInventory.GetValueOrDefault(item.Id).ToString();
+                Dev.Grid[i].interactable = Save.ItemInventory.GetValueOrDefault(item.Id) > 0;
             }
         }
 
@@ -345,108 +330,50 @@ namespace Aoqi.Runtime.UI
             return string.IsNullOrEmpty(id) ? null : Save.OwnedStarGods.Find(x => x.InstanceId == id);
         }
 
-        static string QualityColor(StarQuality quality) => quality switch
-        {
-            StarQuality.Gold => "#FFDF62", StarQuality.Purple => "#E1ADFF", _ => "#8DE3FF"
-        };
+        TMP_Text talentSummary;
+        readonly List<(CultivationItem item, Button button, TMP_Text count)> fruitTray = new();
 
-        string StarLabel(StarGodInstance star)
+        void BindFruitTray()
         {
-            var def = Config.Stars[star.ConfigId];
-            return $"<color={QualityColor(def.Quality)}>{def.Name}</color> Lv.{star.Level}";
+            foreach (var item in Config.Items.Values.Where(x => x.Kind != CultivationItemKind.Potion)
+                .OrderBy(x => x.Kind).ThenBy(x => x.Value))
+            {
+                var tile = PotentialBox(ui.DevPanels[0].transform, item.Name, 1093 + 64*fruitTray.Count,
+                    511, 61, 78, new Color32(16, 67, 137, 194));
+                tile.raycastTarget = true;
+                var icon = PotentialBox(tile.transform, "Fruit", 4, 0, 53, 53, Color.white);
+                icon.sprite = GetItemIcon(item.Id);
+                icon.preserveAspect = true;
+                var button = tile.gameObject.AddComponent<Button>();
+                button.targetGraphic = icon;
+                button.onClick.AddListener(() => UseItem(item));
+                BindDetail(tile, anchor => ItemDetail(anchor, item));
+                fruitTray.Add((item, button, PotentialText(tile.transform, "", 0, 50, 61, 26, 21, Color.white)));
+            }
         }
 
         void RenderCultivation()
         {
             if (Dev?.SwitchExpModal?.Root == null) return;
-            cultivation = new PetCultivationService(Save, Flow.FullUnitCatalog, Flow.ProgressionConfig, Config);
             Dev.Pool.text = ExpText(Save.SharedExpPool);
-            RenderInventory();
-            for (int i = 0; i < Dev.Wheel.Length; i++)
+            if (devTab == 4) RenderInventory();
+            if (devTab == 0)
+                foreach (var tile in fruitTray)
+                {
+                    int count = Save.GetItemCount(tile.item.Id.ToString());
+                    tile.count.text = $"×{count}";
+                    tile.button.interactable = count > 0 && selected.Level < Flow.ProgressionConfig.MaxLevel;
+                }
+            if (devTab == 1)
             {
-                var star = Equipped(i);
-                SetIcon(Dev.WheelIcons[i], star == null ? null : GetStarIcon(star.ConfigId));
-                Dev.StarNames[i].text = star == null ? string.Empty : StarLabel(star);
+                var snapshot = SnapshotV1(selected);
+                string excluded = snapshot.ExcludedTalent == 0 ? "物攻" : "魔攻";
+                talentSummary.text = $"{PetStatCalculator.TierName(snapshot.Tier)}    有效天赋 {snapshot.UsefulTalent}/434    {excluded}不计入战力";
             }
+            if (devTab == 2) RenderStarPage();
+            if (devTab == 3) RenderPotential();
             if (switchOpen) RefreshFruits();
             if (modal != null) RenderModal();
-        }
-
-        void RenderModal()
-        {
-            int count = 0;
-            void Row(string text, Sprite icon, Action<RectTransform> hover, UnityEngine.Events.UnityAction click)
-            {
-                if (count == modal.Rows.Count)
-                    modal.Rows.Add(Instantiate(modal.RowTemplate, modal.List.content, false));
-                var row = modal.Rows[count++];
-                row.gameObject.SetActive(true);
-                ((RectTransform)row.transform).anchoredPosition = new Vector2(0, -76 * (count - 1));
-                row.transform.Find("Description").GetComponent<TMP_Text>().text = text;
-                row.onClick.RemoveAllListeners();
-                row.onClick.AddListener(click);
-                SetIcon(row.transform.Find("Icon").GetComponent<Image>(), icon);
-                BindDetail(row, hover);
-            }
-
-            if (modal == Dev.StarGodDrawer)
-            {
-                RenderStarHeader();
-                foreach (var star in FreeStars(false).OrderByDescending(x => Config.Stars[x.ConfigId].Quality).ThenBy(x => x.ConfigId))
-                    Row($"{StarLabel(star)}      {Config.Stars[star.ConfigId].Describe(star.Level)}",
-                        GetStarIcon(star.ConfigId), anchor => StarDetail(anchor, star, true), () => Equip(star));
-            }
-            else
-            {
-                modal.Header.text = $"{PetAssetCache.GetPetName(selected)}    ·    当前天赋  {selected.TalentTier}";
-                foreach (var item in cultivation.OwnedItems(CultivationItemKind.Potion))
-                    Row($"{item.Name}   ×{Save.ItemInventory[item.Id]}", GetItemIcon(item.Id),
-                        anchor => ItemDetail(anchor, item), () => UseItem(item));
-            }
-            for (int i = count; i < modal.Rows.Count; i++) modal.Rows[i].gameObject.SetActive(false);
-            modal.Empty.gameObject.SetActive(count == 0);
-            var content = modal.List.content;
-            content.sizeDelta = new Vector2(content.sizeDelta.x, count * 76);
-            float bottom = Mathf.Max(0, content.sizeDelta.y - modal.List.viewport.rect.height);
-            content.anchoredPosition = new Vector2(0, Mathf.Clamp(content.anchoredPosition.y, 0, bottom));
-        }
-
-        IEnumerable<StarGodInstance> FreeStars(bool essence) => Save.OwnedStarGods.Where(x =>
-            string.IsNullOrEmpty(x.EquippedPetInstanceId) && Config.Stars.TryGetValue(x.ConfigId, out var def)
-            && (def.Quality == StarQuality.Essence) == essence);
-
-        StarGodInstance NextEssence() => FreeStars(true).OrderBy(x => Config.Stars[x.ConfigId].SupplyExp).FirstOrDefault();
-
-        void RenderStarHeader()
-        {
-            var star = Equipped(starSlot);
-            Dev.Unequip.gameObject.SetActive(star != null);
-            Dev.Feed.gameObject.SetActive(star != null);
-            modal.Footer.text = "点击列表装备星神，滚轮或拖动查看更多。";
-            modal.Header.text = $"槽位 {starSlot + 1}    ·    空槽位";
-            if (star == null) return;
-            var def = Config.Stars[star.ConfigId];
-            modal.Header.text = $"{def.Name}  Lv.{star.Level}    {def.Describe(star.Level)}    {Progress(star)}";
-            var food = NextEssence();
-            Dev.Feed.interactable = food != null && star.Level < 6;
-            string hint = star.Level >= 6 ? "已满级" : food == null ? "暂无星元" :
-                $"下次消耗「{Config.Stars[food.ConfigId].Name}」×1，增加 {ExpText(Config.Stars[food.ConfigId].SupplyExp)} 经验";
-            modal.Footer.text = hint + "    ·    更换前请先卸下，滚轮查看更多。";
-        }
-
-        void FeedStar()
-        {
-            var star = Equipped(starSlot);
-            if (star == null) return;
-            bool ok = cultivation.Devour(star, NextEssence());
-            Finish(ok, $"已喂养「{Config.Stars[star.ConfigId].Name}」，当前 Lv.{star.Level}。", "星元不足或星神已满级。");
-        }
-
-        void Equip(StarGodInstance star)
-        {
-            bool duplicate = Save.OwnedStarGods.Any(x => x.ConfigId == star.ConfigId && selected.EquippedStarGodIds.Contains(x.InstanceId));
-            Finish(cultivation.Equip(selected, star, starSlot), $"已装备「{Config.Stars[star.ConfigId].Name}」。",
-                duplicate ? "同一只精灵不能重复装备相同星神。" : "请先卸下当前槽位的星神。");
         }
     }
 }

@@ -88,7 +88,7 @@ namespace Aoqi.Runtime.UI
         public Sprite GetElementIcon(Element element) => GetIcon($"ui/icons/elements/elem_{ElementCode(element):D2}.png");
         public Sprite GetRoleIcon(Role role) => GetIcon($"ui/icons/roles/role_{RoleCode(role):D2}.png");
 
-        Sprite GetIcon(string path)
+        internal Sprite GetIcon(string path)
         {
             if (iconCache.TryGetValue(path, out var cached)) return cached;
             return iconCache[path] = LoadExternalSprite(path);

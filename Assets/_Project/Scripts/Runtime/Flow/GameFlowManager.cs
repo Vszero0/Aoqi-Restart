@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Aoqi.Core;
 using Aoqi.Data;
 using UnityEngine;
@@ -89,6 +90,7 @@ namespace Aoqi.Runtime.Flow
 
         public PlayerSaveProfile ActiveSave { get; private set; }
         public UnitCatalog FullUnitCatalog { get; private set; }
+        public CultivationV1Catalog CultivationV1 { get; private set; }
         public CultivationConfigs Cultivation { get; private set; }
         public PetProgressionConfig ProgressionConfig { get; private set; }
         public BattleTransitionRequest PendingBattle { get; private set; }
@@ -142,6 +144,7 @@ namespace Aoqi.Runtime.Flow
             initialized = true;
             Directory.CreateDirectory(SaveDir);
             ProgressionConfig = LoadProgression();
+            CultivationV1 = CultivationV1Catalog.Load(ConfigPath("cultivation-v1"));
             Cultivation = CultivationConfigs.Parse(File.ReadAllText(ConfigPath("stargod-classic.json")),
                 File.ReadAllText(ConfigPath("cultivation-items.json")));
             LoadUnitCatalog();
@@ -194,8 +197,17 @@ namespace Aoqi.Runtime.Flow
             }
         }
 
-        int CalculatedHp(OwnedPetInstance pet) =>
-            PetStatCalculator.Compute(ActiveSave, pet, FullUnitCatalog, ProgressionConfig, Cultivation).FinalStats[(int)Stat.Hp];
+        int CalculatedHp(OwnedPetInstance pet)
+        {
+            if (CultivationV1 != null && CultivationV1.Pets.ContainsKey(pet.UnitId))
+            {
+                var snapshot = ActiveSave != null && !string.IsNullOrEmpty(pet.InstanceId) && ActiveSave.FindPet(pet.InstanceId) != null
+                    ? PetStatCalculatorV1.ComputeFromSave(CultivationV1, ActiveSave, pet.InstanceId)
+                    : PetStatCalculatorV1.Compute(CultivationV1, pet);
+                return snapshot.Final[6];
+            }
+            return PetStatCalculator.Compute(ActiveSave, pet, FullUnitCatalog, ProgressionConfig, Cultivation).FinalStats[(int)Stat.Hp];
+        }
 
         public int ResolvePetMaxHp(int unitId) => ResolvePetMaxHp(unitId, 1);
 
@@ -216,12 +228,7 @@ namespace Aoqi.Runtime.Flow
             if (!File.Exists(path)) return null;
             try
             {
-                string raw = File.ReadAllText(path);
-                var save = PlayerSaveProfile.FromJson(raw);
-                if (save == null || FullUnitCatalog == null) return save;
-                var service = new PetCultivationService(save, FullUnitCatalog, ProgressionConfig, Cultivation);
-                foreach (var pet in save.OwnedPets) service.RefreshHp(pet);
-                return save;
+                return SaveMigrationV1.LoadSlot(path, CultivationV1);
             }
             catch (Exception e)
             {
@@ -263,8 +270,9 @@ namespace Aoqi.Runtime.Flow
                 return;
             }
             Directory.CreateDirectory(SaveDir);
+            SaveMigrationV1.Initialize(ActiveSave, CultivationV1, SlotPath(ActiveSave.SlotIndex));
             ActiveSave.LastPlayedUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm");
-            File.WriteAllText(SlotPath(ActiveSave.SlotIndex), ActiveSave.ToJson(indented: true));
+            SaveMigrationV1.WriteAtomic(SlotPath(ActiveSave.SlotIndex), ActiveSave.ToJson(indented: true));
             File.WriteAllText(Path.Combine(SaveDir, "last_slot.txt"), ActiveSave.SlotIndex.ToString());
             OnSaveUpdated?.Invoke(ActiveSave);
         }
@@ -330,6 +338,7 @@ namespace Aoqi.Runtime.Flow
             if (pet != null)
             {
                 pet.UnitId = normalized;
+                pet.BoundPotentialId = CultivationV1.Pets[normalized].RecPotential;
                 pet.Level = 10;
                 pet.Exp = PetProgressionService.GetRequiredTotalExp(ProgressionConfig, normalized, 10);
                 pet.CurrentHp = pet.MaxHp = ResolvePetMaxHp(normalized, 10);
@@ -378,7 +387,13 @@ namespace Aoqi.Runtime.Flow
         {
             if (ActiveSave != null) return;
             int slot = GetLastPlayedSlotIndex();
-            ActiveSave = LoadSlot(slot) ?? LoadSlot(1) ?? CreateSlot(1, "小奥奇", 0, ClassicStarterIds.XiaoBao);
+            ActiveSave = LoadSlot(slot) ?? LoadSlot(1);
+            if (ActiveSave == null)
+            {
+                if (HasSlotFile(slot) || HasSlotFile(1))
+                    throw new InvalidDataException("Cannot initialize save. Existing slot preserved.");
+                CreateSlot(1, "小奥奇", 0, ClassicStarterIds.XiaoBao);
+            }
         }
 
         public void SetCurrentMap(string mapId)
@@ -618,8 +633,28 @@ namespace Aoqi.Runtime.Flow
                 result.ChallengeId ??= request.ChallengeId;
                 long exp = PetProgressionService.ComputeBattleExp(ProgressionConfig, FullUnitCatalog,
                     request.TeamBUnitIds, request.TeamBLevels, result.Victory);
-                result.ExpChanges = PetProgressionService.ApplyBattleExpAndEvolution(ActiveSave, ProgressionConfig,
-                    FullUnitCatalog, request.TeamAPetInstanceIds, exp, Cultivation);
+                if (BattleSaveBridge.CanRunV1(ActiveSave, CultivationV1, FullUnitCatalog, request.TeamAUnitIds, request.TeamBUnitIds))
+                {
+                    var service = new PetCultivationServiceV1(ActiveSave, CultivationV1, ProgressionConfig, Cultivation);
+                    var changes = new List<PetExpChange>();
+                    foreach (string id in request.TeamAPetInstanceIds.Distinct())
+                    {
+                        var pet = ActiveSave.FindPet(id);
+                        if (pet == null || pet.StorageZone != PetStorageZone.Bag) continue;
+                        int before = pet.UnitId, level = pet.Level;
+                        service.GrantBattleExp(pet, exp);
+                        changes.Add(new PetExpChange
+                        {
+                            InstanceId = pet.InstanceId, BeforeUnitId = before, AfterUnitId = pet.UnitId,
+                            BeforeName = FullUnitCatalog[before].Name, AfterName = FullUnitCatalog[pet.UnitId].Name,
+                            ExpGained = exp, LevelBefore = level, LevelAfter = pet.Level
+                        });
+                    }
+                    result.ExpChanges = changes;
+                }
+                else
+                    result.ExpChanges = PetProgressionService.ApplyBattleExpAndEvolution(ActiveSave, ProgressionConfig,
+                        FullUnitCatalog, request.TeamAPetInstanceIds, exp, Cultivation);
             }
             RewardGrantResult granted = null;
             if (result?.Victory == true)

@@ -1,0 +1,57 @@
+{
+  "dataFingerprint": "4d623952fdfe99117c3ba7bc8bf90b6e9538539deb084f131d39bf3569e08529",
+  "files": {
+    "element-matrix-v1.json": {
+      "count": 400,
+      "sha256": "82cef4ff882a6972c174a6f8e521ca51cdbae73c482090fcba9e7c0ac805e710"
+    },
+    "formations-v1.json": {
+      "count": 10,
+      "sha256": "f2cea3ab4b3117c4b2c50f8347b0a5754dd6d05be93cfc54451879cb76cfc197"
+    },
+    "hero-skills-v1.json": {
+      "count": 53,
+      "sha256": "0452562001fcfe10dc0a10e464af0d0a138f57d8e43d1ff78dcd47ce82b56501"
+    },
+    "pets-v1.json": {
+      "count": 123,
+      "sha256": "846ec3215135a625513604f824bead9ffbf194de536f6c67421f736d33200682"
+    },
+    "potentials-v1.json": {
+      "count": 36,
+      "sha256": "4bf7c5bba18730e440f0b1316be0fd58c9b4549c09155326c3756816ed1bf31a"
+    },
+    "stargods-v1.json": {
+      "count": 46,
+      "sha256": "2f61bba36cc03b54adcdc0708ebfc85754e3ecd0e6cf09d8c2da34a9f6206770"
+    }
+  },
+  "fingerprintFormat": "SHA256(UTF8(ruleVersion + LF + sorted(filename + space + sha256 + LF)))",
+  "ruleVersion": "cultivation-v1",
+  "sourceSha256": {
+    "Assets/_Project/Configs/evolution-roster-overlay.json": "d6e8d688ebae6fba1bffcee620d33c3e04dc7a55244da2ab44efa4d943508d07",
+    "Assets/_Project/Configs/pet-collection-catalog.json": "2e89199958a09f72ba49361d71a83060d5f0c2c2fc83ec45b46ed48f655a0205",
+    "Assets/_Project/Configs/world-roster-overlay.json": "b94def910c2fc773e4da554282c2f14b7d0bfcd6a06ee402849cff88795b00b6",
+    "ExternalData/packs/base/data/roster.json": "13014c58931b50749f684044e16ba4acc3901566c5adeaeca190bc98d35cc031",
+    "LocalAssets/raw/aoqi-h5/m1/config/battleconfig/skill_desc_config.json": "d6694db794baabfee0ec431bf2197ac27c2b669077afc746d2ece2405d8dfbf4",
+    "LocalAssets/raw/aoqi-h5/m1/config/formation/heroskillconfig.json": "fd6418639c6950787419e817d6ad70a1b6cbbefaee1ef8a3c96147929eca904b",
+    "LocalAssets/raw/aoqi-h5/m1/config/pet/petdata.json": "9e4b54adbe60cd4392174932508197b2e27d47a4c1c2cd8a96fb6c42e39702bf",
+    "LocalAssets/raw/aoqi-h5/m1/config/pet/petdictionarydata.json": "04e1cd9c06c3d9c681e15d1e812b0973a7ef047f1343ad7970ff2f017e8071d3",
+    "LocalAssets/raw/aoqi-h5/m1/config/stargod/stargodconfig.json": "df8c00468081c4c9efe930da2ddbd16ee8ee5f1c122b94a6e8a43b736f68c235",
+    "LocalAssets/raw/aoqi-h5/m1/js/services/proficientservice.js": "5173b96053ba87bafafd6a3c6383f1951083664591314d9e2162d3f91f269998",
+    "LocalAssets/work/m1/battleconfig_battleconfig/binaryData/6_mmo.battleconfig.data.RaceTypeConfigXML__xmlClass.xml": "d98c49b9b0a65d1508a6eafd910b1a6f9a174c647ee8616560c3e6d7e35a9b58",
+    "LocalAssets/work/m1/library_interfaces/scripts/mmo/interfaces/formation/FormationImageConfig.as": "963e127a945586145db33fc251fe0ac96dd156ea228ec39e5cbbd035c585efc6",
+    "LocalAssets/work/m1/proficient/binaryData/233_mmo.proficient.data.ProficientManager__xmlProficientInfoClass.xml": "6aacf17f0f84d65975cef8b6e09a0fc0c8943713b385ef4fff27fa62224d2796",
+    "LocalAssets/work/m1/proficient/scripts/mmo/proficient/config/ProficientConfig.as": "8691552487aaf5d238b3e1477ec3c135838de3b824846ac4764bbaf942829483",
+    "LocalAssets/work/m1/r2/matrix.csv": "49fea25230c2ff385a0cedf93aca63af7a12ba84db93dddc5ea376771f85b5db",
+    "LocalAssets/work/m1/r2/potential.csv": "9794cebe39ce39f26b13d61d04ff776e28ea7cd634d1bdb15263a98bc742784e",
+    "LocalAssets/work/m1/r2/stars.csv": "3993f504ca58e1b58e0b6487872c54b13daf208fc10a42c24dc6656c8e670a20",
+    "LocalAssets/work/m1/stargod_stargodservice/scripts/mmo/stargod/StarGodEffects.as": "1bff2d8589bb962c0ee12c12a4b2b12de1c13bcdc9745e42070723a1d8da09d2",
+    "LocalAssets/work/m1/versioned/formation_formationservice/scripts/mmo/formation/config/HeroSkillConfig.as": "657a21afd4f9c7d75231c121d0a999666e78aa1817b9c80be1dcc4a1417697d2",
+    "LocalAssets/work/m1/versioned/pet_petdataservice/binaryData/1_mmo.pet.dataservice.PetDataService__xmlClass.xml": "473975d7832f086d30cee137873934780fb51020962315047c860e5dfe9637db",
+    "LocalAssets/work/m1/versioned/pet_petdictionarydata/scripts/mmo/pet/petdictionarydata/PetDictionaryDataContents.as": "f2a32d1823a07c7faad9cb6686a0e985f219b8b21ab28e33fbfe258395e446d4",
+    "LocalAssets/work/m1/versioned/pet_petdictionarydataupdate/scripts/mmo/pet/petdictionarydata/PetDictionaryDataContentsUpdate.as": "d39780c1d0ae0385ba5ae3c68c84d6934bcfe01674b1f7ec1a54b25dcce1e5ae",
+    "LocalAssets/work/m1/versioned/stargodv3_stargodservice/binaryData/2_mmo.stargodv3.other.Sgsv3Config_sXMLClass.xml": "0a6456e8a7ada72d824691837693e8f2a1a52e7f2afa21ecc1c1093b02abf913"
+  },
+  "sourceSummary": "精灵培养体系v1 第2、5–11章。工程名册按官方ID合并，Flash优先，H5核对。星神用旧效果和V3经验战力，潜能按Flash及r2，普与萌为项目自主补池，绑定和改潜能药按第6章，英雄技取H5。"
+}

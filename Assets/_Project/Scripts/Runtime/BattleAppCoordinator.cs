@@ -211,10 +211,9 @@ namespace Aoqi.Runtime
             WithAssets(input, () =>
             {
                 bool showcase = session.IsCampaign && session.ActiveTransition?.IsPrologueVision == true;
-                playback = new BattlePlaybackController(input, stage, hud.Log, audio.Play)
-                {
-                    Showcase = showcase
-                };
+                playback = session.TryGetPrepared(input, out var prep)
+                    ? new BattlePlaybackController(prep.Events, input.Rules, input.Catalog, stage, hud.Log, audio.Play) { Showcase = showcase }
+                    : new BattlePlaybackController(input, stage, hud.Log, audio.Play) { Showcase = showcase };
                 session.RecordLaunch(input);
                 debugView.SetSeed(input.Seed);
                 hud.Bind(playback, session.Current, session.IsCampaign, showcase);

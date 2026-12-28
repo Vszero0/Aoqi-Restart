@@ -1,0 +1,128 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+namespace Aoqi.Data
+{
+    public sealed class PetTemplateV1
+    {
+        public int OfficialPetId, ExpType, MaxLevel, BasicPower, RecPotential;
+        public int? HeroSkillId;
+        public string AttackChannel, Name, Element;
+        public int Job;
+        public decimal GrowthValue;
+        public int[] BaseStats8, StarGodSlotLevels, SuitPotentials;
+        public Dictionary<string, int> InnateHiddenBp;
+
+        public int OpenSlots(int level) => StarGodSlotLevels.Count(x => x <= Math.Min(level, MaxLevel));
+    }
+
+    public sealed class StarGodV1
+    {
+        public sealed class Rank
+        {
+            public int Level, Value, BattlePower, Exp;
+        }
+
+        public int Id;
+        public string Property, ValueKind, Quality;
+        public int SupplyExp;
+        public Rank[] Levels;
+    }
+
+    public sealed class HeroSkillV1
+    {
+        public sealed class Rule
+        {
+            public string Condition, CP;
+            public decimal Z1, Z2;
+        }
+
+        public int Id;
+        public Rule[] Rules;
+        public Dictionary<string, int> FixedBonus;
+    }
+
+    public sealed class CultivationV1Catalog
+    {
+        public string DataFingerprint => Fingerprint;
+        public IReadOnlyDictionary<string, int[]> FormationCells { get; }
+        public const string Version = "cultivation-v1";
+        public const string Fingerprint = "4d623952fdfe99117c3ba7bc8bf90b6e9538539deb084f131d39bf3569e08529";
+        const string ManifestHash = "6e160d3b5b8a98216d6121fa54c6fc467816736ded9222fa1a7ce4c2c7520c5e";
+
+        public IReadOnlyDictionary<int, PetTemplateV1> Pets { get; }
+        public IReadOnlyDictionary<int, StarGodV1> Stars { get; }
+        public IReadOnlyDictionary<int, HeroSkillV1> Heroes { get; }
+        public IReadOnlyDictionary<string, Dictionary<string, int>> FormationBp { get; }
+        public IReadOnlyList<int> HuntGold { get; }
+        public JObject Potentials { get; }
+        public JObject ElementMatrix { get; }
+
+        readonly Dictionary<int, JToken> potentialItems;
+        public string PotentialName(int id) => (string)potentialItems[id]["name"];
+        public string PotentialEffect(int id, int level) =>
+            (string)potentialItems[id]["levels"].Single(row => (int)row["level"] == level)["description"];
+
+        static string Hash(byte[] data)
+        {
+            using var sha = SHA256.Create();
+            return BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "").ToLowerInvariant();
+        }
+
+        public static CultivationV1Catalog Load(string directory) =>
+            Load(name => File.ReadAllBytes(Path.Combine(directory, name)));
+
+        public static CultivationV1Catalog Load(Func<string, byte[]> read)
+        {
+            const string name = "manifest-v1.json";
+            var bytes = read(name) ?? throw new InvalidDataException(name);
+            var manifest = JsonConvert.DeserializeObject<JObject>(Encoding.UTF8.GetString(bytes))
+                ?? throw new InvalidDataException(name);
+            if ((string)manifest["ruleVersion"] != Version || manifest["files"] is not JObject files || files.Count != 6)
+                throw new InvalidDataException("Invalid ruleVersion or files in " + name);
+
+            var input = new StringBuilder(Version + "\n");
+            var data = new Dictionary<string, JToken>();
+            foreach (string key in new[] { "element-matrix", "formations", "hero-skills", "pets", "potentials", "stargods" })
+            {
+                string file = key + "-v1.json";
+                byte[] raw = read(file) ?? throw new InvalidDataException("Missing " + file);
+                string hash = Hash(raw);
+                if (hash != (string)files[file]?["sha256"])
+                    throw new InvalidDataException("SHA-256 mismatch: " + file);
+                input.Append(file).Append(' ').Append(hash).Append('\n');
+                data.Add(key, JsonConvert.DeserializeObject<JToken>(Encoding.UTF8.GetString(raw),
+                    new JsonSerializerSettings { FloatParseHandling = FloatParseHandling.Decimal }));
+            }
+            if (Fingerprint != (string)manifest["dataFingerprint"] ||
+                Fingerprint != Hash(Encoding.UTF8.GetBytes(input.ToString())))
+                throw new InvalidDataException("dataFingerprint mismatch");
+            if (Hash(bytes) != ManifestHash) throw new InvalidDataException("SHA-256 mismatch: " + name);
+            return new CultivationV1Catalog(data);
+        }
+
+        CultivationV1Catalog(Dictionary<string, JToken> data)
+        {
+            Pets = data["pets"].ToObject<PetTemplateV1[]>().ToDictionary(x => x.OfficialPetId);
+            HuntGold = data["stargods"]["huntGold"].ToObject<int[]>();
+            Stars = data["stargods"]["items"].ToObject<StarGodV1[]>().ToDictionary(x => x.Id);
+            Heroes = data["hero-skills"].ToObject<HeroSkillV1[]>().ToDictionary(x => x.Id);
+            FormationCells = data["formations"].ToDictionary(x => (string)x["key"], x => x["cells"].ToObject<int[]>());
+            FormationBp = data["formations"].ToDictionary(x => (string)x["key"],
+                x => x["bonusBp"].ToObject<Dictionary<string, int>>());
+            Potentials = (JObject)data["potentials"];
+            potentialItems = Potentials["items"].ToDictionary(item => (int)item["id"]);
+            ElementMatrix = (JObject)data["element-matrix"];
+            foreach (var p in Pets.Values)
+                if (p.BasicPower <= 0 || p.MaxLevel is < 1 or > 100 || p.BaseStats8.Length != 8 ||
+                    p.InnateHiddenBp.Count != 6 || !p.SuitPotentials.Contains(p.RecPotential))
+                    throw new InvalidDataException($"Invalid pet {p.OfficialPetId}");
+        }
+    }
+}

@@ -62,12 +62,17 @@ namespace Aoqi.Runtime
         internal string CurrentPhase => Finished ? "已结束" : Paused ? "已暂停" : "运行中";
 
         internal BattlePlaybackController(BattleInput input, BattleStageView stage, Action<string> log, Action<string> sound)
+            : this(BattleEngine.Run(input).Events, input.Rules, input.Catalog, stage, log, sound) { }
+
+        // CultivationV1 path: events are precomputed by the v1 engine and adapted to this contract.
+        internal BattlePlaybackController(IReadOnlyList<BattleEvent> events, RuleSet rules, UnitCatalog catalog,
+            BattleStageView stage, Action<string> log, Action<string> sound)
         {
             this.stage = stage;
             this.log = log;
             this.sound = sound;
-            events = BattleEngine.Run(input).Events;
-            stage.Show((Opening)events[0].Payload, input.Rules, input.Catalog, null);
+            this.events = events;
+            stage.Show((Opening)events[0].Payload, rules, catalog, null);
             cursor = 1;
         }
 

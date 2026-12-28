@@ -78,6 +78,14 @@ namespace Aoqi.Data
         [JsonProperty("storageZone")] public PetStorageZone StorageZone { get; set; } = PetStorageZone.Bag;
         [JsonProperty("isElite")] public bool IsElite { get; set; }
         [JsonIgnore] internal int[] PendingTalent;
+        [JsonProperty("boundPotentialId", DefaultValueHandling = DefaultValueHandling.Ignore)] public int BoundPotentialId { get; set; }
+        [JsonProperty("potentialLevel", DefaultValueHandling = DefaultValueHandling.Ignore)] public int PotentialLevel { get; set; }
+        [JsonProperty("potentialSuspended", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool PotentialSuspended { get; set; }
+        [JsonProperty("cultivateCount", DefaultValueHandling = DefaultValueHandling.Ignore)] public int CultivateCount { get; set; }
+        [JsonProperty("pendingRecompose", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool PendingRecompose { get; set; }
+        [JsonProperty("pendingTalentCandidate", DefaultValueHandling = DefaultValueHandling.Ignore)] public int[] PendingTalentCandidate { get; set; }
+        [JsonProperty("cultivationRandomCursor", DefaultValueHandling = DefaultValueHandling.Ignore)] public long CultivationRandomCursor { get; set; }
+        [JsonProperty("cultivationRuleVersion", DefaultValueHandling = DefaultValueHandling.Ignore)] public string CultivationRuleVersion { get; set; }
         [JsonProperty("talentValues")] public int[] TalentValues { get; set; }
         [JsonProperty("talentTier")] public string TalentTier { get; set; }
         [JsonProperty("talentBP")] public int TalentBP { get; set; } = 10000;
@@ -91,6 +99,9 @@ namespace Aoqi.Data
     public sealed class StarGodInstance
     {
         [JsonProperty("instanceId")] public string InstanceId { get; set; } = "";
+        [JsonProperty("locked", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool Locked { get; set; }
+        [JsonProperty("awaitingPickup", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool AwaitingPickup { get; set; }
+        [JsonProperty("cultivationQuarantined", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool CultivationQuarantined { get; set; }
         [JsonProperty("configId")] public int ConfigId { get; set; }
         [JsonProperty("level")] public int Level { get; set; } = 1;
         [JsonProperty("exp")] public long Exp { get; set; }
@@ -103,7 +114,7 @@ namespace Aoqi.Data
         public static readonly string[] ClassicFormationIds = { "P", "M", "G", "C", "E", "H", "D", "S", "W", "Q" };
 
         [JsonProperty("activeFormationId")] public string ActiveFormationId { get; set; } = "P";
-        [JsonProperty("unlockedFormations")] public List<string> UnlockedFormations { get; set; } = new(ClassicFormationIds);
+        [JsonProperty("unlockedFormations", ObjectCreationHandling = ObjectCreationHandling.Replace)] public List<string> UnlockedFormations { get; set; } = new(ClassicFormationIds);
         [JsonProperty("slotPetInstanceIds")] public string[] SlotPetInstanceIds { get; set; } = new string[PlayerSaveProfile.FormationSlotCount];
         [JsonProperty("formationSlots")] public Dictionary<string, string[]> FormationSlots { get; set; } = new(StringComparer.Ordinal);
         [JsonProperty("activeHeroPetInstanceId")] public string ActiveHeroPetInstanceId { get; set; }
@@ -183,6 +194,8 @@ namespace Aoqi.Data
             get => (int)Math.Clamp(GetCurrency(CurrencyIds.StarShard), 0L, int.MaxValue);
             set => SetCurrency(CurrencyIds.StarShard, value);
         }
+        [JsonProperty("cultivationRandomCursor", DefaultValueHandling = DefaultValueHandling.Ignore)] public long CultivationRandomCursor { get; set; }
+        [JsonProperty("litMentorMask", DefaultValueHandling = DefaultValueHandling.Ignore)] public int LitMentorMask { get; set; }
         [JsonProperty("activeHuntMentor")] public int ActiveHuntMentor { get; set; }
         [JsonIgnore] public Dictionary<int, int> ItemInventory { get; set; } = new();
         readonly Dictionary<string, int> namedItems = new();
@@ -525,13 +538,14 @@ namespace Aoqi.Data
             {
                 if (pet?.EquippedStarGodIds == null) continue;
                 var slots = pet.EquippedStarGodIds;
-                const int limit = PetCultivationService.MaxStarGodSlots;
+                int limit = pet.CultivationRuleVersion == CultivationV1Catalog.Version ? 6 : PetCultivationService.MaxStarGodSlots;
                 if (slots.Count > limit) slots.RemoveRange(limit, slots.Count - limit);
                 var configs = new HashSet<int>();
                 for (int i = 0; i < slots.Count; i++)
                 {
                     if (slots[i] == null || !byId.TryGetValue(slots[i], out var star)
-                        || star.EquippedPetInstanceId != null || !CultivationConfigs.Equippable(star.ConfigId)
+                        || star.EquippedPetInstanceId != null || star.CultivationQuarantined || star.AwaitingPickup
+                        || !CultivationConfigs.Equippable(star.ConfigId)
                         || !configs.Add(star.ConfigId)) slots[i] = null;
                     else star.EquippedPetInstanceId = pet.InstanceId;
                 }

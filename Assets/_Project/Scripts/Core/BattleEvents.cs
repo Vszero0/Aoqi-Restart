@@ -30,13 +30,16 @@ namespace Aoqi.Core
         public readonly int TemplateId, Cell, Hp, Qi;
         public readonly Snapshot<int> Panel;
         internal InitialUnit(UnitState unit)
+            : this(unit.Id, unit.Template.Id, unit.Cell, unit.Hp, unit.Qi,
+                new Snapshot<int>(Enum.GetValues(typeof(Stat)).Cast<Stat>().Select(unit.Get))) { }
+        internal InitialUnit(string id, int templateId, int cell, int hp, int qi, Snapshot<int> panel)
         {
-            Id = unit.Id;
-            TemplateId = unit.Template.Id;
-            Cell = unit.Cell;
-            Hp = unit.Hp;
-            Qi = unit.Qi;
-            Panel = new Snapshot<int>(Enum.GetValues(typeof(Stat)).Cast<Stat>().Select(unit.Get));
+            Id = id;
+            TemplateId = templateId;
+            Cell = cell;
+            Hp = hp;
+            Qi = qi;
+            Panel = panel;
         }
     }
 
@@ -47,15 +50,20 @@ namespace Aoqi.Core
         public readonly Side FirstSide;
         public readonly Snapshot<InitialUnit> Units;
         internal Opening(BattleInput input, BattleState state)
+            : this(input.Rules.Version, input.Rules.Fingerprint, input.Catalog.Fingerprint,
+                input.TeamA.Formation, input.TeamB.Formation, input.Seed, state.FirstSide,
+                new Snapshot<InitialUnit>(state.TeamA.Units.Concat(state.TeamB.Units).Select(unit => new InitialUnit(unit)))) { }
+        internal Opening(string version, string rulesHash, string catalogHash, string formationA,
+            string formationB, uint seed, Side firstSide, Snapshot<InitialUnit> units)
         {
-            Version = input.Rules.Version;
-            RulesHash = input.Rules.Fingerprint;
-            CatalogHash = input.Catalog.Fingerprint;
-            FormationA = input.TeamA.Formation;
-            FormationB = input.TeamB.Formation;
-            Seed = input.Seed;
-            FirstSide = state.FirstSide;
-            Units = new Snapshot<InitialUnit>(state.TeamA.Units.Concat(state.TeamB.Units).Select(unit => new InitialUnit(unit)));
+            Version = version;
+            RulesHash = rulesHash;
+            CatalogHash = catalogHash;
+            FormationA = formationA;
+            FormationB = formationB;
+            Seed = seed;
+            FirstSide = firstSide;
+            Units = units;
         }
     }
 
@@ -63,9 +71,11 @@ namespace Aoqi.Core
     {
         public readonly Snapshot<string> TeamA, TeamB;
         internal RoundSnapshot(IEnumerable<UnitState> teamA, IEnumerable<UnitState> teamB)
+            : this(teamA.Select(unit => unit.Id), teamB.Select(unit => unit.Id)) { }
+        internal RoundSnapshot(IEnumerable<string> teamA, IEnumerable<string> teamB)
         {
-            TeamA = new Snapshot<string>(teamA.Select(unit => unit.Id));
-            TeamB = new Snapshot<string>(teamB.Select(unit => unit.Id));
+            TeamA = new Snapshot<string>(teamA);
+            TeamB = new Snapshot<string>(teamB);
         }
     }
 
@@ -75,10 +85,12 @@ namespace Aoqi.Core
         public readonly string Name;
         public readonly Snapshot<Snapshot<string>> TargetsByEffect;
         internal Cast(int version, Skill skill, IEnumerable<UnitState[]> targets)
+            : this(version, skill.Name, targets.Select(group => group.Select(unit => unit.Id))) { }
+        internal Cast(int version, string name, IEnumerable<IEnumerable<string>> targets)
         {
             StatusVersion = version;
-            Name = skill.Name;
-            TargetsByEffect = new Snapshot<Snapshot<string>>(targets.Select(group => new Snapshot<string>(group.Select(unit => unit.Id))));
+            Name = name;
+            TargetsByEffect = new Snapshot<Snapshot<string>>(targets.Select(group => new Snapshot<string>(group)));
         }
     }
 
@@ -110,6 +122,19 @@ namespace Aoqi.Core
             Hit = DamageCalculator.Pass(HitRollBP, HitBP);
             Critical = Hit && DamageCalculator.Pass(CritRollBP, CritBP);
             Blocked = Hit && DamageCalculator.Pass(BlockRollBP, BlockBP);
+        }
+        internal HitRoll(int hitRoll, int critRoll, int blockRoll, int hitBp, int critBp, int blockBp,
+            bool hit, bool critical, bool blocked)
+        {
+            HitRollBP = hitRoll;
+            CritRollBP = critRoll;
+            BlockRollBP = blockRoll;
+            HitBP = hitBp;
+            CritBP = critBp;
+            BlockBP = blockBp;
+            Hit = hit;
+            Critical = critical;
+            Blocked = blocked;
         }
     }
 
@@ -157,6 +182,13 @@ namespace Aoqi.Core
             QiAfter = ShieldAfter = 0;
             Cleared = new Snapshot<Status>(unit.Statuses.Values);
         }
+        internal Death(int qiBefore, int shieldBefore, Snapshot<Status> cleared)
+        {
+            QiBefore = qiBefore;
+            ShieldBefore = shieldBefore;
+            QiAfter = ShieldAfter = 0;
+            Cleared = cleared;
+        }
     }
 
     public readonly struct Outcome
@@ -178,10 +210,13 @@ namespace Aoqi.Core
 
         internal BattleEvent(long seq, BattleState state, EventKind kind, object payload, string source,
             string target, string skill, int? index)
+            : this(seq, state.Round, state.Action, kind, payload, source, target, skill, index) { }
+        internal BattleEvent(long seq, int round, int action, EventKind kind, object payload, string source,
+            string target, string skill, int? index)
         {
             Seq = seq;
-            Round = state.Round;
-            Action = state.Action;
+            Round = round;
+            Action = action;
             Kind = kind;
             Payload = payload;
             SourceId = source;

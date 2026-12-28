@@ -1,0 +1,2689 @@
+{
+  "binding": {
+    "fixedGift": "recPotential",
+    "freeReselectOnMismatch": true,
+    "freeSwitch": false,
+    "inactiveLevel": 0,
+    "incompatibleEvolution": "suspend",
+    "initialLevel": 0,
+    "keepLevelOnReselect": true,
+    "legacyMigration": "recPotential",
+    "regularRepeat": "uniform",
+    "story": "recPotential",
+    "uniqueFirstClear": "recPotential",
+    "wildCapture": "uniform"
+  },
+  "changePill": {
+    "consumeOnlyOnSuccess": true,
+    "disableSingleCandidate": true,
+    "name": "改潜能药",
+    "pool": "suitPotentials",
+    "preserveLevel": true,
+    "requireDifferent": true,
+    "selection": "targeted"
+  },
+  "elementPoolSources": {
+    "1": "project",
+    "10": "official",
+    "11": "official",
+    "12": "official",
+    "13": "official",
+    "14": "official",
+    "15": "official",
+    "16": "official",
+    "17": "official",
+    "18": "official",
+    "19": "project",
+    "2": "official",
+    "20": "official",
+    "3": "official",
+    "4": "official",
+    "5": "official",
+    "6": "official",
+    "7": "official",
+    "8": "official",
+    "9": "official"
+  },
+  "elementPoolsById": {
+    "1": [
+      22,
+      23,
+      24
+    ],
+    "10": [
+      17,
+      18,
+      19
+    ],
+    "11": [
+      9,
+      10,
+      11
+    ],
+    "12": [
+      22,
+      23,
+      28
+    ],
+    "13": [
+      22,
+      23,
+      24
+    ],
+    "14": [
+      24,
+      26,
+      27
+    ],
+    "15": [
+      2,
+      20,
+      21
+    ],
+    "16": [
+      4,
+      5,
+      6
+    ],
+    "17": [
+      20,
+      23,
+      31,
+      32
+    ],
+    "18": [
+      6,
+      7,
+      8
+    ],
+    "19": [
+      2,
+      20,
+      21
+    ],
+    "2": [
+      1,
+      2,
+      3
+    ],
+    "20": [
+      12,
+      13,
+      14
+    ],
+    "3": [
+      17,
+      18,
+      19
+    ],
+    "4": [
+      9,
+      15,
+      16
+    ],
+    "5": [
+      28,
+      29,
+      30
+    ],
+    "6": [
+      4,
+      5,
+      36
+    ],
+    "7": [
+      24,
+      26,
+      27
+    ],
+    "8": [
+      7,
+      8,
+      25
+    ],
+    "9": [
+      33,
+      34,
+      35
+    ]
+  },
+  "fruitId": 1098,
+  "items": [
+    {
+      "id": 1,
+      "levels": [
+        {
+          "baseBuffId": 100001,
+          "description": "攻击附带2%中毒伤害",
+          "effectBp": 200,
+          "level": 1
+        },
+        {
+          "baseBuffId": 100002,
+          "description": "攻击附带4%中毒伤害",
+          "effectBp": 400,
+          "level": 2
+        },
+        {
+          "baseBuffId": 100003,
+          "description": "攻击附带6%中毒伤害",
+          "effectBp": 600,
+          "level": 3
+        },
+        {
+          "baseBuffId": 100004,
+          "description": "攻击附带8%中毒伤害",
+          "effectBp": 800,
+          "level": 4
+        },
+        {
+          "baseBuffId": 100005,
+          "description": "攻击附带10%中毒伤害",
+          "effectBp": 1000,
+          "level": 5
+        },
+        {
+          "baseBuffId": 100006,
+          "description": "攻击附带12%中毒伤害",
+          "effectBp": 1200,
+          "level": 6
+        },
+        {
+          "baseBuffId": 100007,
+          "description": "攻击附带14%中毒伤害",
+          "effectBp": 1400,
+          "level": 7
+        },
+        {
+          "baseBuffId": 100008,
+          "description": "攻击附带16%中毒伤害",
+          "effectBp": 1600,
+          "level": 8
+        },
+        {
+          "baseBuffId": 100009,
+          "description": "攻击附带18%中毒伤害",
+          "effectBp": 1800,
+          "level": 9
+        },
+        {
+          "baseBuffId": 100010,
+          "description": "攻击附带20%中毒伤害",
+          "effectBp": 2000,
+          "level": 10
+        }
+      ],
+      "name": "绿毒之伤",
+      "parameters": {},
+      "trigger": "攻击"
+    },
+    {
+      "id": 2,
+      "levels": [
+        {
+          "baseBuffId": 100021,
+          "description": "受到攻击时，恢复自身2%血量，最多可恢复三次",
+          "effectBp": 200,
+          "level": 1
+        },
+        {
+          "baseBuffId": 100022,
+          "description": "受到攻击时，恢复自身5%血量，最多可恢复三次",
+          "effectBp": 500,
+          "level": 2
+        },
+        {
+          "baseBuffId": 100023,
+          "description": "受到攻击时，恢复自身7%血量，最多可恢复三次",
+          "effectBp": 700,
+          "level": 3
+        },
+        {
+          "baseBuffId": 100024,
+          "description": "受到攻击时，恢复自身10%血量，最多可恢复三次",
+          "effectBp": 1000,
+          "level": 4
+        },
+        {
+          "baseBuffId": 100025,
+          "description": "受到攻击时，恢复自身12%血量，最多可恢复三次",
+          "effectBp": 1200,
+          "level": 5
+        },
+        {
+          "baseBuffId": 100026,
+          "description": "受到攻击时，恢复自身15%血量，最多可恢复三次",
+          "effectBp": 1500,
+          "level": 6
+        },
+        {
+          "baseBuffId": 100027,
+          "description": "受到攻击时，恢复自身17%血量，最多可恢复三次",
+          "effectBp": 1700,
+          "level": 7
+        },
+        {
+          "baseBuffId": 100028,
+          "description": "受到攻击时，恢复自身20%血量，最多可恢复三次",
+          "effectBp": 2000,
+          "level": 8
+        },
+        {
+          "baseBuffId": 100029,
+          "description": "受到攻击时，恢复自身22%血量，最多可恢复三次",
+          "effectBp": 2200,
+          "level": 9
+        },
+        {
+          "baseBuffId": 100030,
+          "description": "受到攻击时，恢复自身25%血量，最多可恢复三次",
+          "effectBp": 2500,
+          "level": 10
+        }
+      ],
+      "name": "生机",
+      "parameters": {
+        "maxTriggers": 3
+      },
+      "trigger": "受击"
+    },
+    {
+      "id": 3,
+      "levels": [
+        {
+          "baseBuffId": 100031,
+          "chanceBp": 400,
+          "description": "释放超杀或超必杀时，4%概率恢复满血",
+          "level": 1
+        },
+        {
+          "baseBuffId": 100032,
+          "chanceBp": 700,
+          "description": "释放超杀或超必杀时，7%概率恢复满血",
+          "level": 2
+        },
+        {
+          "baseBuffId": 100033,
+          "chanceBp": 1100,
+          "description": "释放超杀或超必杀时，11%概率恢复满血",
+          "level": 3
+        },
+        {
+          "baseBuffId": 100034,
+          "chanceBp": 1400,
+          "description": "释放超杀或超必杀时，14%概率恢复满血",
+          "level": 4
+        },
+        {
+          "baseBuffId": 100035,
+          "chanceBp": 1800,
+          "description": "释放超杀或超必杀时，18%概率恢复满血",
+          "level": 5
+        },
+        {
+          "baseBuffId": 100036,
+          "chanceBp": 2100,
+          "description": "释放超杀或超必杀时，21%概率恢复满血",
+          "level": 6
+        },
+        {
+          "baseBuffId": 100037,
+          "chanceBp": 2400,
+          "description": "释放超杀或超必杀时，24%概率恢复满血",
+          "level": 7
+        },
+        {
+          "baseBuffId": 100038,
+          "chanceBp": 2800,
+          "description": "释放超杀或超必杀时，28%概率恢复满血",
+          "level": 8
+        },
+        {
+          "baseBuffId": 100039,
+          "chanceBp": 3200,
+          "description": "释放超杀或超必杀时，32%概率恢复满血",
+          "level": 9
+        },
+        {
+          "baseBuffId": 100040,
+          "chanceBp": 3500,
+          "description": "释放超杀或超必杀时，35%概率恢复满血",
+          "level": 10
+        }
+      ],
+      "name": "回春",
+      "parameters": {},
+      "trigger": "超杀时"
+    },
+    {
+      "id": 4,
+      "levels": [
+        {
+          "baseBuffId": 100042,
+          "chanceBp": 600,
+          "description": "释放超杀或超必杀后，6%概率恢复自身满气势",
+          "level": 1
+        },
+        {
+          "baseBuffId": 100043,
+          "chanceBp": 1200,
+          "description": "释放超杀或超必杀后，12%概率恢复自身满气势",
+          "level": 2
+        },
+        {
+          "baseBuffId": 100044,
+          "chanceBp": 1800,
+          "description": "释放超杀或超必杀后，18%概率恢复自身满气势",
+          "level": 3
+        },
+        {
+          "baseBuffId": 100045,
+          "chanceBp": 2400,
+          "description": "释放超杀或超必杀后，24%概率恢复自身满气势",
+          "level": 4
+        },
+        {
+          "baseBuffId": 100046,
+          "chanceBp": 3000,
+          "description": "释放超杀或超必杀后，30%概率恢复自身满气势",
+          "level": 5
+        },
+        {
+          "baseBuffId": 100047,
+          "chanceBp": 3600,
+          "description": "释放超杀或超必杀后，36%概率恢复自身满气势",
+          "level": 6
+        },
+        {
+          "baseBuffId": 100048,
+          "chanceBp": 4200,
+          "description": "释放超杀或超必杀后，42%概率恢复自身满气势",
+          "level": 7
+        },
+        {
+          "baseBuffId": 100049,
+          "chanceBp": 4800,
+          "description": "释放超杀或超必杀后，48%概率恢复自身满气势",
+          "level": 8
+        },
+        {
+          "baseBuffId": 100050,
+          "chanceBp": 5400,
+          "description": "释放超杀或超必杀后，54%概率恢复自身满气势",
+          "level": 9
+        },
+        {
+          "baseBuffId": 100051,
+          "chanceBp": 6000,
+          "description": "释放超杀或超必杀后，60%概率恢复自身满气势",
+          "level": 10
+        }
+      ],
+      "name": "充能",
+      "parameters": {},
+      "trigger": "超杀后"
+    },
+    {
+      "id": 5,
+      "levels": [
+        {
+          "baseBuffId": 100053,
+          "chanceBp": 400,
+          "description": "进入战斗前，4%概率起始气势增加80点",
+          "level": 1
+        },
+        {
+          "baseBuffId": 100054,
+          "chanceBp": 700,
+          "description": "进入战斗前，7%概率起始气势增加80点",
+          "level": 2
+        },
+        {
+          "baseBuffId": 100055,
+          "chanceBp": 1100,
+          "description": "进入战斗前，11%概率起始气势增加80点",
+          "level": 3
+        },
+        {
+          "baseBuffId": 100056,
+          "chanceBp": 1400,
+          "description": "进入战斗前，14%概率起始气势增加80点",
+          "level": 4
+        },
+        {
+          "baseBuffId": 100057,
+          "chanceBp": 1800,
+          "description": "进入战斗前，18%概率起始气势增加80点",
+          "level": 5
+        },
+        {
+          "baseBuffId": 100058,
+          "chanceBp": 2100,
+          "description": "进入战斗前，21%概率起始气势增加80点",
+          "level": 6
+        },
+        {
+          "baseBuffId": 100059,
+          "chanceBp": 2500,
+          "description": "进入战斗前，25%概率起始气势增加80点",
+          "level": 7
+        },
+        {
+          "baseBuffId": 100060,
+          "chanceBp": 2800,
+          "description": "进入战斗前，28%概率起始气势增加80点",
+          "level": 8
+        },
+        {
+          "baseBuffId": 100061,
+          "chanceBp": 3200,
+          "description": "进入战斗前，32%概率起始气势增加80点",
+          "level": 9
+        },
+        {
+          "baseBuffId": 100062,
+          "chanceBp": 3500,
+          "description": "进入战斗前，35%概率起始气势增加80点",
+          "level": 10
+        }
+      ],
+      "name": "聚能",
+      "parameters": {
+        "vigour": 80
+      },
+      "trigger": "战前"
+    },
+    {
+      "id": 6,
+      "levels": [
+        {
+          "baseBuffId": 100064,
+          "chanceBp": 1000,
+          "description": "攻击时，10%概率降低对手气势60点",
+          "level": 1
+        },
+        {
+          "baseBuffId": 100065,
+          "chanceBp": 2000,
+          "description": "攻击时，20%概率降低对手气势60点",
+          "level": 2
+        },
+        {
+          "baseBuffId": 100066,
+          "chanceBp": 3000,
+          "description": "攻击时，30%概率降低对手气势60点",
+          "level": 3
+        },
+        {
+          "baseBuffId": 100067,
+          "chanceBp": 4000,
+          "description": "攻击时，40%概率降低对手气势60点",
+          "level": 4
+        },
+        {
+          "baseBuffId": 100068,
+          "chanceBp": 5000,
+          "description": "攻击时，50%概率降低对手气势60点",
+          "level": 5
+        },
+        {
+          "baseBuffId": 100069,
+          "chanceBp": 6000,
+          "description": "攻击时，60%概率降低对手气势60点",
+          "level": 6
+        },
+        {
+          "baseBuffId": 100070,
+          "chanceBp": 7000,
+          "description": "攻击时，70%概率降低对手气势60点",
+          "level": 7
+        },
+        {
+          "baseBuffId": 100071,
+          "chanceBp": 8000,
+          "description": "攻击时，80%概率降低对手气势60点",
+          "level": 8
+        },
+        {
+          "baseBuffId": 100072,
+          "chanceBp": 9000,
+          "description": "攻击时，90%概率降低对手气势60点",
+          "level": 9
+        },
+        {
+          "baseBuffId": 100073,
+          "chanceBp": 10000,
+          "description": "攻击时，100%概率降低对手气势60点",
+          "level": 10
+        }
+      ],
+      "name": "威压",
+      "parameters": {
+        "vigour": -60
+      },
+      "trigger": "攻击"
+    },
+    {
+      "id": 7,
+      "levels": [
+        {
+          "baseBuffId": 100075,
+          "description": "攻击时，降低对手全属性2%",
+          "effectBp": 200,
+          "level": 1
+        },
+        {
+          "baseBuffId": 100076,
+          "description": "攻击时，降低对手全属性4%",
+          "effectBp": 400,
+          "level": 2
+        },
+        {
+          "baseBuffId": 100077,
+          "description": "攻击时，降低对手全属性6%",
+          "effectBp": 600,
+          "level": 3
+        },
+        {
+          "baseBuffId": 100078,
+          "description": "攻击时，降低对手全属性8%",
+          "effectBp": 800,
+          "level": 4
+        },
+        {
+          "baseBuffId": 100079,
+          "description": "攻击时，降低对手全属性10%",
+          "effectBp": 1000,
+          "level": 5
+        },
+        {
+          "baseBuffId": 100080,
+          "description": "攻击时，降低对手全属性12%",
+          "effectBp": 1200,
+          "level": 6
+        },
+        {
+          "baseBuffId": 100081,
+          "description": "攻击时，降低对手全属性14%",
+          "effectBp": 1400,
+          "level": 7
+        },
+        {
+          "baseBuffId": 100082,
+          "description": "攻击时，降低对手全属性16%",
+          "effectBp": 1600,
+          "level": 8
+        },
+        {
+          "baseBuffId": 100083,
+          "description": "攻击时，降低对手全属性18%",
+          "effectBp": 1800,
+          "level": 9
+        },
+        {
+          "baseBuffId": 100084,
+          "description": "攻击时，降低对手全属性20%",
+          "effectBp": 2000,
+          "level": 10
+        }
+      ],
+      "name": "恐怖震慑",
+      "parameters": {},
+      "trigger": "攻击"
+    },
+    {
+      "id": 8,
+      "levels": [
+        {
+          "baseBuffId": 100095,
+          "description": "受到攻击时，降低对手全属性2%",
+          "effectBp": 200,
+          "level": 1
+        },
+        {
+          "baseBuffId": 100096,
+          "description": "受到攻击时，降低对手全属性4%",
+          "effectBp": 400,
+          "level": 2
+        },
+        {
+          "baseBuffId": 100097,
+          "description": "受到攻击时，降低对手全属性6%",
+          "effectBp": 600,
+          "level": 3
+        },
+        {
+          "baseBuffId": 100098,
+          "description": "受到攻击时，降低对手全属性8%",
+          "effectBp": 800,
+          "level": 4
+        },
+        {
+          "baseBuffId": 100099,
+          "description": "受到攻击时，降低对手全属性10%",
+          "effectBp": 1000,
+          "level": 5
+        },
+        {
+          "baseBuffId": 100100,
+          "description": "受到攻击时，降低对手全属性12%",
+          "effectBp": 1200,
+          "level": 6
+        },
+        {
+          "baseBuffId": 100101,
+          "description": "受到攻击时，降低对手全属性14%",
+          "effectBp": 1400,
+          "level": 7
+        },
+        {
+          "baseBuffId": 100102,
+          "description": "受到攻击时，降低对手全属性16%",
+          "effectBp": 1600,
+          "level": 8
+        },
+        {
+          "baseBuffId": 100103,
+          "description": "受到攻击时，降低对手全属性18%",
+          "effectBp": 1800,
+          "level": 9
+        },
+        {
+          "baseBuffId": 100104,
+          "description": "受到攻击时，降低对手全属性20%",
+          "effectBp": 2000,
+          "level": 10
+        }
+      ],
+      "name": "邪力感染",
+      "parameters": {},
+      "trigger": "受击"
+    },
+    {
+      "id": 9,
+      "levels": [
+        {
+          "baseBuffId": 100115,
+          "chanceBp": 200,
+          "description": "受到致命伤害时，2%概率重生并恢复满血",
+          "level": 1
+        },
+        {
+          "baseBuffId": 100116,
+          "chanceBp": 300,
+          "description": "受到致命伤害时，3%概率重生并恢复满血",
+          "level": 2
+        },
+        {
+          "baseBuffId": 100117,
+          "chanceBp": 500,
+          "description": "受到致命伤害时，5%概率重生并恢复满血",
+          "level": 3
+        },
+        {
+          "baseBuffId": 100118,
+          "chanceBp": 600,
+          "description": "受到致命伤害时，6%概率重生并恢复满血",
+          "level": 4
+        },
+        {
+          "baseBuffId": 100119,
+          "chanceBp": 800,
+          "description": "受到致命伤害时，8%概率重生并恢复满血",
+          "level": 5
+        },
+        {
+          "baseBuffId": 100120,
+          "chanceBp": 900,
+          "description": "受到致命伤害时，9%概率重生并恢复满血",
+          "level": 6
+        },
+        {
+          "baseBuffId": 100121,
+          "chanceBp": 1100,
+          "description": "受到致命伤害时，11%概率重生并恢复满血",
+          "level": 7
+        },
+        {
+          "baseBuffId": 100122,
+          "chanceBp": 1200,
+          "description": "受到致命伤害时，12%概率重生并恢复满血",
+          "level": 8
+        },
+        {
+          "baseBuffId": 100123,
+          "chanceBp": 1400,
+          "description": "受到致命伤害时，14%概率重生并恢复满血",
+          "level": 9
+        },
+        {
+          "baseBuffId": 100124,
+          "chanceBp": 1500,
+          "description": "受到致命伤害时，15%概率重生并恢复满血",
+          "level": 10
+        }
+      ],
+      "name": "涅槃重生",
+      "parameters": {
+        "maxRevives": 1
+      },
+      "trigger": "致命伤"
+    },
+    {
+      "id": 10,
+      "levels": [
+        {
+          "baseBuffId": 100125,
+          "chanceBp": 600,
+          "description": "攻击时，6%概率清除对手所有增益效果",
+          "level": 1
+        },
+        {
+          "baseBuffId": 100126,
+          "chanceBp": 1200,
+          "description": "攻击时，12%概率清除对手所有增益效果",
+          "level": 2
+        },
+        {
+          "baseBuffId": 100127,
+          "chanceBp": 1800,
+          "description": "攻击时，18%概率清除对手所有增益效果",
+          "level": 3
+        },
+        {
+          "baseBuffId": 100128,
+          "chanceBp": 2400,
+          "description": "攻击时，24%概率清除对手所有增益效果",
+          "level": 4
+        },
+        {
+          "baseBuffId": 100129,
+          "chanceBp": 3000,
+          "description": "攻击时，30%概率清除对手所有增益效果",
+          "level": 5
+        },
+        {
+          "baseBuffId": 100130,
+          "chanceBp": 3600,
+          "description": "攻击时，36%概率清除对手所有增益效果",
+          "level": 6
+        },
+        {
+          "baseBuffId": 100131,
+          "chanceBp": 4200,
+          "description": "攻击时，42%概率清除对手所有增益效果",
+          "level": 7
+        },
+        {
+          "baseBuffId": 100132,
+          "chanceBp": 4800,
+          "description": "攻击时，48%概率清除对手所有增益效果",
+          "level": 8
+        },
+        {
+          "baseBuffId": 100133,
+          "chanceBp": 5400,
+          "description": "攻击时，54%概率清除对手所有增益效果",
+          "level": 9
+        },
+        {
+          "baseBuffId": 100134,
+          "chanceBp": 6000,
+          "description": "攻击时，60%概率清除对手所有增益效果",
+          "level": 10
+        }
+      ],
+      "name": "神圣驱散",
+      "parameters": {},
+      "trigger": "攻击"
+    },
+    {
+      "id": 11,
+      "levels": [
+        {
+          "baseBuffId": 100136,
+          "chanceBp": 600,
+          "description": "攻击时，6%概率清除对手所有气势",
+          "level": 1
+        },
+        {
+          "baseBuffId": 100137,
+          "chanceBp": 1200,
+          "description": "攻击时，12%概率清除对手所有气势",
+          "level": 2
+        },
+        {
+          "baseBuffId": 100138,
+          "chanceBp": 1800,
+          "description": "攻击时，18%概率清除对手所有气势",
+          "level": 3
+        },
+        {
+          "baseBuffId": 100139,
+          "chanceBp": 2400,
+          "description": "攻击时，24%概率清除对手所有气势",
+          "level": 4
+        },
+        {
+          "baseBuffId": 100140,
+          "chanceBp": 3000,
+          "description": "攻击时，30%概率清除对手所有气势",
+          "level": 5
+        },
+        {
+          "baseBuffId": 100141,
+          "chanceBp": 3600,
+          "description": "攻击时，36%概率清除对手所有气势",
+          "level": 6
+        },
+        {
+          "baseBuffId": 100142,
+          "chanceBp": 4200,
+          "description": "攻击时，42%概率清除对手所有气势",
+          "level": 7
+        },
+        {
+          "baseBuffId": 100143,
+          "chanceBp": 4800,
+          "description": "攻击时，48%概率清除对手所有气势",
+          "level": 8
+        },
+        {
+          "baseBuffId": 100144,
+          "chanceBp": 5400,
+          "description": "攻击时，54%概率清除对手所有气势",
+          "level": 9
+        },
+        {
+          "baseBuffId": 100145,
+          "chanceBp": 6000,
+          "description": "攻击时，60%概率清除对手所有气势",
+          "level": 10
+        }
+      ],
+      "name": "霸气散尽",
+      "parameters": {},
+      "trigger": "攻击"
+    },
+    {
+      "id": 12,
+      "levels": [
+        {
+          "baseBuffId": 100147,
+          "description": "受到攻击时，吸收2%伤害，并转化为自身全属性",
+          "effectBp": 200,
+          "level": 1
+        },
+        {
+          "baseBuffId": 100148,
+          "description": "受到攻击时，吸收3%伤害，并转化为自身全属性",
+          "effectBp": 300,
+          "level": 2
+        },
+        {
+          "baseBuffId": 100149,
+          "description": "受到攻击时，吸收5%伤害，并转化为自身全属性",
+          "effectBp": 500,
+          "level": 3
+        },
+        {
+          "baseBuffId": 100150,
+          "description": "受到攻击时，吸收6%伤害，并转化为自身全属性",
+          "effectBp": 600,
+          "level": 4
+        },
+        {
+          "baseBuffId": 100151,
+          "description": "受到攻击时，吸收8%伤害，并转化为自身全属性",
+          "effectBp": 800,
+          "level": 5
+        },
+        {
+          "baseBuffId": 100152,
+          "description": "受到攻击时，吸收9%伤害，并转化为自身全属性",
+          "effectBp": 900,
+          "level": 6
+        },
+        {
+          "baseBuffId": 100153,
+          "description": "受到攻击时，吸收11%伤害，并转化为自身全属性",
+          "effectBp": 1100,
+          "level": 7
+        },
+        {
+          "baseBuffId": 100154,
+          "description": "受到攻击时，吸收12%伤害，并转化为自身全属性",
+          "effectBp": 1200,
+          "level": 8
+        },
+        {
+          "baseBuffId": 100155,
+          "description": "受到攻击时，吸收14%伤害，并转化为自身全属性",
+          "effectBp": 1400,
+          "level": 9
+        },
+        {
+          "baseBuffId": 100156,
+          "description": "受到攻击时，吸收15%伤害，并转化为自身全属性",
+          "effectBp": 1500,
+          "level": 10
+        }
+      ],
+      "name": "逆转",
+      "parameters": {},
+      "trigger": "受击"
+    },
+    {
+      "id": 13,
+      "levels": [
+        {
+          "baseBuffId": 100167,
+          "description": "攻击时，吸收对手全属性2%",
+          "effectBp": 200,
+          "level": 1
+        },
+        {
+          "baseBuffId": 100168,
+          "description": "攻击时，吸收对手全属性3%",
+          "effectBp": 300,
+          "level": 2
+        },
+        {
+          "baseBuffId": 100169,
+          "description": "攻击时，吸收对手全属性5%",
+          "effectBp": 500,
+          "level": 3
+        },
+        {
+          "baseBuffId": 100170,
+          "description": "攻击时，吸收对手全属性6%",
+          "effectBp": 600,
+          "level": 4
+        },
+        {
+          "baseBuffId": 100171,
+          "description": "攻击时，吸收对手全属性8%",
+          "effectBp": 800,
+          "level": 5
+        },
+        {
+          "baseBuffId": 100172,
+          "description": "攻击时，吸收对手全属性9%",
+          "effectBp": 900,
+          "level": 6
+        },
+        {
+          "baseBuffId": 100173,
+          "description": "攻击时，吸收对手全属性11%",
+          "effectBp": 1100,
+          "level": 7
+        },
+        {
+          "baseBuffId": 100174,
+          "description": "攻击时，吸收对手全属性12%",
+          "effectBp": 1200,
+          "level": 8
+        },
+        {
+          "baseBuffId": 100175,
+          "description": "攻击时，吸收对手全属性14%",
+          "effectBp": 1400,
+          "level": 9
+        },
+        {
+          "baseBuffId": 100176,
+          "description": "攻击时，吸收对手全属性15%",
+          "effectBp": 1500,
+          "level": 10
+        }
+      ],
+      "name": "狂暴",
+      "parameters": {},
+      "trigger": "攻击"
+    },
+    {
+      "id": 14,
+      "levels": [
+        {
+          "baseBuffId": 100187,
+          "description": "释放超杀或超必杀时，攻击附带3%吸血效果",
+          "effectBp": 300,
+          "level": 1
+        },
+        {
+          "baseBuffId": 100188,
+          "description": "释放超杀或超必杀时，攻击附带6%吸血效果",
+          "effectBp": 600,
+          "level": 2
+        },
+        {
+          "baseBuffId": 100189,
+          "description": "释放超杀或超必杀时，攻击附带9%吸血效果",
+          "effectBp": 900,
+          "level": 3
+        },
+        {
+          "baseBuffId": 100190,
+          "description": "释放超杀或超必杀时，攻击附带12%吸血效果",
+          "effectBp": 1200,
+          "level": 4
+        },
+        {
+          "baseBuffId": 100191,
+          "description": "释放超杀或超必杀时，攻击附带15%吸血效果",
+          "effectBp": 1500,
+          "level": 5
+        },
+        {
+          "baseBuffId": 100192,
+          "description": "释放超杀或超必杀时，攻击附带18%吸血效果",
+          "effectBp": 1800,
+          "level": 6
+        },
+        {
+          "baseBuffId": 100193,
+          "description": "释放超杀或超必杀时，攻击附带21%吸血效果",
+          "effectBp": 2100,
+          "level": 7
+        },
+        {
+          "baseBuffId": 100194,
+          "description": "释放超杀或超必杀时，攻击附带24%吸血效果",
+          "effectBp": 2400,
+          "level": 8
+        },
+        {
+          "baseBuffId": 100195,
+          "description": "释放超杀或超必杀时，攻击附带27%吸血效果",
+          "effectBp": 2700,
+          "level": 9
+        },
+        {
+          "baseBuffId": 100196,
+          "description": "释放超杀或超必杀时，攻击附带30%吸血效果",
+          "effectBp": 3000,
+          "level": 10
+        }
+      ],
+      "name": "嗜血",
+      "parameters": {},
+      "trigger": "超杀时"
+    },
+    {
+      "id": 15,
+      "levels": [
+        {
+          "baseBuffId": 100207,
+          "description": "攻击附带2%火焰伤害",
+          "effectBp": 200,
+          "level": 1
+        },
+        {
+          "baseBuffId": 100208,
+          "description": "攻击附带4%火焰伤害",
+          "effectBp": 400,
+          "level": 2
+        },
+        {
+          "baseBuffId": 100209,
+          "description": "攻击附带6%火焰伤害",
+          "effectBp": 600,
+          "level": 3
+        },
+        {
+          "baseBuffId": 100210,
+          "description": "攻击附带8%火焰伤害",
+          "effectBp": 800,
+          "level": 4
+        },
+        {
+          "baseBuffId": 100211,
+          "description": "攻击附带10%火焰伤害",
+          "effectBp": 1000,
+          "level": 5
+        },
+        {
+          "baseBuffId": 100212,
+          "description": "攻击附带12%火焰伤害",
+          "effectBp": 1200,
+          "level": 6
+        },
+        {
+          "baseBuffId": 100213,
+          "description": "攻击附带14%火焰伤害",
+          "effectBp": 1400,
+          "level": 7
+        },
+        {
+          "baseBuffId": 100214,
+          "description": "攻击附带16%火焰伤害",
+          "effectBp": 1600,
+          "level": 8
+        },
+        {
+          "baseBuffId": 100215,
+          "description": "攻击附带18%火焰伤害",
+          "effectBp": 1800,
+          "level": 9
+        },
+        {
+          "baseBuffId": 100216,
+          "description": "攻击附带20%火焰伤害",
+          "effectBp": 2000,
+          "level": 10
+        }
+      ],
+      "name": "熊熊烈焰",
+      "parameters": {},
+      "trigger": "攻击"
+    },
+    {
+      "id": 16,
+      "levels": [
+        {
+          "baseBuffId": 100227,
+          "description": "释放超杀或超必杀时，烧伤对手，令其每回合掉血3%",
+          "effectBp": 300,
+          "level": 1
+        },
+        {
+          "baseBuffId": 100228,
+          "description": "释放超杀或超必杀时，烧伤对手，令其每回合掉血7%",
+          "effectBp": 700,
+          "level": 2
+        },
+        {
+          "baseBuffId": 100229,
+          "description": "释放超杀或超必杀时，烧伤对手，令其每回合掉血10%",
+          "effectBp": 1000,
+          "level": 3
+        },
+        {
+          "baseBuffId": 100230,
+          "description": "释放超杀或超必杀时，烧伤对手，令其每回合掉血14%",
+          "effectBp": 1400,
+          "level": 4
+        },
+        {
+          "baseBuffId": 100231,
+          "description": "释放超杀或超必杀时，烧伤对手，令其每回合掉血17%",
+          "effectBp": 1700,
+          "level": 5
+        },
+        {
+          "baseBuffId": 100232,
+          "description": "释放超杀或超必杀时，烧伤对手，令其每回合掉血21%",
+          "effectBp": 2100,
+          "level": 6
+        },
+        {
+          "baseBuffId": 100233,
+          "description": "释放超杀或超必杀时，烧伤对手，令其每回合掉血24%",
+          "effectBp": 2400,
+          "level": 7
+        },
+        {
+          "baseBuffId": 100234,
+          "description": "释放超杀或超必杀时，烧伤对手，令其每回合掉血28%",
+          "effectBp": 2800,
+          "level": 8
+        },
+        {
+          "baseBuffId": 100235,
+          "description": "释放超杀或超必杀时，烧伤对手，令其每回合掉血31%",
+          "effectBp": 3100,
+          "level": 9
+        },
+        {
+          "baseBuffId": 100236,
+          "description": "释放超杀或超必杀时，烧伤对手，令其每回合掉血35%",
+          "effectBp": 3500,
+          "level": 10
+        }
+      ],
+      "name": "无尽灼烧",
+      "parameters": {
+        "rounds": 2
+      },
+      "trigger": "超杀时"
+    },
+    {
+      "id": 17,
+      "levels": [
+        {
+          "baseBuffId": 100248,
+          "description": "攻击附带2%冰冻伤害",
+          "effectBp": 200,
+          "level": 1
+        },
+        {
+          "baseBuffId": 100249,
+          "description": "攻击附带4%冰冻伤害",
+          "effectBp": 400,
+          "level": 2
+        },
+        {
+          "baseBuffId": 100250,
+          "description": "攻击附带6%冰冻伤害",
+          "effectBp": 600,
+          "level": 3
+        },
+        {
+          "baseBuffId": 100251,
+          "description": "攻击附带8%冰冻伤害",
+          "effectBp": 800,
+          "level": 4
+        },
+        {
+          "baseBuffId": 100252,
+          "description": "攻击附带10%冰冻伤害",
+          "effectBp": 1000,
+          "level": 5
+        },
+        {
+          "baseBuffId": 100253,
+          "description": "攻击附带12%冰冻伤害",
+          "effectBp": 1200,
+          "level": 6
+        },
+        {
+          "baseBuffId": 100254,
+          "description": "攻击附带14%冰冻伤害",
+          "effectBp": 1400,
+          "level": 7
+        },
+        {
+          "baseBuffId": 100255,
+          "description": "攻击附带16%冰冻伤害",
+          "effectBp": 1600,
+          "level": 8
+        },
+        {
+          "baseBuffId": 100256,
+          "description": "攻击附带18%冰冻伤害",
+          "effectBp": 1800,
+          "level": 9
+        },
+        {
+          "baseBuffId": 100257,
+          "description": "攻击附带20%冰冻伤害",
+          "effectBp": 2000,
+          "level": 10
+        }
+      ],
+      "name": "寒流侵袭",
+      "parameters": {},
+      "trigger": "攻击"
+    },
+    {
+      "id": 18,
+      "levels": [
+        {
+          "baseBuffId": 100268,
+          "chanceBp": 1000,
+          "description": "释放超杀或超必杀时，10%概率冰封一位对手，令其无法行动一回合",
+          "level": 1
+        },
+        {
+          "baseBuffId": 100269,
+          "chanceBp": 2000,
+          "description": "释放超杀或超必杀时，20%概率冰封一位对手，令其无法行动一回合",
+          "level": 2
+        },
+        {
+          "baseBuffId": 100270,
+          "chanceBp": 3000,
+          "description": "释放超杀或超必杀时，30%概率冰封一位对手，令其无法行动一回合",
+          "level": 3
+        },
+        {
+          "baseBuffId": 100271,
+          "chanceBp": 4000,
+          "description": "释放超杀或超必杀时，40%概率冰封一位对手，令其无法行动一回合",
+          "level": 4
+        },
+        {
+          "baseBuffId": 100272,
+          "chanceBp": 5000,
+          "description": "释放超杀或超必杀时，50%概率冰封一位对手，令其无法行动一回合",
+          "level": 5
+        },
+        {
+          "baseBuffId": 100273,
+          "chanceBp": 6000,
+          "description": "释放超杀或超必杀时，60%概率冰封一位对手，令其无法行动一回合",
+          "level": 6
+        },
+        {
+          "baseBuffId": 100274,
+          "chanceBp": 7000,
+          "description": "释放超杀或超必杀时，70%概率冰封一位对手，令其无法行动一回合",
+          "level": 7
+        },
+        {
+          "baseBuffId": 100275,
+          "chanceBp": 8000,
+          "description": "释放超杀或超必杀时，80%概率冰封一位对手，令其无法行动一回合",
+          "level": 8
+        },
+        {
+          "baseBuffId": 100276,
+          "chanceBp": 9000,
+          "description": "释放超杀或超必杀时，90%概率冰封一位对手，令其无法行动一回合",
+          "level": 9
+        },
+        {
+          "baseBuffId": 100277,
+          "chanceBp": 10000,
+          "description": "释放超杀或超必杀时，100%概率冰封一位对手，令其无法行动一回合",
+          "level": 10
+        }
+      ],
+      "name": "霜雨封印",
+      "parameters": {},
+      "trigger": "超杀时"
+    },
+    {
+      "id": 19,
+      "levels": [
+        {
+          "baseBuffId": 100279,
+          "description": "释放超杀或超必杀时，冻伤对手，令其每回合掉血3%",
+          "effectBp": 300,
+          "level": 1
+        },
+        {
+          "baseBuffId": 100280,
+          "description": "释放超杀或超必杀时，冻伤对手，令其每回合掉血7%",
+          "effectBp": 700,
+          "level": 2
+        },
+        {
+          "baseBuffId": 100281,
+          "description": "释放超杀或超必杀时，冻伤对手，令其每回合掉血10%",
+          "effectBp": 1000,
+          "level": 3
+        },
+        {
+          "baseBuffId": 100282,
+          "description": "释放超杀或超必杀时，冻伤对手，令其每回合掉血14%",
+          "effectBp": 1400,
+          "level": 4
+        },
+        {
+          "baseBuffId": 100283,
+          "description": "释放超杀或超必杀时，冻伤对手，令其每回合掉血17%",
+          "effectBp": 1700,
+          "level": 5
+        },
+        {
+          "baseBuffId": 100284,
+          "description": "释放超杀或超必杀时，冻伤对手，令其每回合掉血21%",
+          "effectBp": 2100,
+          "level": 6
+        },
+        {
+          "baseBuffId": 100285,
+          "description": "释放超杀或超必杀时，冻伤对手，令其每回合掉血24%",
+          "effectBp": 2400,
+          "level": 7
+        },
+        {
+          "baseBuffId": 100286,
+          "description": "释放超杀或超必杀时，冻伤对手，令其每回合掉血28%",
+          "effectBp": 2800,
+          "level": 8
+        },
+        {
+          "baseBuffId": 100287,
+          "description": "释放超杀或超必杀时，冻伤对手，令其每回合掉血31%",
+          "effectBp": 3100,
+          "level": 9
+        },
+        {
+          "baseBuffId": 100288,
+          "description": "释放超杀或超必杀时，冻伤对手，令其每回合掉血35%",
+          "effectBp": 3500,
+          "level": 10
+        }
+      ],
+      "name": "极寒冲击",
+      "parameters": {
+        "rounds": 2
+      },
+      "trigger": "超杀时"
+    },
+    {
+      "id": 20,
+      "levels": [
+        {
+          "baseBuffId": 100299,
+          "description": "攻击时，降低对手命中率4%",
+          "effectBp": 400,
+          "level": 1
+        },
+        {
+          "baseBuffId": 100300,
+          "description": "攻击时，降低对手命中率8%",
+          "effectBp": 800,
+          "level": 2
+        },
+        {
+          "baseBuffId": 100301,
+          "description": "攻击时，降低对手命中率12%",
+          "effectBp": 1200,
+          "level": 3
+        },
+        {
+          "baseBuffId": 100302,
+          "description": "攻击时，降低对手命中率16%",
+          "effectBp": 1600,
+          "level": 4
+        },
+        {
+          "baseBuffId": 100303,
+          "description": "攻击时，降低对手命中率20%",
+          "effectBp": 2000,
+          "level": 5
+        },
+        {
+          "baseBuffId": 100304,
+          "description": "攻击时，降低对手命中率24%",
+          "effectBp": 2400,
+          "level": 6
+        },
+        {
+          "baseBuffId": 100305,
+          "description": "攻击时，降低对手命中率28%",
+          "effectBp": 2800,
+          "level": 7
+        },
+        {
+          "baseBuffId": 100306,
+          "description": "攻击时，降低对手命中率32%",
+          "effectBp": 3200,
+          "level": 8
+        },
+        {
+          "baseBuffId": 100307,
+          "description": "攻击时，降低对手命中率36%",
+          "effectBp": 3600,
+          "level": 9
+        },
+        {
+          "baseBuffId": 100308,
+          "description": "攻击时，降低对手命中率40%",
+          "effectBp": 4000,
+          "level": 10
+        }
+      ],
+      "name": "致盲",
+      "parameters": {},
+      "trigger": "攻击"
+    },
+    {
+      "id": 21,
+      "levels": [
+        {
+          "baseBuffId": 100319,
+          "description": "释放超杀或超必杀时，降低对手命中率6%",
+          "effectBp": 600,
+          "level": 1
+        },
+        {
+          "baseBuffId": 100320,
+          "description": "释放超杀或超必杀时，降低对手命中率12%",
+          "effectBp": 1200,
+          "level": 2
+        },
+        {
+          "baseBuffId": 100321,
+          "description": "释放超杀或超必杀时，降低对手命中率18%",
+          "effectBp": 1800,
+          "level": 3
+        },
+        {
+          "baseBuffId": 100322,
+          "description": "释放超杀或超必杀时，降低对手命中率24%",
+          "effectBp": 2400,
+          "level": 4
+        },
+        {
+          "baseBuffId": 100323,
+          "description": "释放超杀或超必杀时，降低对手命中率30%",
+          "effectBp": 3000,
+          "level": 5
+        },
+        {
+          "baseBuffId": 100324,
+          "description": "释放超杀或超必杀时，降低对手命中率36%",
+          "effectBp": 3600,
+          "level": 6
+        },
+        {
+          "baseBuffId": 100325,
+          "description": "释放超杀或超必杀时，降低对手命中率42%",
+          "effectBp": 4200,
+          "level": 7
+        },
+        {
+          "baseBuffId": 100326,
+          "description": "释放超杀或超必杀时，降低对手命中率48%",
+          "effectBp": 4800,
+          "level": 8
+        },
+        {
+          "baseBuffId": 100327,
+          "description": "释放超杀或超必杀时，降低对手命中率54%",
+          "effectBp": 5400,
+          "level": 9
+        },
+        {
+          "baseBuffId": 100328,
+          "description": "释放超杀或超必杀时，降低对手命中率60%",
+          "effectBp": 6000,
+          "level": 10
+        }
+      ],
+      "name": "视力剥夺",
+      "parameters": {},
+      "trigger": "超杀时"
+    },
+    {
+      "id": 22,
+      "levels": [
+        {
+          "baseBuffId": 100339,
+          "description": "当自身满血时，受到伤害减少2%",
+          "effectBp": 200,
+          "level": 1
+        },
+        {
+          "baseBuffId": 100340,
+          "description": "当自身满血时，受到伤害减少5%",
+          "effectBp": 500,
+          "level": 2
+        },
+        {
+          "baseBuffId": 100341,
+          "description": "当自身满血时，受到伤害减少7%",
+          "effectBp": 700,
+          "level": 3
+        },
+        {
+          "baseBuffId": 100342,
+          "description": "当自身满血时，受到伤害减少10%",
+          "effectBp": 1000,
+          "level": 4
+        },
+        {
+          "baseBuffId": 100343,
+          "description": "当自身满血时，受到伤害减少12%",
+          "effectBp": 1200,
+          "level": 5
+        },
+        {
+          "baseBuffId": 100344,
+          "description": "当自身满血时，受到伤害减少15%",
+          "effectBp": 1500,
+          "level": 6
+        },
+        {
+          "baseBuffId": 100345,
+          "description": "当自身满血时，受到伤害减少17%",
+          "effectBp": 1700,
+          "level": 7
+        },
+        {
+          "baseBuffId": 100346,
+          "description": "当自身满血时，受到伤害减少20%",
+          "effectBp": 2000,
+          "level": 8
+        },
+        {
+          "baseBuffId": 100347,
+          "description": "当自身满血时，受到伤害减少22%",
+          "effectBp": 2200,
+          "level": 9
+        },
+        {
+          "baseBuffId": 100348,
+          "description": "当自身满血时，受到伤害减少25%",
+          "effectBp": 2500,
+          "level": 10
+        }
+      ],
+      "name": "坚不可摧",
+      "parameters": {},
+      "trigger": "满血受伤"
+    },
+    {
+      "id": 23,
+      "levels": [
+        {
+          "baseBuffId": 100359,
+          "description": "当自身满血时，伤害提升2%",
+          "effectBp": 200,
+          "level": 1
+        },
+        {
+          "baseBuffId": 100360,
+          "description": "当自身满血时，伤害提升5%",
+          "effectBp": 500,
+          "level": 2
+        },
+        {
+          "baseBuffId": 100361,
+          "description": "当自身满血时，伤害提升7%",
+          "effectBp": 700,
+          "level": 3
+        },
+        {
+          "baseBuffId": 100362,
+          "description": "当自身满血时，伤害提升10%",
+          "effectBp": 1000,
+          "level": 4
+        },
+        {
+          "baseBuffId": 100363,
+          "description": "当自身满血时，伤害提升12%",
+          "effectBp": 1200,
+          "level": 5
+        },
+        {
+          "baseBuffId": 100364,
+          "description": "当自身满血时，伤害提升15%",
+          "effectBp": 1500,
+          "level": 6
+        },
+        {
+          "baseBuffId": 100365,
+          "description": "当自身满血时，伤害提升17%",
+          "effectBp": 1700,
+          "level": 7
+        },
+        {
+          "baseBuffId": 100366,
+          "description": "当自身满血时，伤害提升20%",
+          "effectBp": 2000,
+          "level": 8
+        },
+        {
+          "baseBuffId": 100367,
+          "description": "当自身满血时，伤害提升22%",
+          "effectBp": 2200,
+          "level": 9
+        },
+        {
+          "baseBuffId": 100368,
+          "description": "当自身满血时，伤害提升25%",
+          "effectBp": 2500,
+          "level": 10
+        }
+      ],
+      "name": "强力",
+      "parameters": {},
+      "trigger": "满血输出"
+    },
+    {
+      "id": 24,
+      "levels": [
+        {
+          "baseBuffId": 100379,
+          "chanceBp": 1000,
+          "description": "释放超杀或超必杀时，10%概率击晕一位对手，令其无法行动一回合",
+          "level": 1
+        },
+        {
+          "baseBuffId": 100380,
+          "chanceBp": 2000,
+          "description": "释放超杀或超必杀时，20%概率击晕一位对手，令其无法行动一回合",
+          "level": 2
+        },
+        {
+          "baseBuffId": 100381,
+          "chanceBp": 3000,
+          "description": "释放超杀或超必杀时，30%概率击晕一位对手，令其无法行动一回合",
+          "level": 3
+        },
+        {
+          "baseBuffId": 100382,
+          "chanceBp": 4000,
+          "description": "释放超杀或超必杀时，40%概率击晕一位对手，令其无法行动一回合",
+          "level": 4
+        },
+        {
+          "baseBuffId": 100383,
+          "chanceBp": 5000,
+          "description": "释放超杀或超必杀时，50%概率击晕一位对手，令其无法行动一回合",
+          "level": 5
+        },
+        {
+          "baseBuffId": 100384,
+          "chanceBp": 6000,
+          "description": "释放超杀或超必杀时，60%概率击晕一位对手，令其无法行动一回合",
+          "level": 6
+        },
+        {
+          "baseBuffId": 100385,
+          "chanceBp": 7000,
+          "description": "释放超杀或超必杀时，70%概率击晕一位对手，令其无法行动一回合",
+          "level": 7
+        },
+        {
+          "baseBuffId": 100386,
+          "chanceBp": 8000,
+          "description": "释放超杀或超必杀时，80%概率击晕一位对手，令其无法行动一回合",
+          "level": 8
+        },
+        {
+          "baseBuffId": 100387,
+          "chanceBp": 9000,
+          "description": "释放超杀或超必杀时，90%概率击晕一位对手，令其无法行动一回合",
+          "level": 9
+        },
+        {
+          "baseBuffId": 100388,
+          "chanceBp": 10000,
+          "description": "释放超杀或超必杀时，100%概率击晕一位对手，令其无法行动一回合",
+          "level": 10
+        }
+      ],
+      "name": "击晕",
+      "parameters": {},
+      "trigger": "超杀时"
+    },
+    {
+      "id": 25,
+      "levels": [
+        {
+          "baseBuffId": 100389,
+          "description": "攻击时，令对手受伤加深2%",
+          "effectBp": 200,
+          "level": 1
+        },
+        {
+          "baseBuffId": 100390,
+          "description": "攻击时，令对手受伤加深4%",
+          "effectBp": 400,
+          "level": 2
+        },
+        {
+          "baseBuffId": 100391,
+          "description": "攻击时，令对手受伤加深6%",
+          "effectBp": 600,
+          "level": 3
+        },
+        {
+          "baseBuffId": 100392,
+          "description": "攻击时，令对手受伤加深8%",
+          "effectBp": 800,
+          "level": 4
+        },
+        {
+          "baseBuffId": 100393,
+          "description": "攻击时，令对手受伤加深10%",
+          "effectBp": 1000,
+          "level": 5
+        },
+        {
+          "baseBuffId": 100394,
+          "description": "攻击时，令对手受伤加深12%",
+          "effectBp": 1200,
+          "level": 6
+        },
+        {
+          "baseBuffId": 100395,
+          "description": "攻击时，令对手受伤加深14%",
+          "effectBp": 1400,
+          "level": 7
+        },
+        {
+          "baseBuffId": 100396,
+          "description": "攻击时，令对手受伤加深16%",
+          "effectBp": 1600,
+          "level": 8
+        },
+        {
+          "baseBuffId": 100397,
+          "description": "攻击时，令对手受伤加深18%",
+          "effectBp": 1800,
+          "level": 9
+        },
+        {
+          "baseBuffId": 100398,
+          "description": "攻击时，令对手受伤加深20%",
+          "effectBp": 2000,
+          "level": 10
+        }
+      ],
+      "name": "黑暗诅咒",
+      "parameters": {},
+      "trigger": "攻击"
+    },
+    {
+      "id": 26,
+      "levels": [
+        {
+          "baseBuffId": 100409,
+          "description": "攻击时，提升自身全属性2%",
+          "effectBp": 200,
+          "level": 1
+        },
+        {
+          "baseBuffId": 100410,
+          "description": "攻击时，提升自身全属性4%",
+          "effectBp": 400,
+          "level": 2
+        },
+        {
+          "baseBuffId": 100411,
+          "description": "攻击时，提升自身全属性6%",
+          "effectBp": 600,
+          "level": 3
+        },
+        {
+          "baseBuffId": 100412,
+          "description": "攻击时，提升自身全属性8%",
+          "effectBp": 800,
+          "level": 4
+        },
+        {
+          "baseBuffId": 100413,
+          "description": "攻击时，提升自身全属性10%",
+          "effectBp": 1000,
+          "level": 5
+        },
+        {
+          "baseBuffId": 100414,
+          "description": "攻击时，提升自身全属性12%",
+          "effectBp": 1200,
+          "level": 6
+        },
+        {
+          "baseBuffId": 100415,
+          "description": "攻击时，提升自身全属性14%",
+          "effectBp": 1400,
+          "level": 7
+        },
+        {
+          "baseBuffId": 100416,
+          "description": "攻击时，提升自身全属性16%",
+          "effectBp": 1600,
+          "level": 8
+        },
+        {
+          "baseBuffId": 100417,
+          "description": "攻击时，提升自身全属性18%",
+          "effectBp": 1800,
+          "level": 9
+        },
+        {
+          "baseBuffId": 100418,
+          "description": "攻击时，提升自身全属性20%",
+          "effectBp": 2000,
+          "level": 10
+        }
+      ],
+      "name": "突破",
+      "parameters": {},
+      "trigger": "攻击"
+    },
+    {
+      "id": 27,
+      "levels": [
+        {
+          "baseBuffId": 100429,
+          "description": "受到攻击时，提升自身全属性2%",
+          "effectBp": 200,
+          "level": 1
+        },
+        {
+          "baseBuffId": 100430,
+          "description": "受到攻击时，提升自身全属性4%",
+          "effectBp": 400,
+          "level": 2
+        },
+        {
+          "baseBuffId": 100431,
+          "description": "受到攻击时，提升自身全属性6%",
+          "effectBp": 600,
+          "level": 3
+        },
+        {
+          "baseBuffId": 100432,
+          "description": "受到攻击时，提升自身全属性8%",
+          "effectBp": 800,
+          "level": 4
+        },
+        {
+          "baseBuffId": 100433,
+          "description": "受到攻击时，提升自身全属性10%",
+          "effectBp": 1000,
+          "level": 5
+        },
+        {
+          "baseBuffId": 100434,
+          "description": "受到攻击时，提升自身全属性12%",
+          "effectBp": 1200,
+          "level": 6
+        },
+        {
+          "baseBuffId": 100435,
+          "description": "受到攻击时，提升自身全属性14%",
+          "effectBp": 1400,
+          "level": 7
+        },
+        {
+          "baseBuffId": 100436,
+          "description": "受到攻击时，提升自身全属性16%",
+          "effectBp": 1600,
+          "level": 8
+        },
+        {
+          "baseBuffId": 100437,
+          "description": "受到攻击时，提升自身全属性18%",
+          "effectBp": 1800,
+          "level": 9
+        },
+        {
+          "baseBuffId": 100438,
+          "description": "受到攻击时，提升自身全属性20%",
+          "effectBp": 2000,
+          "level": 10
+        }
+      ],
+      "name": "不屈",
+      "parameters": {},
+      "trigger": "受击"
+    },
+    {
+      "id": 28,
+      "levels": [
+        {
+          "baseBuffId": 100449,
+          "description": "攻击时，降低对手闪避率3%",
+          "effectBp": 300,
+          "level": 1
+        },
+        {
+          "baseBuffId": 100450,
+          "description": "攻击时，降低对手闪避率7%",
+          "effectBp": 700,
+          "level": 2
+        },
+        {
+          "baseBuffId": 100451,
+          "description": "攻击时，降低对手闪避率10%",
+          "effectBp": 1000,
+          "level": 3
+        },
+        {
+          "baseBuffId": 100452,
+          "description": "攻击时，降低对手闪避率14%",
+          "effectBp": 1400,
+          "level": 4
+        },
+        {
+          "baseBuffId": 100453,
+          "description": "攻击时，降低对手闪避率17%",
+          "effectBp": 1700,
+          "level": 5
+        },
+        {
+          "baseBuffId": 100454,
+          "description": "攻击时，降低对手闪避率21%",
+          "effectBp": 2100,
+          "level": 6
+        },
+        {
+          "baseBuffId": 100455,
+          "description": "攻击时，降低对手闪避率24%",
+          "effectBp": 2400,
+          "level": 7
+        },
+        {
+          "baseBuffId": 100456,
+          "description": "攻击时，降低对手闪避率28%",
+          "effectBp": 2800,
+          "level": 8
+        },
+        {
+          "baseBuffId": 100457,
+          "description": "攻击时，降低对手闪避率31%",
+          "effectBp": 3100,
+          "level": 9
+        },
+        {
+          "baseBuffId": 100458,
+          "description": "攻击时，降低对手闪避率35%",
+          "effectBp": 3500,
+          "level": 10
+        }
+      ],
+      "name": "虚弱诅咒",
+      "parameters": {},
+      "trigger": "攻击"
+    },
+    {
+      "id": 29,
+      "levels": [
+        {
+          "baseBuffId": 100469,
+          "chanceBp": 500,
+          "description": "受到攻击时，5%概率受到的伤害减少40%",
+          "level": 1
+        },
+        {
+          "baseBuffId": 100470,
+          "chanceBp": 1000,
+          "description": "受到攻击时，10%概率受到的伤害减少40%",
+          "level": 2
+        },
+        {
+          "baseBuffId": 100471,
+          "chanceBp": 1500,
+          "description": "受到攻击时，15%概率受到的伤害减少40%",
+          "level": 3
+        },
+        {
+          "baseBuffId": 100472,
+          "chanceBp": 2000,
+          "description": "受到攻击时，20%概率受到的伤害减少40%",
+          "level": 4
+        },
+        {
+          "baseBuffId": 100473,
+          "chanceBp": 2500,
+          "description": "受到攻击时，25%概率受到的伤害减少40%",
+          "level": 5
+        },
+        {
+          "baseBuffId": 100474,
+          "chanceBp": 3000,
+          "description": "受到攻击时，30%概率受到的伤害减少40%",
+          "level": 6
+        },
+        {
+          "baseBuffId": 100475,
+          "chanceBp": 4000,
+          "description": "受到攻击时，40%概率受到的伤害减少40%",
+          "level": 7
+        },
+        {
+          "baseBuffId": 100476,
+          "chanceBp": 4000,
+          "description": "受到攻击时，40%概率受到的伤害减少40%",
+          "level": 8
+        },
+        {
+          "baseBuffId": 100477,
+          "chanceBp": 4500,
+          "description": "受到攻击时，45%概率受到的伤害减少40%",
+          "level": 9
+        },
+        {
+          "baseBuffId": 100478,
+          "chanceBp": 5000,
+          "description": "受到攻击时，50%概率受到的伤害减少40%",
+          "level": 10
+        }
+      ],
+      "name": "重盾",
+      "parameters": {
+        "damageBp": -4000
+      },
+      "trigger": "受击"
+    },
+    {
+      "id": 30,
+      "levels": [
+        {
+          "baseBuffId": 100489,
+          "chanceBp": 500,
+          "description": "攻击时，5%概率伤害提升40%",
+          "level": 1
+        },
+        {
+          "baseBuffId": 100490,
+          "chanceBp": 1000,
+          "description": "攻击时，10%概率伤害提升40%",
+          "level": 2
+        },
+        {
+          "baseBuffId": 100491,
+          "chanceBp": 1500,
+          "description": "攻击时，15%概率伤害提升40%",
+          "level": 3
+        },
+        {
+          "baseBuffId": 100492,
+          "chanceBp": 2000,
+          "description": "攻击时，20%概率伤害提升40%",
+          "level": 4
+        },
+        {
+          "baseBuffId": 100493,
+          "chanceBp": 2500,
+          "description": "攻击时，25%概率伤害提升40%",
+          "level": 5
+        },
+        {
+          "baseBuffId": 100494,
+          "chanceBp": 3000,
+          "description": "攻击时，30%概率伤害提升40%",
+          "level": 6
+        },
+        {
+          "baseBuffId": 100495,
+          "chanceBp": 3500,
+          "description": "攻击时，35%概率伤害提升40%",
+          "level": 7
+        },
+        {
+          "baseBuffId": 100496,
+          "chanceBp": 4000,
+          "description": "攻击时，40%概率伤害提升40%",
+          "level": 8
+        },
+        {
+          "baseBuffId": 100497,
+          "chanceBp": 4500,
+          "description": "攻击时，45%概率伤害提升40%",
+          "level": 9
+        },
+        {
+          "baseBuffId": 100498,
+          "chanceBp": 5000,
+          "description": "攻击时，50%概率伤害提升40%",
+          "level": 10
+        }
+      ],
+      "name": "会心一击",
+      "parameters": {
+        "damageBp": 4000
+      },
+      "trigger": "攻击"
+    },
+    {
+      "id": 31,
+      "levels": [
+        {
+          "baseBuffId": 100509,
+          "chanceBp": 1000,
+          "description": "释放超杀或超必杀时，10%概率使一位对手进入睡眠状态",
+          "level": 1
+        },
+        {
+          "baseBuffId": 100510,
+          "chanceBp": 2000,
+          "description": "释放超杀或超必杀时，20%概率使一位对手进入睡眠状态",
+          "level": 2
+        },
+        {
+          "baseBuffId": 100511,
+          "chanceBp": 3000,
+          "description": "释放超杀或超必杀时，30%概率使一位对手进入睡眠状态",
+          "level": 3
+        },
+        {
+          "baseBuffId": 100512,
+          "chanceBp": 4000,
+          "description": "释放超杀或超必杀时，40%概率使一位对手进入睡眠状态",
+          "level": 4
+        },
+        {
+          "baseBuffId": 100513,
+          "chanceBp": 5000,
+          "description": "释放超杀或超必杀时，50%概率使一位对手进入睡眠状态",
+          "level": 5
+        },
+        {
+          "baseBuffId": 100514,
+          "chanceBp": 6000,
+          "description": "释放超杀或超必杀时，60%概率使一位对手进入睡眠状态",
+          "level": 6
+        },
+        {
+          "baseBuffId": 100515,
+          "chanceBp": 7000,
+          "description": "释放超杀或超必杀时，70%概率使一位对手进入睡眠状态",
+          "level": 7
+        },
+        {
+          "baseBuffId": 100516,
+          "chanceBp": 8000,
+          "description": "释放超杀或超必杀时，80%概率使一位对手进入睡眠状态",
+          "level": 8
+        },
+        {
+          "baseBuffId": 100517,
+          "chanceBp": 9000,
+          "description": "释放超杀或超必杀时，90%概率使一位对手进入睡眠状态",
+          "level": 9
+        },
+        {
+          "baseBuffId": 100518,
+          "chanceBp": 10000,
+          "description": "释放超杀或超必杀时，100%概率使一位对手进入睡眠状态",
+          "level": 10
+        }
+      ],
+      "name": "催眠",
+      "parameters": {},
+      "trigger": "超杀时"
+    },
+    {
+      "id": 32,
+      "levels": [
+        {
+          "baseBuffId": 100519,
+          "chanceBp": 500,
+          "description": "释放超杀或超必杀时，5%概率使一位对手进入混乱状态",
+          "level": 1
+        },
+        {
+          "baseBuffId": 100520,
+          "chanceBp": 1000,
+          "description": "释放超杀或超必杀时，10%概率使一位对手进入混乱状态",
+          "level": 2
+        },
+        {
+          "baseBuffId": 100521,
+          "chanceBp": 1500,
+          "description": "释放超杀或超必杀时，15%概率使一位对手进入混乱状态",
+          "level": 3
+        },
+        {
+          "baseBuffId": 100522,
+          "chanceBp": 2000,
+          "description": "释放超杀或超必杀时，20%概率使一位对手进入混乱状态",
+          "level": 4
+        },
+        {
+          "baseBuffId": 100523,
+          "chanceBp": 2500,
+          "description": "释放超杀或超必杀时，25%概率使一位对手进入混乱状态",
+          "level": 5
+        },
+        {
+          "baseBuffId": 100524,
+          "chanceBp": 3000,
+          "description": "释放超杀或超必杀时，30%概率使一位对手进入混乱状态",
+          "level": 6
+        },
+        {
+          "baseBuffId": 100525,
+          "chanceBp": 3500,
+          "description": "释放超杀或超必杀时，35%概率使一位对手进入混乱状态",
+          "level": 7
+        },
+        {
+          "baseBuffId": 100526,
+          "chanceBp": 4000,
+          "description": "释放超杀或超必杀时，40%概率使一位对手进入混乱状态",
+          "level": 8
+        },
+        {
+          "baseBuffId": 100527,
+          "chanceBp": 4500,
+          "description": "释放超杀或超必杀时，45%概率使一位对手进入混乱状态",
+          "level": 9
+        },
+        {
+          "baseBuffId": 100528,
+          "chanceBp": 5000,
+          "description": "释放超杀或超必杀时，50%概率使一位对手进入混乱状态",
+          "level": 10
+        }
+      ],
+      "name": "惑乱",
+      "parameters": {},
+      "trigger": "超杀时"
+    },
+    {
+      "id": 33,
+      "levels": [
+        {
+          "baseBuffId": 100529,
+          "description": "攻击时，无视对手物防，魔防，超防，超物防和超魔防各2%",
+          "effectBp": 200,
+          "level": 1
+        },
+        {
+          "baseBuffId": 100530,
+          "description": "攻击时，无视对手物防，魔防，超防，超物防和超魔防各4%",
+          "effectBp": 400,
+          "level": 2
+        },
+        {
+          "baseBuffId": 100531,
+          "description": "攻击时，无视对手物防，魔防，超防，超物防和超魔防各6%",
+          "effectBp": 600,
+          "level": 3
+        },
+        {
+          "baseBuffId": 100532,
+          "description": "攻击时，无视对手物防，魔防，超防，超物防和超魔防各8%",
+          "effectBp": 800,
+          "level": 4
+        },
+        {
+          "baseBuffId": 100533,
+          "description": "攻击时，无视对手物防，魔防，超防，超物防和超魔防各10%",
+          "effectBp": 1000,
+          "level": 5
+        },
+        {
+          "baseBuffId": 100534,
+          "description": "攻击时，无视对手物防，魔防，超防，超物防和超魔防各12%",
+          "effectBp": 1200,
+          "level": 6
+        },
+        {
+          "baseBuffId": 100535,
+          "description": "攻击时，无视对手物防，魔防，超防，超物防和超魔防各14%",
+          "effectBp": 1400,
+          "level": 7
+        },
+        {
+          "baseBuffId": 100536,
+          "description": "攻击时，无视对手物防，魔防，超防，超物防和超魔防各16%",
+          "effectBp": 1600,
+          "level": 8
+        },
+        {
+          "baseBuffId": 100537,
+          "description": "攻击时，无视对手物防，魔防，超防，超物防和超魔防各18%",
+          "effectBp": 1800,
+          "level": 9
+        },
+        {
+          "baseBuffId": 100538,
+          "description": "攻击时，无视对手物防，魔防，超防，超物防和超魔防各20%",
+          "effectBp": 2000,
+          "level": 10
+        }
+      ],
+      "name": "破圣",
+      "parameters": {},
+      "trigger": "攻击"
+    },
+    {
+      "id": 34,
+      "levels": [
+        {
+          "baseBuffId": 100540,
+          "chanceBp": 200,
+          "description": "受到攻击时，2%概率免疫攻击",
+          "level": 1
+        },
+        {
+          "baseBuffId": 100541,
+          "chanceBp": 400,
+          "description": "受到攻击时，4%概率免疫攻击",
+          "level": 2
+        },
+        {
+          "baseBuffId": 100542,
+          "chanceBp": 600,
+          "description": "受到攻击时，6%概率免疫攻击",
+          "level": 3
+        },
+        {
+          "baseBuffId": 100543,
+          "chanceBp": 800,
+          "description": "受到攻击时，8%概率免疫攻击",
+          "level": 4
+        },
+        {
+          "baseBuffId": 100544,
+          "chanceBp": 1000,
+          "description": "受到攻击时，10%概率免疫攻击",
+          "level": 5
+        },
+        {
+          "baseBuffId": 100545,
+          "chanceBp": 1200,
+          "description": "受到攻击时，12%概率免疫攻击",
+          "level": 6
+        },
+        {
+          "baseBuffId": 100546,
+          "chanceBp": 1400,
+          "description": "受到攻击时，14%概率免疫攻击",
+          "level": 7
+        },
+        {
+          "baseBuffId": 100547,
+          "chanceBp": 1600,
+          "description": "受到攻击时，16%概率免疫攻击",
+          "level": 8
+        },
+        {
+          "baseBuffId": 100548,
+          "chanceBp": 1800,
+          "description": "受到攻击时，18%概率免疫攻击",
+          "level": 9
+        },
+        {
+          "baseBuffId": 100549,
+          "chanceBp": 2000,
+          "description": "受到攻击时，20%概率免疫攻击",
+          "level": 10
+        }
+      ],
+      "name": "远古意志",
+      "parameters": {},
+      "trigger": "受击"
+    },
+    {
+      "id": 35,
+      "levels": [
+        {
+          "baseBuffId": 100551,
+          "description": "受到攻击时，无视对手物攻，魔攻，超攻，超物攻和超魔攻各2%",
+          "effectBp": 200,
+          "level": 1
+        },
+        {
+          "baseBuffId": 100552,
+          "description": "受到攻击时，无视对手物攻，魔攻，超攻，超物攻和超魔攻各4%",
+          "effectBp": 400,
+          "level": 2
+        },
+        {
+          "baseBuffId": 100553,
+          "description": "受到攻击时，无视对手物攻，魔攻，超攻，超物攻和超魔攻各6%",
+          "effectBp": 600,
+          "level": 3
+        },
+        {
+          "baseBuffId": 100554,
+          "description": "受到攻击时，无视对手物攻，魔攻，超攻，超物攻和超魔攻各8%",
+          "effectBp": 800,
+          "level": 4
+        },
+        {
+          "baseBuffId": 100555,
+          "description": "受到攻击时，无视对手物攻，魔攻，超攻，超物攻和超魔攻各10%",
+          "effectBp": 1000,
+          "level": 5
+        },
+        {
+          "baseBuffId": 100556,
+          "description": "受到攻击时，无视对手物攻，魔攻，超攻，超物攻和超魔攻各12%",
+          "effectBp": 1200,
+          "level": 6
+        },
+        {
+          "baseBuffId": 100557,
+          "description": "受到攻击时，无视对手物攻，魔攻，超攻，超物攻和超魔攻各14%",
+          "effectBp": 1400,
+          "level": 7
+        },
+        {
+          "baseBuffId": 100558,
+          "description": "受到攻击时，无视对手物攻，魔攻，超攻，超物攻和超魔攻各16%",
+          "effectBp": 1600,
+          "level": 8
+        },
+        {
+          "baseBuffId": 100559,
+          "description": "受到攻击时，无视对手物攻，魔攻，超攻，超物攻和超魔攻各18%",
+          "effectBp": 1800,
+          "level": 9
+        },
+        {
+          "baseBuffId": 100560,
+          "description": "受到攻击时，无视对手物攻，魔攻，超攻，超物攻和超魔攻各20%",
+          "effectBp": 2000,
+          "level": 10
+        }
+      ],
+      "name": "威慑",
+      "parameters": {},
+      "trigger": "受击"
+    },
+    {
+      "id": 36,
+      "levels": [
+        {
+          "baseBuffId": 100581,
+          "chanceBp": 1000,
+          "description": "释放超杀或超必杀时，10%概率麻痹一位对手，令其无法行动一回合",
+          "level": 1
+        },
+        {
+          "baseBuffId": 100582,
+          "chanceBp": 2000,
+          "description": "释放超杀或超必杀时，20%概率麻痹一位对手，令其无法行动一回合",
+          "level": 2
+        },
+        {
+          "baseBuffId": 100583,
+          "chanceBp": 3000,
+          "description": "释放超杀或超必杀时，30%概率麻痹一位对手，令其无法行动一回合",
+          "level": 3
+        },
+        {
+          "baseBuffId": 100584,
+          "chanceBp": 4000,
+          "description": "释放超杀或超必杀时，40%概率麻痹一位对手，令其无法行动一回合",
+          "level": 4
+        },
+        {
+          "baseBuffId": 100585,
+          "chanceBp": 5000,
+          "description": "释放超杀或超必杀时，50%概率麻痹一位对手，令其无法行动一回合",
+          "level": 5
+        },
+        {
+          "baseBuffId": 100586,
+          "chanceBp": 6000,
+          "description": "释放超杀或超必杀时，60%概率麻痹一位对手，令其无法行动一回合",
+          "level": 6
+        },
+        {
+          "baseBuffId": 100587,
+          "chanceBp": 7000,
+          "description": "释放超杀或超必杀时，70%概率麻痹一位对手，令其无法行动一回合",
+          "level": 7
+        },
+        {
+          "baseBuffId": 100588,
+          "chanceBp": 8000,
+          "description": "释放超杀或超必杀时，80%概率麻痹一位对手，令其无法行动一回合",
+          "level": 8
+        },
+        {
+          "baseBuffId": 100589,
+          "chanceBp": 9000,
+          "description": "释放超杀或超必杀时，90%概率麻痹一位对手，令其无法行动一回合",
+          "level": 9
+        },
+        {
+          "baseBuffId": 100590,
+          "chanceBp": 10000,
+          "description": "释放超杀或超必杀时，100%概率麻痹一位对手，令其无法行动一回合",
+          "level": 10
+        }
+      ],
+      "name": "超电麻痹",
+      "parameters": {},
+      "trigger": "超杀时"
+    }
+  ],
+  "upgrade": [
+    {
+      "currentLevel": 0,
+      "displaySuccessBp": 10000,
+      "fruit": 2,
+      "gold": 500,
+      "stableFruit": null
+    },
+    {
+      "currentLevel": 1,
+      "displaySuccessBp": 8500,
+      "fruit": 4,
+      "gold": 500,
+      "stableFruit": null
+    },
+    {
+      "currentLevel": 2,
+      "displaySuccessBp": 7000,
+      "fruit": 6,
+      "gold": 500,
+      "stableFruit": null
+    },
+    {
+      "currentLevel": 3,
+      "displaySuccessBp": 5000,
+      "fruit": 8,
+      "gold": 500,
+      "stableFruit": null
+    },
+    {
+      "currentLevel": 4,
+      "displaySuccessBp": 4500,
+      "fruit": 11,
+      "gold": 500,
+      "stableFruit": null
+    },
+    {
+      "currentLevel": 5,
+      "displaySuccessBp": 3900,
+      "fruit": 14,
+      "gold": 500,
+      "stableFruit": null
+    },
+    {
+      "currentLevel": 6,
+      "displaySuccessBp": 3900,
+      "fruit": 17,
+      "gold": 500,
+      "stableFruit": 21
+    },
+    {
+      "currentLevel": 7,
+      "displaySuccessBp": 3900,
+      "fruit": 18,
+      "gold": 500,
+      "stableFruit": 27
+    },
+    {
+      "currentLevel": 8,
+      "displaySuccessBp": 3900,
+      "fruit": 19,
+      "gold": 500,
+      "stableFruit": 30
+    },
+    {
+      "currentLevel": 9,
+      "displaySuccessBp": 3900,
+      "fruit": 20,
+      "gold": 500,
+      "stableFruit": 36
+    }
+  ]
+}

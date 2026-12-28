@@ -131,6 +131,11 @@ namespace Aoqi.Runtime.UI
         Sprite setActiveCurSprite;
         readonly Dictionary<string, GameObject> activeBarBadges = new(StringComparer.Ordinal);
 
+        // v1 scoring: cached ruleset + a dynamic breakdown label under 03_Modern_Optional (deletable).
+        BattleRuleSetV1 v1Rules;
+        TMP_Text v1Info;
+        GameObject v1InfoGo;
+
         public void Configure1To1(
             GameObject root,
             Button closeBtn,
@@ -386,7 +391,77 @@ namespace Aoqi.Runtime.UI
             selectedCandidateInstanceId = null;
             currentPage = 0;
             panelRoot.SetActive(true);
+            EnsureV1Rules();
+            EnsureV1Info();
             Refresh();
+        }
+
+        void EnsureV1Rules()
+        {
+            if (v1Rules != null) return;
+            var data = GameFlowManager.Instance?.CultivationV1;
+            if (data != null) v1Rules = RuleSetFactory.CreateCultivationV1(data);
+        }
+
+        void EnsureV1Info()
+        {
+            if (v1Info != null || panelRoot == null) return;
+            var layer = panelRoot.transform.Find("03_Modern_Optional");
+            var parent = layer != null ? layer : panelRoot.transform;
+            var go = new GameObject("V1_TeamScore", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+            go.transform.SetParent(parent, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = new Vector2(605f, -1016f);
+            rt.sizeDelta = new Vector2(476f, 96f);
+            var label = go.GetComponent<TextMeshProUGUI>();
+            label.font = toastText != null ? toastText.font
+                : (formationButtons != null && formationButtons.Length > 0 ? formationButtons[0]?.TitleText?.font : null);
+            label.alignment = TextAlignmentOptions.Center;
+            label.color = new Color32(10, 42, 97, 255);
+            label.raycastTarget = false;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 12;
+            label.fontSizeMax = 22;
+            label.text = "";
+            v1Info = label;
+            v1InfoGo = go;
+        }
+
+        TeamV1 PreviewTeam(PlayerSaveProfile save, string fid)
+        {
+            EnsureV1Rules();
+            var flow = GameFlowManager.Instance;
+            if (v1Rules == null || save == null || flow?.FullUnitCatalog == null) return null;
+            try { return BattleSaveBridge.BuildPreviewTeamV1(save, flow.FullUnitCatalog, v1Rules, fid); }
+            catch (Exception e) { Debug.LogWarning($"[Tactics] v1 preview failed: {e.Message}"); return null; }
+        }
+
+        (int power, int speed) TeamScore(PlayerSaveProfile save, string fid)
+        {
+            var team = PreviewTeam(save, fid);
+            if (team != null) return (team.Power, team.Members.Sum(m => m.Panel[7]));
+            int p = 0, s = 0;
+            foreach (var (_, pet) in save.GetDeployedPets(fid))
+            {
+                p += PetAssetCache.ComputeCombatPower(pet);
+                s += PetAssetCache.ComputeSpeed(pet);
+            }
+            return (p, s);
+        }
+
+        void ToastWithDelta(string msg, (int power, int speed) before, PlayerSaveProfile save, string fid)
+        {
+            var after = TeamScore(save, fid);
+            int dp = after.power - before.power, ds = after.speed - before.speed;
+            ShowToast($"{msg}（战力 {dp:+0;-0;0}，速度 {ds:+0;-0;0}）");
+        }
+
+        string V1BonusText(string fid) => v1Rules != null ? BattleSaveBridge.FormationBonusText(v1Rules, fid) : null;
+
+        void OnDestroy()
+        {
+            if (v1InfoGo != null) Destroy(v1InfoGo);
         }
 
         public void Close()
@@ -439,9 +514,10 @@ namespace Aoqi.Runtime.UI
             selectedCandidateInstanceId = null;
             Refresh();
             bool isBattleActive = string.Equals(save.Tactics.ActiveFormationId, fb.FormationId, StringComparison.Ordinal);
+            string bonus = V1BonusText(fb.FormationId) ?? fb.BonusText;
             ShowToast(isBattleActive
-                ? $"正在查看当前出战阵型【{fb.DisplayName}】（{fb.BonusText}）"
-                : $"已切换到【{fb.DisplayName}】（{fb.BonusText}），可自由布阵保存；点击「设为出战阵型」即可用于战斗。");
+                ? $"正在查看当前出战阵型【{fb.DisplayName}】（{bonus}）"
+                : $"已切换到【{fb.DisplayName}】（{bonus}），可自由布阵保存；点击「设为出战阵型」即可用于战斗。");
         }
 
         void OnSetActiveFormationClicked()
@@ -485,6 +561,7 @@ namespace Aoqi.Runtime.UI
             if (save == null) return;
 
             string viewFid = CurrentViewingFormationId(save);
+            var before = TeamScore(save, viewFid);
             int order = FindSlotOrderForScreenPos(viewFid, row, screenCol);
             if (order < 0) return;
 
@@ -511,7 +588,7 @@ namespace Aoqi.Runtime.UI
                     selectedCandidateInstanceId = null;
                     selectedSlotOrder = -1;
                     Refresh();
-                    ShowToast($"已将【{chosenName}】从 {order + 1} 号位下阵。");
+                    ToastWithDelta($"已将【{chosenName}】从 {order + 1} 号位下阵。", before, save, viewFid);
                     return;
                 }
 
@@ -523,9 +600,9 @@ namespace Aoqi.Runtime.UI
                     selectedCandidateInstanceId = null;
                     selectedSlotOrder = -1;
                     Refresh();
-                    ShowToast(hadOccupant
+                    ToastWithDelta(hadOccupant
                         ? $"已将【{chosenName}】放入 {order + 1} 号位（替换【{prevName}】）！"
-                        : $"【{chosenName}】已上阵至 {order + 1} 号位！");
+                        : $"【{chosenName}】已上阵至 {order + 1} 号位！", before, save, viewFid);
                 }
                 return;
             }
@@ -540,7 +617,7 @@ namespace Aoqi.Runtime.UI
                     flow.SaveActive();
                     selectedSlotOrder = -1;
                     Refresh();
-                    ShowToast($"已交换至 {order + 1} 号位！");
+                    ToastWithDelta($"已交换至 {order + 1} 号位！", before, save, viewFid);
                     return;
                 }
             }
@@ -555,7 +632,7 @@ namespace Aoqi.Runtime.UI
                     flow.SaveActive();
                     selectedSlotOrder = -1;
                     Refresh();
-                    ShowToast($"已将【{PetAssetCache.GetPetName(pet)}】从 {order + 1} 号位下阵。");
+                    ToastWithDelta($"已将【{PetAssetCache.GetPetName(pet)}】从 {order + 1} 号位下阵。", before, save, viewFid);
                 }
                 else
                 {
@@ -588,6 +665,7 @@ namespace Aoqi.Runtime.UI
             var flow = GameFlowManager.EnsureInstance();
             var save = flow.ActiveSave;
             string viewFid = CurrentViewingFormationId(save);
+            var before = TeamScore(save, viewFid);
             var slots = save.GetFormationSlots(viewFid);
             var pet = bagCandidates[idx];
             string name = PetAssetCache.GetPetName(pet);
@@ -604,7 +682,7 @@ namespace Aoqi.Runtime.UI
                     selectedSlotOrder = -1;
                     selectedCandidateInstanceId = null;
                     Refresh();
-                    ShowToast($"已将【{name}】从 {targetSlot + 1} 号位下阵。");
+                    ToastWithDelta($"已将【{name}】从 {targetSlot + 1} 号位下阵。", before, save, viewFid);
                     return;
                 }
 
@@ -614,7 +692,7 @@ namespace Aoqi.Runtime.UI
                     selectedSlotOrder = -1;
                     selectedCandidateInstanceId = null;
                     Refresh();
-                    ShowToast($"【{name}】已上阵至 {targetSlot + 1} 号位！");
+                    ToastWithDelta($"【{name}】已上阵至 {targetSlot + 1} 号位！", before, save, viewFid);
                 }
                 return;
             }
@@ -660,6 +738,7 @@ namespace Aoqi.Runtime.UI
             }
 
             string viewFid = CurrentViewingFormationId(save);
+            var before = TeamScore(save, viewFid);
             save.ClearFormationSlots(viewFid);
 
             var ranked = bag
@@ -675,7 +754,7 @@ namespace Aoqi.Runtime.UI
             selectedSlotOrder = -1;
             selectedCandidateInstanceId = null;
             Refresh();
-            ShowToast($"【{GetFormationDisplayName(viewFid)}】一键布阵完成！已按战力上阵 {ranked.Count} 只背包精灵。");
+            ToastWithDelta($"【{GetFormationDisplayName(viewFid)}】一键布阵完成！已按战力上阵 {ranked.Count} 只背包精灵。", before, save, viewFid);
         }
 
         public void Refresh()
@@ -687,17 +766,51 @@ namespace Aoqi.Runtime.UI
             string viewFid = CurrentViewingFormationId(save);
             var viewSlots = save.GetFormationSlots(viewFid);
 
-            // 1. Official Fiery/Green Bitmap Digits for Total Combat Power & First-Strike Speed (of the viewed formation)
-            var deployed = save.GetDeployedPets(viewFid);
-            int totalPower = 0;
-            int totalSpeed = 0;
-            foreach (var (_, pet) in deployed)
+            // 1. v1 team scoring (personal power + hero increment) rendered as official bitmap digits;
+            //    falls back to the classic sums when the formation is not v1-eligible.
+            var team = PreviewTeam(save, viewFid);
+            int totalPower, totalSpeed;
+            if (team != null)
             {
-                totalPower += PetAssetCache.ComputeCombatPower(pet);
-                totalSpeed += PetAssetCache.ComputeSpeed(pet);
+                totalPower = team.Power;
+                totalSpeed = team.Members.Sum(m => m.Panel[7]);
+            }
+            else
+            {
+                totalPower = 0;
+                totalSpeed = 0;
+                foreach (var (_, pet) in save.GetDeployedPets(viewFid))
+                {
+                    totalPower += PetAssetCache.ComputeCombatPower(pet);
+                    totalSpeed += PetAssetCache.ComputeSpeed(pet);
+                }
             }
             RenderBitmapNumber(powerDigitImages, powerDigitSprites, totalPower);
             RenderBitmapNumber(speedDigitImages, speedDigitSprites, totalSpeed);
+            if (v1Info != null)
+            {
+                if (team != null)
+                {
+                    int personal = team.Members.Sum(m => m.Power);
+                    int hero = team.Members.Sum(m => m.HeroIncrement);
+                    string leaderName = team.Leader != null ? PetAssetCache.GetPetName(save.FindPet(team.Leader)) : "无";
+                    string heroName = "未激活";
+                    if (team.HeroId != 0 && team.Leader != null)
+                    {
+                        int captainId = team.Members.First(m => m.InstanceId == team.Leader).PetId;
+                        var catalog = GameFlowManager.Instance?.FullUnitCatalog;
+                        var def = catalog != null && catalog.ContainsKey(captainId) ? catalog[captainId].HeroSkill : null;
+                        heroName = def?.Name ?? ("英雄技" + team.HeroId);
+                    }
+                    v1Info.text = $"个人战力和 {personal} + 英雄技增量 {hero} = 阵容总战力 {totalPower}\n队长【{leaderName}】 · 英雄技【{heroName}】";
+                    v1InfoGo.SetActive(true);
+                }
+                else
+                {
+                    v1Info.text = "";
+                    v1InfoGo.SetActive(false);
+                }
+            }
 
             // 1b. Update explicit "设为出战" / "当前出战" official trapezoid tab button state
             bool viewingIsActive = string.Equals(viewFid, activeFid, StringComparison.Ordinal);
@@ -751,7 +864,7 @@ namespace Aoqi.Runtime.UI
                     }
                     if (fb.SubtitleText != null)
                     {
-                        fb.SubtitleText.text = fb.BonusText;
+                        fb.SubtitleText.text = V1BonusText(fb.FormationId) ?? fb.BonusText;
                     }
                     if (fb.SubtitleRoot != null)
                     {

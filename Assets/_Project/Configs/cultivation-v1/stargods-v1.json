@@ -1,0 +1,2127 @@
+{
+  "huntGold": [
+    250,
+    300,
+    500,
+    800,
+    1000
+  ],
+  "items": [
+    {
+      "id": 7,
+      "levels": [
+        {
+          "battlePower": 40,
+          "exp": 0,
+          "level": 1,
+          "value": 5
+        },
+        {
+          "battlePower": 60,
+          "exp": 240,
+          "level": 2,
+          "value": 8
+        },
+        {
+          "battlePower": 80,
+          "exp": 480,
+          "level": 3,
+          "value": 11
+        },
+        {
+          "battlePower": 100,
+          "exp": 960,
+          "level": 4,
+          "value": 14
+        },
+        {
+          "battlePower": 120,
+          "exp": 1920,
+          "level": 5,
+          "value": 17
+        },
+        {
+          "battlePower": 140,
+          "exp": 3840,
+          "level": 6,
+          "value": 20
+        }
+      ],
+      "name": "勇气",
+      "property": "FIRSTVIGOUR",
+      "quality": "C",
+      "supplyExp": 60,
+      "valueKind": "initialVigour"
+    },
+    {
+      "id": 8,
+      "levels": [
+        {
+          "battlePower": 40,
+          "exp": 0,
+          "level": 1,
+          "value": 100
+        },
+        {
+          "battlePower": 60,
+          "exp": 240,
+          "level": 2,
+          "value": 200
+        },
+        {
+          "battlePower": 80,
+          "exp": 480,
+          "level": 3,
+          "value": 300
+        },
+        {
+          "battlePower": 100,
+          "exp": 960,
+          "level": 4,
+          "value": 400
+        },
+        {
+          "battlePower": 120,
+          "exp": 1920,
+          "level": 5,
+          "value": 500
+        },
+        {
+          "battlePower": 140,
+          "exp": 3840,
+          "level": 6,
+          "value": 600
+        }
+      ],
+      "name": "我闪",
+      "property": "MISS",
+      "quality": "C",
+      "supplyExp": 60,
+      "valueKind": "percentBp"
+    },
+    {
+      "id": 9,
+      "levels": [
+        {
+          "battlePower": 40,
+          "exp": 0,
+          "level": 1,
+          "value": 300
+        },
+        {
+          "battlePower": 60,
+          "exp": 240,
+          "level": 2,
+          "value": 600
+        },
+        {
+          "battlePower": 80,
+          "exp": 480,
+          "level": 3,
+          "value": 900
+        },
+        {
+          "battlePower": 100,
+          "exp": 960,
+          "level": 4,
+          "value": 1200
+        },
+        {
+          "battlePower": 120,
+          "exp": 1920,
+          "level": 5,
+          "value": 1500
+        },
+        {
+          "battlePower": 140,
+          "exp": 3840,
+          "level": 6,
+          "value": 1800
+        }
+      ],
+      "name": "瞄准",
+      "property": "HIT",
+      "quality": "C",
+      "supplyExp": 60,
+      "valueKind": "percentBp"
+    },
+    {
+      "id": 10,
+      "levels": [
+        {
+          "battlePower": 40,
+          "exp": 0,
+          "level": 1,
+          "value": 200
+        },
+        {
+          "battlePower": 60,
+          "exp": 240,
+          "level": 2,
+          "value": 400
+        },
+        {
+          "battlePower": 80,
+          "exp": 480,
+          "level": 3,
+          "value": 600
+        },
+        {
+          "battlePower": 100,
+          "exp": 960,
+          "level": 4,
+          "value": 800
+        },
+        {
+          "battlePower": 120,
+          "exp": 1920,
+          "level": 5,
+          "value": 1000
+        },
+        {
+          "battlePower": 140,
+          "exp": 3840,
+          "level": 6,
+          "value": 1200
+        }
+      ],
+      "name": "护体",
+      "property": "BLOCK",
+      "quality": "C",
+      "supplyExp": 60,
+      "valueKind": "percentBp"
+    },
+    {
+      "id": 11,
+      "levels": [
+        {
+          "battlePower": 40,
+          "exp": 0,
+          "level": 1,
+          "value": 200
+        },
+        {
+          "battlePower": 60,
+          "exp": 240,
+          "level": 2,
+          "value": 400
+        },
+        {
+          "battlePower": 80,
+          "exp": 480,
+          "level": 3,
+          "value": 600
+        },
+        {
+          "battlePower": 100,
+          "exp": 960,
+          "level": 4,
+          "value": 800
+        },
+        {
+          "battlePower": 120,
+          "exp": 1920,
+          "level": 5,
+          "value": 1000
+        },
+        {
+          "battlePower": 140,
+          "exp": 3840,
+          "level": 6,
+          "value": 1200
+        }
+      ],
+      "name": "开奖冠军",
+      "property": "BLAST",
+      "quality": "C",
+      "supplyExp": 60,
+      "valueKind": "percentBp"
+    },
+    {
+      "id": 12,
+      "levels": [
+        {
+          "battlePower": 40,
+          "exp": 0,
+          "level": 1,
+          "value": 200
+        },
+        {
+          "battlePower": 60,
+          "exp": 240,
+          "level": 2,
+          "value": 300
+        },
+        {
+          "battlePower": 80,
+          "exp": 480,
+          "level": 3,
+          "value": 400
+        },
+        {
+          "battlePower": 100,
+          "exp": 960,
+          "level": 4,
+          "value": 500
+        },
+        {
+          "battlePower": 120,
+          "exp": 1920,
+          "level": 5,
+          "value": 600
+        },
+        {
+          "battlePower": 140,
+          "exp": 3840,
+          "level": 6,
+          "value": 700
+        }
+      ],
+      "name": "战将",
+      "property": "PHYSICALATTACK",
+      "quality": "C",
+      "supplyExp": 60,
+      "valueKind": "fixed"
+    },
+    {
+      "id": 13,
+      "levels": [
+        {
+          "battlePower": 40,
+          "exp": 0,
+          "level": 1,
+          "value": 200
+        },
+        {
+          "battlePower": 60,
+          "exp": 240,
+          "level": 2,
+          "value": 300
+        },
+        {
+          "battlePower": 80,
+          "exp": 480,
+          "level": 3,
+          "value": 400
+        },
+        {
+          "battlePower": 100,
+          "exp": 960,
+          "level": 4,
+          "value": 500
+        },
+        {
+          "battlePower": 120,
+          "exp": 1920,
+          "level": 5,
+          "value": 600
+        },
+        {
+          "battlePower": 140,
+          "exp": 3840,
+          "level": 6,
+          "value": 700
+        }
+      ],
+      "name": "魔将",
+      "property": "MAGICATTACK",
+      "quality": "C",
+      "supplyExp": 60,
+      "valueKind": "fixed"
+    },
+    {
+      "id": 14,
+      "levels": [
+        {
+          "battlePower": 40,
+          "exp": 0,
+          "level": 1,
+          "value": 200
+        },
+        {
+          "battlePower": 60,
+          "exp": 240,
+          "level": 2,
+          "value": 300
+        },
+        {
+          "battlePower": 80,
+          "exp": 480,
+          "level": 3,
+          "value": 400
+        },
+        {
+          "battlePower": 100,
+          "exp": 960,
+          "level": 4,
+          "value": 500
+        },
+        {
+          "battlePower": 120,
+          "exp": 1920,
+          "level": 5,
+          "value": 600
+        },
+        {
+          "battlePower": 140,
+          "exp": 3840,
+          "level": 6,
+          "value": 700
+        }
+      ],
+      "name": "星罗棋布",
+      "property": "ULTIMATEATTACK",
+      "quality": "C",
+      "supplyExp": 60,
+      "valueKind": "fixed"
+    },
+    {
+      "id": 15,
+      "levels": [
+        {
+          "battlePower": 40,
+          "exp": 0,
+          "level": 1,
+          "value": 100
+        },
+        {
+          "battlePower": 60,
+          "exp": 240,
+          "level": 2,
+          "value": 200
+        },
+        {
+          "battlePower": 80,
+          "exp": 480,
+          "level": 3,
+          "value": 300
+        },
+        {
+          "battlePower": 100,
+          "exp": 960,
+          "level": 4,
+          "value": 400
+        },
+        {
+          "battlePower": 120,
+          "exp": 1920,
+          "level": 5,
+          "value": 500
+        },
+        {
+          "battlePower": 140,
+          "exp": 3840,
+          "level": 6,
+          "value": 600
+        }
+      ],
+      "name": "神盾",
+      "property": "PHYSICALDEFENCE",
+      "quality": "C",
+      "supplyExp": 60,
+      "valueKind": "fixed"
+    },
+    {
+      "id": 16,
+      "levels": [
+        {
+          "battlePower": 40,
+          "exp": 0,
+          "level": 1,
+          "value": 100
+        },
+        {
+          "battlePower": 60,
+          "exp": 240,
+          "level": 2,
+          "value": 200
+        },
+        {
+          "battlePower": 80,
+          "exp": 480,
+          "level": 3,
+          "value": 300
+        },
+        {
+          "battlePower": 100,
+          "exp": 960,
+          "level": 4,
+          "value": 400
+        },
+        {
+          "battlePower": 120,
+          "exp": 1920,
+          "level": 5,
+          "value": 500
+        },
+        {
+          "battlePower": 140,
+          "exp": 3840,
+          "level": 6,
+          "value": 600
+        }
+      ],
+      "name": "结界",
+      "property": "MAGICDEFENCE",
+      "quality": "C",
+      "supplyExp": 60,
+      "valueKind": "fixed"
+    },
+    {
+      "id": 17,
+      "levels": [
+        {
+          "battlePower": 40,
+          "exp": 0,
+          "level": 1,
+          "value": 100
+        },
+        {
+          "battlePower": 60,
+          "exp": 240,
+          "level": 2,
+          "value": 200
+        },
+        {
+          "battlePower": 80,
+          "exp": 480,
+          "level": 3,
+          "value": 300
+        },
+        {
+          "battlePower": 100,
+          "exp": 960,
+          "level": 4,
+          "value": 400
+        },
+        {
+          "battlePower": 120,
+          "exp": 1920,
+          "level": 5,
+          "value": 500
+        },
+        {
+          "battlePower": 140,
+          "exp": 3840,
+          "level": 6,
+          "value": 600
+        }
+      ],
+      "name": "绝对防御",
+      "property": "ULTIMATEDEFENCE",
+      "quality": "C",
+      "supplyExp": 60,
+      "valueKind": "fixed"
+    },
+    {
+      "id": 18,
+      "levels": [
+        {
+          "battlePower": 60,
+          "exp": 0,
+          "level": 1,
+          "value": 500
+        },
+        {
+          "battlePower": 90,
+          "exp": 480,
+          "level": 2,
+          "value": 800
+        },
+        {
+          "battlePower": 120,
+          "exp": 960,
+          "level": 3,
+          "value": 1100
+        },
+        {
+          "battlePower": 150,
+          "exp": 1920,
+          "level": 4,
+          "value": 1400
+        },
+        {
+          "battlePower": 180,
+          "exp": 3840,
+          "level": 5,
+          "value": 1700
+        },
+        {
+          "battlePower": 210,
+          "exp": 7680,
+          "level": 6,
+          "value": 2000
+        }
+      ],
+      "name": "长生诀",
+      "property": "MAXHP",
+      "quality": "B",
+      "supplyExp": 120,
+      "valueKind": "fixed"
+    },
+    {
+      "id": 19,
+      "levels": [
+        {
+          "battlePower": 60,
+          "exp": 0,
+          "level": 1,
+          "value": 200
+        },
+        {
+          "battlePower": 90,
+          "exp": 480,
+          "level": 2,
+          "value": 400
+        },
+        {
+          "battlePower": 120,
+          "exp": 960,
+          "level": 3,
+          "value": 600
+        },
+        {
+          "battlePower": 150,
+          "exp": 1920,
+          "level": 4,
+          "value": 800
+        },
+        {
+          "battlePower": 180,
+          "exp": 3840,
+          "level": 5,
+          "value": 1000
+        },
+        {
+          "battlePower": 210,
+          "exp": 7680,
+          "level": 6,
+          "value": 1200
+        }
+      ],
+      "name": "荧光闪烁",
+      "property": "MISS",
+      "quality": "B",
+      "supplyExp": 120,
+      "valueKind": "percentBp"
+    },
+    {
+      "id": 20,
+      "levels": [
+        {
+          "battlePower": 60,
+          "exp": 0,
+          "level": 1,
+          "value": 400
+        },
+        {
+          "battlePower": 90,
+          "exp": 480,
+          "level": 2,
+          "value": 800
+        },
+        {
+          "battlePower": 120,
+          "exp": 960,
+          "level": 3,
+          "value": 1200
+        },
+        {
+          "battlePower": 150,
+          "exp": 1920,
+          "level": 4,
+          "value": 1600
+        },
+        {
+          "battlePower": 180,
+          "exp": 3840,
+          "level": 5,
+          "value": 2000
+        },
+        {
+          "battlePower": 210,
+          "exp": 7680,
+          "level": 6,
+          "value": 2400
+        }
+      ],
+      "name": "百发百中",
+      "property": "HIT",
+      "quality": "B",
+      "supplyExp": 120,
+      "valueKind": "percentBp"
+    },
+    {
+      "id": 21,
+      "levels": [
+        {
+          "battlePower": 60,
+          "exp": 0,
+          "level": 1,
+          "value": 3000
+        },
+        {
+          "battlePower": 90,
+          "exp": 480,
+          "level": 2,
+          "value": 600
+        },
+        {
+          "battlePower": 120,
+          "exp": 960,
+          "level": 3,
+          "value": 900
+        },
+        {
+          "battlePower": 150,
+          "exp": 1920,
+          "level": 4,
+          "value": 1200
+        },
+        {
+          "battlePower": 180,
+          "exp": 3840,
+          "level": 5,
+          "value": 1500
+        },
+        {
+          "battlePower": 210,
+          "exp": 7680,
+          "level": 6,
+          "value": 1800
+        }
+      ],
+      "name": "霸体",
+      "property": "BLOCK",
+      "quality": "B",
+      "supplyExp": 120,
+      "valueKind": "percentBp"
+    },
+    {
+      "id": 22,
+      "levels": [
+        {
+          "battlePower": 60,
+          "exp": 0,
+          "level": 1,
+          "value": 300
+        },
+        {
+          "battlePower": 90,
+          "exp": 480,
+          "level": 2,
+          "value": 600
+        },
+        {
+          "battlePower": 120,
+          "exp": 960,
+          "level": 3,
+          "value": 900
+        },
+        {
+          "battlePower": 150,
+          "exp": 1920,
+          "level": 4,
+          "value": 1200
+        },
+        {
+          "battlePower": 180,
+          "exp": 3840,
+          "level": 5,
+          "value": 1500
+        },
+        {
+          "battlePower": 210,
+          "exp": 7680,
+          "level": 6,
+          "value": 1800
+        }
+      ],
+      "name": "幸运到爆",
+      "property": "BLAST",
+      "quality": "B",
+      "supplyExp": 120,
+      "valueKind": "percentBp"
+    },
+    {
+      "id": 23,
+      "levels": [
+        {
+          "battlePower": 60,
+          "exp": 0,
+          "level": 1,
+          "value": 300
+        },
+        {
+          "battlePower": 90,
+          "exp": 480,
+          "level": 2,
+          "value": 450
+        },
+        {
+          "battlePower": 120,
+          "exp": 960,
+          "level": 3,
+          "value": 600
+        },
+        {
+          "battlePower": 150,
+          "exp": 1920,
+          "level": 4,
+          "value": 750
+        },
+        {
+          "battlePower": 180,
+          "exp": 3840,
+          "level": 5,
+          "value": 900
+        },
+        {
+          "battlePower": 210,
+          "exp": 7680,
+          "level": 6,
+          "value": 1050
+        }
+      ],
+      "name": "战圣",
+      "property": "PHYSICALATTACK",
+      "quality": "B",
+      "supplyExp": 120,
+      "valueKind": "fixed"
+    },
+    {
+      "id": 24,
+      "levels": [
+        {
+          "battlePower": 60,
+          "exp": 0,
+          "level": 1,
+          "value": 300
+        },
+        {
+          "battlePower": 90,
+          "exp": 480,
+          "level": 2,
+          "value": 450
+        },
+        {
+          "battlePower": 120,
+          "exp": 960,
+          "level": 3,
+          "value": 600
+        },
+        {
+          "battlePower": 150,
+          "exp": 1920,
+          "level": 4,
+          "value": 750
+        },
+        {
+          "battlePower": 180,
+          "exp": 3840,
+          "level": 5,
+          "value": 900
+        },
+        {
+          "battlePower": 210,
+          "exp": 7680,
+          "level": 6,
+          "value": 1050
+        }
+      ],
+      "name": "魔皇",
+      "property": "MAGICATTACK",
+      "quality": "B",
+      "supplyExp": 120,
+      "valueKind": "fixed"
+    },
+    {
+      "id": 25,
+      "levels": [
+        {
+          "battlePower": 60,
+          "exp": 0,
+          "level": 1,
+          "value": 300
+        },
+        {
+          "battlePower": 90,
+          "exp": 480,
+          "level": 2,
+          "value": 450
+        },
+        {
+          "battlePower": 120,
+          "exp": 960,
+          "level": 3,
+          "value": 600
+        },
+        {
+          "battlePower": 150,
+          "exp": 1920,
+          "level": 4,
+          "value": 750
+        },
+        {
+          "battlePower": 180,
+          "exp": 3840,
+          "level": 5,
+          "value": 900
+        },
+        {
+          "battlePower": 210,
+          "exp": 7680,
+          "level": 6,
+          "value": 1050
+        }
+      ],
+      "name": "星月辉煌",
+      "property": "ULTIMATEATTACK",
+      "quality": "B",
+      "supplyExp": 120,
+      "valueKind": "fixed"
+    },
+    {
+      "id": 26,
+      "levels": [
+        {
+          "battlePower": 60,
+          "exp": 0,
+          "level": 1,
+          "value": 15
+        },
+        {
+          "battlePower": 90,
+          "exp": 480,
+          "level": 2,
+          "value": 20
+        },
+        {
+          "battlePower": 120,
+          "exp": 960,
+          "level": 3,
+          "value": 25
+        },
+        {
+          "battlePower": 150,
+          "exp": 1920,
+          "level": 4,
+          "value": 30
+        },
+        {
+          "battlePower": 180,
+          "exp": 3840,
+          "level": 5,
+          "value": 35
+        },
+        {
+          "battlePower": 210,
+          "exp": 7680,
+          "level": 6,
+          "value": 40
+        }
+      ],
+      "name": "霸气",
+      "property": "FIRSTVIGOUR",
+      "quality": "B",
+      "supplyExp": 120,
+      "valueKind": "initialVigour"
+    },
+    {
+      "id": 27,
+      "levels": [
+        {
+          "battlePower": 60,
+          "exp": 0,
+          "level": 1,
+          "value": 500
+        },
+        {
+          "battlePower": 90,
+          "exp": 480,
+          "level": 2,
+          "value": 1000
+        },
+        {
+          "battlePower": 120,
+          "exp": 960,
+          "level": 3,
+          "value": 1500
+        },
+        {
+          "battlePower": 150,
+          "exp": 1920,
+          "level": 4,
+          "value": 2000
+        },
+        {
+          "battlePower": 180,
+          "exp": 3840,
+          "level": 5,
+          "value": 2500
+        },
+        {
+          "battlePower": 210,
+          "exp": 7680,
+          "level": 6,
+          "value": 3000
+        }
+      ],
+      "name": "破尽天下",
+      "property": "REDUCE_BLOCK",
+      "quality": "B",
+      "supplyExp": 120,
+      "valueKind": "percentBp"
+    },
+    {
+      "id": 29,
+      "levels": [
+        {
+          "battlePower": 100,
+          "exp": 0,
+          "level": 1,
+          "value": 1000
+        },
+        {
+          "battlePower": 150,
+          "exp": 960,
+          "level": 2,
+          "value": 1500
+        },
+        {
+          "battlePower": 200,
+          "exp": 1920,
+          "level": 3,
+          "value": 2000
+        },
+        {
+          "battlePower": 250,
+          "exp": 3840,
+          "level": 4,
+          "value": 2500
+        },
+        {
+          "battlePower": 300,
+          "exp": 7680,
+          "level": 5,
+          "value": 3000
+        },
+        {
+          "battlePower": 350,
+          "exp": 11520,
+          "level": 6,
+          "value": 3500
+        }
+      ],
+      "name": "永恒传说",
+      "property": "MAXHP",
+      "quality": "A",
+      "supplyExp": 720,
+      "valueKind": "fixed"
+    },
+    {
+      "id": 30,
+      "levels": [
+        {
+          "battlePower": 100,
+          "exp": 0,
+          "level": 1,
+          "value": 500
+        },
+        {
+          "battlePower": 150,
+          "exp": 960,
+          "level": 2,
+          "value": 750
+        },
+        {
+          "battlePower": 200,
+          "exp": 1920,
+          "level": 3,
+          "value": 1000
+        },
+        {
+          "battlePower": 250,
+          "exp": 3840,
+          "level": 4,
+          "value": 1250
+        },
+        {
+          "battlePower": 300,
+          "exp": 7680,
+          "level": 5,
+          "value": 1500
+        },
+        {
+          "battlePower": 350,
+          "exp": 11520,
+          "level": 6,
+          "value": 1750
+        }
+      ],
+      "name": "战神",
+      "property": "PHYSICALATTACK",
+      "quality": "A",
+      "supplyExp": 720,
+      "valueKind": "fixed"
+    },
+    {
+      "id": 31,
+      "levels": [
+        {
+          "battlePower": 100,
+          "exp": 0,
+          "level": 1,
+          "value": 500
+        },
+        {
+          "battlePower": 150,
+          "exp": 960,
+          "level": 2,
+          "value": 750
+        },
+        {
+          "battlePower": 200,
+          "exp": 1920,
+          "level": 3,
+          "value": 1000
+        },
+        {
+          "battlePower": 250,
+          "exp": 3840,
+          "level": 4,
+          "value": 1250
+        },
+        {
+          "battlePower": 300,
+          "exp": 7680,
+          "level": 5,
+          "value": 1500
+        },
+        {
+          "battlePower": 350,
+          "exp": 11520,
+          "level": 6,
+          "value": 1750
+        }
+      ],
+      "name": "魔神",
+      "property": "MAGICATTACK",
+      "quality": "A",
+      "supplyExp": 720,
+      "valueKind": "fixed"
+    },
+    {
+      "id": 32,
+      "levels": [
+        {
+          "battlePower": 100,
+          "exp": 0,
+          "level": 1,
+          "value": 500
+        },
+        {
+          "battlePower": 150,
+          "exp": 960,
+          "level": 2,
+          "value": 750
+        },
+        {
+          "battlePower": 200,
+          "exp": 1920,
+          "level": 3,
+          "value": 1000
+        },
+        {
+          "battlePower": 250,
+          "exp": 3840,
+          "level": 4,
+          "value": 1250
+        },
+        {
+          "battlePower": 300,
+          "exp": 7680,
+          "level": 5,
+          "value": 1500
+        },
+        {
+          "battlePower": 350,
+          "exp": 11520,
+          "level": 6,
+          "value": 1750
+        }
+      ],
+      "name": "无双",
+      "property": "ULTIMATEATTACK",
+      "quality": "A",
+      "supplyExp": 720,
+      "valueKind": "fixed"
+    },
+    {
+      "id": 33,
+      "levels": [
+        {
+          "battlePower": 100,
+          "exp": 0,
+          "level": 1,
+          "value": 600
+        },
+        {
+          "battlePower": 150,
+          "exp": 960,
+          "level": 2,
+          "value": 1200
+        },
+        {
+          "battlePower": 200,
+          "exp": 1920,
+          "level": 3,
+          "value": 1800
+        },
+        {
+          "battlePower": 250,
+          "exp": 3840,
+          "level": 4,
+          "value": 2400
+        },
+        {
+          "battlePower": 300,
+          "exp": 7680,
+          "level": 5,
+          "value": 3000
+        },
+        {
+          "battlePower": 350,
+          "exp": 11520,
+          "level": 6,
+          "value": 3600
+        }
+      ],
+      "name": "命中注定",
+      "property": "HIT",
+      "quality": "A",
+      "supplyExp": 720,
+      "valueKind": "percentBp"
+    },
+    {
+      "id": 34,
+      "levels": [
+        {
+          "battlePower": 100,
+          "exp": 0,
+          "level": 1,
+          "value": 500
+        },
+        {
+          "battlePower": 150,
+          "exp": 960,
+          "level": 2,
+          "value": 1000
+        },
+        {
+          "battlePower": 200,
+          "exp": 1920,
+          "level": 3,
+          "value": 1500
+        },
+        {
+          "battlePower": 250,
+          "exp": 3840,
+          "level": 4,
+          "value": 2000
+        },
+        {
+          "battlePower": 300,
+          "exp": 7680,
+          "level": 5,
+          "value": 2500
+        },
+        {
+          "battlePower": 350,
+          "exp": 11520,
+          "level": 6,
+          "value": 3000
+        }
+      ],
+      "name": "天神霸体",
+      "property": "BLOCK",
+      "quality": "A",
+      "supplyExp": 720,
+      "valueKind": "percentBp"
+    },
+    {
+      "id": 35,
+      "levels": [
+        {
+          "battlePower": 100,
+          "exp": 0,
+          "level": 1,
+          "value": 300
+        },
+        {
+          "battlePower": 150,
+          "exp": 960,
+          "level": 2,
+          "value": 600
+        },
+        {
+          "battlePower": 200,
+          "exp": 1920,
+          "level": 3,
+          "value": 900
+        },
+        {
+          "battlePower": 250,
+          "exp": 3840,
+          "level": 4,
+          "value": 1200
+        },
+        {
+          "battlePower": 300,
+          "exp": 7680,
+          "level": 5,
+          "value": 1500
+        },
+        {
+          "battlePower": 350,
+          "exp": 11520,
+          "level": 6,
+          "value": 1800
+        }
+      ],
+      "name": "神隐",
+      "property": "MISS",
+      "quality": "A",
+      "supplyExp": 720,
+      "valueKind": "percentBp"
+    },
+    {
+      "id": 37,
+      "levels": [
+        {
+          "battlePower": 60,
+          "exp": 0,
+          "level": 1,
+          "value": 200
+        },
+        {
+          "battlePower": 90,
+          "exp": 480,
+          "level": 2,
+          "value": 350
+        },
+        {
+          "battlePower": 120,
+          "exp": 960,
+          "level": 3,
+          "value": 500
+        },
+        {
+          "battlePower": 150,
+          "exp": 1920,
+          "level": 4,
+          "value": 650
+        },
+        {
+          "battlePower": 180,
+          "exp": 3840,
+          "level": 5,
+          "value": 800
+        },
+        {
+          "battlePower": 210,
+          "exp": 7680,
+          "level": 6,
+          "value": 950
+        }
+      ],
+      "name": "不朽神盾",
+      "property": "PHYSICALDEFENCE",
+      "quality": "B",
+      "supplyExp": 120,
+      "valueKind": "fixed"
+    },
+    {
+      "id": 38,
+      "levels": [
+        {
+          "battlePower": 60,
+          "exp": 0,
+          "level": 1,
+          "value": 200
+        },
+        {
+          "battlePower": 90,
+          "exp": 480,
+          "level": 2,
+          "value": 350
+        },
+        {
+          "battlePower": 120,
+          "exp": 960,
+          "level": 3,
+          "value": 500
+        },
+        {
+          "battlePower": 150,
+          "exp": 1920,
+          "level": 4,
+          "value": 650
+        },
+        {
+          "battlePower": 180,
+          "exp": 3840,
+          "level": 5,
+          "value": 800
+        },
+        {
+          "battlePower": 210,
+          "exp": 7680,
+          "level": 6,
+          "value": 950
+        }
+      ],
+      "name": "禁忌领域",
+      "property": "MAGICDEFENCE",
+      "quality": "B",
+      "supplyExp": 120,
+      "valueKind": "fixed"
+    },
+    {
+      "id": 39,
+      "levels": [
+        {
+          "battlePower": 60,
+          "exp": 0,
+          "level": 1,
+          "value": 200
+        },
+        {
+          "battlePower": 90,
+          "exp": 480,
+          "level": 2,
+          "value": 350
+        },
+        {
+          "battlePower": 120,
+          "exp": 960,
+          "level": 3,
+          "value": 500
+        },
+        {
+          "battlePower": 150,
+          "exp": 1920,
+          "level": 4,
+          "value": 650
+        },
+        {
+          "battlePower": 180,
+          "exp": 3840,
+          "level": 5,
+          "value": 800
+        },
+        {
+          "battlePower": 210,
+          "exp": 7680,
+          "level": 6,
+          "value": 950
+        }
+      ],
+      "name": "无敌防御",
+      "property": "ULTIMATEDEFENCE",
+      "quality": "B",
+      "supplyExp": 120,
+      "valueKind": "fixed"
+    },
+    {
+      "id": 40,
+      "levels": [
+        {
+          "battlePower": 60,
+          "exp": 0,
+          "level": 1,
+          "value": 500
+        },
+        {
+          "battlePower": 90,
+          "exp": 480,
+          "level": 2,
+          "value": 1000
+        },
+        {
+          "battlePower": 120,
+          "exp": 960,
+          "level": 3,
+          "value": 1500
+        },
+        {
+          "battlePower": 150,
+          "exp": 1920,
+          "level": 4,
+          "value": 2000
+        },
+        {
+          "battlePower": 180,
+          "exp": 3840,
+          "level": 5,
+          "value": 2500
+        },
+        {
+          "battlePower": 210,
+          "exp": 7680,
+          "level": 6,
+          "value": 3000
+        }
+      ],
+      "name": "刚武不屈",
+      "property": "REDUCE_BLAST",
+      "quality": "B",
+      "supplyExp": 120,
+      "valueKind": "percentBp"
+    },
+    {
+      "id": 45,
+      "levels": [
+        {
+          "battlePower": 100,
+          "exp": 0,
+          "level": 1,
+          "value": 500
+        },
+        {
+          "battlePower": 150,
+          "exp": 960,
+          "level": 2,
+          "value": 1000
+        },
+        {
+          "battlePower": 200,
+          "exp": 1920,
+          "level": 3,
+          "value": 1500
+        },
+        {
+          "battlePower": 250,
+          "exp": 3840,
+          "level": 4,
+          "value": 2000
+        },
+        {
+          "battlePower": 300,
+          "exp": 7680,
+          "level": 5,
+          "value": 2500
+        },
+        {
+          "battlePower": 350,
+          "exp": 11520,
+          "level": 6,
+          "value": 3000
+        }
+      ],
+      "name": "人品大帝",
+      "property": "BLAST",
+      "quality": "A",
+      "supplyExp": 720,
+      "valueKind": "percentBp"
+    },
+    {
+      "id": 46,
+      "levels": [
+        {
+          "battlePower": 100,
+          "exp": 0,
+          "level": 1,
+          "value": 250
+        },
+        {
+          "battlePower": 150,
+          "exp": 960,
+          "level": 2,
+          "value": 500
+        },
+        {
+          "battlePower": 200,
+          "exp": 1920,
+          "level": 3,
+          "value": 750
+        },
+        {
+          "battlePower": 250,
+          "exp": 3840,
+          "level": 4,
+          "value": 1000
+        },
+        {
+          "battlePower": 300,
+          "exp": 7680,
+          "level": 5,
+          "value": 1250
+        },
+        {
+          "battlePower": 350,
+          "exp": 11520,
+          "level": 6,
+          "value": 1500
+        }
+      ],
+      "name": "天金神盾",
+      "property": "PHYSICALDEFENCE",
+      "quality": "A",
+      "supplyExp": 720,
+      "valueKind": "fixed"
+    },
+    {
+      "id": 47,
+      "levels": [
+        {
+          "battlePower": 100,
+          "exp": 0,
+          "level": 1,
+          "value": 250
+        },
+        {
+          "battlePower": 150,
+          "exp": 960,
+          "level": 2,
+          "value": 500
+        },
+        {
+          "battlePower": 200,
+          "exp": 1920,
+          "level": 3,
+          "value": 750
+        },
+        {
+          "battlePower": 250,
+          "exp": 3840,
+          "level": 4,
+          "value": 1000
+        },
+        {
+          "battlePower": 300,
+          "exp": 7680,
+          "level": 5,
+          "value": 1250
+        },
+        {
+          "battlePower": 350,
+          "exp": 11520,
+          "level": 6,
+          "value": 1500
+        }
+      ],
+      "name": "封印空间",
+      "property": "MAGICDEFENCE",
+      "quality": "A",
+      "supplyExp": 720,
+      "valueKind": "fixed"
+    },
+    {
+      "id": 48,
+      "levels": [
+        {
+          "battlePower": 100,
+          "exp": 0,
+          "level": 1,
+          "value": 250
+        },
+        {
+          "battlePower": 150,
+          "exp": 960,
+          "level": 2,
+          "value": 500
+        },
+        {
+          "battlePower": 200,
+          "exp": 1920,
+          "level": 3,
+          "value": 750
+        },
+        {
+          "battlePower": 250,
+          "exp": 3840,
+          "level": 4,
+          "value": 1000
+        },
+        {
+          "battlePower": 300,
+          "exp": 7680,
+          "level": 5,
+          "value": 1250
+        },
+        {
+          "battlePower": 350,
+          "exp": 11520,
+          "level": 6,
+          "value": 1500
+        }
+      ],
+      "name": "神兵护体",
+      "property": "ULTIMATEDEFENCE",
+      "quality": "A",
+      "supplyExp": 720,
+      "valueKind": "fixed"
+    },
+    {
+      "id": 49,
+      "levels": [
+        {
+          "battlePower": 100,
+          "exp": 0,
+          "level": 1,
+          "value": 800
+        },
+        {
+          "battlePower": 150,
+          "exp": 960,
+          "level": 2,
+          "value": 1600
+        },
+        {
+          "battlePower": 200,
+          "exp": 1920,
+          "level": 3,
+          "value": 2400
+        },
+        {
+          "battlePower": 250,
+          "exp": 3840,
+          "level": 4,
+          "value": 3200
+        },
+        {
+          "battlePower": 300,
+          "exp": 7680,
+          "level": 5,
+          "value": 4000
+        },
+        {
+          "battlePower": 350,
+          "exp": 11520,
+          "level": 6,
+          "value": 4800
+        }
+      ],
+      "name": "泰坦之躯",
+      "property": "REDUCE_BLAST",
+      "quality": "A",
+      "supplyExp": 720,
+      "valueKind": "percentBp"
+    },
+    {
+      "id": 51,
+      "levels": [
+        {
+          "battlePower": 100,
+          "exp": 0,
+          "level": 1,
+          "value": 25
+        },
+        {
+          "battlePower": 150,
+          "exp": 960,
+          "level": 2,
+          "value": 30
+        },
+        {
+          "battlePower": 200,
+          "exp": 1920,
+          "level": 3,
+          "value": 35
+        },
+        {
+          "battlePower": 250,
+          "exp": 3840,
+          "level": 4,
+          "value": 40
+        },
+        {
+          "battlePower": 300,
+          "exp": 7680,
+          "level": 5,
+          "value": 45
+        },
+        {
+          "battlePower": 350,
+          "exp": 11520,
+          "level": 6,
+          "value": 50
+        }
+      ],
+      "name": "气吞山河",
+      "property": "FIRSTVIGOUR",
+      "quality": "A",
+      "supplyExp": 720,
+      "valueKind": "initialVigour"
+    },
+    {
+      "id": 52,
+      "levels": [
+        {
+          "battlePower": 100,
+          "exp": 0,
+          "level": 1,
+          "value": 800
+        },
+        {
+          "battlePower": 150,
+          "exp": 960,
+          "level": 2,
+          "value": 1600
+        },
+        {
+          "battlePower": 200,
+          "exp": 1920,
+          "level": 3,
+          "value": 2400
+        },
+        {
+          "battlePower": 250,
+          "exp": 3840,
+          "level": 4,
+          "value": 3200
+        },
+        {
+          "battlePower": 300,
+          "exp": 7680,
+          "level": 5,
+          "value": 4000
+        },
+        {
+          "battlePower": 350,
+          "exp": 11520,
+          "level": 6,
+          "value": 4800
+        }
+      ],
+      "name": "斗破苍穹",
+      "property": "REDUCE_BLOCK",
+      "quality": "A",
+      "supplyExp": 720,
+      "valueKind": "percentBp"
+    },
+    {
+      "id": 53,
+      "levels": [
+        {
+          "battlePower": 100,
+          "exp": 0,
+          "level": 1,
+          "value": 300
+        },
+        {
+          "battlePower": 150,
+          "exp": 960,
+          "level": 2,
+          "value": 600
+        },
+        {
+          "battlePower": 200,
+          "exp": 1920,
+          "level": 3,
+          "value": 900
+        },
+        {
+          "battlePower": 250,
+          "exp": 3840,
+          "level": 4,
+          "value": 1200
+        },
+        {
+          "battlePower": 300,
+          "exp": 7680,
+          "level": 5,
+          "value": 1500
+        },
+        {
+          "battlePower": 350,
+          "exp": 11520,
+          "level": 6,
+          "value": 1800
+        }
+      ],
+      "name": "魔魂",
+      "property": "MAGICATTACK",
+      "quality": "A",
+      "supplyExp": 720,
+      "valueKind": "percentBp"
+    },
+    {
+      "id": 54,
+      "levels": [
+        {
+          "battlePower": 100,
+          "exp": 0,
+          "level": 1,
+          "value": 500
+        },
+        {
+          "battlePower": 150,
+          "exp": 960,
+          "level": 2,
+          "value": 800
+        },
+        {
+          "battlePower": 200,
+          "exp": 1920,
+          "level": 3,
+          "value": 1100
+        },
+        {
+          "battlePower": 250,
+          "exp": 3840,
+          "level": 4,
+          "value": 1400
+        },
+        {
+          "battlePower": 300,
+          "exp": 7680,
+          "level": 5,
+          "value": 1700
+        },
+        {
+          "battlePower": 350,
+          "exp": 11520,
+          "level": 6,
+          "value": 2000
+        }
+      ],
+      "name": "命魂",
+      "property": "MAXHP",
+      "quality": "A",
+      "supplyExp": 720,
+      "valueKind": "percentBp"
+    },
+    {
+      "id": 55,
+      "levels": [
+        {
+          "battlePower": 100,
+          "exp": 0,
+          "level": 1,
+          "value": 400
+        },
+        {
+          "battlePower": 150,
+          "exp": 960,
+          "level": 2,
+          "value": 800
+        },
+        {
+          "battlePower": 200,
+          "exp": 1920,
+          "level": 3,
+          "value": 1200
+        },
+        {
+          "battlePower": 250,
+          "exp": 3840,
+          "level": 4,
+          "value": 1600
+        },
+        {
+          "battlePower": 300,
+          "exp": 7680,
+          "level": 5,
+          "value": 2000
+        },
+        {
+          "battlePower": 350,
+          "exp": 11520,
+          "level": 6,
+          "value": 2400
+        }
+      ],
+      "name": "魔印",
+      "property": "MAGICDEFENCE",
+      "quality": "A",
+      "supplyExp": 720,
+      "valueKind": "percentBp"
+    },
+    {
+      "id": 56,
+      "levels": [
+        {
+          "battlePower": 100,
+          "exp": 0,
+          "level": 1,
+          "value": 300
+        },
+        {
+          "battlePower": 150,
+          "exp": 960,
+          "level": 2,
+          "value": 600
+        },
+        {
+          "battlePower": 200,
+          "exp": 1920,
+          "level": 3,
+          "value": 900
+        },
+        {
+          "battlePower": 250,
+          "exp": 3840,
+          "level": 4,
+          "value": 1200
+        },
+        {
+          "battlePower": 300,
+          "exp": 7680,
+          "level": 5,
+          "value": 1500
+        },
+        {
+          "battlePower": 350,
+          "exp": 11520,
+          "level": 6,
+          "value": 1800
+        }
+      ],
+      "name": "战魂",
+      "property": "PHYSICALATTACK",
+      "quality": "A",
+      "supplyExp": 720,
+      "valueKind": "percentBp"
+    },
+    {
+      "id": 57,
+      "levels": [
+        {
+          "battlePower": 100,
+          "exp": 0,
+          "level": 1,
+          "value": 400
+        },
+        {
+          "battlePower": 150,
+          "exp": 960,
+          "level": 2,
+          "value": 800
+        },
+        {
+          "battlePower": 200,
+          "exp": 1920,
+          "level": 3,
+          "value": 1200
+        },
+        {
+          "battlePower": 250,
+          "exp": 3840,
+          "level": 4,
+          "value": 1600
+        },
+        {
+          "battlePower": 300,
+          "exp": 7680,
+          "level": 5,
+          "value": 2000
+        },
+        {
+          "battlePower": 350,
+          "exp": 11520,
+          "level": 6,
+          "value": 2400
+        }
+      ],
+      "name": "战印",
+      "property": "PHYSICALDEFENCE",
+      "quality": "A",
+      "supplyExp": 720,
+      "valueKind": "percentBp"
+    },
+    {
+      "id": 59,
+      "levels": [
+        {
+          "battlePower": 100,
+          "exp": 0,
+          "level": 1,
+          "value": 200
+        },
+        {
+          "battlePower": 150,
+          "exp": 960,
+          "level": 2,
+          "value": 300
+        },
+        {
+          "battlePower": 200,
+          "exp": 1920,
+          "level": 3,
+          "value": 400
+        },
+        {
+          "battlePower": 250,
+          "exp": 3840,
+          "level": 4,
+          "value": 500
+        },
+        {
+          "battlePower": 300,
+          "exp": 7680,
+          "level": 5,
+          "value": 700
+        },
+        {
+          "battlePower": 350,
+          "exp": 11520,
+          "level": 6,
+          "value": 900
+        }
+      ],
+      "name": "圣魂",
+      "property": "ULTIMATEATTACK",
+      "quality": "A",
+      "supplyExp": 720,
+      "valueKind": "percentBp"
+    },
+    {
+      "id": 60,
+      "levels": [
+        {
+          "battlePower": 100,
+          "exp": 0,
+          "level": 1,
+          "value": 200
+        },
+        {
+          "battlePower": 150,
+          "exp": 960,
+          "level": 2,
+          "value": 400
+        },
+        {
+          "battlePower": 200,
+          "exp": 1920,
+          "level": 3,
+          "value": 600
+        },
+        {
+          "battlePower": 250,
+          "exp": 3840,
+          "level": 4,
+          "value": 800
+        },
+        {
+          "battlePower": 300,
+          "exp": 7680,
+          "level": 5,
+          "value": 1000
+        },
+        {
+          "battlePower": 350,
+          "exp": 11520,
+          "level": 6,
+          "value": 1200
+        }
+      ],
+      "name": "圣印",
+      "property": "ULTIMATEDEFENCE",
+      "quality": "A",
+      "supplyExp": 720,
+      "valueKind": "percentBp"
+    }
+  ]
+}

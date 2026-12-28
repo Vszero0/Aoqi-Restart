@@ -22,6 +22,8 @@ namespace Aoqi.Runtime
         internal bool IsCampaign => Current.Mode == BattleMode.Campaign;
         internal BattleFlowState State { get; set; }
         internal BattleInput LastLaunchedInput { get; private set; }
+        readonly Dictionary<BattleInput, PreparedBattleV1> prepared = new();
+        internal bool TryGetPrepared(BattleInput input, out PreparedBattleV1 prep) => prepared.TryGetValue(input, out prep);
         internal string PresetName => ActiveTransition?.Title ?? Presets[Current.PresetIndex];
         int lastPreset;
 
@@ -48,10 +50,23 @@ namespace Aoqi.Runtime
             }
             else
             {
-                input = BattleSaveBridge.BuildCampaignInput(flow.ActiveSave, Catalog, Rules, flow.ProgressionConfig,
-                    request.FormationA, request.FormationB, request.TeamAPetInstanceIds, request.TeamAUnitIds,
-                    request.TeamBUnitIds, request.TeamBLevels, request.Seed, flow.Cultivation,
-                    request.TeamBIsBoss, request.TeamBBossHpMultiplierBP);
+                var v1data = flow.CultivationV1;
+                if (BattleSaveBridge.CanRunV1(flow.ActiveSave, v1data, Catalog, request.TeamAUnitIds, request.TeamBUnitIds))
+                {
+                    var v1 = RuleSetFactory.CreateCultivationV1(v1data);
+                    var prep = BattleSaveBridge.BuildCampaignV1(flow.ActiveSave, Catalog, v1, flow.ProgressionConfig,
+                        request.FormationA, request.FormationB, request.TeamAPetInstanceIds, request.TeamAUnitIds,
+                        request.TeamBUnitIds, request.TeamBLevels, request.Seed, request.TeamBIsBoss, request.TeamBBossHpMultiplierBP);
+                    input = prep.Carrier;
+                    prepared[input] = prep;
+                }
+                else
+                {
+                    input = BattleSaveBridge.BuildCampaignInput(flow.ActiveSave, Catalog, Rules, flow.ProgressionConfig,
+                        request.FormationA, request.FormationB, request.TeamAPetInstanceIds, request.TeamAUnitIds,
+                        request.TeamBUnitIds, request.TeamBLevels, request.Seed, flow.Cultivation,
+                        request.TeamBIsBoss, request.TeamBBossHpMultiplierBP);
+                }
             }
             ActiveTransition = request;
             campaign = new BattleLaunchConfig
@@ -70,6 +85,7 @@ namespace Aoqi.Runtime
             campaign = null;
             ActiveTransition = null;
             LastLaunchedInput = null;
+            prepared.Clear();
         }
 
         internal void ApplyPreset(int index)

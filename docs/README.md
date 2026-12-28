@@ -18,6 +18,7 @@
 - [roster-roadmap.md](./progression/roster-roadmap.md) — 经典基础属性时代精灵蓝图、1.0 精选 120 宠与王者之路的名册验证、1.1–1.5 扩充路线与路线 B 实施总序
 - [save-and-progression.md](./progression/save-and-progression.md) — 存档 Schema v2（`PlayerSaveProfile`）、背包/仓库/阵型不变量、原子发奖、进化与战斗往返桥接契约
 - [cultivation.md](./progression/cultivation.md) — 等级与经验池、8 维天赋、经典星神、猎星、官方数值接管规划与新宠追赶成本实测
+- [精灵培养体系 v1](./progression/精灵培养体系v1.md) — 目标规范（尚未实施），含四线养成、战力公式、战斗契约、实宠验算与迁移清单
 - [roster-contract.md](./progression/roster-contract.md) — 精灵名册合并架构、官方 `petdata` 生成契约、`CatalogReader` 校验与 `EncounterOverride` Boss 覆写规范
 
 ### 4. 大世界与玩法 (`world/`)
