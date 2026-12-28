@@ -230,25 +230,43 @@ namespace Aoqi.Tests.EditMode
             string code = UI("TalentReformPanelController");
             StringAssert.Contains("PetCultivationServiceV1", code);
             StringAssert.Contains("RollTalentReform(selected)", code);
-            StringAssert.Contains("RollTalentReform(selected, true)", code);
+            StringAssert.DoesNotContain("RollTalentReform(selected, true)", code);
             StringAssert.Contains("V1.Polish(selected, row)", code);
             StringAssert.Contains("V1.ResolveTalent(selected, replace)", code);
             StringAssert.Contains("PendingTalentCandidate", code);
             StringAssert.Contains("RestorePendingRolls", code);
             StringAssert.Contains("03_Modern_Optional", code);
             StringAssert.Contains("ExcludedTalent", code);
-            StringAssert.Contains("ui/geniusreform/btn_increase_tab.png", code);
+            StringAssert.DoesNotContain("Recompose", code);
+            StringAssert.DoesNotContain("重塑星能", code);
+            StringAssert.Contains("点属性选行，再点极品打磨", code);
+            StringAssert.Contains("ShowPower(after.CurrentPower, delta)", code);
+            StringAssert.Contains("ui/geniusreform/power_banner.png", code);
+            StringAssert.Contains("ui/geniusreform/power_digit_{i}.png", code);
             StringAssert.Contains("ui/geniusreform/btn_extreme.png", code);
             StringAssert.DoesNotContain("PendingReform", code);
             string pack = File.ReadAllText(".agents/skills/aoqi-asset-pipeline/scripts/pack_genius_reform.py");
             StringAssert.Contains("geniusreform", pack);
-            StringAssert.Contains("btn_increase_tab", pack);
+            string builder = File.ReadAllText(Root + "Scripts/Editor/Phase2WorldPanelBuilder.Stage2B.cs");
+            string prefab = File.ReadAllText(Root + "Prefabs/UI/OfficialTalentReformPanel.prefab");
+            foreach (string source in new[] { code, builder, prefab, pack, Config("talent-reform-layout") })
+                StringAssert.DoesNotContain("btn_increase_tab", source);
+            string ButtonSprite(string name) => prefab.Substring(prefab.IndexOf("m_Name: " + name, StringComparison.Ordinal))
+                .Split('\n').First(line => line.Contains("m_Sprite:"));
+            StringAssert.Contains("guid:", ButtonSprite("btn_keep_old"));
+            Assert.AreEqual(ButtonSprite("btn_keep_old"), ButtonSprite("btn_replace_new"));
+            StringAssert.Contains("power_banner", pack);
+            StringAssert.Contains("power_digit_", pack);
             StringAssert.Contains("btn_extreme", pack);
             const string art = "ExternalData/packs/base/ui/geniusreform/";
             if (Directory.Exists(art))
             {
                 Assert.IsTrue(File.Exists(art + "btn_cultivate.png"));
-                Assert.IsTrue(File.Exists(art + "btn_increase_tab.png"));
+                Assert.IsTrue(File.Exists(art + "power_banner.png"));
+                Assert.AreEqual(10, Enumerable.Range(0, 10).Select(i =>
+                    Convert.ToBase64String(File.ReadAllBytes(art + $"power_digit_{i}.png"))).Distinct().Count());
+                CollectionAssert.AreEqual(File.ReadAllBytes(art + "btn_keep_old.png"),
+                    File.ReadAllBytes(art + "btn_replace_new.png"));
                 Assert.IsTrue(File.Exists(art + "btn_extreme.png"));
             }
         }

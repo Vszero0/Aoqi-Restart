@@ -3,7 +3,7 @@ into ExternalData/packs/base/ui/geniusreform/ at 2x MSAA, for runtime loading vi
 PetAssetCache.LoadExternalSprite("ui/geniusreform/<name>.png").
 
 Source: LocalAssets/raw/aoqi-flash/m1-r2/geniusreform/geniusreform_res~2025061266458907.swf
-Symbol IDs verified identical to the Stage 2B frozen-panel dump (511/832/650/799/151-153/40/586).
+Symbol IDs verified identical to the Stage 2B frozen-panel dump (511/832/650/799/151-153/40/102/104/125).
 QA contact sheet: LocalAssets/work/stage5b/genius_reform_pack_qa.png
 """
 import sys
@@ -25,7 +25,6 @@ QA = WORK / 'genius_reform_pack_qa.png'
 PARTS = [
     ('btn_cultivate', 832, {'btnCultivate'}, (), (-24, -5)),
     ('btn_extreme', 832, {'btnExtreme'}, (), (-24, -5)),
-    ('btn_increase_tab', 511, {'btnIncrease'}, (), (-24, -5)),
     ('btn_left', 511, {'btnL'}, (), (-24, -5)),
     ('btn_right', 511, {'btnR'}, (), (-24, -5)),
     ('btn_close', 511, {'btnClose'}, (), (-24, -5)),
@@ -34,7 +33,11 @@ PARTS = [
     ('compare_close', 799, {'btnClose'}, (), (26, 0)),
 ]
 SHAPES = [('arrow_down', 151), ('arrow_up', 152), ('arrow_same', 153),
-          ('btn_keep_old', 40), ('btn_replace_new', 586)]
+          ('btn_keep_old', 40), ('btn_replace_new', 40)]
+# Preserve the skew and scale of the two power layers in compare frame 1.
+PARTS.append(('power_banner', 799, None, set(range(800)) - {102, 104}, (26, 0)))
+# Sprite 125 has frames 1..9, 0. Export each native glyph at full size.
+SHAPES.extend((f'power_digit_{n}', 104 + 2 * (n or 10)) for n in range(10))
 
 
 def dump_xml():

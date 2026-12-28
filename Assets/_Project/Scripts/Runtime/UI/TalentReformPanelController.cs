@@ -38,6 +38,7 @@ namespace Aoqi.Runtime.UI
         static readonly Color32 SelectedRowTint = new(255, 229, 105, 72);
         readonly Sprite[] starStates = new Sprite[6];
         float compareStarted;
+        TalentTierArrows tierArrows;
         const int PageSize = 6;
 
         GameFlowManager Flow => GameFlowManager.Instance;
@@ -53,7 +54,10 @@ namespace Aoqi.Runtime.UI
         float toastUntil;
 
         // Official prefab buttons living under 03_Modern_Optional (zero hand-drawn buttons).
-        Button increaseTabBtn, extremeBtn;
+        Button extremeBtn;
+        readonly Sprite[] powerDigits = new Sprite[10];
+        readonly Image[] powerSlots = new Image[10];
+        Image powerBanner;
         readonly Image[] rowHighlights = new Image[8];
         readonly TMP_Text[] rowHints = new TMP_Text[8];
         PetSnapshotV1 displayedSnapshot;
@@ -119,6 +123,7 @@ namespace Aoqi.Runtime.UI
                 ui.Help.onClick.AddListener(() => ui.HelpModal.SetActive(true));
                 ui.HelpClose.onClick.AddListener(() => ui.HelpModal.SetActive(false));
             }
+            BindComparison();
             BindOfficialModernControls();
             BindStatRowSelection();
         }
@@ -127,13 +132,6 @@ namespace Aoqi.Runtime.UI
         {
             var modern = transform.Find("03_Modern_Optional");
             if (modern == null) return;
-
-            increaseTabBtn = FindOfficialButton(modern, "btn_increase_tab", "ui/geniusreform/btn_increase_tab.png");
-            if (increaseTabBtn != null)
-            {
-                increaseTabBtn.onClick.RemoveAllListeners();
-                increaseTabBtn.onClick.AddListener(Recompose);
-            }
 
             extremeBtn = FindOfficialButton(modern, "btn_extreme", "ui/geniusreform/btn_extreme.png");
             if (extremeBtn != null)
@@ -347,7 +345,6 @@ namespace Aoqi.Runtime.UI
         void Refresh()
         {
             bool hasPet = selected != null;
-            ui.Cultivate.interactable = hasPet;
             ui.Gold.text = $"金币 {Save.Gold}";
             var snapshot = hasPet ? Snap(selected) : null;
             displayedSnapshot = snapshot;
@@ -362,6 +359,7 @@ namespace Aoqi.Runtime.UI
             ui.Tier.text = hasPet ? PetStatCalculator.TierName(snapshot.Tier) : "";
 
             bool king = hasPet && snapshot.Tier == 5;
+            ui.Cultivate.interactable = hasPet && (!king || selected.PendingTalentCandidate != null);
             if (king && (selectedPolishRow < 0 || selectedPolishRow >= 8 || selected.TalentValues[selectedPolishRow] >= 62))
                 selectedPolishRow = DefaultPolishRow(selected, snapshot);
 
@@ -369,8 +367,8 @@ namespace Aoqi.Runtime.UI
             {
                 ui.Cost.text = king
                     ? selectedPolishRow >= 0
-                        ? $"{RowNames[selectedPolishRow]}打磨 {Economy.Polish}  重组 {Economy.Recompose}"
-                        : $"已满  重组 {Economy.Recompose}"
+                        ? $"点属性选行，再点极品打磨 {Economy.Polish}金币 +1"
+                        : "八项天赋已满，无需极品打磨"
                     : $"培养 {prices.Reform[snapshot.Tier]}金币  升档 {prices.Promote[snapshot.Tier, Math.Min(4, selected.CultivateCount)]}%";
             }
             else
@@ -403,8 +401,6 @@ namespace Aoqi.Runtime.UI
                     rowHighlights[row].color = polishing ? SelectedRowTint : Color.clear;
             }
 
-            if (increaseTabBtn != null)
-                increaseTabBtn.gameObject.SetActive(hasPet);
             if (extremeBtn != null)
             {
                 extremeBtn.gameObject.SetActive(king);
@@ -415,14 +411,12 @@ namespace Aoqi.Runtime.UI
         void OnCultivateClicked()
         {
             if (selected == null) return;
-            if (Snap(selected).Tier == 5) Recompose();
-            else Roll();
+            if (selected.PendingTalentCandidate is int[] pending) { Compare(pending); return; }
+            if (Snap(selected).Tier != 5) Roll();
         }
 
         void Roll()
         {
-            if (selected == null) return;
-            if (selected.PendingTalentCandidate is int[] pending) { Compare(pending); return; }
             var snapshot = Snap(selected);
             int cost = prices.Reform[snapshot.Tier];
             if (Save.Gold < cost)
@@ -433,24 +427,6 @@ namespace Aoqi.Runtime.UI
             if (!V1.RollTalentReform(selected))
             {
                 Toast("培养失败：金币不足或已有待选天赋。");
-                return;
-            }
-            Refresh();
-            Compare(selected.PendingTalentCandidate);
-        }
-
-        void Recompose()
-        {
-            if (selected == null) return;
-            if (selected.PendingTalentCandidate is int[] pending) { Compare(pending); return; }
-            if (Save.Gold < Economy.Recompose)
-            {
-                Toast($"金币不足！同档重组需要 {Economy.Recompose} 金币（当前 {Save.Gold} 金币）");
-                return;
-            }
-            if (!V1.RollTalentReform(selected, true))
-            {
-                Toast("重组失败：金币不足或已有待选天赋。");
                 return;
             }
             Refresh();
@@ -486,8 +462,90 @@ namespace Aoqi.Runtime.UI
             Toast($"极品打磨成功：{RowNames[row]} +1（{selected.TalentValues[row]}/62）");
         }
 
-        static Color32 ChangeColor(int delta) => delta > 0 ? new Color32(207, 49, 37, 255) :
-            delta < 0 ? new Color32(0, 111, 185, 255) : new Color32(58, 31, 10, 255);
+        static void StyleComparison(TMP_Text label, int size, bool caption = false)
+        {
+            label.fontSize = size;
+            label.enableWordWrapping = false;
+            label.enableAutoSizing = true;
+            label.fontSizeMax = size;
+            label.fontSizeMin = 24;
+            label.color = caption ? Color.white : new Color32(63, 28, 9, 255);
+            RuntimeChineseFont.ApplyCrispStyle(label as TextMeshProUGUI, useBoldFace: true,
+                withOutline: true, outlineColor: caption ? new Color32(5, 49, 101, 255) : new Color32(255, 239, 183, 255),
+                outlineWidth: caption ? .11f : .065f, withShadow: false, sharpness: .4f);
+        }
+
+        void BindComparison()
+        {
+            foreach (var button in new[] { ui.Keep, ui.Replace })
+                StyleComparison(button.GetComponentInChildren<TextMeshProUGUI>(true), 30, true);
+            for (int i = 0; i < 8; i++)
+            {
+                StyleComparison(ui.FinalStats[i], 34);
+                StyleComparison(ui.OldValues[i], 34);
+                StyleComparison(ui.NewValues[i], 34);
+            }
+            StyleComparison(ui.Power, 42);
+            StyleComparison(ui.PreTier, 40);
+            StyleComparison(ui.NextTier, 40);
+
+            tierArrows = new GameObject("TierArrows", typeof(RectTransform), typeof(TalentTierArrows))
+                .GetComponent<TalentTierArrows>();
+            tierArrows.raycastTarget = false;
+            var rect = tierArrows.rectTransform;
+            rect.SetParent(ui.CompareModal.transform, false);
+            rect.anchorMin = rect.anchorMax = new Vector2(0, 1);
+            rect.anchoredPosition = new Vector2(992, -320);
+            rect.sizeDelta = new Vector2(96, 84);
+            for (int i = 0; i < powerDigits.Length; i++)
+                powerDigits[i] = cache.LoadExternalSprite($"ui/geniusreform/power_digit_{i}.png");
+            powerBanner = PowerImage("PowerBanner", ui.Power.transform, 8, 280, 71);
+            Icon(powerBanner, cache.LoadExternalSprite("ui/geniusreform/power_banner.png"));
+        }
+
+        static Image PowerImage(string name, Transform parent, float left, float width, float height)
+        {
+            var image = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            var rect = image.rectTransform;
+            rect.SetParent(parent, false);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, .5f);
+            rect.anchoredPosition = new Vector2(left, 0);
+            rect.sizeDelta = new Vector2(width, height);
+            image.raycastTarget = false;
+            image.preserveAspect = true;
+            return image;
+        }
+
+        void ShowPower(int power, int delta)
+        {
+            string digits = power.ToString("D5", System.Globalization.CultureInfo.InvariantCulture);
+            bool ready = powerBanner.sprite != null && powerDigits.All(sprite => sprite != null);
+            powerBanner.gameObject.SetActive(ready);
+            if (ready)
+            {
+                // Five positions on the original streak. Fit longer totals within the same width.
+                float step = 140f / digits.Length;
+                for (int i = 0; i < powerSlots.Length; i++)
+                {
+                    if (i >= digits.Length)
+                    {
+                        if (powerSlots[i] != null) powerSlots[i].enabled = false;
+                        continue;
+                    }
+                    var slot = powerSlots[i] ??= PowerImage($"Digit{i}", powerBanner.transform, 0, 36, 44);
+                    slot.rectTransform.anchoredPosition = new Vector2(119 + i * step, 0);
+                    slot.rectTransform.sizeDelta = new Vector2(step * 1.28f, 44);
+                    Icon(slot, powerDigits[digits[i] - '0']);
+                }
+            }
+            ui.Power.margin = new Vector4(ready ? 288 : 0, 0, 0, 0);
+            ui.Power.text = (ready ? "" : $"战斗力 {power}  ") + delta.ToString("+0;-0;0");
+            ui.Power.color = delta > 0 ? new Color32(0, 113, 48, 255)
+                : delta < 0 ? new Color32(184, 24, 21, 255) : new Color32(63, 28, 9, 255);
+        }
+
+        static Color32 ChangeColor(int delta) => delta > 0 ? new Color32(179, 30, 19, 255) :
+            delta < 0 ? new Color32(0, 82, 156, 255) : new Color32(58, 31, 10, 255);
 
         void Compare(int[] pending)
         {
@@ -505,12 +563,8 @@ namespace Aoqi.Runtime.UI
             int delta = after.CurrentPower - before.CurrentPower;
             Icon(ui.ComparePortrait, cache.GetPortrait(selected.UnitId));
             compareStarted = Time.unscaledTime;
-            ui.Power.fontSize = 39;
-            ui.Power.text = delta == 0
-                ? $"战力 {after.CurrentPower}"
-                : $"战力 {after.CurrentPower}  {delta:+0;-0}";
-            ui.Power.fontStyle = FontStyles.Bold;
-            ui.Power.color = ChangeColor(delta);
+            tierArrows.Sample(0);
+            ShowPower(after.CurrentPower, delta);
             ui.PreTier.text = PetStatCalculator.TierName(before.Tier);
             ui.NextTier.text = PetStatCalculator.TierName(after.Tier);
             Icon(ui.PreCrest, Crest(before));
@@ -558,7 +612,9 @@ namespace Aoqi.Runtime.UI
                 ui.Toast.gameObject.SetActive(false);
             if (ui.CompareModal != null && ui.CompareModal.activeSelf && arrowPosCaptured && ui.Arrows != null)
             {
-                float wave = (1f - Mathf.Cos((Time.unscaledTime - compareStarted) * 6f)) * 3f;
+                float elapsed = Time.unscaledTime - compareStarted;
+                tierArrows.Sample(elapsed);
+                float wave = (1f - Mathf.Cos(elapsed * 6f)) * 3f;
                 for (int r = 0; r < Math.Min(8, ui.Arrows.Length); r++)
                 {
                     if (ui.Arrows[r] == null || arrowDir[r] == 0) continue;

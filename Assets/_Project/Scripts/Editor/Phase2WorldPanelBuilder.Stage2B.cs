@@ -448,7 +448,7 @@ namespace Aoqi.Editor
             }
             Button Action(RectTransform parent, string key, string caption = null, bool light = false)
             {
-                var face = Picture(parent, key, cfg[key], Art(key));
+                var face = Picture(parent, key, cfg[key], Art(key == "btn_replace_new" ? "btn_keep_old" : key));
                 if (caption != null) ReformLabel(face.rectTransform, "Label", caption, 27, font, light);
                 return ReformButton(face);
             }
@@ -524,7 +524,6 @@ namespace Aoqi.Editor
             PlaceTopLeft(view.Toast.rectTransform, 1610, 422, 282, 276);
             view.Toast.gameObject.SetActive(false);
 
-            Action(modern, "btn_increase_tab").gameObject.SetActive(false);
             Action(modern, "btn_extreme").gameObject.SetActive(false);
             var help = CreateLayerGroup("HelpModal", modern);
             help.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, .54f);
@@ -549,16 +548,16 @@ namespace Aoqi.Editor
             view.Power = Field(compare, "Power", cfg["compare_power_delta"], 29);
             view.PreCrest = Picture(compare, "PreCrest", cfg["compare_pre_crest"]);
             view.NextCrest = Picture(compare, "NextCrest", cfg["compare_next_crest"]);
-            view.PreTier = Field(compare, "PreTier", cfg["compare_pre_tier"], 26);
-            view.NextTier = Field(compare, "NextTier", cfg["compare_next_tier"], 26);
+            view.PreTier = Field(compare, "PreTier", cfg["compare_pre_tier"], 40);
+            view.NextTier = Field(compare, "NextTier", cfg["compare_next_tier"], 40);
             for (int i = 0; i < 8; i++)
             {
                 var row = cfg["compare_rows"][i];
                 var group = CreateLayerGroup($"Stat{i}", compare);
-                view.FinalStats[i] = Field(group, "StatValue", row["stat_val"], 28);
-                view.OldValues[i] = Field(group, "Before", row["old_val"], 28);
+                view.FinalStats[i] = Field(group, "StatValue", row["stat_val"], 34);
+                view.OldValues[i] = Field(group, "Before", row["old_val"], 34);
                 view.Arrows[i] = Picture(group, "Arrow", row["arrow"]);
-                view.NewValues[i] = Field(group, "After", row["new_val"], 28);
+                view.NewValues[i] = Field(group, "After", row["new_val"], 34);
             }
             view.Keep = Action(compare, "btn_keep_old", "保留旧天赋", true);
             view.Replace = Action(compare, "btn_replace_new", "替换新天赋", true);
