@@ -158,6 +158,7 @@ namespace Aoqi.Editor
             var colors = exp.ConfirmBtn.colors;
             colors.disabledColor = new Color(.68f, .68f, .68f, .78f);
             exp.ConfirmBtn.colors = colors;
+            exp.SelectAllBtn.colors = colors;
             for (int i = 0; i < exp.Slots.Length; i++)
             {
                 var r = cfg["switchExpSlots"][i];

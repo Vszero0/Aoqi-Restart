@@ -54,15 +54,13 @@ def extract():
 
     def prepare(root):
         swf.strip_scaling_grids(root)
-        # Frame 2 of arrow_up points up but uses a red palette; swap red/green
-        # vector fills so the exported "rise" arrow is green (Stage 2B fix).
-        for color in root.find("./tags/item[@shapeId='152']").iter():
-            if color.get('red') is not None:
-                color.attrib['red'], color.attrib['green'] = color.get('green'), color.get('red')
         for key, src, names, omit, offset in PARTS:
             cid = 1200 + len(specs)
             swf.clone_sprite(root, src, cid, frame_idx=1, keep_only_names=names, strip_cids=omit)
             specs.append((key, cid, *offset))
+        # Native states used by the five-slot row (sprite 362).
+        for index, cid in enumerate((351, 353, 355, 357, 359, 361)):
+            specs.append((f'star_{index}', cid, 300, 250))
         for key, cid in SHAPES:
             specs.append((key, cid, 300, 250))
 

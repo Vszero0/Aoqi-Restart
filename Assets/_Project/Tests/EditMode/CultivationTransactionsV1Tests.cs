@@ -353,6 +353,11 @@ namespace Aoqi.Tests.EditMode
                 var wild = service.AcquirePet(form.OfficialPetId,PetSourceV1.Wild);
                 Assert.Contains(wild.BoundPotentialId,form.SuitPotentials);
                 Assert.AreEqual(0,wild.PotentialLevel);
+                foreach (var born in new[] { gift, wild })
+                {
+                    Assert.AreEqual(8, born.TalentValues.Distinct().Count());
+                    Assert.Greater(born.TalentValues.Select(PetStatCalculator.Stars).Distinct().Count(), 1);
+                }
                 Assert.True(wild.TalentValues.All(x => x >= 0 && x <= 30));
             }
         }

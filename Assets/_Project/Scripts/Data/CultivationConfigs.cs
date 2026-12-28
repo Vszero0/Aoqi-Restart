@@ -40,6 +40,22 @@ namespace Aoqi.Data
         public string Name;
         public CultivationItemKind Kind;
         public bool CanConvertToExpPool => Kind == CultivationItemKind.Exp;
+
+        public string Describe()
+        {
+            if (Kind == CultivationItemKind.Potion)
+            {
+                var range = PetCultivationServiceV1.TalentRange(Value);
+                return $"将八项天赋重新分配至{Name.Replace("药水", "")}档，总值 {range.Min}～{range.Max}。同档或更高时不消耗。";
+            }
+            return Kind switch
+            {
+                CultivationItemKind.Exp => $"每个为精灵增加 {Value} 点经验，也可等量转入经验池。",
+                CultivationItemKind.Level => $"精灵提升 {Value} 级，最高 100 级。不可转入经验池。",
+                CultivationItemKind.Target => $"低于 {Value} 级的精灵直升至 {Value} 级。不可转入经验池。",
+                _ => Name
+            };
+        }
     }
 
     public sealed class HuntMentor

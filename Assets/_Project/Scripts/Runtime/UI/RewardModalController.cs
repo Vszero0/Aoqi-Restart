@@ -6,9 +6,56 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using static Aoqi.Runtime.UI.RewardPagination;
 
 namespace Aoqi.Runtime.UI
 {
+    internal static class RewardPagination
+    {
+        // Top-left PNG coordinates, exclusive right/bottom edges. The last title
+        // outline pixel is on row 127. Keep the entire name box inside the inset.
+        public readonly struct PageLayout
+        {
+            public const float Scale = 1.6f;
+            public const float PanelWidth = 664 * Scale, PanelHeight = 485 * Scale;
+            public const float SafeTop = 128 * Scale + 24f, SafeBottom = 344 * Scale;
+            public const float CenterX = (29 + 636 - 664) * Scale / 2;
+            public const float FrameSize = 112f, IconSize = 96f, CellWidth = 150f;
+            public const float NameSize = 22f, AmountSize = 24f;
+            public const float NameGap = 4f, NameHeight = 32f;
+            public const float CardHeight = FrameSize + NameGap + NameHeight;
+            public const float RowPitch = CardHeight + 14f;
+            public const float PagerTop = SafeBottom + 22f, PagerHeight = 48f;
+            public const float ConfirmTop = PanelHeight - 122f;
+            public const int Columns = 6, Capacity = Columns * 2;
+
+            public readonly int PageCount, PageIndex, Start, Count, Rows;
+            public readonly float FirstTop;
+
+            public PageLayout(int totalCount, int pageIndex)
+            {
+                int total = Math.Max(0, totalCount);
+                PageCount = 1 + Math.Max(0, total - 1) / Capacity;
+                PageIndex = Math.Max(0, Math.Min(pageIndex, PageCount - 1));
+                Start = PageIndex * Capacity;
+                Count = Math.Min(Capacity, total - Start);
+                Rows = (Count + Columns - 1) / Columns;
+                float height = Rows == 0 ? 0 : CardHeight + (Rows - 1) * RowPitch;
+                FirstTop = (SafeTop + SafeBottom - height) / 2;
+            }
+
+            public float SlotX(int index)
+            {
+                int rowCount = Math.Min(Columns, Count - index / Columns * Columns);
+                return CenterX + (index % Columns - (rowCount - 1) * 0.5f) * CellWidth;
+            }
+
+            public float SlotTop(int index) => FirstTop + index / Columns * RowPitch;
+        }
+
+        public static PageLayout ComputePageLayout(int totalCount, int pageIndex) => new(totalCount, pageIndex);
+    }
+
     /// <summary>
     /// Official 1:1 Reward Popup ("获得物品的面板") styled after official unifiedsummarygetpanel1:
     /// - Luminous official golden reward frame + quality slot cards + real HD item icons
@@ -34,6 +81,7 @@ namespace Aoqi.Runtime.UI
             public RectTransform Rect;
             public Image FrameBg;
             public Image IconImg;
+            public TMP_Text NameLbl;
             public TextMeshProUGUI AmountLbl;
             public string TooltipName;
             public string TooltipOwned;
@@ -76,6 +124,12 @@ namespace Aoqi.Runtime.UI
         bool isBound;
         bool officialViewBuilt;
         RectTransform officialPanelRt;
+        RewardGrantResult currentResult;
+        int currentPage;
+        RectTransform pager;
+        Button previousPage, nextPage;
+        TextMeshProUGUI pageLabel;
+        TextMeshProUGUI titleLabel;
         TextMeshProUGUI overflowNoteLbl;
         readonly List<SlotView> slotViews = new();
         RectTransform tooltipRt;
@@ -119,54 +173,72 @@ namespace Aoqi.Runtime.UI
             for (int i = 0; i < modalRoot.transform.childCount; i++)
                 modalRoot.transform.GetChild(i).gameObject.SetActive(false);
 
-            // Build official 1:1 golden reward panel (664x485 scaled cleanly to 760x555)
+            // Build official 1:1 golden reward panel (664x485 at uniform scale)
             var panelGo = new GameObject("OfficialRewardPanel", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             panelGo.transform.SetParent(modalRoot.transform, false);
             officialPanelRt = (RectTransform)panelGo.transform;
             officialPanelRt.anchorMin = officialPanelRt.anchorMax = new Vector2(0.5f, 0.5f);
             officialPanelRt.pivot = new Vector2(0.5f, 0.5f);
             officialPanelRt.anchoredPosition = Vector2.zero;
-            officialPanelRt.sizeDelta = new Vector2(760f, 555f);
+            officialPanelRt.sizeDelta = new Vector2(PageLayout.PanelWidth, PageLayout.PanelHeight);
             var panelImg = panelGo.GetComponent<Image>();
             if (panelBgSprite != null)
             {
                 panelImg.sprite = panelBgSprite;
                 panelImg.color = Color.white;
+                panelImg.preserveAspect = true;
             }
             else
             {
-                panelImg.color = new Color32(255, 224, 118, 250);
+                panelImg.color = new Color32(255, 225, 139, 255);
+                var titleGo = new GameObject("Title", typeof(RectTransform), typeof(TextMeshProUGUI));
+                titleGo.transform.SetParent(officialPanelRt, false);
+                titleLabel = titleGo.GetComponent<TextMeshProUGUI>();
+                titleLabel.rectTransform.anchorMin = titleLabel.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+                titleLabel.rectTransform.anchoredPosition = new Vector2(0f, -54f);
+                titleLabel.rectTransform.sizeDelta = new Vector2(650f, 50f);
+                titleLabel.fontSize = 30f;
+                titleLabel.color = new Color32(92, 48, 20, 255);
+                titleLabel.alignment = TextAlignmentOptions.Center;
+                RuntimeChineseFont.ApplyCrispStyle(titleLabel, useBoldFace: true, withOutline: false, withShadow: false);
             }
 
-            // Invisible hit area over the official top-right 'X' button inside panel_bg.png
-            var closeGo = new GameObject("CloseBtn", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+            // Proportional hit target aligned to the official baked top-right X button on panel_bg.png.
+            var closeGo = new GameObject("CloseHitBtn", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
             closeGo.transform.SetParent(officialPanelRt, false);
             var closeRt = (RectTransform)closeGo.transform;
-            closeRt.anchorMin = closeRt.anchorMax = new Vector2(1f, 1f);
-            closeRt.pivot = new Vector2(1f, 1f);
-            closeRt.anchoredPosition = new Vector2(-18f, -10f);
-            closeRt.sizeDelta = new Vector2(84f, 68f);
+            closeRt.anchorMin = new Vector2(558f / 664f, 1f - 53f / 485f);
+            closeRt.anchorMax = new Vector2(635f / 664f, 1f);
+            closeRt.offsetMin = closeRt.offsetMax = Vector2.zero;
             var closeImg = closeGo.GetComponent<Image>();
             closeImg.color = new Color(1f, 1f, 1f, 0f);
+            closeImg.raycastTarget = true;
             var closeBtn = closeGo.GetComponent<Button>();
-            closeBtn.targetGraphic = closeImg;
             closeBtn.navigation = new Navigation { mode = Navigation.Mode.None };
             closeBtn.onClick.AddListener(Close);
 
-            // Create up to 6 official luminous item slots
-            for (int i = 0; i < 6; i++)
-            {
-                var slot = BuildSlotView(officialPanelRt, i);
-                slot.Root.SetActive(false);
-                slotViews.Add(slot);
-            }
+            pager = new GameObject("RewardPager", typeof(RectTransform)).GetComponent<RectTransform>();
+            pager.SetParent(officialPanelRt, false);
+            pager.anchorMin = pager.anchorMax = new Vector2(0.5f, 1f);
+            pager.sizeDelta = new Vector2(244f, PageLayout.PagerHeight);
+            pager.anchoredPosition = new Vector2(0f, -PageLayout.PagerTop - PageLayout.PagerHeight / 2);
+            previousPage = BuildArrow("left", -1);
+            nextPage = BuildArrow("right", 1);
+            pageLabel = new GameObject("Page", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
+            pageLabel.rectTransform.SetParent(pager, false);
+            pageLabel.rectTransform.sizeDelta = new Vector2(140f, PageLayout.PagerHeight);
+            pageLabel.fontSize = 24f;
+            pageLabel.alignment = TextAlignmentOptions.Center;
+            pageLabel.color = new Color32(77, 40, 18, 255);
+            pageLabel.raycastTarget = false;
+            RuntimeChineseFont.ApplyCrispStyle(pageLabel, useBoldFace: true, withOutline: false, withShadow: false);
 
             // Optional compact note for warehouse overflow or extra items
             var noteGo = new GameObject("OverflowNote", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
             noteGo.transform.SetParent(officialPanelRt, false);
             var noteRt = (RectTransform)noteGo.transform;
-            noteRt.anchorMin = noteRt.anchorMax = new Vector2(0.5f, 0.5f);
-            noteRt.anchoredPosition = new Vector2(0f, -110f);
+            noteRt.anchorMin = noteRt.anchorMax = new Vector2(0.5f, 1f);
+            noteRt.anchoredPosition = new Vector2(0f, -72f * PageLayout.Scale / 2);
             noteRt.sizeDelta = new Vector2(640f, 34f);
             overflowNoteLbl = noteGo.GetComponent<TextMeshProUGUI>();
             overflowNoteLbl.fontSize = 20f;
@@ -180,9 +252,9 @@ namespace Aoqi.Runtime.UI
             var okGo = new GameObject("GreatOkBtn", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
             okGo.transform.SetParent(officialPanelRt, false);
             var okRt = (RectTransform)okGo.transform;
-            okRt.anchorMin = okRt.anchorMax = new Vector2(0.5f, 0f);
+            okRt.anchorMin = okRt.anchorMax = new Vector2(0.5f, 1f);
             okRt.pivot = new Vector2(0.5f, 0.5f);
-            okRt.anchoredPosition = new Vector2(0f, 76f);
+            okRt.anchoredPosition = new Vector2(0f, -PageLayout.ConfirmTop - 46f);
             okRt.sizeDelta = new Vector2(226f, 92f);
             var okImg = okGo.GetComponent<Image>();
             if (okSprite != null)
@@ -203,6 +275,29 @@ namespace Aoqi.Runtime.UI
             BuildHoverTooltip(officialPanelRt);
         }
 
+        Button BuildArrow(string direction, int step)
+        {
+            var go = new GameObject(direction, typeof(RectTransform), typeof(Image), typeof(Button));
+            var image = go.GetComponent<Image>();
+            image.rectTransform.SetParent(pager, false);
+            image.rectTransform.sizeDelta = new Vector2(48f, PageLayout.PagerHeight);
+            image.rectTransform.anchoredPosition = new Vector2(step * 96f, 0f);
+            image.sprite = assetCache?.LoadExternalSprite($"ui/geniusreform/btn_{direction}.png");
+            image.preserveAspect = true;
+            if (image.sprite == null)
+            {
+                image.color = Color.clear;
+                var arrow = CreateTooltipLabel(image.rectTransform, "Arrow", 0, 0, 48, 48, 32, new Color32(77, 40, 18, 255));
+                arrow.text = step < 0 ? "<" : ">";
+                arrow.alignment = TextAlignmentOptions.Center;
+            }
+            var button = go.GetComponent<Button>();
+            button.targetGraphic = image;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            button.onClick.AddListener(() => RenderPage(currentPage + step));
+            return button;
+        }
+
         SlotView BuildSlotView(RectTransform parent, int index)
         {
             var go = new GameObject($"RewardSlot_{index}", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
@@ -210,7 +305,7 @@ namespace Aoqi.Runtime.UI
             var rt = (RectTransform)go.transform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(138f, 138f);
+            rt.sizeDelta = new Vector2(PageLayout.FrameSize, PageLayout.FrameSize);
 
             var frameImg = go.GetComponent<Image>();
             frameImg.sprite = slotPurpleSprite ?? slotGoldSprite;
@@ -221,8 +316,8 @@ namespace Aoqi.Runtime.UI
             iconGo.transform.SetParent(rt, false);
             var iconRt = (RectTransform)iconGo.transform;
             iconRt.anchorMin = iconRt.anchorMax = new Vector2(0.5f, 0.5f);
-            iconRt.anchoredPosition = new Vector2(0f, 4f);
-            iconRt.sizeDelta = new Vector2(96f, 96f);
+            iconRt.anchoredPosition = new Vector2(0f, 3f);
+            iconRt.sizeDelta = new Vector2(PageLayout.IconSize, PageLayout.IconSize);
             var iconImg = iconGo.GetComponent<Image>();
             iconImg.preserveAspect = true;
             iconImg.raycastTarget = false;
@@ -233,23 +328,40 @@ namespace Aoqi.Runtime.UI
             amtRt.anchorMin = new Vector2(0f, 0f);
             amtRt.anchorMax = new Vector2(1f, 0f);
             amtRt.pivot = new Vector2(0.5f, 0f);
-            amtRt.offsetMin = new Vector2(8f, 6f);
-            amtRt.offsetMax = new Vector2(-10f, 42f);
+            amtRt.offsetMin = new Vector2(6f, 4f);
+            amtRt.offsetMax = new Vector2(-7f, 34f);
             var amtLbl = amtGo.GetComponent<TextMeshProUGUI>();
-            amtLbl.fontSize = 27f;
+            amtLbl.fontSize = PageLayout.AmountSize;
             amtLbl.color = Color.white;
             amtLbl.alignment = TextAlignmentOptions.BottomRight;
             amtLbl.enableWordWrapping = false;
             amtLbl.raycastTarget = false;
             RuntimeChineseFont.ApplyCrispStyle(amtLbl, useBoldFace: true, withOutline: true,
-                outlineColor: new Color(0.06f, 0.14f, 0.34f, 0.98f), outlineWidth: 0.20f, withShadow: true);
+                outlineColor: new Color(0.06f, 0.14f, 0.34f, 0.98f), outlineWidth: 0.22f, withShadow: true);
 
+            var caption = new GameObject("Name", typeof(RectTransform), typeof(TextMeshProUGUI))
+                .GetComponent<TextMeshProUGUI>();
+            var label = caption.rectTransform;
+            label.SetParent(rt, false);
+            label.anchorMin = label.anchorMax = new Vector2(0.5f, 0f);
+            label.anchoredPosition = new Vector2(0f, -PageLayout.NameGap - PageLayout.NameHeight / 2);
+            label.sizeDelta = new Vector2(PageLayout.CellWidth - 6f, PageLayout.NameHeight);
+            caption.color = new Color32(77, 40, 18, 255);
+            caption.fontSize = PageLayout.NameSize;
+            caption.enableAutoSizing = false;
+            caption.enableWordWrapping = false;
+            caption.overflowMode = TextOverflowModes.Ellipsis;
+            caption.alignment = TextAlignmentOptions.Center;
+            caption.raycastTarget = false;
+            RuntimeChineseFont.ApplyCrispStyle(caption, useBoldFace: true, withOutline: false, withShadow: false);
+            amtLbl.enableAutoSizing = false;
             var slot = new SlotView
             {
                 Root = go,
                 Rect = rt,
                 FrameBg = frameImg,
                 IconImg = iconImg,
+                NameLbl = caption,
                 AmountLbl = amtLbl
             };
 
@@ -320,11 +432,15 @@ namespace Aoqi.Runtime.UI
             tooltipOwnedLbl.text = slot.TooltipOwned;
             tooltipDescLbl.text = slot.TooltipDesc;
 
-            // Position cleanly to the bottom-right of the hovered icon (flips left if near right edge)
-            Vector2 pos = slot.Rect.anchoredPosition + new Vector2(36f, -12f);
-            if (pos.x + tooltipRt.sizeDelta.x > 365f)
-                pos.x = slot.Rect.anchoredPosition.x - tooltipRt.sizeDelta.x - 16f;
-            tooltipRt.anchoredPosition = pos;
+            Vector2 center = officialPanelRt.InverseTransformPoint(slot.Rect.position);
+            Vector2 bound = officialPanelRt.rect.size / 2 - Vector2.one * 16f;
+            Vector2 size = tooltipRt.rect.size;
+            float offset = PageLayout.FrameSize / 2 + 8f;
+            float x = center.x + offset;
+            if (x + size.x > bound.x) x = center.x - offset - size.x;
+            tooltipRt.anchoredPosition = new Vector2(
+                Mathf.Clamp(x, -bound.x, bound.x - size.x),
+                Mathf.Clamp(center.y + size.y / 2, -bound.y + size.y, bound.y));
             tooltipRt.SetAsLastSibling();
             tooltipRt.gameObject.SetActive(true);
         }
@@ -339,44 +455,40 @@ namespace Aoqi.Runtime.UI
             if (modalRoot == null || result == null) return;
             EnsureBound();
             EnsureOfficialView();
-            HideTooltip();
-
-            int count = Mathf.Min(result.Granted.Count, slotViews.Count);
-            bool anyWarehouseOverflow = false;
-            float pitch = count <= 3 ? 174f : 148f;
-            float cardSize = count <= 4 ? 138f : 122f;
-
-            for (int i = 0; i < slotViews.Count; i++)
-            {
-                var sv = slotViews[i];
-                if (i < count)
-                {
-                    var rec = result.Granted[i];
-                    sv.Root.SetActive(true);
-                    float x = (i - (count - 1) * 0.5f) * pitch;
-                    sv.Rect.anchoredPosition = new Vector2(x, 12f);
-                    sv.Rect.sizeDelta = new Vector2(cardSize, cardSize);
-                    BindSlot(sv, rec);
-                    if (rec.PetDestination == PetStorageZone.Warehouse)
-                        anyWarehouseOverflow = true;
-                }
-                else
-                {
-                    sv.Root.SetActive(false);
-                }
-            }
-
-            if (overflowNoteLbl != null)
-            {
-                string note = "";
-                if (anyWarehouseOverflow) note = "部分新获得精灵因背包已满，已自动存入【精灵仓库】";
-                else if (result.Granted.Count > count) note = $"另有 {result.Granted.Count - count} 项奖励已自动存入背包";
-                overflowNoteLbl.text = note;
-                overflowNoteLbl.gameObject.SetActive(!string.IsNullOrEmpty(note));
-            }
-
+            currentResult = result;
+            if (titleLabel != null) titleLabel.text = customTitle;
+            bool warehouse = false;
+            foreach (var reward in result.Granted)
+                if (reward.PetDestination == PetStorageZone.Warehouse) { warehouse = true; break; }
+            overflowNoteLbl.text = "部分新获得精灵因背包已满，已自动存入【精灵仓库】";
+            overflowNoteLbl.gameObject.SetActive(warehouse);
+            RenderPage(0);
             modalRoot.transform.SetAsLastSibling();
             modalRoot.SetActive(true);
+        }
+
+        void RenderPage(int pageIndex)
+        {
+            if (currentResult == null) return;
+            HideTooltip();
+            var layout = ComputePageLayout(currentResult.Granted.Count, pageIndex);
+            currentPage = layout.PageIndex;
+            pager.gameObject.SetActive(layout.PageCount > 1);
+            previousPage.interactable = currentPage > 0;
+            nextPage.interactable = currentPage + 1 < layout.PageCount;
+            pageLabel.text = $"{currentPage + 1} / {layout.PageCount}";
+
+            while (slotViews.Count < layout.Count)
+                slotViews.Add(BuildSlotView(officialPanelRt, slotViews.Count));
+            for (int i = 0; i < slotViews.Count; i++)
+            {
+                var slot = slotViews[i];
+                slot.Root.SetActive(i < layout.Count);
+                if (i >= layout.Count) continue;
+                slot.Rect.anchorMin = slot.Rect.anchorMax = new Vector2(0.5f, 1f);
+                slot.Rect.anchoredPosition = new Vector2(layout.SlotX(i), -layout.SlotTop(i) - PageLayout.FrameSize / 2);
+                BindSlot(slot, currentResult.Granted[layout.Start + i]);
+            }
         }
 
         void BindSlot(SlotView slot, GrantedRewardRecord rec)
@@ -392,6 +504,7 @@ namespace Aoqi.Runtime.UI
             slot.IconImg.sprite = icon ?? defaultItemSprite;
             slot.IconImg.enabled = slot.IconImg.sprite != null;
             slot.AmountLbl.text = amt;
+            slot.NameLbl.text = name;
 
             slot.TooltipName = name;
             slot.TooltipOwned = ResolveOwnedLine(src, save);
@@ -414,7 +527,7 @@ namespace Aoqi.Runtime.UI
                 case RewardType.Currency:
                     if (src.AssetId == CurrencyIds.Gold)
                         return assetCache.LoadExternalSprite("ui/reward_modal/icon_gold.png") ?? defaultCurrencySprite ?? defaultItemSprite;
-                    if (string.Equals(src.AssetId, "diamond", StringComparison.OrdinalIgnoreCase)
+                    if (string.Equals(src.AssetId, CurrencyIds.Diamond, StringComparison.OrdinalIgnoreCase)
                         || string.Equals(src.AssetId, CurrencyIds.StarShard, StringComparison.OrdinalIgnoreCase))
                         return assetCache.LoadExternalSprite("ui/reward_modal/icon_diamond.png") ?? defaultCurrencySprite ?? defaultItemSprite;
                     return defaultCurrencySprite ?? defaultItemSprite;
@@ -422,7 +535,8 @@ namespace Aoqi.Runtime.UI
                 case RewardType.Item:
                     if (!string.IsNullOrEmpty(src.AssetId))
                     {
-                        var sp = assetCache.LoadExternalSprite($"ui/itemshop/icons/{src.AssetId}.png")
+                        var sp = assetCache.LoadExternalSprite($"ui/cultivation_v1/item_{src.AssetId}.png")
+                            ?? assetCache.LoadExternalSprite($"ui/itemshop/icons/{src.AssetId}.png")
                             ?? assetCache.LoadExternalSprite($"ui/reward_modal/items/{src.AssetId}.png");
                         if (sp != null) return sp;
                     }
@@ -444,7 +558,7 @@ namespace Aoqi.Runtime.UI
             switch (src.Type)
             {
                 case RewardType.Currency:
-                    return src.AssetId == CurrencyIds.Gold ? $"已拥有：{save.Gold}" : "";
+                    return $"已拥有：{save.GetCurrency(src.AssetId)}";
                 case RewardType.Item:
                     return $"已拥有：{save.GetItemCount(src.AssetId)}";
                 case RewardType.Pet:
@@ -462,22 +576,27 @@ namespace Aoqi.Runtime.UI
 
         static string ResolveDescription(RewardEntry src, GrantedRewardRecord rec)
         {
-            if (src.Type == RewardType.Currency && src.AssetId == CurrencyIds.Gold)
-                return "奥奇世界的通用货币，可在道具店购买精灵球与养成道具。";
+            if (src.Type == RewardType.Currency)
+            {
+                if (src.AssetId == CurrencyIds.Gold)
+                    return $"获得 {src.Amount} 金币，可用于购买道具、改造天赋或升级潜能。";
+                if (src.AssetId == CurrencyIds.Diamond)
+                    return $"获得 {src.Amount} 钻石，计入独立的钻石余额，不能抵扣金币消耗。";
+            }
 
             if (src.Type == RewardType.Item)
             {
+                var config = GameFlowManager.Instance?.Cultivation;
+                if (config != null && int.TryParse(src.AssetId, out int id) && config.Items.TryGetValue(id, out var item))
+                    return item.Describe();
+
                 return src.AssetId switch
                 {
                     "ball_1" => "奥奇学院基础捕捉道具，可用于收服野生精灵。",
                     "ball_2" => "捕捉率更高的高级精灵球，适合收服稀有野生精灵。",
                     "ball_4" => "特制高阶精灵球，拥有极高的野生精灵捕捉成功率。",
-                    "228" => "使用后可为精灵增加500点经验值，助力快速成长。",
-                    "5" => "使用后可为精灵增加1000点经验值，适合前期升级。",
-                    "7" => "蕴含丰沛能量的经验果，使用后增加5000点经验值。",
-                    "327" => "珍贵人参经验果，使用后可增加10000点经验值。",
-                    "223" => "神奇升级果，使用后可直接提升精灵1级。",
-                    _ => "可在精灵背包或大世界冒险中使用的实用道具。"
+                    CultivationEconomyV1.Fruit => CultivationEconomyV1.FruitDescription,
+                    _ => $"已入库 {src.Amount} 个，物品编号 {src.AssetId}。"
                 };
             }
 
@@ -496,7 +615,7 @@ namespace Aoqi.Runtime.UI
 
         static string DefaultName(RewardEntry src) => src.Type switch
         {
-            RewardType.Currency => src.AssetId == CurrencyIds.Gold ? "金币" : src.AssetId,
+            RewardType.Currency => src.AssetId == CurrencyIds.Gold ? "金币" : src.AssetId == CurrencyIds.Diamond ? "钻石" : src.AssetId,
             RewardType.Formation => PetAssetCache.GetFormationName(src.AssetId),
             _ => src.AssetId
         };
@@ -504,6 +623,7 @@ namespace Aoqi.Runtime.UI
         public void Close()
         {
             HideTooltip();
+            currentResult = null;
             if (modalRoot != null) modalRoot.SetActive(false);
             OnClosed?.Invoke();
         }

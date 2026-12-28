@@ -51,13 +51,62 @@ namespace Aoqi.Data
             {
                 >= 11500 => 5, >= 10800 => 4, >= 10200 => 3, >= 9500 => 2, >= 9000 => 1, _ => 0
             };
-            return Enumerable.Repeat(5 + tier * 10, 8).ToArray();
+            return SpreadTalent(pet, 5 + tier * 10);
+        }
+
+        // Symmetric pairs preserve the original total, including near the caps.
+        static int[] SpreadTalent(OwnedPetInstance pet, int mean)
+        {
+            int radius = Math.Min(12, Math.Min(mean, 62 - mean));
+            var values = new int[8];
+            for (int i = 0; i < 4; i++)
+            {
+                int offset = radius * (i + 1) / 4;
+                values[2 * i] = mean - offset;
+                values[2 * i + 1] = mean + offset;
+            }
+            // At the extremes put the spare points in one row to cross a star
+            // threshold where a symmetric distribution would stay in one band.
+            if (mean <= 10 || mean >= 51)
+            {
+                int distance = Math.Min(mean, 62 - mean);
+                int remaining = distance * 8;
+                for (int i = 0; i < 7; i++)
+                {
+                    int amount = distance switch
+                    {
+                        1 or 2 => Math.Max(0, i - 4),
+                        3 => Math.Max(0, i - 2),
+                        _ => Math.Max(0, distance - 5) + i
+                    };
+                    values[i] = amount;
+                    remaining -= amount;
+                }
+                values[7] = remaining;
+                if (mean >= 51)
+                    for (int i = 0; i < 8; i++) values[i] = 62 - values[i];
+            }
+            uint seed = unchecked((uint)pet.UnitId + 2166136261u);
+            foreach (char c in pet.InstanceId ?? "")
+                seed = unchecked((seed ^ c) * 16777619u);
+            for (int i = 7; i > 0; i--)
+            {
+                seed ^= seed << 13;
+                seed ^= seed >> 17;
+                seed ^= seed << 5;
+                int j = (int)(seed % (uint)(i + 1));
+                (values[i], values[j]) = (values[j], values[i]);
+            }
+            return values;
         }
 
         public static void NormalizeTalent(OwnedPetInstance pet)
         {
             pet.TalentValues = Values(pet);
             for (int i = 0; i < 8; i++) pet.TalentValues[i] = Math.Clamp(pet.TalentValues[i], 0, 62);
+            int mean = pet.TalentValues[0];
+            if (mean > 0 && mean < 62 && pet.TalentValues.All(v => v == mean))
+                pet.TalentValues = SpreadTalent(pet, mean);
             pet.TalentTier = TierName(Tier(pet.TalentValues.Sum()));
         }
 

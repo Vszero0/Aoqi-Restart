@@ -92,6 +92,7 @@ namespace Aoqi.Data
                     report.CompensationReview.Add(pet.InstanceId);
                 var normalized = new OwnedPetInstance
                 {
+                    UnitId = pet.UnitId, InstanceId = pet.InstanceId,
                     TalentTier = pet.TalentTier, TalentBP = pet.TalentBP,
                     TalentValues = pet.TalentValues?.ToArray()
                 };

@@ -203,8 +203,8 @@ namespace Aoqi.Editor
             label.enableAutoSizing = label.enableWordWrapping = label.raycastTarget = false;
             if (light)
             {
-                label.outlineColor = new Color32(8, 31, 66, 255);
-                label.outlineWidth = .34f;
+                label.outlineColor = new Color32(87, 48, 14, 255);
+                label.outlineWidth = 0.06f;
             }
             StretchFull(label.rectTransform);
             return label;
@@ -471,8 +471,6 @@ namespace Aoqi.Editor
                 Elements = Series("elem", 11),
                 Roles = Series("role", 6),
                 Crests = Series("gift_crest_", 5, 1),
-                Filled = LoadWhV1Sprite("talent_gold.png"),
-                Empty = LoadWhV1Sprite("talent_empty.png"),
                 Up = Art("arrow_up"),
                 Down = Art("arrow_down"),
                 Same = Art("arrow_same"),
@@ -518,8 +516,8 @@ namespace Aoqi.Editor
                 var row = cfg["stat_rows"][i];
                 var group = CreateLayerGroup($"Stat{i}", core);
                 for (int j = 0; j < 5; j++)
-                    view.Stars[i * 5 + j] = Picture(group, $"Star{j}", row["stars"][j], view.Empty);
-                view.Values[i] = Field(group, "Total", row["total_rect"], 26, true);
+                    view.Stars[i * 5 + j] = Picture(group, $"Star{j}", row["stars"][j]);
+                view.Values[i] = Field(group, "Total", row["total_rect"], 29, true);
             }
             view.Toast = ReformLabel(core, "Toast", "", 30, font, true);
             view.Toast.enableWordWrapping = true;

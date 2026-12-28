@@ -214,8 +214,9 @@ namespace Aoqi.Data
             {
                 namedItems.Clear();
                 ItemInventory = new();
+                // Merge retired ginseng fruit into the equivalent 10,000 XP stack on load.
                 if (value != null)
-                    foreach (var pair in value) AddItem(pair.Key, pair.Value);
+                    foreach (var pair in value) AddItem(pair.Key == "327" ? "586" : pair.Key, pair.Value);
             }
         }
         [JsonProperty("ownedStarGods")] public List<StarGodInstance> OwnedStarGods { get; set; } = new();

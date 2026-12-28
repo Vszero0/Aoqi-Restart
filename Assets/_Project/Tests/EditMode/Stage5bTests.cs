@@ -31,6 +31,198 @@ namespace Aoqi.Tests.EditMode
                 if (new BattleRng(seed).NextInt() < 200) return seed;
         }
 
+        [Test]
+        public void EscSuppliesGrantAllItemsWithoutPetsOrDamageAndShowRewardModal()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "Supply");
+            var first = save.OwnedPets.Single();
+            int hp = first.CurrentHp;
+            long gold = save.Gold, diamonds = save.GetCurrency(CurrencyIds.Diamond);
+            var entries = RewardService.TestSupplies(Items);
+            Assert.IsTrue(entries.All(r => r.Type != RewardType.Pet && !string.IsNullOrWhiteSpace(r.DisplayName)));
+            var result = RewardService.GrantRewards(save, entries);
+            Assert.AreEqual(17, result.Granted.Count);
+            Assert.AreEqual(gold + 100000, save.Gold);
+            Assert.AreEqual(diamonds + 100, save.GetCurrency(CurrencyIds.Diamond));
+            foreach (int id in new[] { 228, 5, 6, 7, 586, 90001, 974, 177, 223, 453, 1197, 451, 329, 737, 1098 })
+            {
+                Assert.AreEqual(id == 1098 ? 100 : 3, save.GetItemCount(id.ToString()));
+                const string art = "ExternalData/packs/base/ui/";
+                if (Directory.Exists(art))
+                    Assert.True(File.Exists($"{art}cultivation_v1/item_{id}.png"), id.ToString());
+            }
+            Assert.AreEqual(hp, save.OwnedPets.Single().CurrentHp);
+            Assert.DoesNotThrow(() => SaveMigrationV1.Migrate(PlayerSaveProfile.FromJson(save.ToJson()), Data));
+            string flow = Runtime("Flow/GameFlowManager");
+            StringAssert.Contains("GrantRewards(RewardService.TestSupplies(Cultivation))", flow);
+            StringAssert.Contains("OnRewardsGranted?.Invoke(result)", flow);
+            StringAssert.Contains("OnRewardsGranted += HandleRewardsGranted", UI("MainHudController"));
+            StringAssert.Contains("rewardModal.Show(result)", UI("MainHudController"));
+            StringAssert.Contains("ComputePageLayout(currentResult.Granted.Count, pageIndex)", UI("RewardModalController"));
+            StringAssert.Contains("pager.gameObject.SetActive(layout.PageCount > 1)", UI("RewardModalController"));
+            StringAssert.Contains("panelImg.sprite = panelBgSprite", UI("RewardModalController"));
+            StringAssert.Contains("ui/cultivation_v1/item_", UI("RewardModalController"));
+        }
+
+        [TestCase(1, 0, 1, 0, 1, 1)]
+        [TestCase(3, 0, 1, 0, 3, 1)]
+        [TestCase(6, 0, 1, 0, 6, 1)]
+        [TestCase(7, 0, 1, 0, 7, 2)]
+        [TestCase(11, 0, 1, 0, 11, 2)]
+        [TestCase(12, 0, 1, 0, 12, 2)]
+        [TestCase(17, 0, 2, 0, 12, 2)]
+        [TestCase(17, 1, 2, 12, 5, 1)]
+        [TestCase(25, 8, 3, 24, 1, 1)]
+        public void RewardPagesKeepFixedSizesAndClearBakedTitleAndControls(
+            int total, int page, int pages, int start, int count, int rows)
+        {
+            // EditMode asmdef deliberately has no Runtime reference.
+            var pagination = Type.GetType("Aoqi.Runtime.UI.RewardPagination, Aoqi.Runtime", true);
+            var layout = pagination.GetMethod("ComputePageLayout").Invoke(null, new object[] { total, page });
+            var type = layout.GetType();
+            float Size(string key) => (float)type.GetField(key).GetValue(layout);
+            int Value(string key) => (int)type.GetField(key).GetValue(layout);
+            float Position(string key, int i) => (float)type.GetMethod(key).Invoke(layout, new object[] { i });
+
+            Assert.AreEqual(pages, Value("PageCount"));
+            Assert.AreEqual(start / 12, Value("PageIndex"));
+            Assert.AreEqual(start, Value("Start"));
+            Assert.AreEqual(count, Value("Count"));
+            Assert.AreEqual(rows, Value("Rows"));
+            Assert.AreEqual(1062.4f, Size("PanelWidth"));
+            Assert.AreEqual(776f, Size("PanelHeight"));
+            Assert.AreEqual(112f, Size("FrameSize"));
+            Assert.AreEqual(96f, Size("IconSize"));
+            Assert.AreEqual(22f, Size("NameSize"));
+            Assert.AreEqual(24f, Size("AmountSize"));
+            Assert.AreEqual(150f, Size("CellWidth"));
+
+            float scale = Size("PanelHeight") / 485f;
+            float top = Position("SlotTop", 0);
+            float height = Size("FrameSize") + Size("NameGap") + Size("NameHeight");
+            float bottom = Position("SlotTop", count - 1) + height;
+            Assert.GreaterOrEqual(top - 128 * scale, 24f);
+            Assert.LessOrEqual(bottom, 344 * scale);
+            Assert.AreEqual((128 * scale + 24 + 344 * scale) / 2, (top + bottom) / 2, 0.001f);
+            Assert.GreaterOrEqual(Size("ConfirmTop") - bottom, 20f);
+            if (pages > 1)
+            {
+                Assert.GreaterOrEqual(Size("PagerTop") - bottom, 20f);
+                Assert.Less(Size("PagerTop") + Size("PagerHeight"), Size("ConfirmTop"));
+            }
+            for (int i = 0; i < count; i++)
+            {
+                int inRow = Math.Min(6, count - i / 6 * 6);
+                float x = Position("SlotX", i) + Size("PanelWidth") / 2;
+                Assert.AreEqual(332.5f * scale + (i % 6 - (inRow - 1) / 2f) * 150, x, 0.001f);
+                Assert.GreaterOrEqual(x - 75, 29 * scale);
+                Assert.LessOrEqual(x + 75, 636 * scale);
+                Assert.AreEqual(Position("SlotTop", i / 6 * 6), Position("SlotTop", i));
+                if (i >= 6) Assert.Greater(Position("SlotTop", i), top + height);
+            }
+        }
+
+        [Test]
+        public void LegacyFlatTalentPreservesTotalsAndIsStableByInstance()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "Talent");
+            var first = save.OwnedPets.Single();
+            var second = save.AddPet(first.UnitId, 1);
+            CollectionAssert.AreNotEqual(first.TalentValues, second.TalentValues);
+            for (int mean = 1; mean <= 62; mean++)
+            {
+                first.TalentValues = Enumerable.Repeat(mean, 8).ToArray();
+                var loaded = PlayerSaveProfile.FromJson(save.ToJson());
+                var values = loaded.OwnedPets[0].TalentValues;
+                Assert.AreEqual(mean * 8, values.Sum());
+                Assert.True(values.All(v => v >= 0 && v <= 62));
+                if (mean < 62) Assert.Greater(values.Distinct().Count(), 1);
+                if (mean >= 4 && mean <= 58) Assert.AreEqual(8, values.Distinct().Count());
+                if (mean >= 4 && mean <= 57)
+                    Assert.Greater(values.Select(PetStatCalculator.Stars).Distinct().Count(), 1);
+                CollectionAssert.AreEqual(values, PlayerSaveProfile.FromJson(loaded.ToJson()).OwnedPets[0].TalentValues);
+            }
+        }
+
+        [Test]
+        public void ReformTotalsAndHintsUseWarmCrispTypeAndRespectExcludedRows()
+        {
+            string code = UI("TalentReformPanelController");
+            StringAssert.Contains("val.fontSize = 29f", code);
+            StringAssert.Contains("val.fontStyle = FontStyles.Normal", code);
+            StringAssert.Contains("ApplyCrispStyle(val as TextMeshProUGUI, useBoldFace: true, withOutline: true", code);
+            StringAssert.Contains("new Color32(87, 48, 14, 255), outlineWidth: 0.06f, withShadow: false, sharpness: 0.40f", code);
+            StringAssert.Contains("NormalValueColor = new(255, 244, 194, 255)", code);
+            StringAssert.Contains("ExcludedValueColor = new(226, 197, 160, 255)", code);
+            StringAssert.Contains("ui.Values[row].color = excluded ? ExcludedValueColor : NormalValueColor", code);
+            StringAssert.Contains("new Vector2(102f, valRt.sizeDelta.y)", code);
+            StringAssert.Contains("excluded ? \"不计战力\" : polishing ? \"◆ 打磨\"", code);
+            StringAssert.Contains("king && selected.TalentValues[row] >= 62 ? \"已满\" : \"\"", code);
+            StringAssert.Contains("polishing ? SelectedRowTint : Color.clear", code);
+            string builder = File.ReadAllText(Root + "Scripts/Editor/Phase2WorldPanelBuilder.Stage2B.cs");
+            StringAssert.DoesNotContain("outlineWidth = .34f", builder);
+            StringAssert.Contains("outlineWidth = 0.06f", builder);
+        }
+
+        [Test]
+        public void ReformFullRowHoverShowsActualTalentBenefitAndCap()
+        {
+            string code = UI("TalentReformPanelController");
+            StringAssert.Contains("left = 544.65f, right = 1375.355f", code);
+            StringAssert.Contains("rt.sizeDelta = new Vector2(right - left, 44f)", code);
+            StringAssert.Contains("hitGo.AddComponent<SkillHoverTrigger>()", code);
+            StringAssert.Contains("hover.Enter = () => ShowRowTooltip(row)", code);
+            StringAssert.Contains("hover.Exit = HideRowTooltip", code);
+            StringAssert.Contains("void OnDisable() => HideRowTooltip()", code);
+            StringAssert.Contains("card.raycastTarget = false", code);
+            StringAssert.Contains("{RowNames[row]} · {val}/62（{snapshot.TalentStars[row]}星）", code);
+            StringAssert.Contains("天赋面板加成：+{snapshot.TalentBonus[row]}", code);
+            StringAssert.Contains("距单项满值 62 还差 {62 - val}", code);
+            StringAssert.Contains("已达单项上限 62", code);
+            StringAssert.Contains("该项参与面板属性与总评价，不计入个人战力。", code);
+        }
+
+        [Test]
+        public void ReformFooterUsesSeparateBoundedColumnsAndNativeStarFrames()
+        {
+            string code = UI("TalentReformPanelController");
+            StringAssert.Contains("FitFooter(ui.Cost, TextAlignmentOptions.Left)", code);
+            StringAssert.Contains("FitFooter(ui.Gold, TextAlignmentOptions.Right)", code);
+            StringAssert.Contains("text.overflowMode = TextOverflowModes.Ellipsis", code);
+            StringAssert.Contains("text.enableAutoSizing = true", code);
+            StringAssert.DoesNotContain("本次培养消耗", code);
+            StringAssert.Contains("ui/geniusreform/star_{i}.png", code);
+            StringAssert.DoesNotContain("StarLowColors", code);
+            string layout = Config("talent-reform-layout");
+            double Field(string key, string axis)
+            {
+                string block = layout.Split(new[] { key }, StringSplitOptions.None)[1].Split('}')[0];
+                string value = block.Split(new[] { "\"" + axis + "\"" }, StringSplitOptions.None)[1].Split(':')[1].Split(',')[0];
+                return double.Parse(value, System.Globalization.CultureInfo.InvariantCulture);
+            }
+            Assert.LessOrEqual(Field("cost_rect", "x") + Field("cost_rect", "w"), Field("gold_rect", "x") + .001);
+            Assert.Greater(Field("gold_rect", "w"), 16 + 14 * (3 + long.MaxValue.ToString().Length * .65));
+        }
+
+        [Test]
+        public void PotionSelectionWaitsForConfirmationAndKeepsPotentialTab()
+        {
+            var potion = UI("PetBagPanelController.Potions");
+            var bag = UI("PetBagPanelController.Cultivation");
+            StringAssert.Contains("PotionIds.Where(id => PotionCount(id) > 0)", potion);
+            StringAssert.Contains("potionSlots[i].SetActive(show)", potion);
+            StringAssert.Contains("BindDetail(well", potion);
+            StringAssert.Contains("ItemDetail(anchor, def)", potion);
+            StringAssert.Contains("wellBtn.onClick.AddListener(SelectSlot)", potion);
+            StringAssert.Contains("confirmImg.sprite = CultIcon(\"yellow\")", potion);
+            StringAssert.Contains("PotentialText(confirmRt, \"确定使用\"", potion);
+            Assert.Greater(potion.IndexOf("UseItem(def)", StringComparison.Ordinal),
+                potion.IndexOf("potionConfirmBtn.onClick.AddListener", StringComparison.Ordinal));
+            StringAssert.DoesNotContain("OptionalLayer.SetActive(false)", bag);
+            StringAssert.Contains("ApplyUnifiedDisabledStyle(ExpView.SelectAllBtn)", bag);
+            StringAssert.Contains("ApplyUnifiedDisabledStyle(ExpView.ConfirmBtn)", bag);
+        }
+
         // === Deliverable 1: talent reform panel v1 wiring + official art ===
         [Test]
         public void TalentReformPanelUsesV1ServiceAndOfficialArt()
@@ -44,7 +236,6 @@ namespace Aoqi.Tests.EditMode
             StringAssert.Contains("PendingTalentCandidate", code);
             StringAssert.Contains("RestorePendingRolls", code);
             StringAssert.Contains("03_Modern_Optional", code);
-            StringAssert.Contains("UsefulTalent", code);
             StringAssert.Contains("ExcludedTalent", code);
             StringAssert.Contains("ui/geniusreform/btn_increase_tab.png", code);
             StringAssert.Contains("ui/geniusreform/btn_extreme.png", code);

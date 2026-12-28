@@ -176,6 +176,10 @@ namespace Aoqi.Runtime.UI
             int have = Save.GetItemCount(key);
             v.Fruit.sprite = CultIcon("item_" + key) ?? CultIcon("item_" + Economy.Fruit);
             v.Fruit.enabled = v.Fruit.sprite != null;
+            v.Fruit.raycastTarget = true;
+            BindDetail(v.Fruit, a => ShowDetailTooltip(a, stablePotential ? "稳定潜能果" : "潜能果",
+                (stablePotential ? "潜能升级失败时不会降级。" : Economy.FruitDescription) +
+                $"\n本次消耗 {count} 个和 {price.Gold} 金币。"));
             v.Cost.text = $"{(stablePotential ? "稳定" : "")}潜能果  {have}/{count}     金币  {Save.Gold}/{price.Gold}";
             v.Odds.text = $"成功率 {price.DisplaySuccessBp / 100f:0.##}%    " +
                 (stablePotential ? "稳定升级失败不降级" : canSwitch ? $"普通升级失败后有 {Economy.DropPercent}% 概率降级" : lv == 0 ? "首次激发" : "失败不降级");

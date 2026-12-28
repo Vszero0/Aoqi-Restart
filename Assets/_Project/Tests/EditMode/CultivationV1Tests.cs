@@ -237,7 +237,8 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual(data.Stars[29].Levels[2].BattlePower, snapshot.StarPower);
             Assert.AreEqual(0, snapshot.PotentialPower);
             CollectionAssert.AreEqual(new[] {0,1,11,21,31,41,51,62}, p.TalentValues);
-            CollectionAssert.AreEqual(Enumerable.Repeat(35,8), q.TalentValues);
+            Assert.AreEqual(280, q.TalentValues.Sum());
+            Assert.AreEqual(8, q.TalentValues.Distinct().Count());
             Assert.AreEqual((50,123456L,987L), (p.Level,p.Exp,save.SharedExpPool));
             foreach (var pet in save.OwnedPets)
             {

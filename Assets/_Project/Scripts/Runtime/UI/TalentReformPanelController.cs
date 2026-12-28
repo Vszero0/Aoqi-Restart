@@ -22,7 +22,7 @@ namespace Aoqi.Runtime.UI
             public TMP_Text Name, JobName, AttrName, Tier, Cost, Gold, Toast, Power, PreTier, NextTier;
             public TMP_Text[] Values, FinalStats, OldValues, NewValues;
             public Sprite[] Elements, Roles, Crests;
-            public Sprite Filled, Empty, Up, Down, Same;
+            public Sprite Up, Down, Same;
             public GameObject CompareModal, HelpModal;
         }
 
@@ -33,7 +33,13 @@ namespace Aoqi.Runtime.UI
 
         // Raw talent arrays and v1 snapshots both use chapter-2 row order.
         static readonly string[] RowNames = { "物攻", "物防", "魔攻", "魔防", "超攻", "超防", "生命", "速度" };
+        static readonly Color32 NormalValueColor = new(255, 244, 194, 255);
+        static readonly Color32 ExcludedValueColor = new(226, 197, 160, 255);
+        static readonly Color32 SelectedRowTint = new(255, 229, 105, 72);
+        readonly Sprite[] starStates = new Sprite[6];
+        float compareStarted;
         const int PageSize = 6;
+
         GameFlowManager Flow => GameFlowManager.Instance;
         PlayerSaveProfile Save => Flow.ActiveSave;
         CultivationV1Catalog Catalog => Flow.CultivationV1;
@@ -42,14 +48,20 @@ namespace Aoqi.Runtime.UI
         List<OwnedPetInstance> pets;
         OwnedPetInstance selected;
         int first;
+        int selectedPolishRow = -1;
         bool bound;
         float toastUntil;
 
-        // Dynamic v1 controls live under 03_Modern_Optional so the layer can be deleted safely.
-        GameObject optional;
-        Button recompose, polish;
-        readonly Button[] polishRow = new Button[8];
-        TMP_Text info, excludedTag, recomposeCost;
+        // Official prefab buttons living under 03_Modern_Optional (zero hand-drawn buttons).
+        Button increaseTabBtn, extremeBtn;
+        readonly Image[] rowHighlights = new Image[8];
+        readonly TMP_Text[] rowHints = new TMP_Text[8];
+        PetSnapshotV1 displayedSnapshot;
+        RectTransform rowTooltip;
+        TextMeshProUGUI tooltipText;
+        readonly Vector2[] arrowBasePos = new Vector2[8];
+        readonly int[] arrowDir = new int[8];
+        bool arrowPosCaptured;
 
         public void Configure(PetAssetCache assets, View view)
         {
@@ -70,10 +82,26 @@ namespace Aoqi.Runtime.UI
 
         void Awake() => EnsureBound();
 
+        static void FitFooter(TMP_Text text, TextAlignmentOptions alignment)
+        {
+            text.alignment = alignment;
+            text.margin = new Vector4(8, 0, 8, 0);
+            text.enableWordWrapping = false;
+            text.enableAutoSizing = true;
+            text.fontSizeMin = 14;
+            text.fontSizeMax = 25;
+            text.overflowMode = TextOverflowModes.Ellipsis;
+        }
+
         void EnsureBound()
         {
             if (bound || ui.Close == null) return;
             bound = true;
+            for (int i = 0; i < starStates.Length; i++)
+                starStates[i] = cache.LoadExternalSprite($"ui/geniusreform/star_{i}.png");
+            ui.Up = cache.LoadExternalSprite("ui/geniusreform/arrow_up.png") ?? ui.Up;
+            FitFooter(ui.Cost, TextAlignmentOptions.Left);
+            FitFooter(ui.Gold, TextAlignmentOptions.Right);
             ui.Close.onClick.AddListener(Close);
             ui.Prev.onClick.AddListener(() => Select(first - PageSize));
             ui.Next.onClick.AddListener(() => Select(first + PageSize));
@@ -82,7 +110,7 @@ namespace Aoqi.Runtime.UI
                 int slot = i;
                 ui.Slots[i].onClick.AddListener(() => Select(first + slot));
             }
-            ui.Cultivate.onClick.AddListener(Roll);
+            ui.Cultivate.onClick.AddListener(OnCultivateClicked);
             ui.CompareClose.onClick.AddListener(() => ui.CompareModal.SetActive(false));
             ui.Keep.onClick.AddListener(() => Resolve(false));
             ui.Replace.onClick.AddListener(() => Resolve(true));
@@ -91,88 +119,163 @@ namespace Aoqi.Runtime.UI
                 ui.Help.onClick.AddListener(() => ui.HelpModal.SetActive(true));
                 ui.HelpClose.onClick.AddListener(() => ui.HelpModal.SetActive(false));
             }
-            BuildOptional();
+            BindOfficialModernControls();
+            BindStatRowSelection();
         }
 
-        void BuildOptional()
+        void BindOfficialModernControls()
         {
-            if (optional != null) return;
-            var layer = transform.Find("03_Modern_Optional");
-            optional = new GameObject("V1_Reform", typeof(RectTransform));
-            optional.transform.SetParent(layer != null ? layer : transform, false);
-            Stretch(optional.GetComponent<RectTransform>());
-            var root = optional.transform;
-            var font = ui.Name != null ? ui.Name.font : null;
+            var modern = transform.Find("03_Modern_Optional");
+            if (modern == null) return;
 
-            recompose = ImageButton(root, "Recompose", 600, 985, 207, 64,
-                cache.LoadExternalSprite("ui/geniusreform/btn_increase_tab.png"), Recompose);
-            recomposeCost = Label(root, "1000金币", 600, 1052, 207, 30, 22, new Color32(58, 31, 10, 255));
-            polish = ImageButton(root, "Polish", 1090, 979, 223, 92,
-                cache.LoadExternalSprite("ui/geniusreform/btn_extreme.png"), () => PolishFirst());
-            for (int i = 0; i < 8; i++)
+            increaseTabBtn = FindOfficialButton(modern, "btn_increase_tab", "ui/geniusreform/btn_increase_tab.png");
+            if (increaseTabBtn != null)
             {
-                int row = i;
-                polishRow[i] = TextButton(root, $"+1", 1268, 517 + (int)(53.2f * i), 70, 38, () => Polish(row));
+                increaseTabBtn.onClick.RemoveAllListeners();
+                increaseTabBtn.onClick.AddListener(Recompose);
             }
-            info = Label(root, "", 814, 392, 560, 34, 22, new Color32(10, 42, 97, 255));
-            excludedTag = Label(root, "不计战力", 1268, 0, 110, 30, 20, new Color32(201, 42, 42, 255));
 
-            void Stretch(RectTransform rt)
+            extremeBtn = FindOfficialButton(modern, "btn_extreme", "ui/geniusreform/btn_extreme.png");
+            if (extremeBtn != null)
             {
-                rt.anchorMin = Vector2.zero;
-                rt.anchorMax = Vector2.one;
-                rt.offsetMin = rt.offsetMax = Vector2.zero;
-            }
-            TMP_Text Label(Transform parent, string text, float x, float y, float w, float h, int size, Color32 tint)
-            {
-                var rt = Rect(parent, "Label", x, y, w, h);
-                var label = rt.gameObject.AddComponent<TextMeshProUGUI>();
-                label.font = font;
-                label.alignment = TextAlignmentOptions.Center;
-                label.color = tint;
-                label.raycastTarget = false;
-                label.enableAutoSizing = true;
-                label.fontSizeMin = 14;
-                label.fontSizeMax = size;
-                label.text = text;
-                return label;
-            }
-            Button ImageButton(Transform parent, string key, float x, float y, float w, float h, Sprite sprite, Action click)
-            {
-                var rt = Rect(parent, key, x, y, w, h);
-                var face = rt.gameObject.AddComponent<Image>();
-                face.sprite = sprite;
-                face.preserveAspect = true;
-                face.raycastTarget = true;
-                var button = rt.gameObject.AddComponent<Button>();
-                button.navigation = new Navigation { mode = Navigation.Mode.None };
-                button.targetGraphic = face;
-                button.onClick.AddListener(() => click());
-                return button;
-            }
-            Button TextButton(Transform parent, string text, float x, float y, float w, float h, Action click)
-            {
-                var rt = Rect(parent, text, x, y, w, h);
-                var face = rt.gameObject.AddComponent<Image>();
-                face.color = new Color32(255, 229, 105, 255);
-                face.raycastTarget = true;
-                var button = rt.gameObject.AddComponent<Button>();
-                button.navigation = new Navigation { mode = Navigation.Mode.None };
-                button.targetGraphic = face;
-                Label(rt, text, 0, 0, w, h, 24, new Color32(58, 31, 10, 255));
-                button.onClick.AddListener(() => click());
-                return button;
-            }
-            RectTransform Rect(Transform parent, string key, float x, float y, float w, float h)
-            {
-                var rt = (RectTransform)new GameObject(key, typeof(RectTransform)).transform;
-                rt.SetParent(parent, false);
-                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0, 1);
-                rt.anchoredPosition = new Vector2(x, -y);
-                rt.sizeDelta = new Vector2(w, h);
-                return rt;
+                extremeBtn.onClick.RemoveAllListeners();
+                extremeBtn.onClick.AddListener(PolishSelected);
             }
         }
+
+        Button FindOfficialButton(Transform parent, string childName, string externalSpritePath)
+        {
+            var node = parent.Find(childName);
+            if (node == null) return null;
+            var img = node.GetComponent<Image>();
+            if (img != null && img.sprite == null && cache != null)
+            {
+                var sprite = cache.LoadExternalSprite(externalSpritePath);
+                if (sprite != null) { img.sprite = sprite; img.preserveAspect = true; }
+            }
+            var btn = node.GetComponent<Button>();
+            if (btn != null)
+            {
+                var colors = btn.colors;
+                colors.disabledColor = new Color(.68f, .68f, .68f, .78f);
+                btn.colors = colors;
+            }
+            return btn;
+        }
+
+        void BindStatRowSelection()
+        {
+            if (ui.Values == null) return;
+            for (int i = 0; i < Math.Min(8, ui.Values.Length); i++)
+            {
+                var val = ui.Values[i];
+                if (val == null || val.transform.parent == null) continue;
+                int row = i;
+                var statGroup = val.transform.parent;
+                var hitGo = new GameObject("RowSelectHit", typeof(RectTransform), typeof(Image), typeof(Button));
+                hitGo.transform.SetParent(statGroup, false);
+                hitGo.transform.SetAsFirstSibling();
+                var rt = (RectTransform)hitGo.transform;
+                var valRt = val.rectTransform;
+                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0, 1);
+                // Inner edges of the baked row on the 1920 x 1120 stage.
+                const float left = 544.65f, right = 1375.355f;
+                float centerY = valRt.anchoredPosition.y - valRt.sizeDelta.y / 2f;
+                rt.anchoredPosition = new Vector2(left, centerY + 22f);
+                rt.sizeDelta = new Vector2(right - left, 44f);
+
+                val.fontSize = 29f;
+                val.fontStyle = FontStyles.Normal;
+                val.enableAutoSizing = val.raycastTarget = false;
+                val.alignment = TextAlignmentOptions.Center;
+                RuntimeChineseFont.ApplyCrispStyle(val as TextMeshProUGUI, useBoldFace: true, withOutline: true,
+                    outlineColor: new Color32(87, 48, 14, 255), outlineWidth: 0.06f, withShadow: false, sharpness: 0.40f);
+
+                var hint = CreateRowText("RowHint", statGroup);
+                rowHints[row] = hint;
+                hint.alignment = TextAlignmentOptions.Center;
+                var hintRt = hint.rectTransform;
+                hintRt.anchorMin = hintRt.anchorMax = hintRt.pivot = new Vector2(0, 1);
+                hintRt.anchoredPosition = valRt.anchoredPosition + Vector2.right * (valRt.sizeDelta.x + 10f);
+                hintRt.sizeDelta = new Vector2(102f, valRt.sizeDelta.y);
+
+                var hover = hitGo.AddComponent<SkillHoverTrigger>();
+                hover.Enter = () => ShowRowTooltip(row);
+                hover.Exit = HideRowTooltip;
+                var img = hitGo.GetComponent<Image>();
+                img.color = Color.clear;
+                img.raycastTarget = true;
+                rowHighlights[row] = img;
+                var btn = hitGo.GetComponent<Button>();
+                btn.navigation = new Navigation { mode = Navigation.Mode.None };
+                btn.transition = Selectable.Transition.None;
+                btn.onClick.AddListener(() =>
+                {
+                    if (selected == null || Snap(selected).Tier != 5) return;
+                    selectedPolishRow = row;
+                    Refresh();
+                });
+            }
+        }
+
+        static TextMeshProUGUI CreateRowText(string name, Transform parent)
+        {
+            var label = new GameObject(name, typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+            label.transform.SetParent(parent, false);
+            label.fontSize = 22f;
+            label.enableAutoSizing = label.enableWordWrapping = label.raycastTarget = false;
+            RuntimeChineseFont.ApplyCrispStyle(label, useBoldFace: true, withOutline: false,
+                withShadow: false, sharpness: 0.36f);
+            return label;
+        }
+
+        void ShowRowTooltip(int row)
+        {
+            var snapshot = displayedSnapshot;
+            if (selected == null || snapshot == null) return;
+            var hit = rowHighlights[row].rectTransform;
+            var core = (RectTransform)hit.parent.parent;
+            if (rowTooltip == null)
+            {
+                var card = new GameObject("RowTooltip", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+                card.transform.SetParent(core, false);
+                card.raycastTarget = false;
+                card.color = new Color32(47, 29, 21, 242);
+                rowTooltip = card.rectTransform;
+                rowTooltip.anchorMin = rowTooltip.anchorMax = rowTooltip.pivot = new Vector2(0, 1);
+                tooltipText = CreateRowText("Details", rowTooltip);
+                tooltipText.color = Color.white;
+                tooltipText.alignment = TextAlignmentOptions.MidlineLeft;
+                var rect = tooltipText.rectTransform;
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = new Vector2(18, 12);
+                rect.offsetMax = -rect.offsetMin;
+            }
+
+            int val = selected.TalentValues[row];
+            bool excluded = row == snapshot.ExcludedTalent;
+            tooltipText.text = $"<color=#FFF4C2><size=25>{RowNames[row]} · {val}/62（{snapshot.TalentStars[row]}星）</size></color>\n"
+                + $"天赋面板加成：+{snapshot.TalentBonus[row]}\n"
+                + (val >= 62 ? "已达单项上限 62" : $"距单项满值 62 还差 {62 - val}")
+                + (excluded ? "\n<color=#E2C5A0>该项参与面板属性与总评价，不计入个人战力。</color>" : "");
+
+            var size = tooltipText.GetPreferredValues(tooltipText.text) + new Vector2(40, 30);
+            rowTooltip.sizeDelta = size;
+            float x = hit.anchoredPosition.x + hit.sizeDelta.x - size.x;
+            float y = -hit.anchoredPosition.y - size.y - 8f;
+            if (y < 0) y = -hit.anchoredPosition.y + hit.sizeDelta.y + 8f;
+            rowTooltip.anchoredPosition = new Vector2(Mathf.Clamp(x, 0, core.rect.width - size.x),
+                -Mathf.Clamp(y, 0, core.rect.height - size.y));
+            rowTooltip.gameObject.SetActive(true);
+        }
+
+        void HideRowTooltip()
+        {
+            if (rowTooltip != null) rowTooltip.gameObject.SetActive(false);
+        }
+
+        void OnDisable() => HideRowTooltip();
 
         public void Open(string preferredPetInstanceId = null)
         {
@@ -212,8 +315,16 @@ namespace Aoqi.Runtime.UI
         PetSnapshotV1 Snap(OwnedPetInstance p) => PetStatCalculatorV1.Compute(Catalog, p, StarsOf(p));
         Sprite Crest(PetSnapshotV1 snapshot) => snapshot.Tier == 0 ? null : ui.Crests[Math.Min(4, snapshot.Tier - 1)];
 
+        int DefaultPolishRow(OwnedPetInstance pet, PetSnapshotV1 snapshot)
+        {
+            for (int i = 0; i < 8; i++)
+                if (i != snapshot.ExcludedTalent && pet.TalentValues[i] < 62) return i;
+            return Array.FindIndex(pet.TalentValues, v => v < 62);
+        }
+
         void Select(int index)
         {
+            HideRowTooltip();
             ui.Toast.gameObject.SetActive(false);
             ui.CompareModal.SetActive(false);
             first = index / PageSize * PageSize;
@@ -228,6 +339,7 @@ namespace Aoqi.Runtime.UI
                 if (ui.Selections[slot] != null) ui.Selections[slot].enabled = occupied && i == index;
             }
             selected = pets.Count == 0 ? null : pets[index];
+            selectedPolishRow = -1;
             Refresh();
             if (selected?.PendingTalentCandidate is int[] pending) Compare(pending);
         }
@@ -236,8 +348,9 @@ namespace Aoqi.Runtime.UI
         {
             bool hasPet = selected != null;
             ui.Cultivate.interactable = hasPet;
-            ui.Gold.text = $"当前金币：{Save.Gold}";
+            ui.Gold.text = $"金币 {Save.Gold}";
             var snapshot = hasPet ? Snap(selected) : null;
+            displayedSnapshot = snapshot;
             var template = hasPet ? PetAssetCache.GetTemplate(selected.UnitId) : null;
             Icon(ui.Portrait, hasPet ? cache.GetPortrait(selected.UnitId) : null);
             Icon(ui.Element, hasPet ? ui.Elements[(int)template.Element] : null);
@@ -247,43 +360,63 @@ namespace Aoqi.Runtime.UI
             Icon(ui.Crest, hasPet ? Crest(snapshot) : null);
             ui.Name.text = hasPet ? PetAssetCache.GetPetName(selected) : "暂无精灵";
             ui.Tier.text = hasPet ? PetStatCalculator.TierName(snapshot.Tier) : "";
+
             bool king = hasPet && snapshot.Tier == 5;
-            ui.Cost.text = hasPet
-                ? king ? $"极品打磨：{Economy.Polish} 金币/次  |  重塑星能：{Economy.Recompose} 金币"
-                       : $"本次培养消耗：{prices.Reform[snapshot.Tier]} 金币  |  升阶概率 {prices.Promote[snapshot.Tier, Math.Min(4, selected.CultivateCount)]}%"
-                : "";
+            if (king && (selectedPolishRow < 0 || selectedPolishRow >= 8 || selected.TalentValues[selectedPolishRow] >= 62))
+                selectedPolishRow = DefaultPolishRow(selected, snapshot);
+
+            if (hasPet)
+            {
+                ui.Cost.text = king
+                    ? selectedPolishRow >= 0
+                        ? $"{RowNames[selectedPolishRow]}打磨 {Economy.Polish}  重组 {Economy.Recompose}"
+                        : $"已满  重组 {Economy.Recompose}"
+                    : $"培养 {prices.Reform[snapshot.Tier]}金币  升档 {prices.Promote[snapshot.Tier, Math.Min(4, selected.CultivateCount)]}%";
+            }
+            else
+            {
+                ui.Cost.text = "";
+            }
+
             for (int row = 0; row < 8; row++)
             {
                 ui.Values[row].text = hasPet ? selected.TalentValues[row].ToString() : "";
+                bool excluded = hasPet && row == snapshot.ExcludedTalent;
+                bool polishing = king && row == selectedPolishRow;
+                ui.Values[row].color = excluded ? ExcludedValueColor : NormalValueColor;
+                if (rowHints[row] != null)
+                {
+                    rowHints[row].text = excluded ? "不计战力" : polishing ? "◆ 打磨"
+                        : king && selected.TalentValues[row] >= 62 ? "已满" : "";
+                    rowHints[row].color = polishing && !excluded
+                        ? new Color32(185, 97, 20, 255) : new Color32(137, 85, 35, 255);
+                }
                 int count = hasPet ? snapshot.TalentStars[row] : 0;
                 for (int star = 0; star < 5; star++)
-                    Icon(ui.Stars[row * 5 + star], star < count ? ui.Filled : ui.Empty);
-            }
-            if (info != null)
-            {
-                info.text = hasPet
-                    ? $"培养次数 {selected.CultivateCount}    有效天赋 {snapshot.UsefulTalent}/434    {(snapshot.ExcludedTalent == 0 ? "物攻" : "魔攻")}不计战力"
-                    : "";
-                info.gameObject.SetActive(hasPet);
-            }
-            if (excludedTag != null)
-            {
-                excludedTag.gameObject.SetActive(hasPet);
-                if (hasPet)
                 {
-                    var rt = excludedTag.rectTransform;
-                    rt.anchoredPosition = new Vector2(1268, -(517 + (int)(53.2f * snapshot.ExcludedTalent)));
+                    var img = ui.Stars[row * 5 + star];
+                    int state = star >= count ? 0 : count >= 4 ? count : Math.Min(3, star + 1);
+                    Icon(img, starStates[state]);
+                    img.color = Color.white;
                 }
+                if (rowHighlights[row] != null)
+                    rowHighlights[row].color = polishing ? SelectedRowTint : Color.clear;
             }
-            if (recompose != null) recompose.gameObject.SetActive(hasPet);
-            if (recomposeCost != null) recomposeCost.gameObject.SetActive(hasPet);
-            if (polish != null) polish.gameObject.SetActive(king);
-            for (int row = 0; row < 8; row++)
-                if (polishRow[row] != null)
-                {
-                    polishRow[row].gameObject.SetActive(king);
-                    polishRow[row].interactable = king && selected.TalentValues[row] < 62;
-                }
+
+            if (increaseTabBtn != null)
+                increaseTabBtn.gameObject.SetActive(hasPet);
+            if (extremeBtn != null)
+            {
+                extremeBtn.gameObject.SetActive(king);
+                extremeBtn.interactable = king && selectedPolishRow >= 0;
+            }
+        }
+
+        void OnCultivateClicked()
+        {
+            if (selected == null) return;
+            if (Snap(selected).Tier == 5) Recompose();
+            else Roll();
         }
 
         void Roll()
@@ -291,11 +424,6 @@ namespace Aoqi.Runtime.UI
             if (selected == null) return;
             if (selected.PendingTalentCandidate is int[] pending) { Compare(pending); return; }
             var snapshot = Snap(selected);
-            if (snapshot.Tier == 5)
-            {
-                Toast("已是王者无敌：点击右侧 +1 定向打磨（20000金币），或重塑星能（1000金币）。");
-                return;
-            }
             int cost = prices.Reform[snapshot.Tier];
             if (Save.Gold < cost)
             {
@@ -317,22 +445,24 @@ namespace Aoqi.Runtime.UI
             if (selected.PendingTalentCandidate is int[] pending) { Compare(pending); return; }
             if (Save.Gold < Economy.Recompose)
             {
-                Toast($"金币不足！重塑星能需要 {Economy.Recompose} 金币（当前 {Save.Gold} 金币）");
+                Toast($"金币不足！同档重组需要 {Economy.Recompose} 金币（当前 {Save.Gold} 金币）");
                 return;
             }
             if (!V1.RollTalentReform(selected, true))
             {
-                Toast("重塑失败：金币不足或已有待选天赋。");
+                Toast("重组失败：金币不足或已有待选天赋。");
                 return;
             }
             Refresh();
             Compare(selected.PendingTalentCandidate);
         }
 
-        void PolishFirst()
+        void PolishSelected()
         {
             if (selected == null) return;
-            int row = Array.FindIndex(selected.TalentValues, v => v < 62);
+            int row = selectedPolishRow >= 0 && selectedPolishRow < 8 && selected.TalentValues[selectedPolishRow] < 62
+                ? selectedPolishRow
+                : DefaultPolishRow(selected, Snap(selected));
             if (row < 0) { Toast("八项天赋均已满 62，无需打磨。"); return; }
             Polish(row);
         }
@@ -356,8 +486,8 @@ namespace Aoqi.Runtime.UI
             Toast($"极品打磨成功：{RowNames[row]} +1（{selected.TalentValues[row]}/62）");
         }
 
-        static Color32 ChangeColor(int delta) => delta > 0 ? new Color32(28, 138, 46, 255) :
-            delta < 0 ? new Color32(201, 42, 42, 255) : new Color32(58, 31, 10, 255);
+        static Color32 ChangeColor(int delta) => delta > 0 ? new Color32(207, 49, 37, 255) :
+            delta < 0 ? new Color32(0, 111, 185, 255) : new Color32(58, 31, 10, 255);
 
         void Compare(int[] pending)
         {
@@ -373,14 +503,24 @@ namespace Aoqi.Runtime.UI
             var before = Snap(selected);
             var after = Snap(preview);
             int delta = after.CurrentPower - before.CurrentPower;
-            int du = after.UsefulTalent - before.UsefulTalent;
             Icon(ui.ComparePortrait, cache.GetPortrait(selected.UnitId));
-            ui.Power.text = $"战力 {before.CurrentPower} → {after.CurrentPower} ({delta:+0;-0;0})    有效天赋 ΔU {du:+0;-0;0}";
+            compareStarted = Time.unscaledTime;
+            ui.Power.fontSize = 39;
+            ui.Power.text = delta == 0
+                ? $"战力 {after.CurrentPower}"
+                : $"战力 {after.CurrentPower}  {delta:+0;-0}";
+            ui.Power.fontStyle = FontStyles.Bold;
             ui.Power.color = ChangeColor(delta);
             ui.PreTier.text = PetStatCalculator.TierName(before.Tier);
             ui.NextTier.text = PetStatCalculator.TierName(after.Tier);
             Icon(ui.PreCrest, Crest(before));
             Icon(ui.NextCrest, Crest(after));
+            if (!arrowPosCaptured && ui.Arrows != null)
+            {
+                for (int r = 0; r < Math.Min(8, ui.Arrows.Length); r++)
+                    if (ui.Arrows[r] != null) arrowBasePos[r] = ui.Arrows[r].rectTransform.anchoredPosition;
+                arrowPosCaptured = true;
+            }
             for (int row = 0; row < 8; row++)
             {
                 int old = selected.TalentValues[row], next = pending[row];
@@ -388,7 +528,10 @@ namespace Aoqi.Runtime.UI
                 ui.OldValues[row].text = old.ToString();
                 ui.NewValues[row].text = next.ToString();
                 ui.NewValues[row].color = ChangeColor(next - old);
+                arrowDir[row] = Math.Sign(next - old);
                 Icon(ui.Arrows[row], next > old ? ui.Up : next < old ? ui.Down : ui.Same);
+                if (arrowPosCaptured && ui.Arrows[row] != null)
+                    ui.Arrows[row].rectTransform.anchoredPosition = arrowBasePos[row];
             }
             ui.CompareModal.SetActive(true);
         }
@@ -413,11 +556,15 @@ namespace Aoqi.Runtime.UI
         {
             if (ui.Toast.gameObject.activeSelf && Time.unscaledTime >= toastUntil)
                 ui.Toast.gameObject.SetActive(false);
-        }
-
-        void OnDestroy()
-        {
-            if (optional != null) Destroy(optional);
+            if (ui.CompareModal != null && ui.CompareModal.activeSelf && arrowPosCaptured && ui.Arrows != null)
+            {
+                float wave = (1f - Mathf.Cos((Time.unscaledTime - compareStarted) * 6f)) * 3f;
+                for (int r = 0; r < Math.Min(8, ui.Arrows.Length); r++)
+                {
+                    if (ui.Arrows[r] == null || arrowDir[r] == 0) continue;
+                    ui.Arrows[r].rectTransform.anchoredPosition = arrowBasePos[r] + new Vector2(0f, arrowDir[r] * wave);
+                }
+            }
         }
     }
 }

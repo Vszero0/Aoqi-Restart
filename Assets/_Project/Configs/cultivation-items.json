@@ -15,6 +15,13 @@
       "canConvertToExpPool": true
     },
     {
+      "id": 6,
+      "name": "大经验果",
+      "kind": "exp",
+      "value": 3000,
+      "canConvertToExpPool": true
+    },
+    {
       "id": 7,
       "name": "超级经验果",
       "kind": "exp",
@@ -22,8 +29,8 @@
       "canConvertToExpPool": true
     },
     {
-      "id": 327,
-      "name": "人参经验果",
+      "id": 586,
+      "name": "一万经验果",
       "kind": "exp",
       "value": 10000,
       "canConvertToExpPool": true
@@ -40,6 +47,13 @@
       "name": "十万经验果",
       "kind": "exp",
       "value": 100000,
+      "canConvertToExpPool": true
+    },
+    {
+      "id": 177,
+      "name": "二十万经验果",
+      "kind": "exp",
+      "value": 200000,
       "canConvertToExpPool": true
     },
     {

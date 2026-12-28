@@ -89,14 +89,8 @@ namespace Aoqi.Runtime.UI
         void ItemDetail(RectTransform anchor, CultivationItem item, bool converting = false)
         {
             if (item == null) return;
-            string effect = item.Kind switch
-            {
-                CultivationItemKind.Exp => $"每个可得 {ExpText(item.Value)} 经验，可转入经验池。",
-                CultivationItemKind.Level => $"精灵提升 {item.Value} 级，不可转入经验池。",
-                CultivationItemKind.Target => $"精灵直升至 {item.Value} 级，不可转入经验池。",
-                _ => "提升精灵天赋。天赋没有提升时不消耗药水。"
-            };
-            ShowDetailTooltip(anchor, item.Name, effect + (converting ? "\n使用下方按钮选择转化数量。" : "\n点击使用一个。"));
+            string effect = item.Describe();
+            ShowDetailTooltip(anchor, item.Name, effect + (item.Kind == CultivationItemKind.Potion ? "\n点击选中，再按确定使用。" : converting ? "\n使用下方按钮选择转化数量。" : "\n点击使用一个。"));
         }
 
         void BindCultivation()
@@ -113,8 +107,6 @@ namespace Aoqi.Runtime.UI
             Dev.Max.onClick.AddListener(() => Upgrade(Flow.ProgressionConfig.MaxLevel));
             Dev.Fruits.onClick.AddListener(() => { devTab = 4; itemPage = 0; Refresh(); });
             BindSwitchExp();
-            BindFruitTray();
-            talentSummary = PotentialText(ui.DevPanels[1].transform, "", 1110, 536, 648, 46, 24, DeepSea);
             Dev.Reform.onClick.AddListener(() => OnOpenTalentReformRequested?.Invoke(selected.InstanceId));
             Dev.Potion.onClick.AddListener(() => OpenModal(Dev.GiftPotionModal));
             BindStarPage();
@@ -162,9 +154,7 @@ namespace Aoqi.Runtime.UI
             panel.Feedback.text = "";
             panel.Root.SetActive(true);
             panel.Root.transform.SetAsLastSibling();
-            potionIndex = Array.FindIndex(PotionIds, id => Config.Items[id].Value > SnapshotV1(selected).Tier
-                && PotionCount(id) > 0);
-            if (potionIndex < 0) potionIndex = 0;
+            SelectDefaultPotion();
             RenderModal();
         }
 
@@ -229,6 +219,8 @@ namespace Aoqi.Runtime.UI
                 RenderFruits();
             });
             ExpView.ConfirmBtn.onClick.AddListener(ConfirmConversion);
+            ApplyUnifiedDisabledStyle(ExpView.SelectAllBtn);
+            ApplyUnifiedDisabledStyle(ExpView.ConfirmBtn);
             foreach (var slot in ExpView.Slots)
             {
                 BindDetail(slot.Icon, anchor => ItemDetail(anchor, slot.Item, true));
@@ -306,7 +298,9 @@ namespace Aoqi.Runtime.UI
         void RenderInventory()
         {
             HideTip();
-            var entries = Config.Items.Values.Where(x => x.Kind != CultivationItemKind.Potion).OrderBy(x => x.Kind).ThenBy(x => x.Value).ToArray();
+            var entries = Config.Items.Values
+                .Where(x => x.Kind != CultivationItemKind.Potion && Save.ItemInventory.GetValueOrDefault(x.Id) > 0)
+                .OrderBy(x => x.Kind).ThenBy(x => x.Value).ToArray();
             int size = visibleItems.Length;
             int pages = Math.Max(1, (entries.Length + size - 1) / size);
             itemPage = Mathf.Clamp(itemPage, 0, pages - 1);
@@ -320,7 +314,7 @@ namespace Aoqi.Runtime.UI
                 if (item == null) continue;
                 SetIcon(Dev.GridIcons[i], GetItemIcon(item.Id));
                 Dev.Counts[i].text = Save.ItemInventory.GetValueOrDefault(item.Id).ToString();
-                Dev.Grid[i].interactable = Save.ItemInventory.GetValueOrDefault(item.Id) > 0;
+                Dev.Grid[i].interactable = true;
             }
         }
 
@@ -330,26 +324,14 @@ namespace Aoqi.Runtime.UI
             return string.IsNullOrEmpty(id) ? null : Save.OwnedStarGods.Find(x => x.InstanceId == id);
         }
 
-        TMP_Text talentSummary;
-        readonly List<(CultivationItem item, Button button, TMP_Text count)> fruitTray = new();
-
-        void BindFruitTray()
+        static void ApplyUnifiedDisabledStyle(Button button)
         {
-            foreach (var item in Config.Items.Values.Where(x => x.Kind != CultivationItemKind.Potion)
-                .OrderBy(x => x.Kind).ThenBy(x => x.Value))
-            {
-                var tile = PotentialBox(ui.DevPanels[0].transform, item.Name, 1093 + 64*fruitTray.Count,
-                    511, 61, 78, new Color32(16, 67, 137, 194));
-                tile.raycastTarget = true;
-                var icon = PotentialBox(tile.transform, "Fruit", 4, 0, 53, 53, Color.white);
-                icon.sprite = GetItemIcon(item.Id);
-                icon.preserveAspect = true;
-                var button = tile.gameObject.AddComponent<Button>();
-                button.targetGraphic = icon;
-                button.onClick.AddListener(() => UseItem(item));
-                BindDetail(tile, anchor => ItemDetail(anchor, item));
-                fruitTray.Add((item, button, PotentialText(tile.transform, "", 0, 50, 61, 26, 21, Color.white)));
-            }
+            if (button == null) return;
+            button.transition = Selectable.Transition.ColorTint;
+            var colors = ColorBlock.defaultColorBlock;
+            colors.fadeDuration = 0;
+            colors.disabledColor = new Color(.68f, .68f, .68f, .78f);
+            button.colors = colors;
         }
 
         void RenderCultivation()
@@ -357,19 +339,6 @@ namespace Aoqi.Runtime.UI
             if (Dev?.SwitchExpModal?.Root == null) return;
             Dev.Pool.text = ExpText(Save.SharedExpPool);
             if (devTab == 4) RenderInventory();
-            if (devTab == 0)
-                foreach (var tile in fruitTray)
-                {
-                    int count = Save.GetItemCount(tile.item.Id.ToString());
-                    tile.count.text = $"×{count}";
-                    tile.button.interactable = count > 0 && selected.Level < Flow.ProgressionConfig.MaxLevel;
-                }
-            if (devTab == 1)
-            {
-                var snapshot = SnapshotV1(selected);
-                string excluded = snapshot.ExcludedTalent == 0 ? "物攻" : "魔攻";
-                talentSummary.text = $"{PetStatCalculator.TierName(snapshot.Tier)}    有效天赋 {snapshot.UsefulTalent}/434    {excluded}不计入战力";
-            }
             if (devTab == 2) RenderStarPage();
             if (devTab == 3) RenderPotential();
             if (switchOpen) RefreshFruits();

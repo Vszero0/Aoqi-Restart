@@ -166,14 +166,14 @@ namespace Aoqi.Tests.EditMode
         {
             foreach (int id in cfg.Items.Keys.Reverse()) save.AddItem(id.ToString(), 1);
             save.AddItem("999999", 1);
-            Assert.AreEqual(13, service.OwnedItems().Count());
-            Assert.AreEqual(737, service.OwnedItems().Skip(12).Single().Id);
+            Assert.AreEqual(15, service.OwnedItems().Count());
+            Assert.AreEqual(737, service.OwnedItems().Skip(14).Single().Id);
             Assert.AreEqual(4, service.OwnedItems(CultivationItemKind.Potion).Count());
-            CollectionAssert.AreEqual(new[] { 228, 5, 7, 327, 90001, 974 },
+            CollectionAssert.AreEqual(new[] { 228, 5, 6, 7, 586, 90001, 974, 177 },
                 service.OwnedItems(CultivationItemKind.Exp).Select(x => x.Id));
             Assert.IsTrue(service.ConvertToExpPool(228));
-            Assert.AreEqual(12, service.OwnedItems().Count());
-            Assert.AreEqual(5, service.OwnedItems(CultivationItemKind.Exp).Count());
+            Assert.AreEqual(14, service.OwnedItems().Count());
+            Assert.AreEqual(7, service.OwnedItems(CultivationItemKind.Exp).Count());
         }
 
         StarGodInstance Add(int id, int level = 6)
@@ -205,10 +205,21 @@ namespace Aoqi.Tests.EditMode
         }
 
         [Test]
+        public void CultivationTooltipsMatchGameplay()
+        {
+            foreach (var item in cfg.Items.Values.Where(x => x.Kind != CultivationItemKind.Potion))
+                StringAssert.Contains(item.Value.ToString(), item.Describe(), item.Name);
+            StringAssert.Contains("240～319", cfg.Items[451].Describe());
+            StringAssert.Contains("320～407", cfg.Items[329].Describe());
+            StringAssert.Contains("408～496", cfg.Items[737].Describe());
+            StringAssert.Contains("10 级", CultivationEconomyV1.FruitDescription);
+        }
+
+        [Test]
         public void NumericFruitFeedsOrConvertsOneToOne()
         {
             var fruit = cfg.Items.Values.Where(x => x.CanConvertToExpPool).OrderBy(x => x.Value).ToArray();
-            CollectionAssert.AreEqual(new[] {500,1000,5000,10000,50000,100000}, fruit.Select(x => x.Value));
+            CollectionAssert.AreEqual(new[] {500,1000,3000,5000,10000,50000,100000,200000}, fruit.Select(x => x.Value));
             foreach (var item in fruit)
             {
                 save.ItemInventory[item.Id] = 3;
@@ -254,16 +265,22 @@ namespace Aoqi.Tests.EditMode
             pet.TalentTier = "王者无敌";
             save.AddItem("quest_key",3);
             save.AddItem("228",2);
+            save.AddItem("327",2);
+            save.AddItem("586",3);
             save.SharedExpPool = 5000000000L;
             save.ActiveHuntMentor = 4;
             save.StarFragments = 79;
             var loaded = PlayerSaveProfile.FromJson(save.ToJson());
             Assert.AreEqual(3,loaded.GetItemCount("quest_key"));
             Assert.AreEqual(2,loaded.ItemInventory[228]);
+            Assert.AreEqual(0, loaded.GetItemCount("327"));
+            Assert.AreEqual(5, loaded.GetItemCount("586"));
+            Assert.AreEqual(5, PlayerSaveProfile.FromJson(loaded.ToJson()).GetItemCount("586"));
             Assert.AreEqual(save.SharedExpPool,loaded.SharedExpPool);
             Assert.AreEqual(4,loaded.ActiveHuntMentor);
             Assert.AreEqual(79,loaded.StarFragments);
-            CollectionAssert.AreEqual(Enumerable.Repeat(55,8),loaded.OwnedPets[0].TalentValues);
+            Assert.AreEqual(440, loaded.OwnedPets[0].TalentValues.Sum());
+            Assert.AreEqual(8, loaded.OwnedPets[0].TalentValues.Distinct().Count());
             pet.TalentTier = "";
             pet.TalentValues = null;
             pet.TalentBP = 10800;

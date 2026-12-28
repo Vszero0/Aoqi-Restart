@@ -183,7 +183,11 @@ namespace Aoqi.Runtime.UI
                 sysSwitchSaveButton.onClick.AddListener(() => GameFlowManager.EnsureInstance().ReturnToTitle());
 
             if (sysDemoGrantButton != null)
-                sysDemoGrantButton.onClick.AddListener(OnDemoGrantAndDamageClicked);
+            {
+                var label = sysDemoGrantButton.GetComponentInChildren<TMPro.TMP_Text>(true);
+                if (label != null) label.text = "领取测试补给包";
+                sysDemoGrantButton.onClick.AddListener(OnTestSuppliesClicked);
+            }
 
             if (hospitalHealButton != null)
                 hospitalHealButton.onClick.AddListener(OnHospitalHealClicked);
@@ -568,15 +572,13 @@ namespace Aoqi.Runtime.UI
                 ShowModal("精灵医院", line);
         }
 
-        void OnDemoGrantAndDamageClicked()
+        void OnTestSuppliesClicked()
         {
             var flow = GameFlowManager.EnsureInstance();
             flow.EnsureDefaultDevSave();
             SetSystemMenuOpen(false);
 
             flow.GrantDemoExperiencePackage();
-            if (qiqiAssistant != null)
-                qiqiAssistant.Say("已发放测试体验包，并模拟了战后损血！快打开【精灵】【战术】或去【精灵医院】体验吧～", "happy", 6.5f);
         }
 
         void RefreshMusicVisual(bool muted)

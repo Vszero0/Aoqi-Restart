@@ -1703,7 +1703,7 @@ namespace Aoqi.Editor
             img.rectTransform.sizeDelta = new Vector2(400f, 66f);
             var btn = img.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
-            var txt = CreateText("Label", img.rectTransform, "[测试] 领取五王体验包+模拟损血", 20, new Color(1f, 0.92f, 0.50f, 1f), TextAlignmentOptions.Center, cnFont);
+            var txt = CreateText("Label", img.rectTransform, "领取测试补给包", 20, new Color(1f, 0.92f, 0.50f, 1f), TextAlignmentOptions.Center, cnFont);
             StretchFull(txt.rectTransform, 10f, 4f);
             return btn;
         }

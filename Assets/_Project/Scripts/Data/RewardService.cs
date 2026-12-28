@@ -59,6 +59,20 @@ namespace Aoqi.Data
     /// </summary>
     public static class RewardService
     {
+        public static IReadOnlyList<RewardEntry> TestSupplies(CultivationConfigs config)
+        {
+            var entries = new List<RewardEntry>
+            {
+                RewardEntry.Currency(CurrencyIds.Gold, 100000, "金币"),
+                RewardEntry.Currency(CurrencyIds.Diamond, 100, "钻石")
+            };
+            foreach (var item in config.Items.Values)
+                if (item.Kind != CultivationItemKind.Potion || item.Id is 451 or 329 or 737)
+                    entries.Add(RewardEntry.Item(item.Id.ToString(CultureInfo.InvariantCulture), 3, item.Name));
+            entries.Add(RewardEntry.Item("1098", 100, "潜能果"));
+            return entries;
+        }
+
         public static RewardGrantResult GrantRewards(
             PlayerSaveProfile profile,
             IReadOnlyList<RewardEntry> entries,

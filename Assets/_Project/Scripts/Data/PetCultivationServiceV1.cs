@@ -10,6 +10,7 @@ namespace Aoqi.Data
     // Frozen prices come from the verified package. All remaining tuning lives here.
     public sealed class CultivationEconomyV1
     {
+        public const string FruitDescription = "配合金币激发或升级精灵潜能，最高 10 级。每次消耗随等级变化。";
         public const string Fruit = "1098", StableFruit = "stable_potential_fruit", Pill = "change_potential";
         public const int Polish = 20000, Recompose = 1000, Exchange = 100;
         public const int CriticalPercent = 5, DropPercent = 25;
@@ -115,7 +116,19 @@ namespace Aoqi.Data
             p.BoundPotentialId = wild ? form.SuitPotentials[rng.Next(form.SuitPotentials.Length)] : form.RecPotential;
             p.TalentValues = fixedTalent?.ToArray() ?? new int[8];
             if (fixedTalent == null)
-                for (int i = 0; i < 8; i++) p.TalentValues[i] = rng.Next(31);
+            {
+                // Draw without replacement while retaining the eight cursor advances.
+                var pool = Enumerable.Range(0, 31).ToArray();
+                for (int i = 0; i < 8; i++)
+                {
+                    int j = rng.Next(pool.Length - i);
+                    p.TalentValues[i] = pool[j];
+                    pool[j] = pool[pool.Length - i - 1];
+                }
+                int stars = PetStatCalculator.Stars(p.TalentValues[0]);
+                if (p.TalentValues.All(v => PetStatCalculator.Stars(v) == stars))
+                    p.TalentValues[7] = stars == 1 ? 11 : 10;
+            }
             p.CultivationRandomCursor = rng.Cursor;
             PetStatCalculator.NormalizeTalent(p);
             p.CurrentHp = p.MaxHp = PetStatCalculatorV1.Compute(data,p).Final[6];
@@ -165,6 +178,8 @@ namespace Aoqi.Data
 
         static readonly int[] Bounds = {0,80,160,240,320,408,497};
         static int Tier(OwnedPetInstance p) => PetStatCalculatorV1.Tier(p.TalentValues.Sum());
+        public static (int Min, int Max) TalentRange(int tier) => (Bounds[tier], Bounds[tier + 1] - 1);
+
         static int[] Generate(ref CultivationRandom rng, int tier)
         {
             int left = Bounds[tier] + rng.Next(Bounds[tier+1] - Bounds[tier]);
