@@ -107,13 +107,7 @@ namespace Aoqi.Runtime.UI
 
         void OpenStarPackage() => OnOpenStarPackageRequested?.Invoke(selected.InstanceId);
 
-        int Recommendation(int index) => index switch
-        {
-            0 => Catalog.Pets[selected.UnitId].AttackChannel == "physical" ? 30 : 31,
-            1 => 32, // 无双
-            _ => 51  // 气吞山河
-        };
-
+        int Recommendation(int index) => StarGodIcon.Recommendation(Catalog.Pets[selected.UnitId].AttackChannel, index);
         void InspectStar(int index, RectTransform anchor)
         {
             var star = Equipped(index);

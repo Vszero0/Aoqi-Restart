@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Linq;
+using System.Collections.Generic;
 
 namespace Aoqi.Data
 {
@@ -103,10 +104,39 @@ namespace Aoqi.Data
             return true;
         }
 
+        public (int Count, int Level, long Exp, long Gain) PreviewDevour(
+            StarGodInstance target, IEnumerable<StarGodInstance> materials)
+        {
+            int count = 0, level = target.Level;
+            long exp = target.Exp, gain = 0;
+            foreach (var food in materials.Distinct())
+            {
+                if (level >= 6) break;
+                if (!TryDevour(target, food, level, exp, out var next)) continue;
+                level = next.Level;
+                exp = next.Exp;
+                gain += next.Gain;
+                count++;
+            }
+            return (count, level, exp, gain);
+        }
+
         public bool Devour(StarGodInstance target, StarGodInstance food)
         {
+            if (target == null || !TryDevour(target, food, target.Level, target.Exp, out var next)) return false;
+            if (next.Owner != null) SetHp(next.Owner, next.Hp);
+            target.Level = next.Level;
+            target.Exp = next.Exp;
+            save.OwnedStarGods.Remove(food);
+            return true;
+        }
+
+        bool TryDevour(StarGodInstance target, StarGodInstance food, int level, long exp,
+            out (int Level, long Exp, long Gain, OwnedPetInstance Owner, int Hp) result)
+        {
+            result = default;
             if (target == food || !Valid(target) || !Valid(food) || target.AwaitingPickup || food.AwaitingPickup ||
-                food.Locked || !Free(food) || target.Level >= 6 ||
+                food.Locked || !Free(food) || level >= 6 ||
                 !data.Stars.TryGetValue(target.ConfigId,out var def)) return false;
             long gain;
             if (data.Stars.TryGetValue(food.ConfigId,out var source))
@@ -117,22 +147,20 @@ namespace Aoqi.Data
                 gain += food.Exp;
             }
             else gain = prices.Essence[food.ConfigId-41];
-            if (target.Exp > long.MaxValue - gain) return false;
-            long exp = target.Exp + gain;
-            int level = target.Level;
+            if (exp > long.MaxValue - gain) return false;
+            exp += gain;
             while (level < 6 && exp >= def.Levels[level].Exp) exp -= def.Levels[level++].Exp;
+            OwnedPetInstance owner = null;
+            int hp = 0;
             if (!Free(target))
             {
-                var owner = save.FindPet(target.EquippedPetInstanceId);
+                owner = save.FindPet(target.EquippedPetInstanceId);
                 var next = new StarGodInstance { InstanceId = target.InstanceId, ConfigId = target.ConfigId, Level = level };
                 if (!Owned(owner) || !owner.EquippedStarGodIds.Contains(target.InstanceId) ||
-                    !Preview(owner,owner.UnitId,owner.Level,owner.TalentValues,owner.EquippedStarGodIds,out int hp,next))
+                    !Preview(owner,owner.UnitId,owner.Level,owner.TalentValues,owner.EquippedStarGodIds,out hp,next))
                     return false;
-                SetHp(owner,hp);
             }
-            target.Level = level;
-            target.Exp = level == 6 ? 0 : exp;
-            save.OwnedStarGods.Remove(food);
+            result = (level, level == 6 ? 0 : exp, gain, owner, hp);
             return true;
         }
     }

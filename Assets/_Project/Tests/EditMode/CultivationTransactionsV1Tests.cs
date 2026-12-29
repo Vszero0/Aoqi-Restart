@@ -258,6 +258,36 @@ namespace Aoqi.Tests.EditMode
         }
 
         [Test]
+        public void DevourPreviewMatchesConsumptionAndLeavesInventoryUntouched()
+        {
+            var target = Star(7);
+            var locked = Star(44);
+            locked.Locked = true;
+            var food = Star(7);
+            food.Level = 2;
+            food.Exp = 7;
+            var inputs = new[] { locked, food, food }.Concat(Enumerable.Range(0, 12).Select(_ => Star(44))).ToArray();
+            int before = save.OwnedStarGods.Count;
+            var one = service.PreviewDevour(target, new[] { locked, food, food });
+            Assert.AreEqual(307, one.Gain);
+            Assert.AreEqual(1, one.Count);
+            var batch = service.PreviewDevour(target, inputs);
+            Assert.AreEqual(before, save.OwnedStarGods.Count);
+            Assert.AreEqual(1, target.Level);
+            Assert.AreEqual(0, target.Exp);
+            Assert.True(service.Devour(target, food));
+            Assert.AreEqual(one.Level, target.Level);
+            Assert.AreEqual(one.Exp, target.Exp);
+            foreach (var item in inputs) service.Devour(target, item);
+            Assert.AreEqual(6, batch.Level);
+            Assert.AreEqual(batch.Level, target.Level);
+            Assert.AreEqual(batch.Exp, target.Exp);
+            Assert.AreEqual(before - save.OwnedStarGods.Count, batch.Count);
+            Assert.Contains(locked, save.OwnedStarGods);
+            Assert.Contains(inputs.Last(), save.OwnedStarGods);
+        }
+
+        [Test]
         public void FusionUsesInvestedXpAndAllRanks()
         {
             foreach (var def in data.Stars.Values)

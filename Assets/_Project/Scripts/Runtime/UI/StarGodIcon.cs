@@ -10,6 +10,13 @@ namespace Aoqi.Runtime.UI
         PetAssetCache.StarClip clip;
         int lastTick;
 
+        internal static int Recommendation(string attackChannel, int index) => index switch
+        {
+            0 => attackChannel == "physical" ? 30 : 31,
+            1 => 32, // 无双
+            _ => 51  // 气吞山河
+        };
+
         internal static void Bind(Image image, PetAssetCache cache, int id, Sprite still)
         {
             if (!image.TryGetComponent<StarGodIcon>(out var player))

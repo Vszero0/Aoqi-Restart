@@ -129,7 +129,11 @@ namespace Aoqi.Runtime.UI
             fusion.name = "ManualFusion";
             fusionText = fusion.GetComponentInChildren<TMP_Text>(true);
             fusion.onClick.AddListener(ManualFusion);
-            ui.Equip.onClick.AddListener(() => ChangeEquipment(-1));
+            ui.Equip.onClick.AddListener(() =>
+            {
+                if (choosingFood) SelectStar(selected);
+                else ChangeEquipment(-1);
+            });
             ui.AutoFusion.onClick.AddListener(() => Feed(null));
             BuildHuntLayout();
             BindSlots(ui.Tray, null);
@@ -138,6 +142,7 @@ namespace Aoqi.Runtime.UI
             ((RectTransform)ui.Wheel[2].Button.transform).anchoredPosition = new Vector2(509, -486);
             BindSlots(ui.Wheel, i =>
             {
+                if (choosingFood) { Toast("请先确认或取消吞噬。"); return; }
                 if (ui.Wheel[i].Star != null) SelectStar(ui.Wheel[i].Star);
                 else if (selected != null && !IsEquipped(selected)) ChangeEquipment(i);
                 else Toast("请先选择背包中的星神！");
@@ -147,9 +152,13 @@ namespace Aoqi.Runtime.UI
                 var candidate = ui.Stars[i].Star;
                 if (!choosingFood) { SelectStar(candidate); return; }
                 if (candidate == selected || candidate.Locked) { Toast("请选择其他未锁定的星神。"); return; }
+                var result = cultivation.PreviewDevour(selected, new[] { candidate });
+                if (result.Count == 0) { Toast("该星神不可作为材料。"); return; }
                 material = candidate;
+                fusion.interactable = true;
                 fusionText.text = "确认吞噬";
-                ui.Details.text = $"{definitions[selected.ConfigId].Name} Lv.{selected.Level} 将吞噬\n{definitions[material.ConfigId].Name} Lv.{material.Level}（消耗后消失）";
+                ui.Details.text = $"{definitions[selected.ConfigId].Name}  Lv.{selected.Level} → Lv.{result.Level}    经验 +{result.Gain}\n" +
+                    $"<color=#FFDA83>将消耗 {definitions[material.ConfigId].Name} Lv.{material.Level}，无法恢复</color>";
             });
             BindSlots(ui.Essences, i => Feed(ui.Essences[i].Star));
             BindSlots(ui.GoldCells, i => { preview = ui.GoldCells[i].Definition; RefreshModal(); });
@@ -345,6 +354,7 @@ namespace Aoqi.Runtime.UI
                 .OrderByDescending(x => definitions[x.ConfigId].SupplyExp).ToArray();
             if (selected != null && !IsEquipped(selected))
                 starPage = Array.IndexOf(stars, selected) / ui.Stars.Length;
+            starHeading.text = $"星神背包  ({stars.Length})";
             RefreshPet();
             RefreshGrids();
         }
@@ -369,6 +379,12 @@ namespace Aoqi.Runtime.UI
                 slot.Button.interactable = entry != null;
                 SetIcon(slot.Icon, entry == null ? null : cache.GetAvatar(entry.UnitId));
                 if (slot.Selection != null) slot.Selection.enabled = entry != null && entry == pet;
+            }
+            recommendationTitle.gameObject.SetActive(pet != null);
+            for (int i = 0; i < recommendations.Length; i++)
+            {
+                recommendations[i].transform.parent.gameObject.SetActive(pet != null);
+                if (pet != null) SetStar(recommendations[i], RecommendedId(i));
             }
             SetIcon(ui.Portrait, pet == null ? null : cache.GetPortrait(pet.UnitId));
             ui.PetName.text = pet == null ? "暂无精灵" : PetAssetCache.GetPetName(pet);
@@ -431,15 +447,46 @@ namespace Aoqi.Runtime.UI
             foreach (var slot in ui.Stars.Concat(ui.Wheel))
                 if (slot.Selection != null) slot.Selection.enabled = star != null && slot.Star == star;
             SetStar(ui.SelectedIcon, star?.ConfigId);
-            ui.Equip.interactable = pet != null && star != null;
-            ui.EquipText.text = star != null && IsEquipped(star) ? "卸下" : "装备";
+            bool equipped = star != null && IsEquipped(star);
+            ui.EquipText.text = equipped ? "卸下" : "装备";
+            ui.Equip.interactable = false;
+            ui.AutoFusion.interactable = false;
             if (star == null)
             {
-                ui.Details.text = "选择星神可装备或卸下\n点击星元升级，一键合成仅消耗星元";
+                ui.Details.text = "选择星神，查看装备与升级效果";
+                long available = essences.Where(x => !x.Locked).Sum(x => (long)definitions[x.ConfigId].SupplyExp);
+                essencePreview.text = $"可用经验 {available}    选择星神后预览升级结果";
                 return;
             }
+
             var def = definitions[star.ConfigId];
-            ui.Details.text = $"{def.Name} Lv.{star.Level}  {def.Describe(star.Level)}\n{Exp(star)}";
+            string status;
+            if (equipped)
+            {
+                status = $"已装备 · {PetAssetCache.GetPetName(pet)}";
+                ui.Equip.interactable = true;
+            }
+            else if (pet == null) status = "暂无精灵";
+            else if (ui.Wheel.Take(3).Any(x => x.Star?.ConfigId == star.ConfigId)) status = "已装备同名星神";
+            else if (!ui.Wheel.Take(3).Any(x => x.Button.interactable && x.Star == null)) status = "暂无空槽";
+            else
+            {
+                status = $"装备战力 +{def.Power[star.Level - 1]}";
+                ui.Equip.interactable = true;
+            }
+            string heading = $"{def.Name} Lv.{star.Level}    <color=#FFDF83>{status}</color>";
+            if (star.Level >= 6)
+            {
+                ui.Details.text = $"{heading}\n已满级";
+                essencePreview.text = "当前星神已满级";
+                return;
+            }
+            long need = Catalog.Stars[star.ConfigId].Levels[star.Level].Exp - star.Exp;
+            ui.Details.text = $"{heading}\n{def.Describe(star.Level)} → <color=#96FFE4>{def.Describe(star.Level + 1)}</color>    还需 {need} 经验";
+            var batch = cultivation.PreviewDevour(star, essences);
+            ui.AutoFusion.interactable = batch.Count > 0;
+            essencePreview.text = batch.Count == 0 ? "暂无可用星元" :
+                $"消耗 {batch.Count} 个星元    经验 +{batch.Gain}    预计 Lv.{batch.Level}";
         }
 
         void ChangeEquipment(int slot)
@@ -472,9 +519,14 @@ namespace Aoqi.Runtime.UI
                 Toast($"融合成功，当前 Lv.{selected.Level}！");
                 return;
             }
-            if (choosingFood) { SelectStar(selected); return; }
+            if (choosingFood) return;
             choosingFood = true;
-            fusionText.text = "取消吞噬";
+            ui.Equip.interactable = true;
+            ui.EquipText.text = "取消吞噬";
+            fusion.interactable = false;
+            fusionText.text = "确认吞噬";
+            ui.AutoFusion.interactable = false;
+            essencePreview.text = "手动吞噬中，请从上方选择材料星神";
             ui.Details.text = "请选择背包中的星神作为材料，确认后材料将消失。";
         }
 

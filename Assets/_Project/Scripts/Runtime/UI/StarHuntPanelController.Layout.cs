@@ -10,6 +10,8 @@ namespace Aoqi.Runtime.UI
         Sprite tile, shardBadge;
         TMP_Text diamonds;
         PetPowerBanner petPower;
+        readonly Image[] recommendations = new Image[3];
+        TMP_Text essencePreview, starHeading, recommendationTitle;
 
         static void Place(RectTransform rt, float x, float y, float w, float h)
         {
@@ -73,17 +75,61 @@ namespace Aoqi.Runtime.UI
             ActionButton(ui.Package, "星神背包", blue, 1719, 763, 176, navy, 6);
             ActionButton(ui.OneKey, "一键猎星", gold, 1519, 926, 176);
             ActionButton(ui.Leave, "离开", blue, 1719, 921, 176, navy, 6);
-            ActionButton(ui.AutoFusion, "一键吞噬星元", ui.Equip.image.sprite, 1120, 958, 266);
-            Place((RectTransform)ui.Hunt.transform, 1453, 958, 252, 75);
-            Place((RectTransform)fusion.transform, 285, 650, 194, 74);
-            Style(fusionText, 28, Color.white, TextAlignmentOptions.Center);
-            Style(ui.EquipText, 28, Color.white, TextAlignmentOptions.Center);
-            foreach (var button in new[] { ui.Hunt, ui.Compound, ui.Close, ui.ModalClose, ui.Exchange })
+            // The recess on pkg_bg is centered at (1232, 979), plus the frame offset (27, 10).
+            var batch = cache.GetIcon("ui/geniusreform/btn_extreme.png") ?? gold;
+            ActionButton(ui.AutoFusion, "一键吞噬星元", batch, 1158, 952, 202);
+            ActionButton(ui.Compound, "碎片合成", blue, 845, 945, 188, navy, 7);
+            ActionButton(ui.Hunt, "前往猎星", blue, 1499, 945, 188, navy, 7);
+            BuildPackageControls();
+            foreach (var button in new[] { ui.Close, ui.ModalClose, ui.Exchange })
                 Hover(button);
 
             BuildBalances();
             BuildHuntEffects();
         }
+
+        void BuildPackageControls()
+        {
+            var parent = ui.PackageView.transform;
+            var socket = ((Image)ui.Wheel[0].Button.targetGraphic).sprite;
+            recommendationTitle = Instantiate(ui.Gold, parent, false);
+            recommendationTitle.name = "RecommendationTitle";
+            recommendationTitle.text = "推荐星神";
+            Place(recommendationTitle.rectTransform, 199, 661, 132, 68);
+            Style(recommendationTitle, 29, Color.white, TextAlignmentOptions.Center);
+            for (int i = 0; i < recommendations.Length; i++)
+            {
+                int index = i;
+                var frame = Picture(parent, $"RecommendedStar{i}", socket);
+                Place(frame.rectTransform, 345 + 78 * i, 661, 68, 68);
+                recommendations[i] = Picture(frame.transform, "Icon", null);
+                Place(recommendations[i].rectTransform, 8, 8, 52, 52);
+                BindPreview(frame, () => pet == null ? null : definitions[RecommendedId(index)], () => null);
+            }
+
+            starHeading = parent.Find("pkg_star_title").GetComponent<TMP_Text>();
+            Place(starHeading.rectTransform, 1050, 70, 432, 54);
+            var essenceHeading = parent.Find("pkg_essence_title").GetComponent<TMP_Text>();
+            Place(essenceHeading.rectTransform, 720, 559, 100, 54);
+            essencePreview = Instantiate(ui.Gold, parent, false);
+            essencePreview.name = "EssencePreview";
+            Place(essencePreview.rectTransform, 836, 559, 692, 54);
+            Style(essencePreview, 25, new Color32(152, 255, 239, 255), TextAlignmentOptions.Left);
+
+            Place(ui.SelectedIcon.rectTransform, 730, 460, 76, 76);
+            Place(ui.Details.rectTransform, 824, 453, 610, 84);
+            Style(ui.Details, 26, Color.white, TextAlignmentOptions.Left);
+            ui.Details.richText = true;
+            Place((RectTransform)ui.Equip.transform, 1450, 463, 172, 66);
+            Place((RectTransform)fusion.transform, 1642, 463, 172, 66);
+            Style(fusionText, 28, Color.white, TextAlignmentOptions.Center);
+            Style(ui.EquipText, 28, Color.white, TextAlignmentOptions.Center);
+            Hover(ui.Equip);
+            Hover(fusion);
+        }
+
+        int RecommendedId(int index) =>
+            StarGodIcon.Recommendation(Catalog.Pets[pet.UnitId].AttackChannel, index);
 
         void Grid(Slot[] slots, bool names = false)
         {
