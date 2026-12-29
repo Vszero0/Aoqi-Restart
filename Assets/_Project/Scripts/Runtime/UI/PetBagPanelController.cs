@@ -602,6 +602,10 @@ namespace Aoqi.Runtime.UI
             ui.Tip.gameObject.SetActive(true);
         }
 
-        void HideTip() => ui.Tip.gameObject.SetActive(false);
+        void HideTip()
+        {
+            starTooltip?.Hide();
+            ui.Tip.gameObject.SetActive(false);
+        }
     }
 }

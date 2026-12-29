@@ -320,6 +320,9 @@ namespace Aoqi.Editor
 
             var view = new HuntPanel.View
             {
+                HuntGrid = AssetDatabase.LoadAssetAtPath<Texture2D>($"{HuntArt}/hunt_grid.png"),
+                BalancePanel = LoadCoreSprite("login_avatar_name.png"),
+                BalanceField = LoadSprite($"{PanelsArtRoot}/PetCollectionV1/wild_pet_title.png"),
                 StarGodIcons = LoadStarGodIcons(),
                 HuntFrame = Picture(frame, "hunt_bg").gameObject,
                 PackageFrame = Picture(frame, "pkg_bg").gameObject,

@@ -72,7 +72,7 @@ namespace Aoqi.Runtime.UI
             flow.EnsureDefaultDevSave();
             var save = flow.ActiveSave;
 
-            if (goldValueText != null) goldValueText.text = $"<b>{save.Gold}</b>";
+            if (goldValueText != null) goldValueText.text = $"<b>{save.Gold:N0}</b>";
             if (ball1CountText != null) ball1CountText.text = $"<b>×{save.GetItemCount("ball_1")}</b>";
             if (ball2CountText != null) ball2CountText.text = $"<b>×{save.GetItemCount("ball_2")}</b>";
             if (ball4OwnedText != null) ball4OwnedText.text = $"系统赠送 · 持有 <b><color=#C43E00>×{save.GetItemCount("ball_4")}</color></b>";
@@ -154,8 +154,9 @@ namespace Aoqi.Runtime.UI
             // Bottom polished pill badges under the golden shelf: Gold | 初级球 | 高级球
             float pillY = 678f;
             float pillH = 60f;
+            Sprite goldSprite = LoadSprite(Path.Combine(basePack, "ui", "currency", "icon_gold.png"));
             goldValueText = CreateStatPill(panelRt, "GoldPill", 762f, pillY, 276f, pillH,
-                null, "金币", new Color(0.16f, 0.26f, 0.44f, 1f), new Color(0.77f, 0.24f, 0.00f, 1f), displayFont);
+                goldSprite, "金币", new Color(0.16f, 0.26f, 0.44f, 1f), new Color(0.77f, 0.24f, 0.00f, 1f), displayFont);
 
             Sprite ball1Sprite = LoadSprite(Path.Combine(iconsDir, "ball_1.png"));
             ball1CountText = CreateStatPill(panelRt, "Ball1Pill", 1058f, pillY, 276f, pillH,

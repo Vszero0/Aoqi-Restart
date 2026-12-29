@@ -132,15 +132,11 @@ namespace Aoqi.Runtime.UI
         TextMeshProUGUI titleLabel;
         TextMeshProUGUI overflowNoteLbl;
         readonly List<SlotView> slotViews = new();
-        RectTransform tooltipRt;
-        TextMeshProUGUI tooltipNameLbl;
-        TextMeshProUGUI tooltipOwnedLbl;
-        TextMeshProUGUI tooltipDescLbl;
+        ItemHoverTooltip tooltip;
         Sprite panelBgSprite;
         Sprite slotBlueSprite;
         Sprite slotPurpleSprite;
         Sprite slotGoldSprite;
-        Sprite tooltipBgSprite;
 
         void Awake()
         {
@@ -166,7 +162,6 @@ namespace Aoqi.Runtime.UI
             slotBlueSprite = assetCache?.LoadExternalSprite("ui/reward_modal/slot_blue.png");
             slotPurpleSprite = assetCache?.LoadExternalSprite("ui/reward_modal/slot_purple.png");
             slotGoldSprite = assetCache?.LoadExternalSprite("ui/reward_modal/slot_gold.png");
-            tooltipBgSprite = assetCache?.LoadExternalSprite("ui/reward_modal/tooltip_bg.png");
 
             // Hide legacy flat white box & legacy placeholder cards (preserve confirmButton's "太棒了" sprite!)
             Sprite okSprite = confirmButton != null && confirmButton.targetGraphic is Image okOldImg ? okOldImg.sprite : null;
@@ -272,7 +267,7 @@ namespace Aoqi.Runtime.UI
             okBtn.onClick.AddListener(Close);
             OfficialUiHoverManager.AttachJuicyButton(okBtn, 1.07f, 0.95f, 1.5f, null, centerPivot: true, brightOnHover: true, preserveAspect: true);
 
-            BuildHoverTooltip(officialPanelRt);
+            tooltip = new ItemHoverTooltip(officialPanelRt, assetCache);
         }
 
         Button BuildArrow(string direction, int step)
@@ -287,7 +282,7 @@ namespace Aoqi.Runtime.UI
             if (image.sprite == null)
             {
                 image.color = Color.clear;
-                var arrow = CreateTooltipLabel(image.rectTransform, "Arrow", 0, 0, 48, 48, 32, new Color32(77, 40, 18, 255));
+                var arrow = ItemHoverTooltip.CreateTooltipLabel(image.rectTransform, "Arrow", 0, 0, 48, 48, 32, new Color32(77, 40, 18, 255));
                 arrow.text = step < 0 ? "<" : ">";
                 arrow.alignment = TextAlignmentOptions.Center;
             }
@@ -375,80 +370,12 @@ namespace Aoqi.Runtime.UI
             return slot;
         }
 
-        void BuildHoverTooltip(RectTransform parent)
-        {
-            var go = new GameObject("ItemTooltip", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            go.transform.SetParent(parent, false);
-            tooltipRt = (RectTransform)go.transform;
-            tooltipRt.anchorMin = tooltipRt.anchorMax = new Vector2(0.5f, 0.5f);
-            tooltipRt.pivot = new Vector2(0f, 1f);
-            tooltipRt.sizeDelta = new Vector2(316f, 150f);
-
-            var bg = go.GetComponent<Image>();
-            if (tooltipBgSprite != null)
-            {
-                bg.sprite = tooltipBgSprite;
-                bg.color = new Color(1f, 1f, 1f, 0.96f);
-            }
-            else
-            {
-                bg.color = new Color32(34, 72, 108, 240);
-            }
-            bg.raycastTarget = false;
-
-            tooltipNameLbl = CreateTooltipLabel(tooltipRt, "Name", 16f, 108f, 284f, 34f, 24f, Color.white);
-            tooltipOwnedLbl = CreateTooltipLabel(tooltipRt, "Owned", 16f, 70f, 284f, 30f, 21f, new Color32(255, 234, 84, 255));
-            tooltipDescLbl = CreateTooltipLabel(tooltipRt, "Desc", 16f, 10f, 284f, 56f, 19f, new Color32(242, 224, 152, 255));
-            tooltipDescLbl.enableWordWrapping = true;
-            tooltipDescLbl.alignment = TextAlignmentOptions.TopLeft;
-
-            go.SetActive(false);
-        }
-
-        static TextMeshProUGUI CreateTooltipLabel(RectTransform parent, string name, float x, float y, float w, float h, float size, Color color)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
-            go.transform.SetParent(parent, false);
-            var rt = (RectTransform)go.transform;
-            rt.anchorMin = rt.anchorMax = Vector2.zero;
-            rt.pivot = Vector2.zero;
-            rt.anchoredPosition = new Vector2(x, y);
-            rt.sizeDelta = new Vector2(w, h);
-            var lbl = go.GetComponent<TextMeshProUGUI>();
-            lbl.fontSize = size;
-            lbl.color = color;
-            lbl.alignment = TextAlignmentOptions.MidlineLeft;
-            lbl.enableWordWrapping = false;
-            lbl.raycastTarget = false;
-            RuntimeChineseFont.ApplyCrispStyle(lbl, useBoldFace: true, withOutline: true,
-                outlineColor: new Color(0.03f, 0.08f, 0.16f, 0.92f), outlineWidth: 0.12f, withShadow: false);
-            return lbl;
-        }
-
         void ShowTooltip(SlotView slot)
         {
-            if (tooltipRt == null || slot == null) return;
-            tooltipNameLbl.text = slot.TooltipName;
-            tooltipOwnedLbl.text = slot.TooltipOwned;
-            tooltipDescLbl.text = slot.TooltipDesc;
-
-            Vector2 center = officialPanelRt.InverseTransformPoint(slot.Rect.position);
-            Vector2 bound = officialPanelRt.rect.size / 2 - Vector2.one * 16f;
-            Vector2 size = tooltipRt.rect.size;
-            float offset = PageLayout.FrameSize / 2 + 8f;
-            float x = center.x + offset;
-            if (x + size.x > bound.x) x = center.x - offset - size.x;
-            tooltipRt.anchoredPosition = new Vector2(
-                Mathf.Clamp(x, -bound.x, bound.x - size.x),
-                Mathf.Clamp(center.y + size.y / 2, -bound.y + size.y, bound.y));
-            tooltipRt.SetAsLastSibling();
-            tooltipRt.gameObject.SetActive(true);
+            if (slot != null) tooltip?.Show(slot.Rect, slot.TooltipName, slot.TooltipOwned, slot.TooltipDesc);
         }
 
-        void HideTooltip()
-        {
-            if (tooltipRt != null) tooltipRt.gameObject.SetActive(false);
-        }
+        void HideTooltip() => tooltip?.Hide();
 
         public void Show(RewardGrantResult result, string customTitle = "恭喜获得以下奖励！")
         {

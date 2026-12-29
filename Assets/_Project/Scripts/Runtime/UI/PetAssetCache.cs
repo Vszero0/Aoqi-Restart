@@ -18,6 +18,7 @@ namespace Aoqi.Runtime.UI
         readonly Dictionary<int, Sprite> grayAvatarCache = new();
         readonly Dictionary<int, Sprite> portraitCache = new();
         readonly Dictionary<string, Sprite> iconCache = new();
+        readonly Dictionary<int, StarClip> starClips = new();
         readonly Dictionary<int, IdleAnimClip> idleCache = new();
         readonly List<UnityEngine.Object> runtimeOwned = new();
 
@@ -66,6 +67,7 @@ namespace Aoqi.Runtime.UI
             portraitCache.Clear();
             iconCache.Clear();
             idleCache.Clear();
+            starClips.Clear();
         }
 
         // Flash file IDs differ from the serialized prefab enum indices.
@@ -233,11 +235,56 @@ namespace Aoqi.Runtime.UI
             return clip;
         }
 
+        internal sealed class StarClip
+        {
+            readonly string directory;
+            readonly Sprite[] frames;
+            readonly PetAssetCache cache;
+
+            internal StarClip(PetAssetCache cache, string directory)
+            {
+                this.cache = cache;
+                this.directory = directory;
+                frames = new Sprite[Directory.GetFiles(directory, "*.png").Length];
+            }
+
+            // Decode only the current frame, once per star ID across all panels.
+            internal Sprite Sample(int tick, Sprite fallback)
+            {
+                if (frames.Length == 0) return fallback;
+                int frame = tick % frames.Length;
+                return frames[frame] ??= cache.LoadSpriteFile(Path.Combine(directory, $"{frame + 1}.png")) ?? fallback;
+            }
+        }
+
+        internal StarClip GetStarClip(int id)
+        {
+            if (starClips.TryGetValue(id, out var clip)) return clip;
+            string pack = GameFlowManager.ResolveExternalBasePackDir();
+            string folder = Path.Combine(pack, "ui", "stargods", $"sg_{id}");
+            if (!Directory.Exists(folder))
+            {
+                // Existing local Flash exports live beside ExternalData in the source workspace.
+                string source = Path.GetFullPath(Path.Combine(pack, "..", "..", "..", "LocalAssets",
+                    "work", "cultivation_stage2a", "icon_exports_sp", $"sg_{id}"));
+                if (!Directory.Exists(source)) return starClips[id] = null;
+                var clips = Directory.GetDirectories(source, $"DefineSprite_*_mmo.stargodres.StarGod{id}");
+                if (clips.Length == 0) return starClips[id] = null;
+                folder = clips[0];
+            }
+            return starClips[id] = new StarClip(this, folder);
+        }
+
         internal Sprite LoadExternalSprite(string relativePath, Rect? region = null, Vector4 border = default, Color32? maskColor = null)
         {
             string fullPath = Path.Combine(
                 GameFlowManager.ResolveExternalBasePackDir(),
                 relativePath.Replace('/', Path.DirectorySeparatorChar));
+            return LoadSpriteFile(fullPath, region, border, maskColor);
+        }
+
+        Sprite LoadSpriteFile(string fullPath, Rect? region = null, Vector4 border = default, Color32? maskColor = null)
+        {
             if (!File.Exists(fullPath)) return null;
             try
             {

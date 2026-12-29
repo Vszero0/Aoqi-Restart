@@ -39717,6 +39717,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   ui:
+    HuntGrid: {fileID: 2800000, guid: dabab8b4d95e40949a5211146af7274f, type: 3}
+    BalancePanel: {fileID: 21300000, guid: c52698c4ea1226c4da82c74efe62d038, type: 3}
+    BalanceField: {fileID: 21300000, guid: bd007e7dd4f8ae043aba862717382cc2, type: 3}
     StarGodIcons:
     - Id: 10
       Sprite: {fileID: 21300000, guid: fe1216342e1d45fa930791e866cc216b, type: 3}

@@ -9,6 +9,7 @@ namespace Aoqi.Runtime.UI
     public sealed partial class PetBagPanelController
     {
         public event Action<string> OnOpenStarPackageRequested;
+        ItemHoverTooltip starTooltip;
         readonly Image[] recommendations = new Image[3];
         readonly GameObject[] starLocks = new GameObject[3];
 
@@ -23,6 +24,7 @@ namespace Aoqi.Runtime.UI
         void BindStarPage()
         {
             var page = Dev.Hunt.transform.parent;
+            starTooltip = new ItemHoverTooltip((RectTransform)transform, cache);
             Dev.Hunt.onClick.AddListener(() => OnOpenStarHuntRequested?.Invoke());
 
             TMP_Text Caption(Transform parent, string text, float size)
@@ -59,16 +61,20 @@ namespace Aoqi.Runtime.UI
 
             var recommended = Caption(page, "推荐星神", 26);
             PlaceStarPart(recommended, 1076, 569, 148, 36);
-            var socket = CultIcon("star_slot") ?? Dev.Wheel[0].image.sprite;
+            // WorldScene and the prefab both serialize the frame on the slot itself.
+            // Use Unity's object check so missing Sprite references also fall back.
+            var socket = Dev.Wheel[0].image.sprite;
+            if (!socket) socket = CultIcon("star_slot");
             for (int i = 0; i < Dev.Wheel.Length; i++)
             {
                 var slot = Dev.Wheel[i];
                 slot.gameObject.SetActive(i < 3);
                 if (i >= 3) continue;
                 int index = i;
-                slot.image.sprite = socket;
+                if (socket) slot.image.sprite = socket;
+                slot.image.color = slot.image.sprite ? Color.white : Color.clear;
                 PlaceStarPart(slot, i == 0 ? 1364 : i == 1 ? 1216 : 1512, i == 0 ? 222 : 412, 144, 144);
-                PlaceStarPart(Dev.WheelIcons[i], 20, 14, 104, 104);
+                PlaceStarPart(Dev.WheelIcons[i], 20, 20, 104, 104);
                 PlaceStarPart(Dev.StarNames[i], -8, 94, 160, 32);
                 BindDetail(slot, anchor => InspectStar(index, anchor));
                 slot.onClick.AddListener(() =>
@@ -86,15 +92,15 @@ namespace Aoqi.Runtime.UI
                 PlaceStarPart(Art(padlock.transform, "Top", null, gold), 7, -19, 28, 5);
                 PlaceStarPart(Art(padlock.transform, "Key", null, Color.black), 18, 9, 6, 12);
 
-                var frame = Art(page, $"RecommendedStar{i}", socket, Color.white);
+                var frame = Art(page, $"RecommendedStar{i}", socket, socket ? Color.white : Color.clear);
                 PlaceStarPart(frame, 1080 + 56 * i, 607, 54, 54);
                 frame.raycastTarget = true;
                 recommendations[i] = Art(frame.transform, "Icon", null, Color.white);
-                PlaceStarPart(recommendations[i], 5, 5, 44, 44);
+                PlaceStarPart(recommendations[i], 7, 7, 40, 40);
                 BindDetail(frame, anchor =>
                 {
                     var def = StarHuntPanelController.Present(Catalog.Stars[Recommendation(index)], Config);
-                    ShowDetailTooltip(anchor, def.Name, $"满级效果  {def.Describe(6)}\n战力 +{def.Power[5]}");
+                    starTooltip.ShowStar(anchor, Save, def);
                 });
             }
         }
@@ -113,7 +119,7 @@ namespace Aoqi.Runtime.UI
             var star = Equipped(index);
             if (star == null) return;
             var def = StarHuntPanelController.Present(Catalog.Stars[star.ConfigId], Config);
-            ShowDetailTooltip(anchor, def.Name, $"等级  {star.Level}\n{def.Describe(star.Level)}    战力 +{def.Power[star.Level - 1]}");
+            starTooltip.ShowStar(anchor, Save, def, star);
         }
 
         void RenderStarPage()
@@ -123,8 +129,9 @@ namespace Aoqi.Runtime.UI
             for (int i = 0; i < 3; i++)
             {
                 var star = Equipped(i);
-                SetIcon(recommendations[i], GetStarIcon(Recommendation(i)));
-                SetIcon(Dev.WheelIcons[i], star == null ? null : GetStarIcon(star.ConfigId));
+                int id = Recommendation(i);
+                StarGodIcon.Bind(recommendations[i], cache, id, GetStarIcon(id));
+                StarGodIcon.Bind(Dev.WheelIcons[i], cache, star?.ConfigId ?? 0, star == null ? null : GetStarIcon(star.ConfigId));
                 Dev.Wheel[i].interactable = i < open;
                 starLocks[i].SetActive(i >= open);
                 Dev.StarNames[i].text = i >= open ? $"{template.StarGodSlotLevels[i]}级解锁" :

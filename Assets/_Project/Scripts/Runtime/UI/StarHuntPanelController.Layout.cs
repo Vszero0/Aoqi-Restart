@@ -1,0 +1,183 @@
+using Aoqi.Data;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Aoqi.Runtime.UI
+{
+    public sealed partial class StarHuntPanelController
+    {
+        Sprite tile, shardBadge;
+        TMP_Text diamonds;
+
+        static void Place(RectTransform rt, float x, float y, float w, float h)
+        {
+            rt.anchorMin = rt.anchorMax = rt.pivot = Vector2.up;
+            rt.anchoredPosition = new Vector2(x, -y);
+            rt.sizeDelta = new Vector2(w, h);
+        }
+
+        static Image Picture(Transform parent, string name, Sprite sprite)
+        {
+            var image = new GameObject(name, typeof(Image)).GetComponent<Image>();
+            image.transform.SetParent(parent, false);
+            image.raycastTarget = false;
+            image.sprite = sprite;
+            return image;
+        }
+
+        static void Style(TMP_Text text, float size, Color color, TextAlignmentOptions alignment, Color? outline = null)
+        {
+            text.raycastTarget = false;
+            text.enableWordWrapping = false;
+            text.fontSize = text.fontSizeMax = size;
+            text.fontSizeMin = 20;
+            text.enableAutoSizing = true;
+            text.margin = Vector4.zero;
+            text.alignment = alignment;
+            text.color = color;
+            RuntimeChineseFont.ApplyCrispStyle(text as TextMeshProUGUI, outlineColor: outline, outlineWidth: .1f, withShadow: false);
+        }
+
+        void BuildHuntLayout()
+        {
+            // One empty cell from the supplied 712 x 154 reference, shared by all 20 hit areas.
+            tile = Sprite.Create(ui.HuntGrid, new Rect(5, 77, 73, 72), Vector2.one * .5f,
+                100, 0, SpriteMeshType.FullRect);
+            Grid(ui.Tray);
+            Grid(ui.Stars);
+            Grid(ui.Essences);
+            Grid(ui.GoldCells, true);
+            var previewSlot = ui.CompoundModal.transform.Find("compound_preview_slot");
+            previewSlot.GetComponent<Image>().sprite = tile;
+            previewSlot.Find("Selection").gameObject.SetActive(false);
+
+            // The equipment wheel uses the original circular socket from the cultivation pack.
+            var socket = cache.GetIcon("ui/cultivation_v1/star_slot.png");
+            foreach (var slot in ui.Wheel)
+            {
+                ((Image)slot.Button.targetGraphic).sprite = socket;
+                slot.Selection.sprite = ui.Pets[0].Selection.sprite;
+                Place(slot.Selection.rectTransform, -4, -4, 144, 144);
+            }
+
+            var blue = cache.GetIcon("ui/minimaps/ui/official_pill_normal.png") ?? ui.Exchange.image.sprite;
+            var gold = cache.GetIcon("ui/kingroad/button.png") ?? ui.Exchange.image.sprite;
+            var navy = new Color32(11, 44, 137, 255);
+            // The blue plate has a glint above the rim. Align the faces with the two tray rows.
+            ActionButton(ui.Catch, "全部拾取", blue, 1519, 763, 176, navy, 6);
+            ActionButton(ui.Package, "星神背包", blue, 1719, 763, 176, navy, 6);
+            ActionButton(ui.OneKey, "一键猎星", gold, 1519, 926, 176);
+            ActionButton(ui.Leave, "离开", blue, 1719, 921, 176, navy, 6);
+            ActionButton(ui.AutoFusion, "一键吞噬星元", ui.Equip.image.sprite, 1120, 958, 266);
+            Place((RectTransform)ui.Hunt.transform, 1453, 958, 252, 75);
+            Place((RectTransform)fusion.transform, 285, 650, 194, 74);
+            Style(fusionText, 28, Color.white, TextAlignmentOptions.Center);
+            Style(ui.EquipText, 28, Color.white, TextAlignmentOptions.Center);
+            foreach (var button in new[] { ui.Hunt, ui.Compound, ui.Close, ui.ModalClose, ui.Exchange })
+                Hover(button);
+
+            BuildBalances();
+            BuildHuntEffects();
+        }
+
+        void Grid(Slot[] slots, bool names = false)
+        {
+            foreach (var slot in slots)
+            {
+                var frame = (Image)slot.Button.targetGraphic;
+                frame.sprite = tile;
+                Place(frame.rectTransform, 0, 0, 136, 136);
+                slot.Selection.sprite = ui.Pets[0].Selection.sprite;
+                Place(slot.Selection.rectTransform, -4, -4, 144, 144);
+                if (names) continue;
+                ((RectTransform)slot.Button.transform).sizeDelta = new Vector2(136, 136);
+                Place(slot.Icon.rectTransform, 21, 6, 94, 94);
+                Place(slot.Label.rectTransform, 4, 98, 128, 34);
+                Style(slot.Label, 24, Color.white, TextAlignmentOptions.Center);
+            }
+        }
+
+        static void Hover(Button button)
+        {
+            var effect = button.GetComponent<UiHoverJuicyButton>() ?? button.gameObject.AddComponent<UiHoverJuicyButton>();
+            effect.Configure(button, 1.055f, .95f, 4, null, true, true, true);
+        }
+
+        void ActionButton(Button button, string caption, Sprite face, float x, float y, float width,
+            Color? outline = null, float captionOffset = 0)
+        {
+            float height = width * face.rect.height / face.rect.width;
+            Place((RectTransform)button.transform, x, y, width, height);
+            button.image.sprite = face;
+            var label = Instantiate(ui.Gold, button.transform, false);
+            label.name = "Caption";
+            label.text = caption;
+            Place(label.rectTransform, 8, captionOffset, width - 16, height - 3);
+            Style(label, button == ui.AutoFusion ? 28 : 30, Color.white, TextAlignmentOptions.Center,
+                outline ?? new Color32(116, 44, 5, 255));
+            Hover(button);
+        }
+
+        void BuildBalances()
+        {
+            var parent = ui.HuntView.transform;
+            var pill = parent.Find("fragment_pill").GetComponent<Image>();
+            pill.gameObject.SetActive(false);
+            // Keep the opaque lower half over the baked-in gold counter at y=75..116.
+            var panel = Picture(parent, "Balances", ui.BalancePanel ? ui.BalancePanel : pill.sprite).rectTransform;
+            Place(panel, 18, 6, 350, 140);
+            diamonds = Instantiate(ui.Gold, panel, false);
+            diamonds.name = "Diamonds";
+
+            // Reuse the shard emblem above the lettering on the synthesis shortcut.
+            var shortcut = ui.Shortcut.image.sprite;
+            var rect = shortcut.rect;
+            rect.yMin += rect.height * .30f;
+            shardBadge = Sprite.Create(shortcut.texture, rect, Vector2.one * .5f, 100, 0, SpriteMeshType.FullRect);
+            Row(8, "钻石", cache.GetIcon("ui/currency/icon_diamond.png"), diamonds);
+            Row(51, "金币", cache.GetIcon("ui/currency/icon_gold.png"), ui.Gold);
+            Row(94, "金色星神碎片", shardBadge, ui.Fragments);
+            Place((RectTransform)ui.Shortcut.transform, 378, 28, 100, 97);
+            Hover(ui.Shortcut);
+            Place(ui.Toast.rectTransform, 486, 0, 1380, 80);
+
+            void Row(int y, string title, Sprite icon, TMP_Text value)
+            {
+                var badge = Picture(panel, title, icon);
+                badge.preserveAspect = true;
+                badge.enabled = icon;
+                Place(badge.rectTransform, 10, y, 40, 38);
+                var label = Instantiate(ui.Gold, panel, false);
+                label.name = "CurrencyName";
+                label.text = title;
+                Style(label, 23, Color.white, TextAlignmentOptions.Left);
+                Place(label.rectTransform, 54, y, 144, 38);
+                var field = Picture(panel, "Amount", ui.BalanceField ? ui.BalanceField : pill.sprite);
+                field.type = Image.Type.Sliced;
+                Place(field.rectTransform, 200, y, 140, 38);
+                value.transform.SetParent(field.transform, false);
+                Place(value.rectTransform, 6, 0, 128, 38);
+                Style(value, 26, new Color32(137, 255, 255, 255), TextAlignmentOptions.Center);
+                value.richText = true;
+                value.characterSpacing = 0;
+                value.enableKerning = false;
+            }
+        }
+
+        static string Digits(long value) => $"<mspace=0.66em>{value}</mspace>";
+
+        void RefreshBalances()
+        {
+            ui.Gold.text = Digits(Save.Gold);
+            diamonds.text = Digits(Save.GetCurrency(CurrencyIds.Diamond));
+            ui.Fragments.text = Digits(Save.StarFragments);
+        }
+
+        void OnDestroy()
+        {
+            if (tile) Destroy(tile);
+            if (shardBadge) Destroy(shardBadge);
+        }
+    }
+}

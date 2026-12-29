@@ -265,9 +265,13 @@ namespace Aoqi.Tests.EditMode
                 Assert.IsTrue(File.Exists(art + "power_banner.png"));
                 Assert.AreEqual(10, Enumerable.Range(0, 10).Select(i =>
                     Convert.ToBase64String(File.ReadAllBytes(art + $"power_digit_{i}.png"))).Distinct().Count());
-                CollectionAssert.AreEqual(File.ReadAllBytes(art + "btn_keep_old.png"),
-                    File.ReadAllBytes(art + "btn_replace_new.png"));
+                Assert.IsTrue(File.Exists(art + "btn_keep_old.png"));
+                Assert.IsTrue(File.Exists(art + "btn_replace_new.png"));
                 Assert.IsTrue(File.Exists(art + "btn_extreme.png"));
+                StringAssert.Contains("ui/geniusreform/btn_keep_old.png", code);
+                StringAssert.Contains("ui/geniusreform/btn_replace_new.png", code);
+                StringAssert.Contains("withOutline: false", code);
+                StringAssert.Contains("enableVertexGradient = true", code);
             }
         }
 
@@ -281,6 +285,22 @@ namespace Aoqi.Tests.EditMode
             save.AddItem("737", 1);
             Assert.IsTrue(svc.UseTalentPotion(pet, 737));
             Assert.AreEqual(5, PetStatCalculatorV1.Compute(data, pet).Tier);
+
+            // Verify Tier 4 -> Tier 5 promotion always produces a valid pending candidate without mutating live talents first.
+            var tier4Pet = svc.AcquirePet(1, PetSourceV1.Gift, 100, new[] { 45, 45, 45, 45, 45, 45, 45, 45 });
+            Assert.AreEqual(4, PetStatCalculatorV1.Compute(data, tier4Pet).Tier);
+            bool promotedToKing = false;
+            for (int tries = 0; tries < 60 && !promotedToKing; tries++)
+            {
+                Assert.IsTrue(svc.RollTalentReform(tier4Pet));
+                Assert.IsNotNull(tier4Pet.PendingTalentCandidate);
+                Assert.AreEqual(4, PetStatCalculatorV1.Compute(data, tier4Pet).Tier);
+                int candTier = PetStatCalculatorV1.Tier(tier4Pet.PendingTalentCandidate.Sum());
+                promotedToKing = candTier == 5;
+                Assert.IsTrue(svc.ResolveTalent(tier4Pet, promotedToKing));
+            }
+            Assert.IsTrue(promotedToKing, "Tier 4 gold reform must promote to Tier 5 King via pending compare flow.");
+            Assert.AreEqual(5, PetStatCalculatorV1.Compute(data, tier4Pet).Tier);
 
             // King tier: ordinary gold cultivation is blocked, same-tier recompose is allowed.
             Assert.IsFalse(svc.RollTalentReform(pet));

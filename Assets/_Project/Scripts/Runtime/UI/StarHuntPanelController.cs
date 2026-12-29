@@ -9,7 +9,7 @@ using UnityEngine.UI;
 
 namespace Aoqi.Runtime.UI
 {
-    public sealed class StarHuntPanelController : MonoBehaviour
+    public sealed partial class StarHuntPanelController : MonoBehaviour
     {
         // === SECTION MAP ===
         // View & bindings → Open / ShowPackage → RefreshHunt → RefreshPackage
@@ -37,6 +37,8 @@ namespace Aoqi.Runtime.UI
         [Serializable]
         public struct View
         {
+            public Texture2D HuntGrid;
+            public Sprite BalancePanel, BalanceField;
             public IdSprite[] StarGodIcons;
             public GameObject HuntFrame, PackageFrame, HuntView, PackageView, CompoundModal;
             public Button[] Mentors;
@@ -62,6 +64,7 @@ namespace Aoqi.Runtime.UI
         CultivationV1Catalog Catalog => Flow.CultivationV1;
         PetCultivationServiceV1 cultivation;
         Dictionary<int, StarGodDefinition> definitions;
+        ItemHoverTooltip starTooltip;
         Dictionary<int, Sprite> icons;
         readonly List<StarGodInstance> tray = new();
         List<OwnedPetInstance> pets;
@@ -95,6 +98,10 @@ namespace Aoqi.Runtime.UI
         {
             if (bound || ui.Leave == null) return;
             bound = true;
+            starTooltip = new ItemHoverTooltip((RectTransform)transform, cache);
+            ui.Tooltip.gameObject.SetActive(false);
+            BindPreview(ui.SelectedIcon, () => selected == null ? null : definitions[selected.ConfigId], () => selected);
+            BindPreview(ui.PreviewIcon, () => preview, () => null);
             icons = ui.StarGodIcons.ToDictionary(x => x.Id, x => x.Sprite);
             for (int i = 0; i < ui.Mentors.Length; i++)
             {
@@ -120,11 +127,11 @@ namespace Aoqi.Runtime.UI
             }
             fusion = Instantiate(ui.Equip, ui.Equip.transform.parent, false);
             fusion.name = "ManualFusion";
-            ((RectTransform)fusion.transform).anchoredPosition = new Vector2(300, -638);
             fusionText = fusion.GetComponentInChildren<TMP_Text>(true);
             fusion.onClick.AddListener(ManualFusion);
             ui.Equip.onClick.AddListener(() => ChangeEquipment(-1));
             ui.AutoFusion.onClick.AddListener(() => Feed(null));
+            BuildHuntLayout();
             BindSlots(ui.Tray, null);
             for (int i = 3; i < ui.Wheel.Length; i++) ui.Wheel[i].Button.gameObject.SetActive(false);
             ((RectTransform)ui.Wheel[1].Button.transform).anchoredPosition = new Vector2(119, -486);
@@ -219,6 +226,7 @@ namespace Aoqi.Runtime.UI
         void ShowPackage(bool package)
         {
             ShowModal(false);
+            FinishFlights();
             ui.HuntFrame.SetActive(!package);
             ui.HuntView.SetActive(!package);
             ui.PackageFrame.SetActive(package);
@@ -253,13 +261,13 @@ namespace Aoqi.Runtime.UI
         void RefreshHunt()
         {
             HideTip();
-            ui.Gold.text = Save.Gold.ToString();
-            ui.Fragments.text = $"星神碎片：{Save.StarFragments}";
+            RefreshBalances();
             for (int i = 0; i < ui.Mentors.Length; i++)
             {
                 // Dim mentors remain clickable so the player can see how to light them.
                 ui.Mentors[i].image.color = Lit(i) ? Color.white : new Color(.42f, .42f, .48f, 1);
                 ui.Glows[i].enabled = Lit(i);
+                mentorHalos[i].enabled = Lit(i);
                 ui.Costs[i].text = $"{Catalog.HuntGold[i]} 金币";
             }
             for (int i = 0; i < ui.Tray.Length; i++)
@@ -282,6 +290,7 @@ namespace Aoqi.Runtime.UI
             Flow.SaveActive();
             tray.Add(got);
             RefreshHunt();
+            LaunchStar(tray.Count - 1, index);
             var def = definitions[got.ConfigId];
             string lit = !nextWasLit && Lit(index + 1) ? $"点亮了「{MentorNames[index + 1]}」！" : "";
             Toast($"获得【{QualityNames[(int)def.Quality]}】{def.Name}！{lit}");
@@ -292,6 +301,7 @@ namespace Aoqi.Runtime.UI
             if (tray.Count >= ui.Tray.Length) { Toast("猎星盘已满，请先收取！"); return; }
             int limit = Math.Min(10, ui.Tray.Length - tray.Count);
             int before = Save.StarFragments, count = 0;
+            int[] origins = new int[limit];
             int[] totals = new int[4];
             string reason = "";
             while (count < limit)
@@ -305,17 +315,20 @@ namespace Aoqi.Runtime.UI
                 var got = cultivation.Hunt(m);
                 if (got == null) { reason = "请先兑换碎片！"; break; }
                 tray.Add(got);
+                origins[count] = m;
                 totals[(int)definitions[got.ConfigId].Quality]++;
                 count++;
             }
             if (count > 0) Flow.SaveActive();
             RefreshHunt();
+            for (int i = 0; i < count; i++) LaunchStar(tray.Count - count + i, origins[i], i * .065f);
             Toast(count == 0 ? reason :
                 $"一键猎星 ×{count}：金×{totals[2]} 紫×{totals[1]} 蓝×{totals[0]} 星元×{totals[3]}，星神碎片 +{Save.StarFragments - before}！{reason}");
         }
 
         void Collect()
         {
+            FinishFlights();
             int count = tray.RemoveAll(cultivation.Pickup);
             if (count > 0) Flow.SaveActive();
             RefreshHunt();
@@ -413,7 +426,7 @@ namespace Aoqi.Runtime.UI
             fusionText.text = "吞噬星神";
             foreach (var slot in ui.Stars.Concat(ui.Wheel))
                 if (slot.Selection != null) slot.Selection.enabled = star != null && slot.Star == star;
-            SetIcon(ui.SelectedIcon, star == null ? null : icons[star.ConfigId]);
+            SetStar(ui.SelectedIcon, star?.ConfigId);
             ui.Equip.interactable = pet != null && star != null;
             ui.EquipText.text = star != null && IsEquipped(star) ? "卸下" : "装备";
             if (star == null)
@@ -494,14 +507,14 @@ namespace Aoqi.Runtime.UI
                 slot.Definition = def;
                 slot.Button.gameObject.SetActive(def != null);
                 if (def == null) continue;
-                SetIcon(slot.Icon, icons[def.Id]);
+                SetStar(slot.Icon, def.Id);
                 slot.Label.text = def.Name;
                 slot.Selection.enabled = def == preview;
             }
-            SetIcon(ui.PreviewIcon, icons[preview.Id]);
+            SetStar(ui.PreviewIcon, preview.Id);
             ui.PreviewName.text = preview.Name;
             ui.PreviewDesc.text = $"Lv.1：{preview.Describe(1)}\n满级 Lv.6：{preview.Describe(6)}\n满级战力：+{preview.Power[5]}";
-            ui.FragmentCount.text = $"碎片：{Save.StarFragments} / {CultivationEconomyV1.Exchange}";
+            ui.FragmentCount.text = $"金色星神碎片  {Digits(Save.StarFragments)} / {CultivationEconomyV1.Exchange}";
             ui.FragmentCount.color = Save.StarFragments >= CultivationEconomyV1.Exchange ?
                 new Color32(15, 111, 42, 255) : new Color32(216, 51, 33, 255);
         }
@@ -534,7 +547,7 @@ namespace Aoqi.Runtime.UI
             slot.Star = star;
             slot.Definition = star == null ? null : definitions[star.ConfigId];
             slot.Button.interactable = star != null;
-            SetIcon(slot.Icon, star == null ? null : icons[star.ConfigId]);
+            SetStar(slot.Icon, star?.ConfigId);
             if (slot.Selection != null) slot.Selection.enabled = star != null && star == selected;
             if (slot.Label == null) return;
             if (star == null) { slot.Label.text = ""; return; }
@@ -543,37 +556,27 @@ namespace Aoqi.Runtime.UI
             slot.Label.text = def.Quality == StarQuality.Essence ? $"+{def.SupplyExp}" : $"Lv.{star.Level}";
         }
 
-        void ShowTip(Slot slot)
+        void SetStar(Image image, int? id) =>
+            StarGodIcon.Bind(image, cache, id ?? 0, id.HasValue ? icons[id.Value] : null);
+
+        void BindPreview(Image image, Func<StarGodDefinition> definition, Func<StarGodInstance> instance)
         {
-            var def = slot.Definition;
-            if (def == null) return;
-            int level = slot.Star == null ? 1 : slot.Star.Level;
-            string progress = def.Quality == StarQuality.Essence ? "" : slot.Star == null ? $"满级：{def.Describe(6)}" : Exp(slot.Star);
-            ui.TipText.text = def.Quality == StarQuality.Essence ?
-                $"<color=#FFFFFF>{def.Name}</color>\n<color=#FFCC00>{def.Describe(level)}\n可被星神吞噬以提升等级</color>" :
-                $"<color=#FFFFFF>{def.Name}  Lv.{level}  【{QualityNames[(int)def.Quality]}】</color>\n<color=#FFCC00>{def.Describe(level)}\n战力 +{def.Power[level - 1]}\n{progress}</color>";
-            var root = (RectTransform)transform;
-            var anchor = (RectTransform)slot.Button.transform;
-            var center = root.InverseTransformPoint(anchor.TransformPoint(anchor.rect.center));
-            var tip = ui.Tooltip;
-            float prefH = Mathf.Clamp(ui.TipText.GetPreferredValues(ui.TipText.text, 412f, Mathf.Infinity).y + 52f, 180f, 360f);
-            tip.sizeDelta = new Vector2(460f, prefH);
-            var bounds = root.rect;
-            var rect = tip.rect;
-            float edge = anchor.rect.width * .5f + 12;
-            float left = center.x + edge;
-            if (left + rect.width > bounds.xMax) left = center.x - edge - rect.width;
-            float maxTop = (ui.HuntView.activeSelf && !ui.CompoundModal.activeSelf)
-                ? bounds.yMax - 722f - rect.yMax
-                : bounds.yMax - rect.yMax;
-            tip.localPosition = new Vector3(
-                Mathf.Clamp(left - rect.xMin, bounds.xMin - rect.xMin, bounds.xMax - rect.xMax),
-                Mathf.Clamp(center.y - rect.center.y, bounds.yMin - rect.yMin, maxTop), 0);
-            tip.SetAsLastSibling();
-            tip.gameObject.SetActive(true);
+            image.raycastTarget = true;
+            var hover = image.GetComponent<SkillHoverTrigger>() ?? image.gameObject.AddComponent<SkillHoverTrigger>();
+            hover.Enter = () => ShowStar(image.rectTransform, definition(), instance());
+            hover.Exit = HideTip;
         }
 
-        void HideTip() => ui.Tooltip.gameObject.SetActive(false);
+        void ShowTip(Slot slot) => ShowStar((RectTransform)slot.Button.transform, slot.Definition, slot.Star);
+
+        void ShowStar(RectTransform anchor, StarGodDefinition def, StarGodInstance star)
+        {
+            if (def == null) return;
+            string progress = star != null && def.Quality != StarQuality.Essence ? Exp(star) : null;
+            starTooltip.ShowStar(anchor, Save, def, star, progress);
+        }
+
+        void HideTip() => starTooltip?.Hide();
 
         void Toast(string message)
         {
@@ -584,6 +587,7 @@ namespace Aoqi.Runtime.UI
 
         void Update()
         {
+            if (bound && ui.HuntView.activeSelf && !ui.CompoundModal.activeSelf) AnimateHunt();
             if (ui.Toast.gameObject.activeSelf && Time.unscaledTime >= toastUntil)
                 ui.Toast.gameObject.SetActive(false);
         }
