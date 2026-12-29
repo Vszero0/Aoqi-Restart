@@ -214,7 +214,11 @@ namespace Aoqi.Runtime.Flow
         public int ResolvePetMaxHp(int unitId, int level)
         {
             if (FullUnitCatalog != null && FullUnitCatalog.ContainsKey(unitId))
-                return CalculatedHp(new OwnedPetInstance { UnitId = unitId, Level = level });
+            {
+                var preview = new OwnedPetInstance { UnitId = unitId, Level = level };
+                PetStatCalculator.NormalizeTalent(preview);
+                return CalculatedHp(preview);
+            }
             return ClassicStarterIds.GetDefaultMaxHp(unitId);
         }
 
@@ -341,7 +345,7 @@ namespace Aoqi.Runtime.Flow
                 pet.BoundPotentialId = CultivationV1.Pets[normalized].RecPotential;
                 pet.Level = 10;
                 pet.Exp = PetProgressionService.GetRequiredTotalExp(ProgressionConfig, normalized, 10);
-                pet.CurrentHp = pet.MaxHp = ResolvePetMaxHp(normalized, 10);
+                pet.CurrentHp = pet.MaxHp = CalculatedHp(pet);
             }
             ActiveSave.CollectedUnitIds.Clear();
             ActiveSave.CollectedUnitIds.Add(normalized);
