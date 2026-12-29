@@ -37,7 +37,7 @@ namespace Aoqi.Runtime.UI
                 halo.transform.SetSiblingIndex(portrait.GetSiblingIndex());
                 halo.rectTransform.sizeDelta = Vector2.one * portrait.rect.width * 2.35f;
                 halo.rectTransform.localPosition = Center(parent, portrait);
-                OfficialUiHoverManager.CenterPivotWithoutMoving(ui.Glows[i].rectTransform);
+                ui.Glows[i].gameObject.SetActive(false);
             }
         }
 
@@ -51,9 +51,6 @@ namespace Aoqi.Runtime.UI
                 float wave = Mathf.Sin(now * 3.2f + i);
                 halo.rectTransform.localScale = Vector3.one * (1 + .08f * wave);
                 halo.canvasRenderer.SetAlpha(.75f + .24f * wave);
-                var sign = ui.Glows[i];
-                sign.rectTransform.localScale = Vector3.one * (1 + .045f * wave);
-                sign.canvasRenderer.SetAlpha(.88f + .12f * wave);
             }
 
             for (int i = 0; i < lights.Length; i++)

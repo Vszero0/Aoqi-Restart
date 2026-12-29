@@ -266,7 +266,6 @@ namespace Aoqi.Runtime.UI
             {
                 // Dim mentors remain clickable so the player can see how to light them.
                 ui.Mentors[i].image.color = Lit(i) ? Color.white : new Color(.42f, .42f, .48f, 1);
-                ui.Glows[i].enabled = Lit(i);
                 mentorHalos[i].enabled = Lit(i);
                 ui.Costs[i].text = $"{Catalog.HuntGold[i]} 金币";
             }
@@ -373,7 +372,12 @@ namespace Aoqi.Runtime.UI
             }
             SetIcon(ui.Portrait, pet == null ? null : cache.GetPortrait(pet.UnitId));
             ui.PetName.text = pet == null ? "暂无精灵" : PetAssetCache.GetPetName(pet);
-            ui.PetPower.text = pet == null ? "" : $"战力 {PetStatCalculatorV1.ComputeFromSave(Catalog, Save, pet.InstanceId).CurrentPower}";
+            ui.PetPower.gameObject.SetActive(pet != null);
+            if (pet != null)
+            {
+                int power = PetStatCalculatorV1.ComputeFromSave(Catalog, Save, pet.InstanceId).CurrentPower;
+                ui.PetPower.text = petPower.Show(power) ? "" : $"战力 {power}";
+            }
             var template = pet == null ? null : Catalog.Pets[pet.UnitId];
             int open = template?.OpenSlots(pet.Level) ?? 0;
             for (int i = 0; i < 3; i++)

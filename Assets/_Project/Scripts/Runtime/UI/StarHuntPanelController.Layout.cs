@@ -9,6 +9,7 @@ namespace Aoqi.Runtime.UI
     {
         Sprite tile, shardBadge;
         TMP_Text diamonds;
+        PetPowerBanner petPower;
 
         static void Place(RectTransform rt, float x, float y, float w, float h)
         {
@@ -52,14 +53,17 @@ namespace Aoqi.Runtime.UI
             previewSlot.GetComponent<Image>().sprite = tile;
             previewSlot.Find("Selection").gameObject.SetActive(false);
 
-            // The equipment wheel uses the original circular socket from the cultivation pack.
-            var socket = cache.GetIcon("ui/cultivation_v1/star_slot.png");
-            foreach (var slot in ui.Wheel)
-            {
-                ((Image)slot.Button.targetGraphic).sprite = socket;
-                slot.Selection.sprite = ui.Pets[0].Selection.sprite;
-                Place(slot.Selection.rectTransform, -4, -4, 144, 144);
-            }
+            // Keep the prefab's circular bag frames and matching selection rings.
+            // preserveAspect uses the pivot to distribute unused space in the portrait.
+            var portrait = ui.Portrait.rectTransform;
+            portrait.pivot = Vector2.one * .5f;
+            portrait.anchoredPosition = new Vector2(382, -463);
+            ui.Portrait.preserveAspect = true;
+            Place(ui.PetName.rectTransform, 80, 81, 290, 72);
+            Style(ui.PetName, 42, new Color32(255, 240, 151, 255), TextAlignmentOptions.Center,
+                new Color32(40, 17, 93, 255));
+            Place(ui.PetPower.rectTransform, 380, 81, PetPowerBanner.Width, 72);
+            petPower = new PetPowerBanner(ui.PetPower.transform, cache);
 
             var blue = cache.GetIcon("ui/minimaps/ui/official_pill_normal.png") ?? ui.Exchange.image.sprite;
             var gold = cache.GetIcon("ui/kingroad/button.png") ?? ui.Exchange.image.sprite;

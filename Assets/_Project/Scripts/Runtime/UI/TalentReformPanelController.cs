@@ -60,9 +60,7 @@ namespace Aoqi.Runtime.UI
 
         // Official prefab buttons living under 03_Modern_Optional (zero hand-drawn buttons).
         Button extremeBtn;
-        readonly Sprite[] powerDigits = new Sprite[10];
-        readonly Image[] powerSlots = new Image[10];
-        Image powerBanner;
+        PetPowerBanner powerBanner;
         readonly Image[] rowHighlights = new Image[8];
         readonly TMP_Text[] rowHints = new TMP_Text[8];
         PetSnapshotV1 displayedSnapshot;
@@ -763,10 +761,7 @@ namespace Aoqi.Runtime.UI
             CenterImage(tierArrowImage, new Vector2(1044f, -326f), new Vector2(96f, 70f));
             Icon(tierArrowImage, tierArrowFrames[0]);
 
-            for (int i = 0; i < powerDigits.Length; i++)
-                powerDigits[i] = cache.LoadExternalSprite($"ui/geniusreform/power_digit_{i}.png");
-            powerBanner = PowerImage("PowerBanner", ui.Power.transform, 0, 282, 72);
-            Icon(powerBanner, cache.LoadExternalSprite("ui/geniusreform/power_banner.png"));
+            powerBanner = new PetPowerBanner(ui.Power.transform, cache);
         }
 
         static void CenterImage(Image img, Vector2 centerPos, Vector2 size)
@@ -811,44 +806,11 @@ namespace Aoqi.Runtime.UI
             Icon(tierArrowImage, tierArrowFrames[idx]);
         }
 
-        static Image PowerImage(string name, Transform parent, float left, float width, float height, bool centerX = false)
-        {
-            var image = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
-            var rect = image.rectTransform;
-            rect.SetParent(parent, false);
-            rect.anchorMin = rect.anchorMax = new Vector2(0, .5f);
-            rect.pivot = new Vector2(centerX ? .5f : 0f, .5f);
-            rect.anchoredPosition = new Vector2(left, 0);
-            rect.sizeDelta = new Vector2(width, height);
-            image.raycastTarget = false;
-            image.preserveAspect = true;
-            return image;
-        }
-
         void ShowPower(int power, int delta)
         {
-            string digits = power.ToString("D5", System.Globalization.CultureInfo.InvariantCulture);
-            bool ready = powerBanner.sprite != null && powerDigits.All(sprite => sprite != null);
-            powerBanner.gameObject.SetActive(ready);
-            const float bannerW = 282f;
+            bool ready = powerBanner.Show(power);
+            const float bannerW = PetPowerBanner.Width;
             const float gap = 12f;
-            if (ready)
-            {
-                // Center-pivot each digit slot so narrow glyphs like '1' stay evenly spaced.
-                float step = 144f / digits.Length;
-                for (int i = 0; i < powerSlots.Length; i++)
-                {
-                    if (i >= digits.Length)
-                    {
-                        if (powerSlots[i] != null) powerSlots[i].enabled = false;
-                        continue;
-                    }
-                    var slot = powerSlots[i] ??= PowerImage($"Digit{i}", powerBanner.transform, 0, 36, 46, centerX: true);
-                    slot.rectTransform.anchoredPosition = new Vector2(134f + i * step, 0f);
-                    slot.rectTransform.sizeDelta = new Vector2(step * 1.24f, 46f);
-                    Icon(slot, powerDigits[digits[i] - '0']);
-                }
-            }
             string text = delta == 0
                 ? (ready ? "" : $"战斗力 {power}")
                 : (ready ? "" : $"战斗力 {power}  ") + delta.ToString("+0;-0");
@@ -858,7 +820,7 @@ namespace Aoqi.Runtime.UI
                 float deltaW = string.IsNullOrEmpty(text) ? 0f : ui.Power.GetPreferredValues(text).x;
                 float groupW = bannerW + (deltaW > 0f ? gap + deltaW : 0f);
                 float startX = Mathf.Max(0f, (506f - groupW) * 0.5f);
-                powerBanner.rectTransform.anchoredPosition = new Vector2(startX, 0f);
+                powerBanner.SetLeft(startX);
                 ui.Power.margin = new Vector4(startX + bannerW + gap, 0f, 0f, 0f);
             }
             else

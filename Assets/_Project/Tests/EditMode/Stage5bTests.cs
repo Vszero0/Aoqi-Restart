@@ -241,8 +241,12 @@ namespace Aoqi.Tests.EditMode
             StringAssert.DoesNotContain("重塑星能", code);
             StringAssert.Contains("点属性选行，再点极品打磨", code);
             StringAssert.Contains("ShowPower(after.CurrentPower, delta)", code);
-            StringAssert.Contains("ui/geniusreform/power_banner.png", code);
-            StringAssert.Contains("ui/geniusreform/power_digit_{i}.png", code);
+            string banner = File.ReadAllText(Root + "Scripts/Runtime/UI/PetPowerBanner.cs");
+            string huntLayout = File.ReadAllText(Root + "Scripts/Runtime/UI/StarHuntPanelController.Layout.cs");
+            StringAssert.Contains("new PetPowerBanner(ui.Power.transform, cache)", code);
+            StringAssert.Contains("new PetPowerBanner(ui.PetPower.transform, cache)", huntLayout);
+            StringAssert.Contains("ui/geniusreform/power_banner.png", banner);
+            StringAssert.Contains("ui/geniusreform/power_digit_{i}.png", banner);
             StringAssert.Contains("ui/geniusreform/btn_extreme.png", code);
             StringAssert.DoesNotContain("PendingReform", code);
             string pack = File.ReadAllText(".agents/skills/aoqi-asset-pipeline/scripts/pack_genius_reform.py");

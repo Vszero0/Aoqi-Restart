@@ -10,11 +10,11 @@ namespace Aoqi.Runtime.UI
 {
     public sealed partial class PetBagPanelController
     {
-        // Coordinates are local to the original 743 x 532 dev_proficient plate.
+        // Coordinates are local to the unified 743 x 532 dev_proficient plate.
         sealed class PotentialView
         {
             public Image Bg, Icon, Meter;
-            public TMP_Text Title, Power, Current, Status;
+            public TMP_Text Title, Power;
             public Button Intro, Change, Handle;
         }
 
@@ -27,10 +27,10 @@ namespace Aoqi.Runtime.UI
         static readonly Color32 IceBlue = new(158, 240, 255, 255);
         static readonly Color32 Sun = new(255, 229, 105, 255);
         static readonly Color32 ParchmentInk = new(74, 34, 8, 255);
+        static readonly Color32 ParchmentTitle = new(96, 36, 8, 255);
 
-        Sprite PotentialIcon(int id) => CultIcon($"potential_{id}") ?? ui.Element.sprite;
-        Sprite ProfArt(string key) => cache != null ? cache.LoadExternalSprite($"ui/proficient/{key}.png") : null;
-        Sprite GoldCoinSprite() => cache != null ? cache.LoadExternalSprite("ui/currency/icon_gold.png") : null;
+        Sprite PotentialIcon(int id) => ProfArt($"potential_{id}") ?? CultIcon($"potential_{id}") ?? ui.Element.sprite;
+        Sprite ProfArt(string key) => cache != null ? cache.GetIcon($"ui/proficient/{key}.png") : null;
         static string TabularDigits(string text) => string.IsNullOrEmpty(text) ? "" : $"<mspace=0.58em>{text}</mspace>";
 
         static RectTransform PotentialRect(Transform parent, string key, float x, float y, float w, float h)
@@ -101,7 +101,8 @@ namespace Aoqi.Runtime.UI
         }
 
         TMP_Text CrispPotentialText(Transform parent, string text, float x, float y, float w, float h, float size,
-            Color tint, TextAlignmentOptions align = TextAlignmentOptions.Center, bool wrap = false, bool outline = false)
+            Color tint, TextAlignmentOptions align = TextAlignmentOptions.Center, bool wrap = false, bool outline = false,
+            float minAutoSize = 0f, float lineSpacing = 0f)
         {
             var label = PotentialRect(parent, "Text", x, y, w, h).gameObject.AddComponent<TextMeshProUGUI>();
             label.font = ui.DevGiftPowerText.font;
@@ -110,7 +111,13 @@ namespace Aoqi.Runtime.UI
             label.alignment = align;
             label.color = tint;
             label.enableWordWrapping = wrap;
-            label.enableAutoSizing = false;
+            label.lineSpacing = lineSpacing;
+            label.enableAutoSizing = minAutoSize > 0f;
+            if (minAutoSize > 0f)
+            {
+                label.fontSizeMin = minAutoSize;
+                label.fontSizeMax = size;
+            }
             label.raycastTarget = false;
             RuntimeChineseFont.ApplyCrispStyle(label, useBoldFace: true, withOutline: outline,
                 outlineColor: new Color32(52, 22, 6, 255), outlineWidth: outline ? .12f : 0f,
@@ -135,7 +142,6 @@ namespace Aoqi.Runtime.UI
         void BuildPotential()
         {
             var root = ui.DevPanels[3].transform;
-            // Hide legacy baked dev_proficient placeholder layers so zero "未开启 / 更多潜能果" artifacts remain.
             for (int i = 0; i < root.childCount; i++)
                 root.GetChild(i).gameObject.SetActive(false);
 
@@ -143,44 +149,56 @@ namespace Aoqi.Runtime.UI
             var v = potential = new PotentialView();
             potentialPrices = new Economy(Catalog);
 
-            // 1) Official PetBag circular potential tab plate (tab_bg.png, 743x532).
+            // 1) Unified 743x532 official PetBag circular plate: swaps cleanly without stretch or header jump.
             v.Bg = PotentialBox(panel, "OfficialTabBg", 0, 0, 743, 532, Color.white);
-            v.Bg.sprite = ProfArt("tab_bg");
+            v.Bg.sprite = ProfArt("tab_bg_inactive");
 
-            // 2) Top official header: 「什么是潜能？」 + power progress bar.
-            v.Intro = OfficialButton(panel, "BtnIntro", ProfArt("btn_tab_intro"), 162, 26, 207, 35, null);
+            // 2) Top header: official 「什么是潜能？」 + official glossy progress bar frame (matches 等级/天赋/星神 tabs).
+            v.Intro = OfficialButton(panel, "BtnIntro", ProfArt("btn_tab_intro"), 158, 27, 207, 35, null);
             BindDetail(v.Intro, a => ShowDetailTooltip(a, "天生潜能",
                 $"每只精灵获得时天生绑定 1 种潜能（初始 Lv.0，激发后生效）。\n" +
                 $"Lv.1 至 Lv.8 升级成功时有 {Economy.CriticalPercent}% 概率暴击连升两级；\n" +
                 $"Lv.6 起普通升级失败有 {Economy.DropPercent}% 概率降一级，保险升级失败不降级。\n" +
                 $"使用「改潜能药」可在候选池内定向更换潜能并保留等级。"));
 
-            var bar = PotentialBox(panel, "PowerBar", 486, 13, 224, 28, DeepSea);
-            v.Meter = PotentialBox(bar.transform, "Fill", 1, 1, 222, 26, Color.white);
+            var barBg = PotentialBox(panel, "PowerBar", 492, 15, 209, 23, Color.white);
+            var progSp = ProfArt("bag_progress_bg");
+            if (progSp != null) barBg.sprite = progSp;
+            else barBg.color = new Color32(10, 42, 97, 210);
+
+            v.Meter = PotentialBox(barBg.transform, "Fill", 2, 2, 205, 19, Color.white);
             v.Meter.sprite = ui.DevGiftBarFill.sprite;
             v.Meter.type = Image.Type.Filled;
             v.Meter.fillMethod = Image.FillMethod.Horizontal;
-            v.Power = CrispPotentialText(panel, "", 486, 8, 224, 38, 21f, Color.white, outline: true);
+            v.Power = CrispPotentialText(panel, "", 492, 9, 209, 34, 21f, Color.white, outline: true);
 
-            // 3) Center circular arcane seal content: icon + name/level + concise current effect.
-            v.Icon = OfficialSprite(panel, "BoundIcon", null, 371, 200, 146, 146);
+            // 3) Center official winged hex crest emblem + clean dark-navy pill caption with breathing room.
+            v.Icon = OfficialSprite(panel, "BoundIcon", null, 371, 200, 198, 168);
             v.Icon.raycastTarget = true;
             BindDetail(v.Icon, a =>
             {
                 if (selected == null) return;
                 int id = selected.BoundPotentialId;
                 int lv = Math.Max(1, selected.PotentialLevel);
-                string tag = selected.PotentialSuspended ? "（已挂起 · 需免费重选）"
-                    : selected.PotentialLevel == 0 ? "（未激发 · 激发后生效）" : "";
-                ShowDetailTooltip(a, $"{Catalog.PotentialName(id)}  Lv.{selected.PotentialLevel}{tag}",
-                    Catalog.PotentialEffect(id, lv));
+                string state = selected.PotentialSuspended
+                    ? "（已挂起 · 点击「更换」免费重选）"
+                    : selected.PotentialLevel == 0
+                        ? "（未激发 · 点击下方按钮激发后生效）"
+                        : "";
+                string detail = Catalog.PotentialEffect(id, lv);
+                if (selected.PotentialLevel is > 0 and < 10)
+                    detail += $"\n下一级（Lv.{lv + 1}）：{Catalog.PotentialEffect(id, lv + 1)}";
+                ShowDetailTooltip(a, $"{Catalog.PotentialName(id)}  Lv.{selected.PotentialLevel}{state}", detail);
             });
-            v.Title = CrispPotentialText(panel, "", 131, 284, 480, 42, 28f, Sun, outline: true);
-            v.Status = CrispPotentialText(panel, "", 176, 324, 390, 28, 19f, IceBlue);
-            v.Current = CrispPotentialText(panel, "", 146, 350, 450, 38, 19f, Color.white, wrap: true);
 
-            // 4) Bottom official buttons: 「更换」 + 「激发或升级潜能」.
-            v.Change = OfficialButton(panel, "BtnChange", ProfArt("btn_tab_change"), 371, 412, 135, 41,
+            var titlePill = PotentialBox(panel, "TitlePill", 231, 298, 280, 38, Color.white);
+            var navyPillSp = ProfArt("pill_navy");
+            if (navyPillSp != null) titlePill.sprite = navyPillSp;
+            else titlePill.color = new Color32(10, 34, 82, 186);
+            v.Title = CrispPotentialText(titlePill.transform, "", 12, 0, 256, 38, 23f, Sun, outline: true, minAutoSize: 18f);
+
+            // 4) Bottom official buttons with balanced vertical spacing: 「更换」 + 「激发或升级潜能」.
+            v.Change = OfficialButton(panel, "BtnChange", ProfArt("btn_tab_change"), 371, 382, 135, 41,
                 () => OpenSelectPanel());
             BindDetail(v.Change, a =>
             {
@@ -194,7 +212,7 @@ namespace Aoqi.Runtime.UI
                 ShowDetailTooltip(a, "更换潜能", desc);
             });
 
-            v.Handle = OfficialButton(panel, "BtnHandle", ProfArt("btn_tab_handle"), 371, 474, 295, 57,
+            v.Handle = OfficialButton(panel, "BtnHandle", ProfArt("btn_tab_handle"), 371, 460, 295, 57,
                 OpenPotentialHandleModal);
         }
 
@@ -208,28 +226,18 @@ namespace Aoqi.Runtime.UI
             var snapshot = SnapshotV1(p);
             int id = p.BoundPotentialId, lv = p.PotentialLevel;
             bool suspended = p.PotentialSuspended;
+            bool active = !suspended && lv > 0;
             var pool = Catalog.Pets[p.UnitId].SuitPotentials;
 
-            v.Power.text = $"战力 {TabularDigits($"{snapshot.PotentialPower}/400")}";
+            v.Bg.sprite = ProfArt(active ? "tab_bg_active" : "tab_bg_inactive") ?? v.Bg.sprite;
+            v.Power.text = TabularDigits($"{snapshot.PotentialPower}/400");
             v.Meter.fillAmount = snapshot.PotentialPower / 400f;
             v.Icon.sprite = PotentialIcon(id);
             v.Icon.enabled = v.Icon.sprite != null;
-            v.Icon.color = suspended || lv == 0 ? new Color(1f, 1f, 1f, 0.72f) : Color.white;
+            v.Icon.color = active ? Color.white : new Color(0.68f, 0.72f, 0.78f, 0.85f);
 
-            string stateSuffix = suspended ? "（已挂起）" : lv == 0 ? "（未激发）" : $"Lv.{lv}";
-            v.Title.text = $"{Catalog.PotentialName(id)}  {stateSuffix}";
-            v.Status.text = suspended
-                ? "进化后潜能挂起 · 点「更换」免费重选"
-                : lv == 0
-                    ? $"天生潜能未激发 · 需潜能果×{potentialPrices.Upgrade[0].Fruit} + {potentialPrices.Upgrade[0].Gold}金币"
-                    : lv < 10
-                        ? $"潜能已激发 · 改潜能药×{Save.GetItemCount(Economy.Pill)}"
-                        : "已达最高潜能等级 Lv.10";
-            v.Current.text = suspended
-                ? "保留原有潜能等级，重选后立即生效"
-                : lv == 0
-                    ? "激发后效果：" + Catalog.PotentialEffect(id, 1)
-                    : Catalog.PotentialEffect(id, lv);
+            string suffix = suspended ? "已挂起" : lv == 0 ? "未激发" : $"Lv.{lv}";
+            v.Title.text = $"{Catalog.PotentialName(id)} · {suffix}";
 
             v.Change.interactable = suspended || pool.Length > 1;
             v.Handle.interactable = true;
