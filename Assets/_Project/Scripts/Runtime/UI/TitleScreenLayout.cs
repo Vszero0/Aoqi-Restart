@@ -7,9 +7,12 @@ namespace Aoqi.Runtime.UI
     public sealed partial class TitleScreenController
     {
         // Coordinates are local to the original 1920 x 1120 Flash stage.
+        Button displaySettingsButton;
+        DisplaySettingsModal displaySettingsModal;
+
         void PrepareLoginLayout()
         {
-            var stage = loginButton.transform.parent;
+            var stage = (RectTransform)loginButton.transform.parent;
             var bg = stage.Find("OfficialLoginBg").GetComponent<Image>();
             var texture = bg.sprite.texture;
             // Reuse clean strips of the same artwork for the baked-in web labels.
@@ -30,13 +33,38 @@ namespace Aoqi.Runtime.UI
             Strip(bg.transform, texture, 1408, 1033, 512, 87, 478, 1050, -478, 70);
             Strip(bg.transform, texture, 596, 940, 294, 84, 570, 975, 20, 68);
             Strip(bg.transform, texture, 554, 944, 350, 78, 606, 984, 270, 52);
+
+            // Seamless 16:9 side wings (-56..0 and 1920..1976) so 1991x1120 16:9 canvas has zero black bars!
+            Strip(bg.transform, texture, -56, 0, 56, 1033, 56, 0, -56, 1033);
+            Strip(bg.transform, texture, -56, 1033, 56, 87, 56, 1050, -56, 70);
+            Strip(bg.transform, texture, 1920, 0, 56, 184, 1736, 0, -56, 184);
+            Strip(bg.transform, texture, 1920, 184, 56, 849, 1920, 184, -56, 849);
+            Strip(bg.transform, texture, 1920, 1033, 56, 87, 0, 1050, 56, 70);
+
             Place(selectedSummaryText.rectTransform, 729, 983, 310, 58);
             Typeset(selectedSummaryText, 32);
             var orange = registerButton.image.sprite.texture;
+            displaySettingsButton = Instantiate(registerButton, stage, false);
+            displaySettingsButton.name = "Btn_DisplaySettings";
+
             StyleAction(loginButton, loginButton.image.sprite.texture, "奥奇账号登录", 1134, 983, 392, 86, true);
             StyleAction(registerButton, orange, "退出游戏", 292, 1077, 204, 65);
+            StyleAction(displaySettingsButton, orange, "画面设置", 960, 1077, 204, 65);
             StyleAction(switchDeleteButton, orange, "删除存档", 1628, 1077, 204, 65);
             switchDeleteButton.gameObject.AddComponent<CanvasGroup>();
+
+            // Build shared official DisplaySettingsModal using TitleScene's serialized dialog frame & pill button skin.
+            var dialogImg = createModalTitle != null ? createModalTitle.transform.parent.GetComponent<Image>() : null;
+            Sprite pillSp = pedestals != null && pedestals.Length > 0 && pedestals[0]?.NameText != null
+                ? pedestals[0].NameText.transform.parent.GetComponent<Image>()?.sprite
+                : null;
+            displaySettingsModal = DisplaySettingsModal.Create(
+                stage,
+                dialogImg != null ? dialogImg.sprite : null,
+                dialogImg != null ? dialogImg.pixelsPerUnitMultiplier : 1.35f,
+                pillSp,
+                selectedSummaryText != null ? selectedSummaryText.font : null);
+            displaySettingsButton.onClick.AddListener(OpenDisplaySettings);
             foreach (var p in pedestals)
             {
                 var plate = (RectTransform)p.NameText.transform.parent;
@@ -53,6 +81,11 @@ namespace Aoqi.Runtime.UI
         {
             // The old account form is unused. Keep its gold frame, title and close button.
             createModalRoot.SetActive(false);
+            if (createModalRoot.transform is RectTransform modalShadeRt)
+            {
+                modalShadeRt.offsetMin = new Vector2(-160f, -90f);
+                modalShadeRt.offsetMax = new Vector2(160f, 90f);
+            }
             var panel = (RectTransform)createModalTitle.transform.parent;
             foreach (Transform child in panel)
                 child.gameObject.SetActive(child == createModalTitle.transform || child == cancelCreateButton.transform);

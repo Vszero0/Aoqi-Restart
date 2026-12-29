@@ -71,7 +71,19 @@ namespace Aoqi.Runtime.UI
         {
             portalContainer = GetComponent<RectTransform>();
             CreateProceduralSprites();
+            StageAspectLock.OnViewportChanged += SyncWorldProjection;
+            SyncWorldProjection();
             Bind(mapCtrl, playerCtrl);
+        }
+
+        void SyncWorldProjection()
+        {
+            if (portalContainer == null) return;
+            var cam = Camera.main;
+            float scale = cam != null && cam.orthographic
+                ? WorldPlayerController.StageHalfH / Mathf.Max(0.01f, cam.orthographicSize)
+                : 1f;
+            portalContainer.localScale = new Vector3(scale, scale, 1f);
         }
 
         void Bind(WorldMapController mapCtrl, WorldPlayerController playerCtrl)
@@ -92,6 +104,7 @@ namespace Aoqi.Runtime.UI
 
         void OnDestroy()
         {
+            StageAspectLock.OnViewportChanged -= SyncWorldProjection;
             if (mapController != null)
                 mapController.OnMapChanged -= RebuildForMap;
 

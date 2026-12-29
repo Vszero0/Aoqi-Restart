@@ -123,14 +123,14 @@ namespace Aoqi.Runtime.UI
 
         void OnPedestalClicked(int slotIndex)
         {
-            if (pendingDeleteSlot != 0) return;
+            if (pendingDeleteSlot != 0 || (displaySettingsModal != null && displaySettingsModal.IsOpen)) return;
             selectedSlot = slotIndex;
             RefreshAll();
         }
 
         void OnLoginClicked()
         {
-            if (pendingDeleteSlot != 0) return;
+            if (pendingDeleteSlot != 0 || (displaySettingsModal != null && displaySettingsModal.IsOpen)) return;
             var flow = GameFlowManager.EnsureInstance();
             if (flow.HasSlotFile(selectedSlot))
                 flow.EnterWorldWithSlot(selectedSlot);
@@ -140,13 +140,28 @@ namespace Aoqi.Runtime.UI
 
         void ExitGame()
         {
-            if (pendingDeleteSlot != 0) return;
+            if (pendingDeleteSlot != 0 || (displaySettingsModal != null && displaySettingsModal.IsOpen)) return;
             Application.Quit();
+        }
+
+        void OpenDisplaySettings()
+        {
+            if (pendingDeleteSlot != 0 || displaySettingsModal == null) return;
+            displaySettingsModal.Open();
+        }
+
+        void Update()
+        {
+            if (!Input.GetKeyDown(KeyCode.Escape)) return;
+            if (displaySettingsModal != null && displaySettingsModal.IsOpen)
+                displaySettingsModal.Close();
+            else if (pendingDeleteSlot != 0)
+                CloseDelete(false);
         }
 
         void RequestDelete()
         {
-            if (pendingDeleteSlot != 0) return;
+            if (pendingDeleteSlot != 0 || (displaySettingsModal != null && displaySettingsModal.IsOpen)) return;
             var save = GameFlowManager.EnsureInstance().LoadSlot(selectedSlot);
             if (save == null) return;
             pendingDeleteSlot = selectedSlot;
@@ -178,6 +193,7 @@ namespace Aoqi.Runtime.UI
         {
             foreach (var p in pedestals) p.SelectButton.interactable = enabled;
             loginButton.interactable = registerButton.interactable = switchDeleteButton.interactable = enabled;
+            if (displaySettingsButton != null) displaySettingsButton.interactable = enabled;
         }
 
         void RefreshAll()

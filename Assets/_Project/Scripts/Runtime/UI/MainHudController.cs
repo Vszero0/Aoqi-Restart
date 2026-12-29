@@ -78,6 +78,8 @@ namespace Aoqi.Runtime.UI
         [SerializeField] Button sysSaveButton;
         [SerializeField] Button sysSwitchSaveButton;
         [SerializeField] Button sysDemoGrantButton;
+        DisplaySettingsModal displaySettingsModal;
+        RectTransform cachedStageRt;
 
         internal bool IsTacticsOpen => tacticsPanel != null && tacticsPanel.IsOpen;
         internal event Action OnTacticsClosed;
@@ -275,6 +277,12 @@ namespace Aoqi.Runtime.UI
                 worldMapController.OnLockedInteraction += ShowModal;
             }
             var stageRt = transform.Find("FlashStage_1920x1120") as RectTransform;
+            cachedStageRt = stageRt;
+            UpgradeSystemMenuAndDisplaySettings(stageRt);
+            Expand16By9Overlays(stageRt);
+            StageAspectLock.OnViewportChanged += SyncWorldHotspotProjection;
+            SyncWorldHotspotProjection();
+
             if (worldLoopHost != null)
             {
                 var assetCache = GetComponent<PetAssetCache>();
@@ -345,6 +353,7 @@ namespace Aoqi.Runtime.UI
             if (!Input.GetKeyDown(KeyCode.Escape))
             {
                 if (worldLoopHost == null || (systemMenuRoot != null && systemMenuRoot.activeSelf)
+                    || (displaySettingsModal != null && displaySettingsModal.IsOpen)
                     || (modalRoot != null && modalRoot.activeSelf) || (rewardModal != null && rewardModal.IsOpen)) return;
                 bool quest = Input.GetKeyDown(KeyCode.J);
                 if (!quest && !Input.GetKeyDown(KeyCode.P)) return;
@@ -361,7 +370,11 @@ namespace Aoqi.Runtime.UI
                 return;
             }
 
-            if (rewardModal != null && rewardModal.IsOpen)
+            if (displaySettingsModal != null && displaySettingsModal.IsOpen)
+            {
+                displaySettingsModal.Close();
+            }
+            else if (rewardModal != null && rewardModal.IsOpen)
             {
                 rewardModal.Close();
             }
@@ -431,6 +444,7 @@ namespace Aoqi.Runtime.UI
 
         void OnDestroy()
         {
+            StageAspectLock.OnViewportChanged -= SyncWorldHotspotProjection;
             if (mapNameBadgeMaterial != null)
             {
                 Destroy(mapNameBadgeMaterial);
@@ -549,6 +563,8 @@ namespace Aoqi.Runtime.UI
         void CloseAuxiliaryOverlays()
         {
             SetSystemMenuOpen(false);
+            if (displaySettingsModal != null && displaySettingsModal.IsOpen)
+                displaySettingsModal.Close();
             if (mapOverlayController != null && mapOverlayController.IsOpen)
                 mapOverlayController.SetOpen(false);
             CloseActivePhase2Panels();
@@ -622,9 +638,111 @@ namespace Aoqi.Runtime.UI
             if (playerController == null)
                 return new Vector2(960f, 700f);
             Vector3 p = playerController.transform.position;
+            var cam = Camera.main;
+            if (cam != null && cachedStageRt != null)
+            {
+                Vector3 sp = cam.WorldToScreenPoint(p);
+                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(cachedStageRt, sp, null, out var local))
+                    return new Vector2(local.x + 960f, 560f - local.y);
+            }
             float sx = (p.x + WorldPlayerController.StageHalfW) * 100f;
             float sy = (WorldPlayerController.StageHalfH - p.y) * 100f;
             return new Vector2(sx, sy);
+        }
+
+        void SyncWorldHotspotProjection()
+        {
+            var cam = Camera.main;
+            float scale = cam != null && cam.orthographic
+                ? WorldPlayerController.StageHalfH / Mathf.Max(0.01f, cam.orthographicSize)
+                : 1f;
+            var s = new Vector3(scale, scale, 1f);
+            if (petCenterInteractRoot != null) petCenterInteractRoot.transform.localScale = s;
+            if (starGodHallInteractRoot != null) starGodHallInteractRoot.transform.localScale = s;
+            if (aresHallInteractRoot != null) aresHallInteractRoot.transform.localScale = s;
+        }
+
+        void Expand16By9Overlays(RectTransform stageRt)
+        {
+            if (systemMenuRoot != null && systemMenuRoot.transform is RectTransform sysShade)
+            {
+                sysShade.offsetMin = new Vector2(-160f, -90f);
+                sysShade.offsetMax = new Vector2(160f, 90f);
+            }
+            if (modalRoot != null && modalRoot.transform is RectTransform modShade)
+            {
+                modShade.offsetMin = new Vector2(-160f, -90f);
+                modShade.offsetMax = new Vector2(160f, 90f);
+            }
+            if (stageRt != null && stageRt.Find("OfficialWorldMapOverlay/WM_Background") is RectTransform wmBgRt)
+            {
+                // Extend ocean edge slightly so 16:9 (1991x1120) has seamless ocean water edge-to-edge.
+                wmBgRt.offsetMin = new Vector2(-48f, -20f);
+                wmBgRt.offsetMax = new Vector2(48f, 20f);
+            }
+        }
+
+        void UpgradeSystemMenuAndDisplaySettings(RectTransform stageRt)
+        {
+            if (stageRt == null || systemMenuRoot == null || sysResumeButton == null) return;
+            var sysPanel = systemMenuRoot.transform.Find("SystemMenuPanel") as RectTransform;
+            if (sysPanel == null) return;
+
+            var panelImg = sysPanel.GetComponent<Image>();
+            var pillSp = sysResumeButton.image != null ? sysResumeButton.image.sprite : null;
+            var sampleTxt = sysResumeButton.GetComponentInChildren<TMP_Text>(true);
+            var font = sampleTxt != null ? sampleTxt.font : (modalTitleText != null ? modalTitleText.font : null);
+
+            displaySettingsModal = DisplaySettingsModal.Create(
+                stageRt,
+                panelImg != null ? panelImg.sprite : null,
+                panelImg != null ? panelImg.pixelsPerUnitMultiplier : 1.35f,
+                pillSp,
+                font,
+                RefreshMovementLock);
+
+            Button CloneSysButton(string name, string caption, UnityEngine.Events.UnityAction action)
+            {
+                var existing = sysPanel.Find(name);
+                Button btn = existing != null ? existing.GetComponent<Button>() : null;
+                if (btn == null)
+                {
+                    btn = Instantiate(sysResumeButton, sysPanel, false);
+                    btn.name = name;
+                }
+                btn.onClick.RemoveAllListeners();
+                btn.onClick.AddListener(action);
+                var lbl = btn.GetComponentInChildren<TMP_Text>(true);
+                if (lbl != null) lbl.text = caption;
+                return btn;
+            }
+
+            var displayBtn = CloneSysButton("BtnSysDisplaySettings", "画面设置", () =>
+            {
+                SetSystemMenuOpen(false);
+                displaySettingsModal?.Open();
+                RefreshMovementLock();
+            });
+
+            var quitBtn = CloneSysButton("BtnSysQuitGame", "退出游戏", () => Application.Quit());
+
+            var ordered = new List<Button> { sysResumeButton, displayBtn, sysSaveButton };
+            if (sysDemoGrantButton != null) ordered.Add(sysDemoGrantButton);
+            if (sysSwitchSaveButton != null) ordered.Add(sysSwitchSaveButton);
+            ordered.Add(quitBtn);
+
+            float step = 76f;
+            float panelH = 192f + ordered.Count * step;
+            sysPanel.sizeDelta = new Vector2(560f, panelH);
+            float startY = (ordered.Count - 1) * step * 0.5f - 22f;
+            for (int i = 0; i < ordered.Count; i++)
+            {
+                if (ordered[i] != null && ordered[i].transform is RectTransform rt)
+                {
+                    rt.sizeDelta = new Vector2(400f, 64f);
+                    rt.anchoredPosition = new Vector2(0f, startY - i * step);
+                }
+            }
         }
 
         void HandleMapChanged(WorldMapDef map)
@@ -681,6 +799,7 @@ namespace Aoqi.Runtime.UI
         {
             if (playerController == null) return;
             bool blocked = (worldLoopHost != null && worldLoopHost.HasAnyOpenOverlay)
+                        || (displaySettingsModal != null && displaySettingsModal.IsOpen)
                         || (modalRoot != null && modalRoot.activeSelf)
                         || (systemMenuRoot != null && systemMenuRoot.activeSelf)
                         || (mapOverlayController != null && mapOverlayController.IsOpen)

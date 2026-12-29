@@ -17,11 +17,11 @@ namespace Aoqi.Runtime.UI
         RectTransform CreateProfModalFrame(string name, string bgKey, float w, float h, Action onClose, float closeX, float closeY)
         {
             PrepareModal();
-            var shade = PotentialBox(ui.Tip.parent, name, 0, 0, 1920, 1120, new Color32(4, 10, 26, 178));
+            var shade = PotentialBox(ui.Tip.parent, name, -120, -60, 2160, 1240, new Color32(4, 10, 26, 178));
             shade.raycastTarget = true;
             potentialPicker = shade.gameObject;
 
-            var board = CenteredRect(shade.transform, "Board", 960, 560, w, h);
+            var board = CenteredRect(shade.transform, "Board", 1080, 620, w, h);
             board.localScale = new Vector3(ProfModalScale, ProfModalScale, 1f);
             var bg = board.gameObject.AddComponent<Image>();
             bg.sprite = ProfArt(bgKey);
@@ -577,11 +577,11 @@ namespace Aoqi.Runtime.UI
         void OpenEveryEffectModal(int potentialId, int currentLevel)
         {
             CloseEveryEffectModal();
-            var shade = PotentialBox(ui.Tip.parent, "OfficialEveryEffectModal", 0, 0, 1920, 1120, new Color32(0, 0, 0, 150));
+            var shade = PotentialBox(ui.Tip.parent, "OfficialEveryEffectModal", -120, -60, 2160, 1240, new Color32(0, 0, 0, 150));
             shade.raycastTarget = true;
             everyEffectModal = shade.gameObject;
 
-            var board = CenteredRect(shade.transform, "Board", 960, 560, 1247, 880);
+            var board = CenteredRect(shade.transform, "Board", 1080, 620, 1247, 880);
             var bg = board.gameObject.AddComponent<Image>();
             bg.sprite = ProfArt("every_effect_bg");
             bg.preserveAspect = true;
