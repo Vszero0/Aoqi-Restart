@@ -119,6 +119,8 @@ namespace Aoqi.Runtime.UI
             shopPanel.Bind(stageRoot, cnFont, flow, HandleSaveChanged);
             wildPanel.OnReturnToDictionary += () => OpenDictionary();
             challengePanel.OnReturnToDictionary += () => OpenDictionary();
+            dictPanel.TrialRequested += request => flow.LaunchTrial(request, dictPanel.CaptureBookmark(),
+                playerCtrl != null ? (Vector2?)playerCtrl.transform.position : null);
             dictPanel.OnClosed += hud.RefreshMovementLock;
             wildPanel.OnClosed += hud.RefreshMovementLock;
             challengePanel.OnClosed += hud.RefreshMovementLock;
@@ -133,6 +135,12 @@ namespace Aoqi.Runtime.UI
             var route = flow.ConsumePendingReturnRoute();
             prologueDirector = stageRoot.gameObject.AddComponent<PrologueDirector>();
             prologueDirector.Initialize(stageRoot, hud, maps, questPanel, qiqi, cache, cnFont);
+            if (flow.ActiveTrial != null)
+            {
+                flow.ResumeCollection(dictPanel);
+                hud.RefreshMovementLock();
+                return;
+            }
             if (route == null || route.ReturnToPanel == "prologue") return;
             if (route.ReturnToPanel == "wild") OpenWildCapture(route.WildHabitatId);
             else if (route.ReturnToPanel == "challenge") OpenBossChallenge(route.ChallengeTopicId);
@@ -254,7 +262,7 @@ namespace Aoqi.Runtime.UI
             if (shopPanel != null && shopPanel.IsOpen) shopPanel.Close();
             else if (wildPanel != null && wildPanel.IsOpen) wildPanel.Close();
             else if (challengePanel != null && challengePanel.IsOpen) challengePanel.Close();
-            else if (DictionaryOpen) dictPanel.Close();
+            else if (DictionaryOpen) dictPanel.HandleEscape();
             else return false;
             return true;
         }

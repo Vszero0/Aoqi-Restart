@@ -2,7 +2,7 @@ using Aoqi.Core;
 
 namespace Aoqi.Runtime
 {
-    internal enum BattleMode { Standard, CustomSandbox, Replay, Campaign }
+    internal enum BattleMode { Standard, CustomSandbox, Replay, Campaign, PetTrial }
     internal enum BattleFlowState { FormationSetup, Loading, InBattle, Settlement }
 
     internal sealed class BattleLaunchConfig

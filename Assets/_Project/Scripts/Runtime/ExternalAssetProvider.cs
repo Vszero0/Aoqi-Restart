@@ -155,6 +155,7 @@ namespace Aoqi.Runtime
         internal Sprite LeftPixel { get; }
         internal Sprite Ring { get; }
         internal Sprite Background { get; private set; }
+        internal string TrialBackground { get; set; }
 
         static string ExternalRoot()
         {
@@ -389,7 +390,8 @@ namespace Aoqi.Runtime
         {
             if (!commonReady)
             {
-                Background = LoadUiSprite("battle/bg_default.png");
+                Background = (TrialBackground == null ? null : Loose(shared, TrialBackground))
+                    ?? LoadUiSprite("battle/bg_default.png");
                 LoadAtlas(shared, "ui/battle/hud_atlas", shared.Effects, compress: false);
                 LoadAtlas(shared, "ui/battle/settlement_atlas", shared.Effects);
                 LoadAtlas(shared, "vfx/common/common_vfx_atlas", shared.Effects);

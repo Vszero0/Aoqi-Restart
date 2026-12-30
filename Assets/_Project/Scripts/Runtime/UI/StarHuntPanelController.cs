@@ -81,10 +81,19 @@ namespace Aoqi.Runtime.UI
         float toastUntil;
         static readonly string[] MentorNames = { "天之境界", "空之境界", "幻之境界", "光之境界", "神之境界" };
         static readonly string[] QualityNames = { "蓝色星神", "紫色星神", "金色星神", "星元" };
+        static readonly string[] QualityHexes = { "#74DDFF", "#EA9CFF", "#FFDE54", "#A2FFC2" };
         static readonly Color32[] LabelColors =
         {
             new(116, 221, 255, 255), new(234, 156, 255, 255), new(255, 222, 84, 255), new(162, 255, 194, 255)
         };
+
+        static string ColoredStar(StarGodDefinition def, bool withQualityTag = false)
+        {
+            string hex = QualityHexes[(int)def.Quality];
+            return withQualityTag
+                ? $"<color={hex}>【{QualityNames[(int)def.Quality]}】{def.Name}</color>"
+                : $"<color={hex}>「{def.Name}」</color>";
+        }
 
         public void Configure(PetAssetCache assets, View view)
         {
@@ -240,6 +249,7 @@ namespace Aoqi.Runtime.UI
             ui.HuntView.SetActive(!package);
             ui.PackageFrame.SetActive(package);
             ui.PackageView.SetActive(package);
+            PositionToastBar(package);
             if (package) RefreshPackage();
             else RefreshHunt();
         }
@@ -247,7 +257,7 @@ namespace Aoqi.Runtime.UI
         void ShowModal(bool visible)
         {
             HideTip();
-            ui.Toast.gameObject.SetActive(false);
+            SetToastVisible(false);
             ui.CompoundModal.SetActive(visible);
             if (visible) RefreshModal();
         }
@@ -273,10 +283,22 @@ namespace Aoqi.Runtime.UI
             RefreshBalances();
             for (int i = 0; i < ui.Mentors.Length; i++)
             {
+                bool lit = Lit(i);
+                int cost = Catalog.HuntGold[i];
+                bool affordable = Save.Gold >= cost;
                 // Dim mentors remain clickable so the player can see how to light them.
-                ui.Mentors[i].image.color = Lit(i) ? Color.white : new Color(.42f, .42f, .48f, 1);
-                mentorHalos[i].enabled = Lit(i);
-                ui.Costs[i].text = $"{Catalog.HuntGold[i]} 金币";
+                ui.Mentors[i].image.color = lit ? Color.white : new Color(.42f, .42f, .48f, 1);
+                mentorHalos[i].enabled = lit;
+                if (ui.Glows != null && i < ui.Glows.Length && ui.Glows[i] != null)
+                    ui.Glows[i].gameObject.SetActive(lit);
+                ui.Costs[i].text = Digits(cost);
+                ui.Costs[i].color = affordable
+                    ? (lit ? DynamicValueColor : new Color32(218, 198, 128, 255))
+                    : DynamicAlertColor;
+                if (mentorCostPlates != null && i < mentorCostPlates.Length && mentorCostPlates[i] != null)
+                    mentorCostPlates[i].color = lit ? Color.white : new Color(0.70f, 0.74f, 0.84f, 0.85f);
+                if (mentorCostIcons != null && i < mentorCostIcons.Length && mentorCostIcons[i] != null)
+                    mentorCostIcons[i].color = lit ? Color.white : new Color(0.76f, 0.76f, 0.82f, 0.90f);
             }
             for (int i = 0; i < ui.Tray.Length; i++)
                 Draw(ref ui.Tray[i], tray.ElementAtOrDefault(i));
@@ -286,27 +308,27 @@ namespace Aoqi.Runtime.UI
         {
             if (!Lit(index))
             {
-                Toast("请先点击已点亮的星神使猎星，有概率点亮更高级星神使！");
+                Toast("请先点击已点亮的<color=#FFE46C>星神使</color>猎星，有概率点亮更高级境界！");
                 return;
             }
             int cost = Catalog.HuntGold[index];
-            if (Save.Gold < cost) { Toast($"金币不足！需要 {cost} 金币"); return; }
+            if (Save.Gold < cost) { Toast($"<color=#FF9680>金币不足！</color>需要 <color=#FFE46C>{Digits(cost)}</color> 金币"); return; }
             bool nextWasLit = Lit(index + 1);
-            if (tray.Count >= ui.Tray.Length) { Toast("猎星盘已满，请先收取！"); return; }
+            if (tray.Count >= ui.Tray.Length) { Toast("<color=#FF9680>猎星盘已满</color>，请先拾取全部星神！"); return; }
             var got = cultivation.Hunt(index);
-            if (got == null) { RefreshHunt(); Toast("星神碎片已达上限，请先兑换！"); return; }
+            if (got == null) { RefreshHunt(); Toast("<color=#FF9680>星神碎片已达上限</color>，请先前往兑换！"); return; }
             Flow.SaveActive();
             tray.Add(got);
             RefreshHunt();
             LaunchStar(tray.Count - 1, index);
             var def = definitions[got.ConfigId];
-            string lit = !nextWasLit && Lit(index + 1) ? $"点亮了「{MentorNames[index + 1]}」！" : "";
-            Toast($"获得【{QualityNames[(int)def.Quality]}】{def.Name}！{lit}");
+            string lit = !nextWasLit && Lit(index + 1) ? $" 点亮了<color=#FFE46C>「{MentorNames[index + 1]}」</color>！" : "";
+            Toast($"获得 {ColoredStar(def, true)}！{lit}");
         }
 
         void Burst()
         {
-            if (tray.Count >= ui.Tray.Length) { Toast("猎星盘已满，请先收取！"); return; }
+            if (tray.Count >= ui.Tray.Length) { Toast("<color=#FF9680>猎星盘已满</color>，请先拾取全部星神！"); return; }
             int limit = Math.Min(10, ui.Tray.Length - tray.Count);
             int before = Save.StarFragments, count = 0;
             int[] origins = new int[limit];
@@ -317,11 +339,11 @@ namespace Aoqi.Runtime.UI
                 int m = Enumerable.Range(0, 5).Last(Lit);
                 if (Save.Gold < Catalog.HuntGold[m])
                 {
-                    reason = m == 0 ? "金币不足！" : $"金币不足，已保留「{MentorNames[m]}」！";
+                    reason = m == 0 ? "<color=#FF9680>金币不足！</color>" : $"<color=#FF9680>金币不足</color>，已保留<color=#FFE46C>「{MentorNames[m]}」</color>";
                     break;
                 }
                 var got = cultivation.Hunt(m);
-                if (got == null) { reason = "请先兑换碎片！"; break; }
+                if (got == null) { reason = "<color=#FF9680>请先兑换碎片！</color>"; break; }
                 tray.Add(got);
                 origins[count] = m;
                 totals[(int)definitions[got.ConfigId].Quality]++;
@@ -330,8 +352,11 @@ namespace Aoqi.Runtime.UI
             if (count > 0) Flow.SaveActive();
             RefreshHunt();
             for (int i = 0; i < count; i++) LaunchStar(tray.Count - count + i, origins[i], i * .065f);
+            int gainedFragments = Save.StarFragments - before;
+            string fragPart = gainedFragments > 0 ? $"  碎片<color=#FFE46C>+{Digits(gainedFragments)}</color>" : "";
+            string suffix = string.IsNullOrEmpty(reason) ? "" : $"  {reason}";
             Toast(count == 0 ? reason :
-                $"一键猎星 ×{count}：金×{totals[2]} 紫×{totals[1]} 蓝×{totals[0]} 星元×{totals[3]}，星神碎片 +{Save.StarFragments - before}！{reason}");
+                $"一键猎星<color=#FFE46C>×{count}</color>：<color=#FFDE54>金×{totals[2]}</color> <color=#EA9CFF>紫×{totals[1]}</color> <color=#74DDFF>蓝×{totals[0]}</color> <color=#A2FFC2>星元×{totals[3]}</color>{fragPart}{suffix}");
         }
 
         void Collect()
@@ -340,7 +365,9 @@ namespace Aoqi.Runtime.UI
             int count = tray.RemoveAll(cultivation.Pickup);
             if (count > 0) Flow.SaveActive();
             RefreshHunt();
-            Toast(count == 0 ? "当前猎星盘为空，点击已点亮的星神使开始猎星吧！" : $"已将 {count} 个星神全部收纳至星神背包！");
+            Toast(count == 0
+                ? "当前猎星盘为空，点击已点亮的<color=#FFE46C>星神使</color>开始猎星吧！"
+                : $"已将 <color=#FFE46C>{count}</color> 个星神全部收纳至<color=#74DDFF>星神背包</color>！");
         }
 
         static bool IsEquipped(StarGodInstance star) => !string.IsNullOrEmpty(star.EquippedPetInstanceId);
@@ -506,17 +533,17 @@ namespace Aoqi.Runtime.UI
             }
             Flow.SaveActive();
             RefreshPackage();
-            Toast($"已{(equipped ? "卸下" : "装备")}「{definitions[selected.ConfigId].Name}」！");
+            Toast($"已{(equipped ? "卸下" : "装备")}{ColoredStar(definitions[selected.ConfigId])}！");
         }
 
         void ManualFusion()
         {
             if (material != null)
             {
-                if (!cultivation.Devour(selected, material)) { Toast("无法吞噬所选星神。"); return; }
+                if (!cultivation.Devour(selected, material)) { Toast("<color=#FF9680>无法吞噬所选星神。</color>"); return; }
                 Flow.SaveActive();
                 RefreshPackage();
-                Toast($"融合成功，当前 Lv.{selected.Level}！");
+                Toast($"融合成功，{ColoredStar(definitions[selected.ConfigId])} 当前 <color=#FFE46C>Lv.{selected.Level}</color>！");
                 return;
             }
             if (choosingFood) return;
@@ -547,8 +574,8 @@ namespace Aoqi.Runtime.UI
             if (consumed == 0) { Toast("暂无可用星元！"); return; }
             Flow.SaveActive();
             RefreshPackage();
-            string source = single == null ? $"{consumed} 个星元" : $"「{definitions[single.ConfigId].Name}」";
-            Toast($"「{definitions[selected.ConfigId].Name}」吞噬{source}，当前 Lv.{selected.Level}！");
+            string source = single == null ? $"<color=#A2FFC2>{consumed} 个星元</color>" : ColoredStar(definitions[single.ConfigId]);
+            Toast($"{ColoredStar(definitions[selected.ConfigId])} 吞噬{source}，当前 <color=#FFE46C>Lv.{selected.Level}</color>！");
         }
 
         void RefreshModal()
@@ -569,17 +596,18 @@ namespace Aoqi.Runtime.UI
             }
             SetStar(ui.PreviewIcon, preview.Id);
             ui.PreviewName.text = preview.Name;
-            ui.PreviewDesc.text = $"Lv.1：{preview.Describe(1)}\n满级 Lv.6：{preview.Describe(6)}\n满级战力：+{preview.Power[5]}";
-            ui.FragmentCount.text = $"金色星神碎片  {Digits(Save.StarFragments)} / {CultivationEconomyV1.Exchange}";
-            ui.FragmentCount.color = Save.StarFragments >= CultivationEconomyV1.Exchange ?
-                new Color32(15, 111, 42, 255) : new Color32(216, 51, 33, 255);
+            ui.PreviewDesc.text = $"Lv.1：{preview.Describe(1)}\n满级 Lv.6：{preview.Describe(6)}\n满级战力：+{Digits(preview.Power[5])}";
+            ui.FragmentCount.richText = true;
+            string numHex = Save.StarFragments >= CultivationEconomyV1.Exchange ? "#0F6F2A" : "#D83321";
+            ui.FragmentCount.color = new Color32(18, 52, 102, 255);
+            ui.FragmentCount.text = $"金色星神碎片  <color={numHex}>{Digits(Save.StarFragments)} / {Digits(CultivationEconomyV1.Exchange)}</color>";
         }
 
         void Exchange()
         {
             if (Save.StarFragments < CultivationEconomyV1.Exchange)
             {
-                Toast($"星神碎片不足！需要 {CultivationEconomyV1.Exchange} 个碎片");
+                Toast($"<color=#FF9680>星神碎片不足！</color>需要 <color=#FFE46C>{Digits(CultivationEconomyV1.Exchange)}</color> 个碎片");
                 return;
             }
             var award = cultivation.ExchangeFragments(preview.Id);
@@ -589,7 +617,7 @@ namespace Aoqi.Runtime.UI
             RefreshHunt();
             RefreshPackage();
             RefreshModal();
-            Toast($"成功兑换经典金色星神「{preview.Name}」！");
+            Toast($"成功兑换经典金色星神 {ColoredStar(preview)}！");
         }
 
         static void SetIcon(Image image, Sprite sprite)
@@ -634,18 +662,25 @@ namespace Aoqi.Runtime.UI
 
         void HideTip() => starTooltip?.Hide();
 
+        void SetToastVisible(bool visible)
+        {
+            if (toastPlate != null) toastPlate.gameObject.SetActive(visible);
+            if (ui.Toast != null) ui.Toast.gameObject.SetActive(visible);
+        }
+
         void Toast(string message)
         {
             ui.Toast.text = message;
-            ui.Toast.gameObject.SetActive(true);
-            toastUntil = Time.unscaledTime + 3f;
+            SetToastVisible(true);
+            toastUntil = Time.unscaledTime + 3.2f;
         }
 
         void Update()
         {
             if (bound && ui.HuntView.activeSelf && !ui.CompoundModal.activeSelf) AnimateHunt();
-            if (ui.Toast.gameObject.activeSelf && Time.unscaledTime >= toastUntil)
-                ui.Toast.gameObject.SetActive(false);
+            bool showing = toastPlate != null ? toastPlate.gameObject.activeSelf : ui.Toast.gameObject.activeSelf;
+            if (showing && Time.unscaledTime >= toastUntil)
+                SetToastVisible(false);
         }
     }
 }

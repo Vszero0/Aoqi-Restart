@@ -37,7 +37,8 @@ namespace Aoqi.Runtime.UI
                 halo.transform.SetSiblingIndex(portrait.GetSiblingIndex());
                 halo.rectTransform.sizeDelta = Vector2.one * portrait.rect.width * 2.35f;
                 halo.rectTransform.localPosition = Center(parent, portrait);
-                ui.Glows[i].gameObject.SetActive(false);
+                if (ui.Glows != null && i < ui.Glows.Length && ui.Glows[i] != null)
+                    ui.Glows[i].raycastTarget = false;
             }
         }
 

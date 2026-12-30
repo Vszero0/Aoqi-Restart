@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Aoqi.Core;
 using Aoqi.Data;
+using Aoqi.Runtime.Collection;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -403,6 +404,7 @@ namespace Aoqi.Runtime.Flow
         public void SetCurrentMap(string mapId)
         {
             if (ActiveSave == null || string.IsNullOrEmpty(mapId)) return;
+            if (ActiveSave.CurrentMapId == mapId) return;
             ActiveSave.CurrentMapId = mapId;
             SaveActive();
         }
@@ -545,6 +547,45 @@ namespace Aoqi.Runtime.Flow
             if (!Array.Exists(request.TeamAUnitIds, id => id != 0))
                 throw new InvalidOperationException("当前出战阵型没有可出战的健康精灵，请先布阵或恢复体力。");
             return request;
+        }
+
+        // Trials have no campaign request, return rewards, or post-battle save.
+        internal PetTrialRequest ActiveTrial { get; private set; }
+        internal PetCollectionPanelController.Bookmark TrialBookmark { get; private set; }
+        internal bool ReopenTrialSelector { get; private set; }
+        internal Vector2? TrialReturnPosition { get; private set; }
+
+        internal void LaunchTrial(PetTrialRequest request, PetCollectionPanelController.Bookmark bookmark,
+            Vector2? worldPosition)
+        {
+            if (ActiveTrial != null || PendingBattle != null) return;
+            ActiveTrial = request;
+            TrialBookmark = bookmark;
+            TrialReturnPosition = worldPosition;
+            SceneManager.LoadScene(BattleSceneName);
+        }
+
+        internal void ReturnFromTrial(bool select)
+        {
+            ReopenTrialSelector = select;
+            SceneManager.LoadScene(WorldSceneName);
+        }
+
+        internal void ResumeCollection(PetCollectionPanelController panel)
+        {
+            var bookmark = TrialBookmark;
+            var selector = ReopenTrialSelector ? ActiveTrial : null;
+            ActiveTrial = null;
+            TrialBookmark = null;
+            ReopenTrialSelector = false;
+            panel.RestoreBookmark(bookmark, selector);
+        }
+
+        internal Vector2? ConsumeTrialPosition()
+        {
+            var position = TrialReturnPosition;
+            TrialReturnPosition = null;
+            return position;
         }
 
         public void LaunchBattleScene(BattleTransitionRequest request)

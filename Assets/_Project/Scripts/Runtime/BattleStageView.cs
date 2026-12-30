@@ -28,6 +28,7 @@ namespace Aoqi.Runtime
         float lastCamAspect;
         float shakeTime, strength;
 
+        internal string TrialFocus { get; set; }
         internal Transform Board => board;
         internal float ViewHalfWidth => camera.orthographicSize * camera.aspect;
         internal UnitActorView this[string id] => actors[id];

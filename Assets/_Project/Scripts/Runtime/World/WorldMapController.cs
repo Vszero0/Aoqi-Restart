@@ -187,7 +187,7 @@ namespace Aoqi.Runtime.World
             if (def == null || !def.Unlocked)
                 startMap = Catalog.DefaultMapId;
 
-            LoadMap(startMap);
+            LoadMap(startMap, flow.ConsumeTrialPosition());
         }
 
         void OnDestroy()

@@ -10,8 +10,16 @@ namespace Aoqi.Runtime.UI
         Sprite tile, shardBadge;
         TMP_Text diamonds;
         PetPowerBanner petPower;
+        Image toastPlate;
+        Image[] mentorCostPlates;
+        Image[] mentorCostIcons;
         readonly Image[] recommendations = new Image[3];
         TMP_Text essencePreview, starHeading, recommendationTitle;
+
+        static readonly Color32 StaticLabelColor = new(198, 222, 248, 255);
+        static readonly Color32 DynamicValueColor = new(255, 228, 108, 255);
+        static readonly Color32 DynamicAlertColor = new(255, 146, 128, 255);
+        static readonly Color32 DarkNavyOutline = new(10, 28, 66, 255);
 
         static void Place(RectTransform rt, float x, float y, float w, float h)
         {
@@ -82,6 +90,8 @@ namespace Aoqi.Runtime.UI
                 Hover(button);
 
             BuildBalances();
+            BuildMentorCosts();
+            BuildToastBar();
             BuildHuntEffects();
         }
 
@@ -182,7 +192,7 @@ namespace Aoqi.Runtime.UI
             pill.gameObject.SetActive(false);
             // Keep the opaque lower half over the baked-in gold counter at y=75..116.
             var panel = Picture(parent, "Balances", ui.BalancePanel ? ui.BalancePanel : pill.sprite).rectTransform;
-            Place(panel, 18, 6, 350, 140);
+            Place(panel, 18, 6, 360, 140);
             diamonds = Instantiate(ui.Gold, panel, false);
             diamonds.name = "Diamonds";
 
@@ -194,9 +204,8 @@ namespace Aoqi.Runtime.UI
             Row(8, "钻石", cache.GetIcon("ui/currency/icon_diamond.png"), diamonds);
             Row(51, "金币", cache.GetIcon("ui/currency/icon_gold.png"), ui.Gold);
             Row(94, "金色星神碎片", shardBadge, ui.Fragments);
-            Place((RectTransform)ui.Shortcut.transform, 378, 28, 100, 97);
+            Place((RectTransform)ui.Shortcut.transform, 386, 28, 100, 97);
             Hover(ui.Shortcut);
-            Place(ui.Toast.rectTransform, 486, 0, 1380, 80);
 
             void Row(int y, string title, Sprite icon, TMP_Text value)
             {
@@ -207,21 +216,95 @@ namespace Aoqi.Runtime.UI
                 var label = Instantiate(ui.Gold, panel, false);
                 label.name = "CurrencyName";
                 label.text = title;
-                Style(label, 23, Color.white, TextAlignmentOptions.Left);
-                Place(label.rectTransform, 54, y, 144, 38);
+                Style(label, 22, StaticLabelColor, TextAlignmentOptions.Left, DarkNavyOutline);
+                Place(label.rectTransform, 54, y, 138, 38);
                 var field = Picture(panel, "Amount", ui.BalanceField ? ui.BalanceField : pill.sprite);
                 field.type = Image.Type.Sliced;
-                Place(field.rectTransform, 200, y, 140, 38);
+                Place(field.rectTransform, 196, y, 152, 38);
                 value.transform.SetParent(field.transform, false);
-                Place(value.rectTransform, 6, 0, 128, 38);
-                Style(value, 26, new Color32(137, 255, 255, 255), TextAlignmentOptions.Center);
+                Place(value.rectTransform, 8, 0, 136, 38);
+                Style(value, 25, DynamicValueColor, TextAlignmentOptions.Center, DarkNavyOutline);
                 value.richText = true;
                 value.characterSpacing = 0;
-                value.enableKerning = false;
+                value.enableKerning = true;
             }
         }
 
-        static string Digits(long value) => $"<mspace=0.66em>{value}</mspace>";
+        void BuildMentorCosts()
+        {
+            if (ui.Costs == null || ui.Costs.Length == 0) return;
+            var parent = ui.HuntView.transform;
+            var pillSprite = ui.BalanceField
+                ? ui.BalanceField
+                : parent.Find("fragment_pill")?.GetComponent<Image>()?.sprite;
+            var goldIcon = cache.GetIcon("ui/currency/icon_gold.png");
+            mentorCostPlates = new Image[ui.Costs.Length];
+            mentorCostIcons = new Image[ui.Costs.Length];
+
+            for (int i = 0; i < ui.Costs.Length; i++)
+            {
+                var costText = ui.Costs[i];
+                if (costText == null) continue;
+                var origRt = costText.rectTransform;
+                float centerX = origRt.anchoredPosition.x + origRt.sizeDelta.x * (0.5f - origRt.pivot.x);
+                const float pillW = 158f;
+                const float pillH = 42f;
+
+                var plate = Picture(parent, $"MentorCostPill_{i}", pillSprite);
+                plate.type = Image.Type.Sliced;
+                Place(plate.rectTransform, centerX - pillW * 0.5f, 678f, pillW, pillH);
+                mentorCostPlates[i] = plate;
+
+                var coin = Picture(plate.transform, "CoinIcon", goldIcon);
+                coin.preserveAspect = true;
+                coin.enabled = goldIcon != null;
+                Place(coin.rectTransform, 12f, 5f, 32f, 32f);
+                mentorCostIcons[i] = coin;
+
+                costText.transform.SetParent(plate.transform, false);
+                Place(costText.rectTransform, 46f, 1f, pillW - 56f, pillH - 2f);
+                Style(costText, 24, DynamicValueColor, TextAlignmentOptions.Center, DarkNavyOutline);
+                costText.richText = true;
+                costText.enableKerning = true;
+            }
+        }
+
+        void BuildToastBar()
+        {
+            if (ui.Toast == null) return;
+            var host = ui.Toast.transform.parent;
+            var pillSprite = ui.BalanceField
+                ? ui.BalanceField
+                : ui.HuntView.transform.Find("fragment_pill")?.GetComponent<Image>()?.sprite;
+            toastPlate = Picture(host, "ToastPlate", pillSprite);
+            toastPlate.type = Image.Type.Sliced;
+            toastPlate.color = new Color(0.75f, 0.86f, 1f, 0.92f);
+            toastPlate.transform.SetAsLastSibling();
+            ui.Toast.transform.SetParent(toastPlate.transform, false);
+            ui.Toast.richText = true;
+            Style(ui.Toast, 24, Color.white, TextAlignmentOptions.Center, DarkNavyOutline);
+            ui.Toast.enableWordWrapping = true;
+            ui.Toast.fontSizeMin = 17;
+            PositionToastBar(false);
+            toastPlate.gameObject.SetActive(false);
+        }
+
+        void PositionToastBar(bool packageMode)
+        {
+            if (toastPlate == null) return;
+            if (packageMode)
+            {
+                Place(toastPlate.rectTransform, 1130f, 8f, 668f, 56f);
+                Place(ui.Toast.rectTransform, 16f, 4f, 636f, 48f);
+            }
+            else
+            {
+                Place(toastPlate.rectTransform, 1236f, 18f, 664f, 72f);
+                Place(ui.Toast.rectTransform, 18f, 6f, 628f, 60f);
+            }
+        }
+
+        static string Digits(long value) => value.ToString("N0");
 
         void RefreshBalances()
         {

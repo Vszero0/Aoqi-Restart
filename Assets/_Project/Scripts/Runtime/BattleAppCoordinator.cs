@@ -27,6 +27,7 @@ namespace Aoqi.Runtime
         readonly BattleHudPresenter hud;
         readonly BattleResultPresenter result;
         readonly BattleDebugPresenter debug;
+        readonly Collection.PetTrialReportView trialReport;
         readonly Image loading, progress;
         readonly Text loadingText;
         BattlePlaybackController playback;
@@ -68,7 +69,19 @@ namespace Aoqi.Runtime
             debug = new BattleDebugPresenter(debugView, session, assets, audio,
                 seed => Launch(seed), Step, Replay, Skip, Back, SimulateBattle);
             var flow = GameFlowManager.Instance;
-            if (flow != null && flow.PendingBattle != null) StartCampaignBattle(flow.PendingBattle);
+            if (flow.ActiveTrial != null)
+            {
+                var request = flow.ActiveTrial;
+                trialReport = new Collection.PetTrialReportView(root, assets,
+                    () => Dispatch(Replay), () => Dispatch(Rematch),
+                    () => Dispatch(() => flow.ReturnFromTrial(true)), () => Dispatch(Back));
+                assets.TrialBackground = Collection.PetTrialArt.Background(request.Scenario);
+                stage.TrialFocus = PetTrialService.FocusId(request, session.Catalog);
+                var input = session.StartTrial(request, flow.ActiveSave);
+                debug.RefreshVisibility();
+                Play(input);
+            }
+            else if (flow.PendingBattle != null) StartCampaignBattle(flow.PendingBattle);
             else Prepare();
         }
 
@@ -91,7 +104,8 @@ namespace Aoqi.Runtime
             loading.gameObject.SetActive(state == BattleFlowState.Loading);
             formationView.SetVisible(state == BattleFlowState.FormationSetup);
             hudView.SetVisible(state == BattleFlowState.InBattle);
-            resultView.SetVisible(state == BattleFlowState.Settlement);
+            resultView.SetVisible(state == BattleFlowState.Settlement && trialReport == null);
+            if (state != BattleFlowState.Settlement) trialReport?.Hide();
         }
 
         void Prepare()
@@ -132,6 +146,11 @@ namespace Aoqi.Runtime
 
         void Back()
         {
+            if (trialReport != null)
+            {
+                GameFlowManager.Instance.ReturnFromTrial(false);
+                return;
+            }
             if (session.IsCampaign)
             {
                 var request = session.ActiveTransition;
@@ -152,6 +171,12 @@ namespace Aoqi.Runtime
         void Rematch()
         {
             uint seed = unchecked(session.Current.Seed + 1);
+            if (session.Trial != null)
+            {
+                session.Trial.Seed = seed;
+                Play(session.StartTrial(session.Trial, GameFlowManager.Instance.ActiveSave));
+                return;
+            }
             if (!session.IsCampaign)
             {
                 Launch(seed);
@@ -179,7 +204,7 @@ namespace Aoqi.Runtime
 
         void Replay()
         {
-            if (session.IsCampaign)
+            if (session.IsCampaign || session.Trial != null)
             {
                 Play(session.LastLaunchedInput);
                 return;
@@ -227,6 +252,15 @@ namespace Aoqi.Runtime
 
         void OnBattleEnded(Outcome outcome)
         {
+            if (trialReport != null)
+            {
+                stage.Settle();
+                SetState(BattleFlowState.Settlement);
+                session.TryGetPrepared(session.LastLaunchedInput, out var trial);
+                trialReport.Show(session.Trial, trial);
+                audio.Play(outcome.Winner == Winner.A ? "victory" : "defeat");
+                return;
+            }
             var summary = session.ComputeSummary(session.LastLaunchedInput, playback.Events);
             if (session.IsCampaign)
             {
@@ -334,22 +368,32 @@ namespace Aoqi.Runtime
             Debug.LogException(error);
             failed = true;
             loading.gameObject.SetActive(false);
-            debug.Error(error.GetType().Name + ": " + error.Message);
+            if (trialReport != null)
+            {
+                loading.gameObject.SetActive(true);
+                loadingText.text = "试用资源加载失败，请按 Esc 返回图鉴";
+            }
+            else debug.Error(error.GetType().Name + ": " + error.Message);
         }
 
         internal void Dispose()
         {
+            trialReport?.Dispose();
             hudView?.Dispose();
             resultView?.Dispose();
         }
 
         internal void Tick(float delta)
         {
-            if (UnityEngine.Input.GetKeyDown(KeyCode.F1)
+            if (trialReport != null)
+            {
+                if (UnityEngine.Input.GetKeyDown(KeyCode.Escape)) { Back(); return; }
+            }
+            else if (UnityEngine.Input.GetKeyDown(KeyCode.F1)
                 || UnityEngine.Input.GetKeyDown(KeyCode.F9)
                 || UnityEngine.Input.GetKeyDown(KeyCode.BackQuote))
                 debug.Toggle();
-            debug.Tick(delta, playback);
+            if (trialReport == null) debug.Tick(delta, playback);
             if (failed) return;
             stage.Layout();
             switch (session.State)
@@ -370,7 +414,7 @@ namespace Aoqi.Runtime
                     break;
                 case BattleFlowState.Settlement:
                     stage.Tick(delta);
-                    resultView.Tick(delta);
+                    if (trialReport == null) resultView.Tick(delta);
                     break;
             }
             if (session.State is BattleFlowState.FormationSetup or BattleFlowState.InBattle)

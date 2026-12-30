@@ -97,6 +97,17 @@ namespace Aoqi.Runtime.Collection
 
         public CollectionAssetEntry Entry(string key) => entries.TryGetValue(key, out var e) ? e : null;
 
+        internal void Register(string key, Sprite sprite) => sprites[key] = sprite;
+
+        internal void RegisterSliced(string key, Sprite source, Vector4 border)
+        {
+            if (!source) return;
+            var slice = Sprite.Create(source.texture, source.rect, Vector2.one * .5f,
+                source.pixelsPerUnit, 0, SpriteMeshType.FullRect, border);
+            owned.Add(slice);
+            Register(key, slice);
+        }
+
         public Sprite GetSprite(string key)
         {
             if (string.IsNullOrEmpty(key)) return null;

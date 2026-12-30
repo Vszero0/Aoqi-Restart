@@ -1,0 +1,1166 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Offline Static Asset Hub Generator for Aoqi-Restart.
+
+Scans all 4 local asset layers (ExternalData active pack, LocalAssets raw cold
+storage, official Flash manifest, official H5 manifest), enriches items with
+local Chinese metadata tables, incrementally pre-bakes lightweight thumbnails
+for key local .swf files using ffdec.jar, and emits a 100% offline file://
+compatible HTML dashboard under gitignored LocalAssets/asset_hub/.
+
+Usage:
+  python .agents/skills/aoqi-asset-pipeline/scripts/build_asset_hub.py
+  python .agents/skills/aoqi-asset-pipeline/scripts/build_asset_hub.py --skip-thumbs
+  python .agents/skills/aoqi-asset-pipeline/scripts/build_asset_hub.py --max-workers 4
+"""
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import xml.etree.ElementTree as ET
+from collections import Counter
+from datetime import datetime
+from pathlib import Path
+from typing import Dict, List, Optional, Set, Tuple
+
+from PIL import Image, ImageDraw
+
+# Reuse authoritative root/manifest helpers from audit_local_assets.py
+SCRIPT_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(SCRIPT_DIR))
+import audit_local_assets as audit  # noqa: E402
+
+IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+AUDIO_EXTS = {".mp3", ".ogg", ".wav"}
+
+UI_GROUP_LABELS = {
+    "battle": "战斗 UI (battle)",
+    "buyball": "买球弹窗 (buyball)",
+    "cover": "封面与标题 (cover)",
+    "cultivation_v1": "养成面板 V1 (cultivation_v1)",
+    "currency": "货币图标 (currency)",
+    "geniusreform": "天赋改造 (geniusreform)",
+    "hover": "悬停与浮层 (hover)",
+    "icons": "通用功能图标 (icons)",
+    "itemshop": "道具店 (itemshop)",
+    "kingroad": "王者之路 (kingroad)",
+    "minimaps": "旧版小地图 (minimaps)",
+    "proficient": "学习力/精通 (proficient)",
+    "qiqi": "奇奇助手 (qiqi)",
+    "reward_modal": "奖励弹窗 (reward_modal)",
+    "scene_name_movies": "入场地图名横幅 (scene_name_movies)",
+    "tactics": "阵型与战术 (tactics)",
+    "wildpet": "野怪特效与阴影 (wildpet)",
+    "world_hud": "主城 HUD (world_hud)",
+    "world_minimap": "区域小地图控件 (world_minimap)",
+}
+
+
+def rel_from_hub(target: Path, hub_dir: Path) -> str:
+    return os.path.relpath(target, hub_dir).replace("\\", "/")
+
+
+def rel_from_repo(target: Path, repo: Path) -> str:
+    try:
+        return target.resolve().relative_to(repo.resolve()).as_posix()
+    except Exception:
+        return target.as_posix()
+
+
+def image_size(path: Path) -> Tuple[int, int]:
+    try:
+        with Image.open(path) as im:
+            return im.size
+    except Exception:
+        return (0, 0)
+
+
+def file_kb(path: Path) -> float:
+    try:
+        return round(path.stat().st_size / 1024.0, 1)
+    except Exception:
+        return 0.0
+
+
+def load_cn_metadata(repo: Path, local_assets: Path) -> dict:
+    """Load Chinese name lookups from local official JSON/XML configs."""
+    h5 = local_assets / "raw" / "aoqi-h5"
+    pets: Dict[int, dict] = {}
+    pet_dict = audit.load_h5_pet_dict(local_assets)
+    for k, v in pet_dict.items():
+        if isinstance(v, list) and len(v) >= 2:
+            try:
+                pid = int(v[0])
+            except Exception:
+                continue
+            pets[pid] = {
+                "name": str(v[1] or ""),
+                "source": str(v[5]) if len(v) > 5 and v[5] else "",
+                "bio": str(v[6]) if len(v) > 6 and v[6] else "",
+            }
+
+    items: Dict[int, str] = {}
+    item_p = h5 / "config" / "itemdata.json"
+    if item_p.is_file():
+        try:
+            data = json.loads(item_p.read_text(encoding="utf-8", errors="replace"))
+            if isinstance(data, dict):
+                for k, v in data.items():
+                    if isinstance(v, list) and len(v) >= 2:
+                        items[int(k)] = str(v[1])
+        except Exception:
+            pass
+
+    npcs: Dict[int, str] = {}
+    npc_p = h5 / "config" / "npcconfig.json"
+    if npc_p.is_file():
+        try:
+            data = json.loads(npc_p.read_text(encoding="utf-8", errors="replace"))
+            npcmap = data.get("npcmap", {}) if isinstance(data, dict) else {}
+            for k, v in npcmap.items():
+                if str(k).isdigit():
+                    npcs[int(k)] = str(v)
+        except Exception:
+            pass
+
+    stargods: Dict[int, str] = {}
+    sg_p = h5 / "config" / "stargodconfig.json"
+    if sg_p.is_file():
+        try:
+            data = json.loads(sg_p.read_text(encoding="utf-8", errors="replace"))
+            if isinstance(data, list):
+                for row in data:
+                    if isinstance(row, dict) and "defineId" in row:
+                        stargods[int(row["defineId"])] = str(row.get("name", ""))
+        except Exception:
+            pass
+
+    scenes: Dict[str, str] = {}
+    xml_p = local_assets / "raw" / "aoqi-flash" / "client" / "flash_main_config.xml"
+    if xml_p.is_file():
+        try:
+            tree = ET.parse(xml_p)
+            rm = tree.find(".//roomMap")
+            if rm is not None:
+                for r in rm.findall("r"):
+                    desc = (r.attrib.get("desc") or "").strip()
+                    nm = (r.attrib.get("nm") or "").strip().lower()
+                    swf = (r.attrib.get("swf") or "").strip().lower()
+                    if desc:
+                        if nm:
+                            scenes[nm] = desc
+                            scenes[f"scene_{nm}"] = desc
+                        if swf:
+                            scenes[swf] = desc
+                            stem = swf.split("/")[-1]
+                            scenes[stem] = desc
+                            scenes[f"scene_{stem}"] = desc
+        except Exception:
+            pass
+
+    active_maps: Dict[str, dict] = {}
+    wm_p = repo / "Assets" / "_Project" / "Configs" / "world-maps.json"
+    if wm_p.is_file():
+        try:
+            data = json.loads(wm_p.read_text(encoding="utf-8", errors="replace"))
+            for m in data.get("maps", []):
+                mid = str(m.get("id", "")).strip()
+                mname = str(m.get("name", "")).strip()
+                if mid:
+                    active_maps[mid.lower()] = {"id": mid, "name": mname, "bgAsset": m.get("bgAsset", "")}
+                    if mname:
+                        scenes[mid.lower()] = mname
+        except Exception:
+            pass
+
+    return {
+        "pets": pets,
+        "items": items,
+        "npcs": npcs,
+        "stargods": stargods,
+        "scenes": scenes,
+        "active_maps": active_maps,
+    }
+
+
+def is_meaningful_frame(im: Image.Image) -> bool:
+    """Return True if an exported frame has real visual content (not empty/solid)."""
+    rgba = im.convert("RGBA")
+    w, h = rgba.size
+    if w < 16 or h < 16:
+        return False
+    small = rgba.resize((min(w, 96), min(h, 96)), Image.BILINEAR)
+    pixels = list(small.getdata())
+    total = len(pixels)
+    non_trans = [p for p in pixels if p[3] > 16]
+    if len(non_trans) / total < 0.008:
+        return False
+    # Reject single solid background color (e.g., blank white/black stage)
+    # Quantize to 16-step buckets to ignore minor antialias noise
+    buckets = Counter((p[0] // 16, p[1] // 16, p[2] // 16) for p in non_trans)
+    top_ratio = buckets.most_common(1)[0][1] / len(non_trans)
+    if top_ratio > 0.985:
+        return False
+    return True
+
+
+def fit_thumbnail(im: Image.Image, max_w: int = 360, max_h: int = 260, crop_alpha: bool = True) -> Image.Image:
+    rgba = im.convert("RGBA")
+    if crop_alpha:
+        bbox = rgba.getbbox()
+        if bbox:
+            bw, bh = bbox[2] - bbox[0], bbox[3] - bbox[1]
+            if bw >= 8 and bh >= 8:
+                rgba = rgba.crop(bbox)
+    rgba.thumbnail((max_w, max_h), Image.LANCZOS)
+    return rgba
+
+
+def make_collage(images: List[Image.Image], max_w: int = 360, max_h: int = 240) -> Image.Image:
+    """Stitch up to 4 representative images into a crisp 2x2 preview tile."""
+    canvas = Image.new("RGBA", (max_w, max_h), (18, 25, 38, 255))
+    draw = ImageDraw.Draw(canvas)
+    cell_w, cell_h = max_w // 2, max_h // 2
+    draw.line([(cell_w, 0), (cell_w, max_h)], fill=(45, 58, 82, 255), width=1)
+    draw.line([(0, cell_h), (max_w, cell_h)], fill=(45, 58, 82, 255), width=1)
+    positions = [(0, 0), (cell_w, 0), (0, cell_h), (cell_w, cell_h)]
+    for img, (ox, oy) in zip(images[:4], positions):
+        tile = fit_thumbnail(img, cell_w - 10, cell_h - 10, crop_alpha=True)
+        px = ox + (cell_w - tile.width) // 2
+        py = oy + (cell_h - tile.height) // 2
+        canvas.alpha_composite(tile, (px, py))
+    return canvas
+
+
+def bake_single_swf(
+    swf_path: Path,
+    out_png: Path,
+    ffdec_jar: Path,
+    max_w: int = 360,
+    timeout_s: int = 22,
+) -> Tuple[bool, str]:
+    """Extract a representative visual thumbnail from a local SWF via 3-tier fallback."""
+    out_png.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="aoqi_thumb_") as td:
+        tmp = Path(td)
+
+        # Tier 1: Main timeline frame 1 (fastest for scenes & stage panels)
+        f_dir = tmp / "frame"
+        f_dir.mkdir()
+        try:
+            subprocess.run(
+                ["java", "-Xmx512m", "-jar", str(ffdec_jar), "-select", "1", "-export", "frame", str(f_dir), str(swf_path)],
+                capture_output=True,
+                timeout=timeout_s,
+            )
+        except Exception:
+            pass
+
+        frame_pngs = sorted(f_dir.rglob("*.png"))
+        for fp in frame_pngs:
+            try:
+                with Image.open(fp) as im:
+                    if is_meaningful_frame(im):
+                        thumb = fit_thumbnail(im, max_w=max_w, max_h=260, crop_alpha=True)
+                        thumb.save(out_png, "PNG", optimize=True)
+                        return True, "frame1"
+            except Exception:
+                continue
+
+        # Tier 2: Embedded bitmaps (very fast for *_res.swf UI libraries)
+        i_dir = tmp / "image"
+        i_dir.mkdir()
+        try:
+            subprocess.run(
+                ["java", "-Xmx512m", "-jar", str(ffdec_jar), "-export", "image", str(i_dir), str(swf_path)],
+                capture_output=True,
+                timeout=timeout_s,
+            )
+        except Exception:
+            pass
+
+        cand_imgs: List[Tuple[int, Path]] = []
+        for ip in i_dir.rglob("*"):
+            if ip.suffix.lower() not in {".png", ".jpg", ".jpeg"}:
+                continue
+            w, h = image_size(ip)
+            if w >= 24 and h >= 24:
+                cand_imgs.append((w * h, ip))
+        cand_imgs.sort(key=lambda x: x[0], reverse=True)
+        if cand_imgs:
+            loaded: List[Image.Image] = []
+            for _, ip in cand_imgs[:6]:
+                try:
+                    with Image.open(ip) as im:
+                        if is_meaningful_frame(im):
+                            loaded.append(im.convert("RGBA").copy())
+                            if len(loaded) >= 4:
+                                break
+                except Exception:
+                    continue
+            if loaded:
+                # If a single large panel dominates, show it cleanly; otherwise show 2x2 collage
+                if len(loaded) == 1 or (loaded[0].width >= 380 and loaded[0].height >= 220):
+                    thumb = fit_thumbnail(loaded[0], max_w=max_w, max_h=260, crop_alpha=True)
+                    thumb.save(out_png, "PNG", optimize=True)
+                    return True, "image_main"
+                collage = make_collage(loaded, max_w=max_w, max_h=240)
+                collage.save(out_png, "PNG", optimize=True)
+                return True, "image_collage"
+
+        # Tier 3: First frame of exported sprites (handles pure-vector eggs/icons/items)
+        s_dir = tmp / "sprite"
+        s_dir.mkdir()
+        try:
+            subprocess.run(
+                ["java", "-Xmx512m", "-jar", str(ffdec_jar), "-select", "1", "-export", "sprite", str(s_dir), str(swf_path)],
+                capture_output=True,
+                timeout=timeout_s,
+            )
+        except Exception:
+            pass
+
+        best_score = 0
+        best_img: Optional[Image.Image] = None
+        sprite_pngs = sorted(s_dir.rglob("*.png"))
+        # Sort by file size descending so we inspect rich sprites first without scanning 500 tiny dots
+        sprite_pngs.sort(key=lambda p: p.stat().st_size if p.exists() else 0, reverse=True)
+        for sp in sprite_pngs[:24]:
+            try:
+                with Image.open(sp) as im:
+                    rgba = im.convert("RGBA")
+                    bbox = rgba.getbbox()
+                    if not bbox:
+                        continue
+                    bw, bh = bbox[2] - bbox[0], bbox[3] - bbox[1]
+                    score = bw * bh
+                    if score > best_score and is_meaningful_frame(rgba):
+                        best_score = score
+                        best_img = rgba.crop(bbox).copy()
+            except Exception:
+                continue
+        if best_img is not None:
+            thumb = fit_thumbnail(best_img, max_w=max_w, max_h=260, crop_alpha=False)
+            thumb.save(out_png, "PNG", optimize=True)
+            return True, "sprite1"
+
+    return False, "empty"
+
+
+def collect_key_swfs(local_assets: Path) -> List[Tuple[str, Path]]:
+    """Collect high-value local SWFs for incremental thumbnail pre-baking."""
+    flash_raw = local_assets / "raw" / "aoqi-flash"
+    targets: List[Tuple[str, Path]] = []
+    specs = [
+        ("scenes", flash_raw / "scenes", False),
+        ("map_areas", flash_raw / "map_areas", False),
+        ("ui_core", flash_raw / "ui_core", False),
+        ("ui_panels", flash_raw / "ui_panels", False),
+        ("pethatch", flash_raw / "ui_panels" / "pethatch", False),
+        ("dailytask", flash_raw / "ui_panels" / "dailytask", False),
+        ("petegg", flash_raw / "petegg", False),
+        ("items", flash_raw / "items", False),
+        ("item_icons", flash_raw / "item_icons", False),
+        ("stargod_icons", flash_raw / "stargod_icons", False),
+        ("world_loop", flash_raw / "world_loop", False),
+    ]
+    for group, folder, recursive in specs:
+        if not folder.is_dir():
+            continue
+        it = folder.rglob("*.swf") if recursive else folder.glob("*.swf")
+        for swf in sorted(it):
+            if swf.is_file():
+                targets.append((group, swf))
+    return targets
+
+
+def bake_swf_thumbnails(
+    local_assets: Path,
+    hub_dir: Path,
+    targets: List[Tuple[str, Path]],
+    skip_thumbs: bool,
+    max_workers: int,
+    thumb_width: int,
+) -> Dict[str, dict]:
+    """Incrementally bake thumbnails with mtime/size cache. Returns map: rel_swf_key -> meta."""
+    thumbs_dir = hub_dir / "thumbs"
+    thumbs_dir.mkdir(parents=True, exist_ok=True)
+    cache_path = thumbs_dir / "thumbs_cache.json"
+    cache: Dict[str, dict] = {}
+    if cache_path.is_file():
+        try:
+            cache = json.loads(cache_path.read_text(encoding="utf-8"))
+        except Exception:
+            cache = {}
+
+    ffdec_jar = local_assets / "tools" / "ffdec" / "ffdec.jar"
+    results: Dict[str, dict] = {}
+    to_bake: List[Tuple[str, str, Path, Path, float, int]] = []
+
+    for group, swf in targets:
+        key = f"{group}/{swf.name}"
+        out_png = thumbs_dir / group / f"{swf.stem}.png"
+        st = swf.stat()
+        mtime = round(st.st_mtime, 2)
+        size = st.st_size
+        cached = cache.get(key)
+        if cached and cached.get("mtime") == mtime and cached.get("size") == size:
+            if (cached.get("ok") and out_png.is_file()) or (not cached.get("ok")):
+                results[key] = cached
+                continue
+        if skip_thumbs:
+            if out_png.is_file():
+                w, h = image_size(out_png)
+                results[key] = {"ok": True, "mode": "cached", "thumb": rel_from_hub(out_png, hub_dir), "w": w, "h": h, "mtime": mtime, "size": size}
+            else:
+                results[key] = {"ok": False, "mode": "skipped", "thumb": "", "w": 0, "h": 0, "mtime": mtime, "size": size}
+            continue
+        to_bake.append((key, group, swf, out_png, mtime, size))
+
+    if to_bake and ffdec_jar.is_file():
+        t0 = time.time()
+        print(f"[Thumbs] Baking {len(to_bake)} SWFs (workers={max_workers})...")
+        done_cnt = 0
+        ok_cnt = 0
+
+        def worker(item):
+            key, group, swf, out_png, mtime, size = item
+            ok, mode = bake_single_swf(swf, out_png, ffdec_jar, max_w=thumb_width)
+            w, h = image_size(out_png) if ok and out_png.is_file() else (0, 0)
+            return key, {
+                "ok": ok,
+                "mode": mode,
+                "thumb": rel_from_hub(out_png, hub_dir) if ok else "",
+                "w": w,
+                "h": h,
+                "mtime": mtime,
+                "size": size,
+            }
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
+            for key, meta in pool.map(worker, to_bake):
+                done_cnt += 1
+                if meta["ok"]:
+                    ok_cnt += 1
+                results[key] = meta
+                cache[key] = meta
+                if done_cnt % 25 == 0 or done_cnt == len(to_bake):
+                    print(f"  progress: {done_cnt}/{len(to_bake)} (ok={ok_cnt}, elapsed={time.time()-t0:.1f}s)")
+
+        cache_path.write_text(json.dumps(cache, ensure_ascii=False, indent=2), encoding="utf-8")
+    elif to_bake and not ffdec_jar.is_file():
+        print(f"[Thumbs] WARNING: ffdec.jar not found at {ffdec_jar}; skipping bake.")
+
+    return results
+
+
+def build_local_raw_lookup(local_assets: Path) -> Tuple[Set[str], Set[str]]:
+    """Build fast filename stem sets to mark which official manifest entries exist locally."""
+    flash_stems: Set[str] = set()
+    flash_rel_keys: Set[str] = set()
+    flash_dir = local_assets / "raw" / "aoqi-flash"
+    if flash_dir.is_dir():
+        for p in flash_dir.rglob("*.swf"):
+            stem = p.stem.lower()
+            flash_stems.add(stem)
+            # Also normalize scene_xxx -> scene/xxx, map_area_xxx -> map/area/xxx
+            if stem.startswith("scene_"):
+                flash_rel_keys.add("scene/" + stem[6:])
+            rel = p.relative_to(flash_dir).with_suffix("").as_posix().lower()
+            flash_rel_keys.add(rel)
+
+    h5_keys: Set[str] = set()
+    h5_dir = local_assets / "raw" / "aoqi-h5"
+    if h5_dir.is_dir():
+        for p in h5_dir.rglob("*"):
+            if p.is_file():
+                h5_keys.add(p.name.lower())
+                h5_keys.add(p.relative_to(h5_dir).as_posix().lower())
+    return flash_stems | flash_rel_keys, h5_keys
+
+
+def infer_cn_hint(path_str: str, meta: dict) -> str:
+    low = path_str.lower()
+    # Pet IDs
+    m = re.search(r"(?:peticon|action|effect100|effect200)(\d+)", low)
+    if m:
+        raw_num = m.group(1)
+        pid = int(raw_num)
+        if low.find("effect100") >= 0 and pid >= 100000:
+            pid -= 100000
+        elif low.find("effect200") >= 0 and pid >= 200000:
+            pid -= 200000
+        p = meta["pets"].get(pid)
+        if p and p.get("name"):
+            return p["name"]
+    # NPC IDs
+    m = re.search(r"npcview/npc(\d+)", low)
+    if m:
+        name = meta["npcs"].get(int(m.group(1)))
+        if name:
+            return f"NPC:{name}"
+    # Item IDs
+    m = re.search(r"item/view(\d+)", low)
+    if m:
+        name = meta["items"].get(int(m.group(1)))
+        if name:
+            return f"道具:{name}"
+    # Scene names
+    if low.startswith("scene/"):
+        stem = low.split("/", 1)[1]
+        sc = meta["scenes"].get(low) or meta["scenes"].get(stem)
+        if sc:
+            return f"场景:{sc}"
+    return ""
+
+
+def infer_era_year(name: str, ver: str) -> int:
+    m = re.search(r"newact(20\d{2})", name.lower())
+    if m:
+        return int(m.group(1))
+    m = re.search(r"activity(20\d{2})", name.lower())
+    if m:
+        return int(m.group(1))
+    if ver and len(ver) >= 4 and ver[:4].isdigit():
+        y = int(ver[:4])
+        if 2011 <= y <= 2030:
+            return y
+    return 0
+
+
+def build_index(repo: Path, local_assets: Path, external_root: Path, hub_dir: Path, skip_thumbs: bool, max_workers: int, thumb_width: int) -> dict:
+    base_pack = external_root / "packs" / "base"
+    meta = load_cn_metadata(repo, local_assets)
+    roster = audit.load_project_roster(repo)
+    fallbacks = audit.load_progression_fallbacks(repo)
+
+    # 1. Bake / load thumbnails for key SWFs
+    key_swfs = collect_key_swfs(local_assets)
+    thumb_map = bake_swf_thumbnails(local_assets, hub_dir, key_swfs, skip_thumbs, max_workers, thumb_width)
+    baked_ok = sum(1 for v in thumb_map.values() if v.get("ok"))
+
+    # 2. Existing specialized HTML galleries
+    gallery_candidates = [
+        ("星神全版本图鉴 (215面板+363按钮)", local_assets / "work" / "stargod_all_versions" / "gallery" / "index.html", "V1/V2/V3 与历代星神活动完整面板及原装按钮切片"),
+        ("战斗音效试听台 (v3)", local_assets / "work" / "battle_sound" / "round3" / "BattleSound-v3-pick.html", "普攻/超杀/暴击/格挡/闪避音效对比试听"),
+        ("封面与 BGM 画廊", local_assets / "raw" / "curated_covers_and_bgm" / "gallery.html", "精选开屏海报与 BGM 试听"),
+        ("存档卡设计台", local_assets / "raw" / "curated_covers_and_bgm" / "save_card_studio.html", "存档卡片样式预览"),
+    ]
+    existing_galleries = []
+    for title, path, desc in gallery_candidates:
+        if path.is_file():
+            existing_galleries.append({
+                "name": title,
+                "href": rel_from_hub(path, hub_dir),
+                "desc": desc,
+            })
+
+    # 3. UI Items (ExternalData/ui/*, collection, prologue, screenshots, + key Raw UI SWFs)
+    ui_items: List[dict] = []
+    ui_group_counts: Counter = Counter()
+    ui_group_meta: Dict[str, dict] = {}
+
+    def add_ui_group(gid: str, label: str, layer: str):
+        if gid not in ui_group_meta:
+            ui_group_meta[gid] = {"id": gid, "label": label, "layer": layer}
+
+    ui_root = base_pack / "ui"
+    if ui_root.is_dir():
+        for sub in sorted(ui_root.iterdir()):
+            if not sub.is_dir():
+                continue
+            gid = f"ui:{sub.name}"
+            add_ui_group(gid, UI_GROUP_LABELS.get(sub.name, f"UI/{sub.name}"), "active")
+            for p in sorted(sub.rglob("*")):
+                if p.is_file() and p.suffix.lower() in IMAGE_EXTS:
+                    w, h = image_size(p)
+                    rel_sub = p.relative_to(sub).as_posix()
+                    ui_items.append({
+                        "id": f"act_ui_{len(ui_items)}",
+                        "name": rel_sub,
+                        "group": gid,
+                        "layer": "active",
+                        "src": rel_from_hub(p, hub_dir),
+                        "relPath": rel_from_repo(p, repo),
+                        "w": w,
+                        "h": h,
+                        "kb": file_kb(p),
+                        "label": "",
+                    })
+                    ui_group_counts[gid] += 1
+
+    # Collection & Prologue visuals
+    for folder_name, gid, glabel in [
+        ("collection", "extra:collection", "图鉴与捕获动效 (collection)"),
+        ("prologue", "extra:prologue", "序章漫画与指引 (prologue)"),
+    ]:
+        fdir = base_pack / folder_name
+        if fdir.is_dir():
+            add_ui_group(gid, glabel, "active")
+            for p in sorted(fdir.rglob("*")):
+                if p.is_file() and p.suffix.lower() in IMAGE_EXTS:
+                    w, h = image_size(p)
+                    ui_items.append({
+                        "id": f"act_ex_{len(ui_items)}",
+                        "name": p.relative_to(fdir).as_posix(),
+                        "group": gid,
+                        "layer": "active",
+                        "src": rel_from_hub(p, hub_dir),
+                        "relPath": rel_from_repo(p, repo),
+                        "w": w,
+                        "h": h,
+                        "kb": file_kb(p),
+                        "label": "",
+                    })
+                    ui_group_counts[gid] += 1
+
+    # Official Reference Screenshots
+    ss_dir = local_assets / "screenshot"
+    if ss_dir.is_dir():
+        gid = "ref:screenshot"
+        add_ui_group(gid, "📸 官方原版截图参考 (screenshot)", "ref")
+        for p in sorted(ss_dir.rglob("*")):
+            if p.is_file() and p.suffix.lower() in IMAGE_EXTS:
+                w, h = image_size(p)
+                ui_items.append({
+                    "id": f"ref_ss_{len(ui_items)}",
+                    "name": p.relative_to(ss_dir).as_posix(),
+                    "group": gid,
+                    "layer": "ref",
+                    "src": rel_from_hub(p, hub_dir),
+                    "relPath": rel_from_repo(p, repo),
+                    "w": w,
+                    "h": h,
+                    "kb": file_kb(p),
+                    "label": "官方参考截图",
+                })
+                ui_group_counts[gid] += 1
+
+    # Key Raw UI / Item / Egg / Stargod SWFs
+    raw_ui_group_labels = {
+        "ui_core": "🟡 Raw SWF · 核心框架 (ui_core)",
+        "ui_panels": "🟡 Raw SWF · 系统面板 (ui_panels)",
+        "pethatch": "🟡 Raw SWF · 孵蛋器 (pethatch)",
+        "dailytask": "🟡 Raw SWF · 每日任务 (dailytask)",
+        "world_loop": "🟡 Raw SWF · 世界循环 (world_loop)",
+        "petegg": "🟡 Raw SWF · Boss 精灵蛋 (petegg)",
+        "items": "🟡 Raw SWF · 道具图标 (items)",
+        "item_icons": "🟡 Raw SWF · 道具小图标 (item_icons)",
+        "stargod_icons": "🟡 Raw SWF · 星神图标 (stargod_icons)",
+    }
+    for group, swf in key_swfs:
+        if group not in raw_ui_group_labels:
+            continue
+        gid = f"raw:{group}"
+        add_ui_group(gid, raw_ui_group_labels[group], "raw")
+        tkey = f"{group}/{swf.name}"
+        tinfo = thumb_map.get(tkey, {})
+        # Enrich Chinese label for items/stargods
+        cn_label = ""
+        m_num = re.search(r"(\d+)", swf.stem)
+        if group in ("items", "item_icons") and m_num:
+            cn_label = meta["items"].get(int(m_num.group(1)), "")
+        elif group == "stargod_icons" and m_num:
+            cn_label = meta["stargods"].get(int(m_num.group(1)), "")
+        ui_items.append({
+            "id": f"raw_ui_{len(ui_items)}",
+            "name": swf.name,
+            "group": gid,
+            "layer": "raw",
+            "src": tinfo.get("thumb", ""),
+            "relPath": rel_from_repo(swf, repo),
+            "w": tinfo.get("w", 0),
+            "h": tinfo.get("h", 0),
+            "kb": file_kb(swf),
+            "label": cn_label or (f"SWF ({tinfo.get('mode','')})" if tinfo.get("ok") else "SWF (无预览)"),
+        })
+        ui_group_counts[gid] += 1
+
+    ui_groups = [
+        {**ui_group_meta[gid], "count": ui_group_counts[gid]}
+        for gid in ui_group_meta
+        if ui_group_counts[gid] > 0
+    ]
+
+    # 4. Scenes & Minimaps
+    scene_items: List[dict] = []
+    active_map_stems: Set[str] = set()
+    maps_dir = base_pack / "maps"
+    if maps_dir.is_dir():
+        for p in sorted(maps_dir.glob("*.png")):
+            is_obs = p.stem.endswith("_obs")
+            base_stem = p.stem[:-4] if is_obs else p.stem
+            if not is_obs and not p.stem.endswith("_nameplate") and not p.stem.endswith("_lefei") and not p.stem.endswith("_longdi") and not p.stem.endswith("_linlinqi"):
+                active_map_stems.add(base_stem.lower())
+            w, h = image_size(p)
+            cn_name = meta["scenes"].get(base_stem.lower(), "")
+            scene_items.append({
+                "id": f"sc_act_{len(scene_items)}",
+                "name": p.name,
+                "cnName": cn_name,
+                "subTab": "active_map",
+                "isObs": is_obs,
+                "activeMatched": True,
+                "src": rel_from_hub(p, hub_dir),
+                "relPath": rel_from_repo(p, repo),
+                "w": w,
+                "h": h,
+                "kb": file_kb(p),
+            })
+        # Also include baked FX clean plates (maps/fx/<map>/plate.png)
+        fx_dir = maps_dir / "fx"
+        if fx_dir.is_dir():
+            for plate in sorted(fx_dir.glob("*/plate.png")):
+                mkey = plate.parent.name.lower()
+                active_map_stems.add(mkey)
+                w, h = image_size(plate)
+                cn_name = meta["scenes"].get(mkey, "")
+                scene_items.append({
+                    "id": f"sc_fx_{len(scene_items)}",
+                    "name": f"fx/{plate.parent.name}/plate.png",
+                    "cnName": f"{cn_name} (动态底板)" if cn_name else f"{plate.parent.name} (动态底板)",
+                    "subTab": "active_map",
+                    "isObs": False,
+                    "activeMatched": True,
+                    "src": rel_from_hub(plate, hub_dir),
+                    "relPath": rel_from_repo(plate, repo),
+                    "w": w,
+                    "h": h,
+                    "kb": file_kb(plate),
+                })
+
+    # World minimaps (18 clickable island areas)
+    wmm_dir = base_pack / "ui" / "world_minimap"
+    if wmm_dir.is_dir():
+        for p in sorted(wmm_dir.rglob("*.png")):
+            w, h = image_size(p)
+            if w >= 300 and h >= 200:  # focus on main island map plates, skip tiny pill pieces
+                scene_items.append({
+                    "id": f"sc_mm_{len(scene_items)}",
+                    "name": p.relative_to(wmm_dir).as_posix(),
+                    "cnName": p.stem,
+                    "subTab": "minimap",
+                    "isObs": False,
+                    "activeMatched": True,
+                    "src": rel_from_hub(p, hub_dir),
+                    "relPath": rel_from_repo(p, repo),
+                    "w": w,
+                    "h": h,
+                    "kb": file_kb(p),
+                })
+
+    # Raw scene & map_area SWFs
+    active_map_cn_names = {v["name"] for v in meta["active_maps"].values() if v.get("name")}
+    for group, swf in key_swfs:
+        if group not in ("scenes", "map_areas"):
+            continue
+        tkey = f"{group}/{swf.name}"
+        tinfo = thumb_map.get(tkey, {})
+        stem_low = swf.stem.lower()
+        short = stem_low[6:] if stem_low.startswith("scene_") else stem_low
+        cn_name = meta["scenes"].get(stem_low) or meta["scenes"].get(short) or ""
+        matched = (short in active_map_stems) or (stem_low in active_map_stems) or (bool(cn_name) and cn_name in active_map_cn_names)
+        scene_items.append({
+            "id": f"sc_raw_{len(scene_items)}",
+            "name": swf.name,
+            "cnName": cn_name,
+            "subTab": "raw_scene" if group == "scenes" else "raw_area",
+            "isObs": False,
+            "activeMatched": matched,
+            "src": tinfo.get("thumb", ""),
+            "relPath": rel_from_repo(swf, repo),
+            "w": tinfo.get("w", 0),
+            "h": tinfo.get("h", 0),
+            "kb": file_kb(swf),
+        })
+
+    # 5. Pets & Roster Readiness
+    units_dir = base_pack / "units"
+    active_unit_ids: Set[int] = set()
+    if units_dir.is_dir():
+        for d in units_dir.iterdir():
+            if d.is_dir() and d.name.isdigit():
+                active_unit_ids.add(int(d.name))
+
+    flash_raw = local_assets / "raw" / "aoqi-flash"
+    h5_pets_dir = local_assets / "raw" / "aoqi-h5" / "pets"
+
+    def scan_pet_ids(folder: Path, prefix: str, offset: int = 0) -> Set[int]:
+        out: Set[int] = set()
+        if not folder.is_dir():
+            return out
+        for f in folder.glob("*.swf"):
+            m = re.match(rf"^{prefix}(\d+)$", f.stem.lower())
+            if m:
+                val = int(m.group(1))
+                if offset and val >= offset:
+                    val -= offset
+                out.add(val)
+        return out
+
+    raw_actions = scan_pet_ids(flash_raw / "action", "action")
+    raw_normals = scan_pet_ids(flash_raw / "effect_normal", "effect", 100000)
+    raw_supers = scan_pet_ids(flash_raw / "effect_super", "effect", 200000)
+    raw_peticons = scan_pet_ids(flash_raw / "peticon", "peticon")
+    raw_h5_pets: Dict[int, Path] = {}
+    if h5_pets_dir.is_dir():
+        for d in h5_pets_dir.iterdir():
+            if d.is_dir() and d.name.isdigit():
+                imgs = [f for f in sorted(d.iterdir()) if f.is_file() and f.suffix.lower() in IMAGE_EXTS]
+                if imgs:
+                    # prefer static or fang
+                    chosen = next((f for f in imgs if "static" in f.name.lower()), None) or next((f for f in imgs if "fang" in f.name.lower()), imgs[0])
+                    raw_h5_pets[int(d.name)] = chosen
+
+    all_local_pet_ids = sorted(
+        active_unit_ids | set(roster.keys()) | raw_actions | raw_peticons | set(raw_h5_pets.keys())
+    )
+    pet_items: List[dict] = []
+    for pid in all_local_pet_ids:
+        r_entry = roster.get(pid, {})
+        official_id = int(r_entry.get("officialPetId") or pid)
+        cn_info = meta["pets"].get(official_id) or meta["pets"].get(pid) or {}
+        name = str(r_entry.get("name") or cn_info.get("name") or f"精灵 #{pid}")
+
+        udir = units_dir / str(pid)
+        is_active = pid in active_unit_ids
+        portrait_rel = ""
+        icon_rel = ""
+        super_rel = ""
+        if is_active:
+            for cand in ("portrait.png", "avatar.png"):
+                if (udir / cand).is_file():
+                    portrait_rel = rel_from_hub(udir / cand, hub_dir)
+                    break
+            if (udir / "avatar.png").is_file():
+                icon_rel = rel_from_hub(udir / "avatar.png", hub_dir)
+            if (udir / "super_name.png").is_file():
+                super_rel = rel_from_hub(udir / "super_name.png", hub_dir)
+        if not portrait_rel and official_id in raw_h5_pets:
+            portrait_rel = rel_from_hub(raw_h5_pets[official_id], hub_dir)
+        elif not portrait_rel and pid in raw_h5_pets:
+            portrait_rel = rel_from_hub(raw_h5_pets[pid], hub_dir)
+
+        has_action = (official_id in raw_actions) or (pid in raw_actions)
+        has_normal = (official_id in raw_normals) or (pid in raw_normals)
+        has_super = (official_id in raw_supers) or (pid in raw_supers)
+        has_peticon = (official_id in raw_peticons) or (pid in raw_peticons)
+        has_h5 = (official_id in raw_h5_pets) or (pid in raw_h5_pets)
+        ready_to_pack = (not is_active) and has_action and (has_normal or has_super)
+
+        pet_items.append({
+            "id": pid,
+            "officialId": official_id,
+            "name": name,
+            "inRoster": pid in roster,
+            "isActive": is_active,
+            "readyToPack": ready_to_pack,
+            "classic": official_id <= 1100,
+            "portrait": portrait_rel,
+            "icon": icon_rel,
+            "superName": super_rel,
+            "source": cn_info.get("source", ""),
+            "bio": cn_info.get("bio", ""),
+            "flags": {
+                "active": is_active,
+                "action": has_action,
+                "normal": has_normal,
+                "super": has_super,
+                "peticon": has_peticon,
+                "h5": has_h5,
+            },
+            "relPath": rel_from_repo(udir, repo) if is_active else f"LocalAssets/raw/aoqi-flash/action/action{official_id}.swf",
+        })
+
+    # 6. Audio & Quest Media
+    audio_items: List[dict] = []
+    for adir, agroup in [
+        (base_pack / "audio", "现役音频 (ExternalData/audio)"),
+        (local_assets / "raw" / "curated_covers_and_bgm" / "bgm", "精选 BGM 候选 (curated)"),
+    ]:
+        if adir.is_dir():
+            for p in sorted(adir.rglob("*")):
+                if p.is_file() and p.suffix.lower() in AUDIO_EXTS:
+                    audio_items.append({
+                        "id": f"aud_{len(audio_items)}",
+                        "name": p.relative_to(adir).as_posix(),
+                        "group": agroup,
+                        "src": rel_from_hub(p, hub_dir),
+                        "relPath": rel_from_repo(p, repo),
+                        "kb": file_kb(p),
+                    })
+
+    quest_items: List[dict] = []
+    qdir = base_pack / "quest"
+    if qdir.is_dir():
+        for p in sorted(qdir.rglob("*")):
+            if p.is_file() and p.suffix.lower() in IMAGE_EXTS:
+                rel_q = p.relative_to(qdir).as_posix()
+                top_part = rel_q.split("/")[0]
+                if top_part == "portraits":
+                    qgroup = "NPC 对话立绘 (portraits)"
+                elif top_part.startswith("tp") or top_part.startswith("bg"):
+                    qgroup = "剧情海报与背景 (tp/bg)"
+                elif top_part.startswith("icon"):
+                    qgroup = "章节图标 (icon)"
+                else:
+                    qgroup = "任务面板组件 (panel)"
+                w, h = image_size(p)
+                quest_items.append({
+                    "id": f"q_{len(quest_items)}",
+                    "name": rel_q,
+                    "group": qgroup,
+                    "src": rel_from_hub(p, hub_dir),
+                    "relPath": rel_from_repo(p, repo),
+                    "w": w,
+                    "h": h,
+                    "kb": file_kb(p),
+                })
+
+    # 7. Official Manifests (compact tuples)
+    flash_release, flash_entries = audit.load_flash_manifest(local_assets)
+    h5_entries = audit.load_h5_manifest(local_assets)
+    local_flash_set, local_h5_set = build_local_raw_lookup(local_assets)
+
+    flash_prefix_counter: Counter = Counter()
+    flash_manifest_compact = []
+    for n, v in flash_entries:
+        prefix = n.split("/", 1)[0]
+        flash_prefix_counter[prefix] += 1
+        low = n.lower()
+        stem = low.split("/")[-1]
+        is_loc = 1 if (low in local_flash_set or stem in local_flash_set) else 0
+        era = infer_era_year(n, v)
+        hint = infer_cn_hint(n, meta)
+        flash_manifest_compact.append([n, v, prefix, era, is_loc, hint])
+
+    h5_prefix_counter: Counter = Counter()
+    h5_manifest_compact = []
+    for n, v in sorted(h5_entries.items()):
+        prefix = n.split("/", 1)[0]
+        h5_prefix_counter[prefix] += 1
+        low = n.lower()
+        fname = low.split("/")[-1]
+        is_loc = 1 if (low in local_h5_set or fname in local_h5_set) else 0
+        era = infer_era_year(n, str(v))
+        hint = infer_cn_hint(n, meta)
+        h5_manifest_compact.append([n, str(v), prefix, era, is_loc, hint])
+
+    # 8. Module Progress Radar (Actionable Next-Step Matrix)
+    def count_files(d: Path) -> int:
+        return sum(1 for f in d.rglob("*") if f.is_file()) if d.is_dir() else 0
+
+    active_total = count_files(base_pack)
+    raw_total = count_files(local_assets / "raw")
+    ready_to_pack_cnt = sum(1 for p in pet_items if p["readyToPack"])
+    roster_covered = sum(1 for uid in roster if uid in active_unit_ids or fallbacks.get(uid) in active_unit_ids)
+
+    modules = [
+        {
+            "title": "王者之路 · 第 1 页",
+            "tag": "热推下一步",
+            "active": count_files(base_pack / "ui" / "kingroad"),
+            "raw": len(list((flash_raw / "ui_panels").glob("*kingroad*.swf"))) + count_files(flash_raw / "petegg"),
+            "remote": sum(1 for n, _ in flash_entries if n.startswith("kingroad")),
+            "hint": f"UI 与 7 颗 Boss 蛋已就位；待将 5 只已拉齐守关宠 (61/64/67/70/322) 打包并接入 Stage B 破阵逻辑",
+            "jumpTab": "ui",
+            "jumpFilter": "ui:kingroad",
+        },
+        {
+            "title": "主城与官方场景",
+            "tag": "可扩新地图",
+            "active": len(active_map_stems),
+            "raw": count_files(flash_raw / "scenes"),
+            "remote": flash_prefix_counter.get("scene", 0),
+            "hint": f"现役 {len(active_map_stems)} 张主城已可走；本地已下载 {count_files(flash_raw / 'scenes')} 个官方场景 SWF 缩略图，可直接挑下一批解锁地图",
+            "jumpTab": "scenes",
+            "jumpFilter": "raw_scene",
+        },
+        {
+            "title": "区域小地图 (18 岛屿)",
+            "tag": "已可视化",
+            "active": sum(1 for s in scene_items if s["subTab"] == "minimap"),
+            "raw": count_files(flash_raw / "map_areas"),
+            "remote": sum(1 for n, _ in flash_entries if n.startswith("map/")),
+            "hint": "18 张岛屿小地图成品图已入包，可直接在场景页核对与补充传送节点",
+            "jumpTab": "scenes",
+            "jumpFilter": "minimap",
+        },
+        {
+            "title": "核心 UI & 通用控件",
+            "tag": "挑 UI 重点",
+            "active": count_files(base_pack / "ui"),
+            "raw": len(list((flash_raw / "ui_core").glob("*.swf"))) + len(list((flash_raw / "ui_panels").glob("*.swf"))),
+            "remote": flash_prefix_counter.get("commonhud", 0) + flash_prefix_counter.get("interactext", 0),
+            "hint": "支持切暗底/浅底/主城实景底图对比按钮亮度，避免过曝，随时加入选品单",
+            "jumpTab": "ui",
+            "jumpFilter": "all",
+        },
+        {
+            "title": "精灵战斗包 & 图鉴",
+            "tag": f"待打包 {ready_to_pack_cnt} 只" if ready_to_pack_cnt else "已齐",
+            "active": len(active_unit_ids),
+            "raw": len(raw_actions),
+            "remote": flash_prefix_counter.get("battleaction", 0),
+            "hint": f"名册覆盖 {roster_covered}/{len(roster)}；另有 {ready_to_pack_cnt} 只本地已拉齐动作/特效等待 pack_units.py 一键入包",
+            "jumpTab": "pets",
+            "jumpFilter": "ready",
+        },
+        {
+            "title": "星神系统 (V1/V2/V3)",
+            "tag": "全版本已拉",
+            "active": 0,
+            "raw": count_files(flash_raw / "stargod_all_versions") + count_files(flash_raw / "stargod_icons"),
+            "remote": sum(1 for n, _ in flash_entries if "stargod" in n.lower()),
+            "hint": "156 个历代 SWF 与 53 个星神图标已就位，顶部可直接打开 215 面板 + 363 按钮切片专题图鉴选型",
+            "jumpTab": "ui",
+            "jumpFilter": "raw:stargod_icons",
+        },
+        {
+            "title": "孵蛋器 & 养成面板",
+            "tag": "低垂果实",
+            "active": count_files(base_pack / "ui" / "cultivation_v1") + count_files(base_pack / "ui" / "geniusreform") + count_files(base_pack / "ui" / "proficient"),
+            "raw": count_files(flash_raw / "ui_panels" / "pethatch") + count_files(flash_raw / "petegg"),
+            "remote": sum(1 for n, _ in flash_entries if n.startswith("pethatch/")),
+            "hint": "孵蛋器 pethatch SWF + 7 颗王者 Boss 蛋已全量落库，和王者之路破阵掉蛋闭环天然绝配",
+            "jumpTab": "ui",
+            "jumpFilter": "raw:pethatch",
+        },
+        {
+            "title": "主线剧情 & 海报",
+            "tag": "资源丰厚",
+            "active": count_files(base_pack / "quest"),
+            "raw": count_files(flash_raw / "ui_panels" / "taskext") + count_files(flash_raw / "ui_panels" / "taskpanelres"),
+            "remote": flash_prefix_counter.get("taskext", 0) + flash_prefix_counter.get("taskpanelres", 0),
+            "hint": "神属前 371/372 剧情依赖已拉齐，剩余 51 张主线 tp 海报可随时批量导出",
+            "jumpTab": "media",
+            "jumpFilter": "quest",
+        },
+        {
+            "title": "BGM 与战斗音效",
+            "tag": "可在线试听",
+            "active": count_files(base_pack / "audio"),
+            "raw": count_files(flash_raw / "music") + count_files(local_assets / "raw" / "curated_covers_and_bgm" / "bgm"),
+            "remote": flash_prefix_counter.get("music", 0),
+            "hint": "可在「音频与剧情」页直接点播试听现役及候选 BGM/SFX",
+            "jumpTab": "media",
+            "jumpFilter": "audio",
+        },
+    ]
+
+    preview_bg = ""
+    for cand in (maps_dir / "fx" / "aoqi_square" / "plate.png", maps_dir / "aoqi_square.png", maps_dir / "stargod_hall.png"):
+        if cand.is_file():
+            preview_bg = rel_from_hub(cand, hub_dir)
+            break
+
+    return {
+        "generatedAt": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "flashReleaseDate": flash_release,
+        "summary": {
+            "activeFiles": active_total,
+            "activeUnits": len(active_unit_ids),
+            "rosterCovered": roster_covered,
+            "rosterTotal": len(roster),
+            "rawFiles": raw_total,
+            "bakedThumbs": baked_ok,
+            "keySwfTotal": len(key_swfs),
+            "flashManifestTotal": len(flash_manifest_compact),
+            "h5ManifestTotal": len(h5_manifest_compact),
+            "readyToPackPets": ready_to_pack_cnt,
+        },
+        "existingGalleries": existing_galleries,
+        "modules": modules,
+        "uiGroups": ui_groups,
+        "uiItems": ui_items,
+        "sceneItems": scene_items,
+        "petItems": pet_items,
+        "audioItems": audio_items,
+        "questItems": quest_items,
+        "flashPrefixes": flash_prefix_counter.most_common(40),
+        "h5Prefixes": h5_prefix_counter.most_common(30),
+        "flashManifest": flash_manifest_compact,
+        "h5Manifest": h5_manifest_compact,
+        "previewBgMap": preview_bg,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Build offline static Asset Hub HTML for Aoqi-Restart")
+    parser.add_argument("--root", default=None, help="Explicit repo root")
+    parser.add_argument("--skip-thumbs", action="store_true", help="Skip baking new SWF thumbnails (fast rebuild)")
+    parser.add_argument("--max-workers", type=int, default=4, help="Parallel ffdec worker threads (default 4)")
+    parser.add_argument("--thumb-width", type=int, default=360, help="Max thumbnail width in px (default 360)")
+    args = parser.parse_args()
+
+    t0 = time.time()
+    repo, local_assets, external_root = audit.resolve_project_roots(args.root)
+    hub_dir = local_assets / "asset_hub"
+    data_dir = hub_dir / "data"
+    data_dir.mkdir(parents=True, exist_ok=True)
+
+    index_data = build_index(
+        repo=repo,
+        local_assets=local_assets,
+        external_root=external_root,
+        hub_dir=hub_dir,
+        skip_thumbs=args.skip_thumbs,
+        max_workers=max(1, args.max_workers),
+        thumb_width=args.thumb_width,
+    )
+
+    # Write JS payload (window.AOQI_ASSET_INDEX = ...) for zero-CORS file:// loading
+    js_path = data_dir / "asset_index.js"
+    payload = json.dumps(index_data, ensure_ascii=False, separators=(",", ":"))
+    js_path.write_text("window.AOQI_ASSET_INDEX = " + payload + ";\n", encoding="utf-8")
+
+    # Copy HTML template into LocalAssets/asset_hub/index.html
+    tpl_path = SCRIPT_DIR / "asset_hub_template.html"
+    if not tpl_path.is_file():
+        print(f"ERROR: Missing HTML template at {tpl_path}", file=sys.stderr)
+        return 1
+    out_html = hub_dir / "index.html"
+    shutil.copyfile(tpl_path, out_html)
+
+    # Generate 1-click Windows refresh helper
+    bat_path = hub_dir / "refresh_hub.bat"
+    rel_script = os.path.relpath(Path(__file__).resolve(), hub_dir)
+    bat_content = (
+        "@echo off\r\n"
+        "chcp 65001 >nul\r\n"
+        "cd /d \"%~dp0\"\r\n"
+        "echo [Aoqi Asset Hub] Re-scanning local assets and baking any new SWF thumbnails...\r\n"
+        f"python \"{rel_script}\"\r\n"
+        "if errorlevel 1 (\r\n"
+        "  echo Refresh failed.\r\n"
+        "  pause\r\n"
+        "  exit /b 1\r\n"
+        ")\r\n"
+        "echo Done! Opening index.html...\r\n"
+        "start \"\" \"%~dp0index.html\"\r\n"
+    )
+    bat_path.write_text(bat_content, encoding="utf-8")
+
+    s = index_data["summary"]
+    print(f"\n=== Aoqi Asset Hub Built in {time.time() - t0:.1f}s ===")
+    print(f"  HTML:       {out_html}")
+    print(f"  Data JS:    {js_path} ({file_kb(js_path):.1f} KB)")
+    print(f"  Active:     {s['activeFiles']} files | {s['activeUnits']} units (roster {s['rosterCovered']}/{s['rosterTotal']})")
+    print(f"  UI items:   {len(index_data['uiItems'])} across {len(index_data['uiGroups'])} groups")
+    print(f"  Scenes:     {len(index_data['sceneItems'])} | Pets: {len(index_data['petItems'])} (readyToPack={s['readyToPackPets']})")
+    print(f"  Audio:      {len(index_data['audioItems'])} | Quest Media: {len(index_data['questItems'])}")
+    print(f"  SWF Thumbs: {s['bakedThumbs']}/{s['keySwfTotal']} baked")
+    print(f"  Manifests:  Flash={s['flashManifestTotal']} | H5={s['h5ManifestTotal']}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

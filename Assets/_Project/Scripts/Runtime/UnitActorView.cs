@@ -144,6 +144,14 @@ namespace Aoqi.Runtime
                 qiFill = stage.Draw(panel, "Qi", assets.LeftPixel, 0, new Vector2(-.38f, -.03f), new Vector2(.76f, .048f), SandboxWidgets.Gold);
                 elemIcon = null;
             }
+            if (unit.Id == stage.TrialFocus)
+            {
+                var plaque = assets.Hud("top_plaque");
+                var pos = new Vector2(0, .265f);
+                if (plaque) stage.Draw(panel, "Trial", plaque, baseOrder + 16, pos,
+                    new Vector2(.50f / plaque.bounds.size.x, .19f / plaque.bounds.size.y), Color.white);
+                stage.Label(panel, "试用", baseOrder + 17, pos, 12, SandboxWidgets.Gold);
+            }
             Sort(baseOrder);
             Refresh();
             Tick(0);

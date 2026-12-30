@@ -9,9 +9,9 @@ namespace Aoqi.Runtime.Collection
 {
     /// <summary>
     /// 1:1 Official Classic V1 Pet Dictionary (petcollection_res.swf / PetCollectionPanel).
-    /// Serves as the unified entry hub for both Wild Capture and Boss Challenge gameplay via the official 「去获得」 button.
+    /// Displays the selected form and launches a read-only trial from the right page.
     /// </summary>
-    public sealed class PetCollectionPanelController : MonoBehaviour
+    public sealed partial class PetCollectionPanelController : MonoBehaviour
     {
         static readonly string[] ElementOptions = { "全部", "火", "水", "草", "光", "暗", "电", "风", "土", "武", "机械", "龙",
             "普", "冰", "飞行", "美食", "超能", "幻化", "恶魔", "萌", "战神" };
@@ -55,6 +55,7 @@ namespace Aoqi.Runtime.Collection
             PlayerSaveProfile save)
         {
             store = assetStore;
+            PetTrialArt.Bind(store);
             catalog = collectionCatalog;
             activeSave = save;
             EnsureBound(stageParent);
@@ -69,7 +70,16 @@ namespace Aoqi.Runtime.Collection
         public void Open(int focusUnitId = 0)
         {
             if (!initialized) return;
-            if (focusUnitId > 0) selectedUnitId = focusUnitId;
+            CloseTrial();
+            if (focusUnitId > 0)
+            {
+                selectedUnitId = focusUnitId;
+                elementIdx = roleIdx = acquireIdx = 0;
+                onlyCollected = false;
+                searchKeyword = "";
+                searchInput.SetTextWithoutNotify("");
+                currentPage = Math.Max(0, catalog.Entries.FindIndex(e => e.UnitId == focusUnitId)) / PageSize;
+            }
             panelRoot.SetAsLastSibling();
             panelRoot.gameObject.SetActive(true);
             Rebuild();
@@ -77,6 +87,7 @@ namespace Aoqi.Runtime.Collection
 
         public void Close()
         {
+            CloseTrial();
             openFilterMenu = -1;
             if (panelRoot != null) panelRoot.gameObject.SetActive(false);
             OnClosed?.Invoke();
@@ -133,8 +144,10 @@ namespace Aoqi.Runtime.Collection
             int totalPages = Mathf.Max(1, (filtered.Count + PageSize - 1) / PageSize);
             currentPage = Mathf.Clamp(currentPage, 0, totalPages - 1);
 
-            if (filtered.Count > 0 && !filtered.Exists(e => e.UnitId == selectedUnitId))
-                selectedUnitId = filtered[0].UnitId;
+            // The right page and its trial must refer to one of the nine visible slots.
+            int selectedIndex = filtered.FindIndex(e => e.UnitId == selectedUnitId);
+            if (filtered.Count > 0 && (selectedIndex < 0 || selectedIndex / PageSize != currentPage))
+                selectedUnitId = filtered[currentPage * PageSize].UnitId;
 
             // Close button
             var closeImg = store.PlaceSprite(coreGroup, "btn_close", true);
@@ -161,7 +174,7 @@ namespace Aoqi.Runtime.Collection
             if (roleIdx != 0) filters.Add(RoleOptions[roleIdx]);
             if (acquireIdx != 0) filters.Add(AcquireOptions[acquireIdx]);
             if (filters.Count > 0)
-                store.Label(coreGroup, "当前筛选：" + string.Join(" · ", filters), 1050, 588, 520, 38, 24,
+                store.Label(coreGroup, "当前筛选：" + string.Join(" · ", filters), 1050, 565, 530, 36, 23,
                     CollectionAssetStore.Hex(0x9e3d0a), TextAnchor.MiddleLeft, true);
 
             // Left page 3x3 official pet slots
@@ -411,6 +424,8 @@ namespace Aoqi.Runtime.Collection
             var status = isCollected ? "已收集" : "未收集";
             store.Label(coreGroup, $"图鉴收集  {progress.Collected} / {progress.Total}      {status}      No.{entry.OfficialPetId:D4}",
                 1050, 528, 520, 42, 26, CollectionAssetStore.Hex(0x482810), TextAnchor.MiddleLeft, true);
+
+            BuildTrialEntry(entry);
 
             // Dictionary GO button is temporarily locked until official acquisition routes are finalized.
             var goImg = store.PlaceSprite(coreGroup, "btn_go", false);

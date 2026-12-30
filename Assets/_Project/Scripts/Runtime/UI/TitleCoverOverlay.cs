@@ -575,10 +575,18 @@ namespace Aoqi.Runtime.UI
         void SetBlurVisual(float t)
         {
             blurAmount = Mathf.Clamp01(t);
+            bool showCoverBackdrop = blurAmount < 0.995f;
+            if (stageParallaxRoot != null && stageParallaxRoot.gameObject.activeSelf != showCoverBackdrop)
+                stageParallaxRoot.gameObject.SetActive(showCoverBackdrop);
+            if (stageParallaxRoot != null && showCoverBackdrop)
+            {
+                float zoom = 1f + blurAmount * 0.045f;
+                stageParallaxRoot.localScale = new Vector3(zoom, zoom, 1f);
+            }
             if (blurBgImg != null)
-                blurBgImg.color = new Color(1f, 1f, 1f, blurAmount);
+                blurBgImg.color = new Color(1f, 1f, 1f, blurAmount * 0.65f);
             if (blurTintOverlay != null)
-                blurTintOverlay.color = new Color(0.04f, 0.12f, 0.28f, blurAmount * 0.26f);
+                blurTintOverlay.color = new Color(0.04f, 0.12f, 0.28f, blurAmount * 0.36f);
         }
 
         void Update()
@@ -611,9 +619,12 @@ namespace Aoqi.Runtime.UI
                 uiGroup.interactable = !isPureArtMode;
             }
 
-            UpdateParallaxAndLogoMotion(dt);
-            if (isInCoverMode || isTransitioning) UpdateCtaAnimation(dt);
-            UpdateAtmosphericFx(dt, smoothedPointer);
+            if (isInCoverMode || isTransitioning)
+            {
+                UpdateParallaxAndLogoMotion(dt);
+                UpdateCtaAnimation(dt);
+                UpdateAtmosphericFx(dt, smoothedPointer);
+            }
         }
 
         void UpdateParallaxAndLogoMotion(float dt)

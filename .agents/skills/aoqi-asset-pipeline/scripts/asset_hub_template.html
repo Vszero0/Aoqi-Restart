@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Aoqi-Restart 官方资产总控台 (离线版)</title>
+<style>
+  :root {
+    --bg: #0c111b;
+    --bg2: #121927;
+    --card: #172033;
+    --card-hover: #1e2a42;
+    --border: #273451;
+    --text: #e8eefc;
+    --muted: #93a4c7;
+    --gold: #f0b84c;
+    --gold-dim: rgba(240, 184, 76, 0.16);
+    --green: #3cd070;
+    --green-dim: rgba(60, 208, 112, 0.16);
+    --amber: #f59e0b;
+    --amber-dim: rgba(245, 158, 11, 0.16);
+    --blue: #60a5fa;
+    --blue-dim: rgba(96, 165, 250, 0.16);
+    --red: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  a { color: var(--gold); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button, input, select, textarea { font-family: inherit; font-size: 13px; }
+  button {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 6px 11px;
+    transition: all 0.14s ease;
+  }
+  button:hover { background: var(--card-hover); border-color: #3b4f78; }
+  button.primary { background: var(--gold); color: #1a1203; border-color: var(--gold); font-weight: 700; }
+  button.primary:hover { filter: brightness(1.07); }
+  button.active { background: var(--gold-dim); color: var(--gold); border-color: var(--gold); font-weight: 600; }
+  button.small { padding: 3px 8px; font-size: 12px; }
+  button.danger { color: var(--red); border-color: rgba(248, 113, 113, 0.35); }
+
+  /* Header */
+  header {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(12, 17, 27, 0.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 18px;
+  }
+  .header-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand h1 { margin: 0; font-size: 18px; color: var(--gold); letter-spacing: 0.5px; }
+  .brand .meta { font-size: 12px; color: var(--muted); }
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ext-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ext-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 10px; border-radius: 999px;
+    background: #1a2438; border: 1px solid var(--border);
+    color: #cfe0ff; font-size: 12px;
+  }
+  .ext-pill:hover { border-color: var(--gold); color: var(--gold); text-decoration: none; }
+
+  nav.tabs {
+    display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; padding-bottom: 2px;
+  }
+  nav.tabs button {
+    padding: 7px 14px; border-radius: 8px; white-space: nowrap; font-weight: 600;
+    background: transparent; border-color: transparent; color: var(--muted);
+  }
+  nav.tabs button:hover { color: var(--text); background: var(--bg2); }
+  nav.tabs button.active { background: var(--gold-dim); color: var(--gold); border-color: rgba(240, 184, 76, 0.45); }
+
+  main { max-width: 1620px; margin: 0 auto; padding: 16px 18px 60px; }
+
+  /* KPI & Radar */
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-bottom: 18px;
+  }
+  .kpi {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 13px 15px;
+  }
+  .kpi .k-label { font-size: 12px; color: var(--muted); }
+  .kpi .k-val { font-size: 24px; font-weight: 800; color: var(--text); margin: 3px 0; }
+  .kpi .k-sub { font-size: 12px; color: var(--gold); }
+
+  .module-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 13px;
+  }
+  .mod-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .mod-card:hover { border-color: #3e537d; }
+  .mod-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .mod-title { font-size: 15px; font-weight: 700; }
+  .badge {
+    display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  }
+  .b-green { background: var(--green-dim); color: var(--green); }
+  .b-amber { background: var(--amber-dim); color: var(--amber); }
+  .b-blue { background: var(--blue-dim); color: var(--blue); }
+  .b-gold { background: var(--gold-dim); color: var(--gold); }
+  .b-gray { background: rgba(147, 164, 199, 0.14); color: var(--muted); }
+  .mod-counts { display: flex; gap: 12px; font-size: 12px; color: var(--muted); }
+  .mod-counts b { color: var(--text); }
+  .bar-track { height: 7px; border-radius: 4px; background: #0e1524; overflow: hidden; display: flex; }
+  .bar-act { background: var(--green); }
+  .bar-raw { background: var(--amber); }
+  .mod-hint { font-size: 12.5px; color: #c5d3ee; flex: 1; }
+
+  /* Filter Toolbars & Layouts */
+  .split-layout { display: grid; grid-template-columns: 245px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 960px) { .split-layout { grid-template-columns: 1fr; } }
+  .sidebar {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+    max-height: calc(100vh - 140px); overflow-y: auto; position: sticky; top: 116px;
+  }
+  .sidebar h3 { margin: 4px 6px 8px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+  .group-btn {
+    width: 100%; text-align: left; display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 9px; margin-bottom: 3px; border: 1px solid transparent; background: transparent;
+    color: #c8d6f0; font-size: 12.5px; border-radius: 6px;
+  }
+  .group-btn:hover { background: var(--card); }
+  .group-btn.active { background: var(--gold-dim); color: var(--gold); border-color: rgba(240,184,76,0.4); font-weight: 600; }
+  .group-btn .cnt { font-size: 11px; opacity: 0.8; }
+
+  .toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 12px;
+  }
+  .toolbar input[type="text"], .toolbar select {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 10px;
+  }
+  .toolbar input[type="text"] { min-width: 220px; }
+  .toolbar .spacer { flex: 1; }
+  .toolbar .stat-txt { font-size: 12px; color: var(--muted); }
+
+  /* Preview Background Canvas Modes */
+  .bg-dark-check {
+    background-color: #161d2b;
+    background-image: linear-gradient(45deg, #1f283b 25%, transparent 25%), linear-gradient(-45deg, #1f283b 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #1f283b 75%), linear-gradient(-45deg, transparent 75%, #1f283b 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  }
+  .bg-light-check {
+    background-color: #dce3ef;
+    background-image: linear-gradient(45deg, #c5d0e3 25%, transparent 25%), linear-gradient(-45deg, #c5d0e3 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #c5d0e3 75%), linear-gradient(-45deg, transparent 75%, #c5d0e3 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  }
+  .bg-aoqi-blue { background: radial-gradient(circle at 50% 30%, #163168 0%, #09132b 100%); }
+  .bg-scene-live {
+    background-color: #1a2436;
+    background-size: cover;
+    background-position: center;
+  }
+
+  /* Asset Cards */
+  .asset-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 12px;
+  }
+  .asset-grid.wide { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 9px; overflow: hidden;
+    display: flex; flex-direction: column; transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  .card:hover { transform: translateY(-2px); border-color: #465d8c; }
+  .thumb-box {
+    height: 155px; display: flex; align-items: center; justify-content: center;
+    padding: 8px; position: relative; cursor: pointer; overflow: hidden;
+  }
+  .asset-grid.wide .thumb-box { height: 185px; }
+  .thumb-box img {
+    max-width: 100%; max-height: 100%; object-fit: contain;
+    image-rendering: auto;
+  }
+  .thumb-empty { color: var(--muted); font-size: 12px; text-align: center; padding: 10px; }
+  .thumb-badge { position: absolute; top: 6px; left: 6px; }
+  .thumb-dim {
+    position: absolute; bottom: 5px; right: 6px;
+    background: rgba(10, 14, 24, 0.78); color: #dce7ff;
+    font-size: 11px; padding: 1px 6px; border-radius: 4px;
+  }
+  .card-body { padding: 9px 10px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
+  .card-title {
+    font-size: 12.5px; font-weight: 600; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .card-sub {
+    font-size: 11.5px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .card-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: auto; padding-top: 4px; }
+  .flags-row { display: flex; flex-wrap: wrap; gap: 3px; }
+  .flag-dot { font-size: 10px; padding: 1px 5px; border-radius: 4px; background: #0f1624; color: #566789; border: 1px solid #222f4a; }
+  .flag-dot.on { background: var(--green-dim); color: var(--green); border-color: rgba(60, 208, 112, 0.35); }
+
+  /* Pagination */
+  .pager { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; }
+
+  /* Audio List */
+  .audio-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 10px; }
+  .audio-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .audio-card audio { width: 100%; height: 34px; }
+
+  /* Manifest Table */
+  table.manifest-tbl { width: 100%; border-collapse: collapse; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  table.manifest-tbl th, table.manifest-tbl td {
+    padding: 8px 10px; border-bottom: 1px solid #1e2940; text-align: left; font-size: 12.5px;
+  }
+  table.manifest-tbl th { background: #141d2e; color: var(--muted); font-weight: 600; position: sticky; top: 0; }
+  table.manifest-tbl tr:hover td { background: #182338; }
+  code.path { font-family: Consolas, monospace; font-size: 12px; color: #bcd3ff; word-break: break-all; }
+
+  /* Lightbox Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 80;
+    background: rgba(5, 8, 15, 0.82); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--bg2); border: 1px solid #394b72; border-radius: 12px;
+    max-width: 980px; width: 100%; max-height: 90vh; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .modal-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+  }
+  .modal-body { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  .lightbox-stage {
+    min-height: 280px; max-height: 55vh; border-radius: 10px; border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center; overflow: auto; padding: 14px;
+  }
+  .lightbox-stage img { max-width: 100%; max-height: 50vh; transition: transform 0.15s ease; }
+  .lightbox-stage img.zoom2 { max-width: none; max-height: none; transform: scale(1.6); transform-origin: center; }
+
+  /* Cart Drawer */
+  .drawer-backdrop {
+    position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,0.45); display: none;
+  }
+  .drawer-backdrop.open { display: block; }
+  .drawer {
+    position: fixed; top: 0; right: -450px; width: 430px; max-width: 94vw; height: 100vh; z-index: 75;
+    background: var(--bg2); border-left: 1px solid #384a70;
+    display: flex; flex-direction: column; transition: right 0.2s ease;
+  }
+  .drawer.open { right: 0; }
+  .drawer-head { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .drawer-list { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .cart-item {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 9px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .cart-top { display: flex; gap: 9px; align-items: center; }
+  .cart-thumb { width: 52px; height: 52px; border-radius: 6px; object-fit: contain; background: #0d1320; flex-shrink: 0; }
+  .cart-item input, .cart-item select {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 5px; padding: 4px 7px; width: 100%;
+  }
+  .drawer-foot { padding: 12px 14px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+    background: #1d2a44; color: var(--gold); border: 1px solid var(--gold);
+    padding: 8px 16px; border-radius: 8px; font-weight: 600; z-index: 120;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+  }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-top">
+    <div class="brand">
+      <h1>Aoqi-Restart 官方资产总控台</h1>
+      <span class="meta" id="metaLine">正在加载本地资产索引...</span>
+    </div>
+    <div class="header-actions">
+      <div class="ext-links" id="extLinks"></div>
+      <button class="primary" id="btnOpenCart">🛒 选品单 (<span id="cartCount">0</span>)</button>
+    </div>
+  </div>
+  <nav class="tabs" id="mainTabs">
+    <button data-tab="overview" class="active">📊 总览与模块雷达</button>
+    <button data-tab="ui">🎨 UI 挑品库</button>
+    <button data-tab="scenes">🗺️ 场景与大地图</button>
+    <button data-tab="pets">🐉 精灵图鉴</button>
+    <button data-tab="media">🔊 音频与剧情海报</button>
+    <button data-tab="manifest">📡 官方全站清单雷达</button>
+  </nav>
+</header>
+
+<main id="appMain"></main>
+
+<!-- Lightbox Inspector Modal -->
+<div class="modal-backdrop" id="lightboxModal">
+  <div class="modal">
+    <div class="modal-head">
+      <strong id="lbTitle">资产预览</strong>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="small" id="lbZoomBtn">🔍 切换放大</button>
+        <button class="small" id="lbCloseBtn">✕ 关闭</button>
+      </div>
+    </div>
+    <div class="modal-body" id="lbBody"></div>
+  </div>
+</div>
+
+<!-- Export Fallback Modal -->
+<div class="modal-backdrop" id="exportModal">
+  <div class="modal" style="max-width:760px;">
+    <div class="modal-head">
+      <strong>📋 选品单 Markdown（已复制，也可直接全选复制发给 AGY / Codex）</strong>
+      <button class="small" onclick="closeExportModal()">✕ 关闭</button>
+    </div>
+    <div class="modal-body">
+      <textarea id="exportTextarea" rows="16" style="width:100%;background:#0b101b;color:#dce8ff;border:1px solid var(--border);border-radius:8px;padding:10px;font-family:Consolas,monospace;font-size:12.5px;"></textarea>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="primary" onclick="copyExportTextarea()">再次复制</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Cart Slide-Over Drawer -->
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer" id="cartDrawer">
+  <div class="drawer-head">
+    <strong>🛒 选品单 / Agent 需求单</strong>
+    <button class="small" id="btnCloseCart">✕</button>
+  </div>
+  <div class="drawer-list" id="cartList"></div>
+  <div class="drawer-foot">
+    <button class="primary" id="btnCopyBrief">📋 一键生成并复制给 AGY / Codex</button>
+    <div style="display:flex;gap:8px;">
+      <button style="flex:1;" id="btnPreviewBrief">查看 Markdown</button>
+      <button class="danger" id="btnClearCart">清空</button>
+    </div>
+  </div>
+</aside>
+
+<div id="toast">已复制</div>
+
+<script src="./data/asset_index.js"></script>
+<script>
+(function() {
+  const DATA = window.AOQI_ASSET_INDEX;
+  if (!DATA) {
+    document.getElementById("appMain").innerHTML =
+      '<div style="padding:30px;color:#f87171;">未能加载 ./data/asset_index.js，请先运行 build_asset_hub.py 或双击 refresh_hub.bat。</div>';
+    return;
+  }
+
+  const CART_KEY = "aoqi_asset_hub_cart_v1";
+  const TAGS = ["🎨 UI选型", "🚀 下一步开发", "📥 拉取官方素材", "🔧 替换优化"];
+  const ITEM_REG = new Map();
+  let regSeq = 0;
+  function regItem(obj) {
+    const id = "r" + (++regSeq);
+    ITEM_REG.set(id, obj);
+    return id;
+  }
+  window.openLightboxById = function(id) {
+    const obj = ITEM_REG.get(id);
+    if (obj) openLightbox(obj);
+  };
+  window.addToCartById = function(id) {
+    const obj = ITEM_REG.get(id);
+    if (obj) addToCart(obj);
+  };
+  window.copyTextById = function(id) {
+    const obj = ITEM_REG.get(id);
+    if (obj) copyText(obj.copyVal || obj.relPath);
+  };
+  const state = {
+    tab: "overview",
+    bgMode: "bg-dark-check",
+    ui: { group: "all", size: "all", q: "", page: 1 },
+    scenes: { subTab: "raw_scene", showObs: false, q: "", page: 1 },
+    pets: { filter: "all", classicOnly: false, q: "", page: 1 },
+    media: { subTab: "audio", qGroup: "all", q: "", page: 1 },
+    manifest: { source: "flash", prefix: "all", era: "all", local: "all", q: "", page: 1 },
+    cart: loadCart(),
+  };
+
+  function loadCart() {
+    try { return JSON.parse(localStorage.getItem(CART_KEY) || "[]"); } catch { return []; }
+  }
+  function saveCart() {
+    try { localStorage.setItem(CART_KEY, JSON.stringify(state.cart)); } catch {}
+    document.getElementById("cartCount").textContent = state.cart.length;
+  }
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  }
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+  }
+  function copyText(txt) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => toast("已复制到剪贴板")).catch(() => fallbackCopy(txt));
+    } else {
+      fallbackCopy(txt);
+    }
+  }
+  window.copyText = copyText;
+  function fallbackCopy(txt) {
+    const ta = document.createElement("textarea");
+    ta.value = txt;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); toast("已复制到剪贴板"); } catch { toast("复制受限，请用弹窗手工复制"); }
+    document.body.removeChild(ta);
+  }
+  function bgStyleAttr(bgMode) {
+    if (bgMode === "bg-scene-live" && DATA.previewBgMap) {
+      return `style="background-image:linear-gradient(rgba(10,16,28,0.35),rgba(10,16,28,0.35)),url('${esc(DATA.previewBgMap)}')"`;
+    }
+    return "";
+  }
+
+  // Header metadata & existing gallery links
+  document.getElementById("metaLine").textContent =
+    `快照 ${DATA.generatedAt} · Flash 清单 ${DATA.flashReleaseDate} (${DATA.summary.flashManifestTotal.toLocaleString()} 项) · 现役 ${DATA.summary.activeFiles.toLocaleString()} 文件`;
+  const extLinks = document.getElementById("extLinks");
+  DATA.existingGalleries.forEach(g => {
+    const a = document.createElement("a");
+    a.className = "ext-pill";
+    a.href = g.href;
+    a.target = "_blank";
+    a.title = g.desc;
+    a.textContent = "↗ " + g.name;
+    extLinks.appendChild(a);
+  });
+
+  // Tab navigation
+  document.getElementById("mainTabs").addEventListener("click", e => {
+    const btn = e.target.closest("button[data-tab]");
+    if (!btn) return;
+    switchTab(btn.dataset.tab);
+  });
+
+  window.switchTab = function(tab, filterVal) {
+    state.tab = tab;
+    if (tab === "ui" && filterVal) { state.ui.group = filterVal; state.ui.page = 1; }
+    if (tab === "scenes" && filterVal) { state.scenes.subTab = filterVal; state.scenes.page = 1; }
+    if (tab === "pets" && filterVal) { state.pets.filter = filterVal; state.pets.page = 1; }
+    if (tab === "media" && filterVal) { state.media.subTab = filterVal; state.media.page = 1; }
+    document.querySelectorAll("#mainTabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    render();
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
+
+  // Cart operations
+  window.addToCart = function(item) {
+    if (state.cart.some(c => c.key === item.key)) {
+      toast("已在选品单中");
+      return;
+    }
+    state.cart.push({
+      key: item.key,
+      title: item.title,
+      relPath: item.relPath,
+      layer: item.layer || "",
+      dim: item.dim || "",
+      thumb: item.thumb || "",
+      tag: item.tag || TAGS[0],
+      note: item.note || "",
+    });
+    saveCart();
+    renderCart();
+    toast("已加入选品单：" + item.title);
+  };
+
+  function generateBriefMarkdown() {
+    if (!state.cart.length) return "（选品单为空，请在资产页面点击「+ 选品」添加条目）";
+    const grouped = {};
+    TAGS.forEach(t => grouped[t] = []);
+    state.cart.forEach(c => {
+      if (!grouped[c.tag]) grouped[c.tag] = [];
+      grouped[c.tag].push(c);
+    });
+    const lines = [
+      `## Aoqi-Restart 资产选品与下一步指令 (${new Date().toLocaleDateString()})`,
+      `共选定 **${state.cart.length}** 项资产（来自本地资产总控台）：`,
+      ""
+    ];
+    for (const [tag, list] of Object.entries(grouped)) {
+      if (!list.length) continue;
+      lines.push(`### ${tag} (${list.length})`);
+      list.forEach((c, idx) => {
+        const metaBits = [c.layer, c.dim].filter(Boolean).join(" · ");
+        lines.push(`${idx + 1}. **${c.title}**${metaBits ? ` (${metaBits})` : ""}`);
+        lines.push(`   - 路径：\`${c.relPath}\``);
+        if (c.note && c.note.trim()) lines.push(`   - 需求备注：${c.note.trim()}`);
+      });
+      lines.push("");
+    }
+    return lines.join("\n");
+  }
+
+  function renderCart() {
+    const box = document.getElementById("cartList");
+    if (!state.cart.length) {
+      box.innerHTML = '<div style="color:var(--muted);text-align:center;padding:30px 12px;">还没有选品。<br/><br/>浏览 UI、场景、精灵或官方清单时点 <b>「+ 选品」</b>，写一句偏好备注，即可一键复制给 AGY / Codex 直接开工。</div>';
+      return;
+    }
+    box.innerHTML = state.cart.map((c, idx) => `
+      <div class="cart-item">
+        <div class="cart-top">
+          ${c.thumb ? `<img class="cart-thumb" src="${esc(c.thumb)}" />` : `<div class="cart-thumb" style="display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px;">无图</div>`}
+          <div style="min-width:0;flex:1;">
+            <div class="card-title" title="${esc(c.title)}">${esc(c.title)}</div>
+            <div class="card-sub" title="${esc(c.relPath)}">${esc(c.relPath)}</div>
+          </div>
+          <button class="small danger" onclick="removeCartItem(${idx})">删</button>
+        </div>
+        <select onchange="updateCartField(${idx}, 'tag', this.value)">
+          ${TAGS.map(t => `<option value="${esc(t)}" ${c.tag === t ? "selected" : ""}>${esc(t)}</option>`).join("")}
+        </select>
+        <input type="text" placeholder="写一句给 Agent 的偏好/用途备注..." value="${esc(c.note)}" onchange="updateCartField(${idx}, 'note', this.value)" />
+      </div>
+    `).join("");
+  }
+  window.removeCartItem = function(idx) { state.cart.splice(idx, 1); saveCart(); renderCart(); };
+  window.updateCartField = function(idx, field, val) { state.cart[idx][field] = val; saveCart(); };
+
+  function openCart() {
+    renderCart();
+    document.getElementById("drawerBackdrop").classList.add("open");
+    document.getElementById("cartDrawer").classList.add("open");
+  }
+  function closeCart() {
+    document.getElementById("drawerBackdrop").classList.remove("open");
+    document.getElementById("cartDrawer").classList.remove("open");
+  }
+  document.getElementById("btnOpenCart").onclick = openCart;
+  document.getElementById("btnCloseCart").onclick = closeCart;
+  document.getElementById("drawerBackdrop").onclick = closeCart;
+  document.getElementById("btnCopyBrief").onclick = () => {
+    const md = generateBriefMarkdown();
+    copyText(md);
+    document.getElementById("exportTextarea").value = md;
+    document.getElementById("exportModal").classList.add("open");
+  };
+  document.getElementById("btnPreviewBrief").onclick = () => {
+    document.getElementById("exportTextarea").value = generateBriefMarkdown();
+    document.getElementById("exportModal").classList.add("open");
+  };
+  document.getElementById("btnClearCart").onclick = () => {
+    if (!state.cart.length) return;
+    if (confirm("确认清空选品单？")) { state.cart = []; saveCart(); renderCart(); }
+  };
+  window.closeExportModal = () => document.getElementById("exportModal").classList.remove("open");
+  window.copyExportTextarea = () => copyText(document.getElementById("exportTextarea").value);
+
+  // Lightbox Inspector
+  let lbItem = null;
+  let lbZoom = false;
+  window.openLightbox = function(item) {
+    lbItem = item;
+    lbZoom = false;
+    document.getElementById("lbTitle").textContent = item.title;
+    renderLightboxBody();
+    document.getElementById("lightboxModal").classList.add("open");
+  };
+  function renderLightboxBody() {
+    if (!lbItem) return;
+    const body = document.getElementById("lbBody");
+    body.innerHTML = `
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <span class="badge b-gold">${esc(lbItem.layer || "Asset")}</span>
+        ${lbItem.dim ? `<span class="badge b-blue">${esc(lbItem.dim)}</span>` : ""}
+        ${lbItem.extraBadge ? `<span class="badge b-gray">${esc(lbItem.extraBadge)}</span>` : ""}
+        <span style="flex:1;"></span>
+        <button class="small ${state.bgMode === 'bg-dark-check' ? 'active' : ''}" onclick="setBgMode('bg-dark-check', true)">🌑 暗棋盘</button>
+        <button class="small ${state.bgMode === 'bg-light-check' ? 'active' : ''}" onclick="setBgMode('bg-light-check', true)">⬜ 浅棋盘</button>
+        <button class="small ${state.bgMode === 'bg-aoqi-blue' ? 'active' : ''}" onclick="setBgMode('bg-aoqi-blue', true)">🌃 深蓝夜底</button>
+        <button class="small ${state.bgMode === 'bg-scene-live' ? 'active' : ''}" onclick="setBgMode('bg-scene-live', true)">🎮 主城实景</button>
+      </div>
+      <div class="lightbox-stage ${state.bgMode}" ${bgStyleAttr(state.bgMode)}>
+        ${lbItem.src ? `<img id="lbImg" class="${lbZoom ? 'zoom2' : ''}" src="${esc(lbItem.src)}" />` : '<div class="thumb-empty">该文件暂无可视化缩略图</div>'}
+      </div>
+      ${lbItem.extraHtml || ""}
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--card);padding:10px;border-radius:8px;border:1px solid var(--border);">
+        <code class="path" style="flex:1;">${esc(lbItem.relPath)}</code>
+        <button class="small" onclick="copyText('${esc(lbItem.relPath)}')">复制路径</button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input id="lbNoteInput" type="text" placeholder="输入选品备注（如：按钮用这个风格、下一张开这张地图）..." style="flex:1;min-width:220px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:7px 10px;" />
+        <button class="primary" onclick="addLightboxToCart()">+ 加入选品单</button>
+      </div>
+    `;
+  }
+  window.addLightboxToCart = function() {
+    if (!lbItem) return;
+    const note = (document.getElementById("lbNoteInput")?.value || "").trim();
+    addToCart({
+      key: lbItem.key,
+      title: lbItem.title,
+      relPath: lbItem.relPath,
+      layer: lbItem.layer,
+      dim: lbItem.dim,
+      thumb: lbItem.src,
+      tag: lbItem.defaultTag || TAGS[0],
+      note,
+    });
+  };
+  document.getElementById("lbCloseBtn").onclick = () => document.getElementById("lightboxModal").classList.remove("open");
+  document.getElementById("lightboxModal").onclick = e => { if (e.target.id === "lightboxModal") document.getElementById("lightboxModal").classList.remove("open"); };
+  document.getElementById("lbZoomBtn").onclick = () => {
+    lbZoom = !lbZoom;
+    const img = document.getElementById("lbImg");
+    if (img) img.classList.toggle("zoom2", lbZoom);
+  };
+  window.setBgMode = function(mode, fromLightbox) {
+    state.bgMode = mode;
+    if (fromLightbox) renderLightboxBody();
+    render();
+  };
+
+  // Pagination helper
+  function renderPager(page, totalPages, onPageCall) {
+    if (totalPages <= 1) return "";
+    return `
+      <div class="pager">
+        <button ${page <= 1 ? "disabled" : ""} onclick="${onPageCall}(1)">首页</button>
+        <button ${page <= 1 ? "disabled" : ""} onclick="${onPageCall}(${page - 1})">上一页</button>
+        <span style="color:var(--muted);font-size:12.5px;">第 <b>${page}</b> / ${totalPages} 页</span>
+        <button ${page >= totalPages ? "disabled" : ""} onclick="${onPageCall}(${page + 1})">下一页</button>
+        <button ${page >= totalPages ? "disabled" : ""} onclick="${onPageCall}(${totalPages})">末页</button>
+      </div>
+    `;
+  }
+
+  // ==================== VIEW 1: OVERVIEW ====================
+  function renderOverview() {
+    const s = DATA.summary;
+    const kpis = `
+      <div class="kpi-grid">
+        <div class="kpi"><div class="k-label">🟢 现役成品包 (ExternalData)</div><div class="k-val">${s.activeFiles.toLocaleString()}</div><div class="k-sub">游戏直接可用文件</div></div>
+        <div class="kpi"><div class="k-label">🟡 本地原始冷库 (Raw)</div><div class="k-val">${s.rawFiles.toLocaleString()}</div><div class="k-sub">SWF 缩略图已烘焙 ${s.bakedThumbs}/${s.keySwfTotal}</div></div>
+        <div class="kpi"><div class="k-label">🐉 现役精灵 / 名册覆盖</div><div class="k-val">${s.activeUnits}</div><div class="k-sub">名册 ${s.rosterCovered}/${s.rosterTotal} · 待打包 ${s.readyToPackPets} 只</div></div>
+        <div class="kpi"><div class="k-label">📡 官方 Flash 权威清单</div><div class="k-val">${s.flashManifestTotal.toLocaleString()}</div><div class="k-sub">版本 ${DATA.flashReleaseDate}</div></div>
+        <div class="kpi"><div class="k-label">📑 官方 H5 数值查表清单</div><div class="k-val">${s.h5ManifestTotal.toLocaleString()}</div><div class="k-sub">仅用于数值与静态立绘补充</div></div>
+      </div>
+    `;
+    const cards = DATA.modules.map(m => {
+      const denom = Math.max(1, m.active + m.raw);
+      const actPct = Math.round((m.active / denom) * 100);
+      const rawPct = 100 - actPct;
+      return `
+        <div class="mod-card">
+          <div class="mod-head">
+            <span class="mod-title">${esc(m.title)}</span>
+            <span class="badge b-gold">${esc(m.tag)}</span>
+          </div>
+          <div class="mod-counts">
+            <span>🟢 现役 <b>${m.active}</b></span>
+            <span>🟡 本地原包 <b>${m.raw}</b></span>
+            <span>⚪ 官方清单 <b>${m.remote}</b></span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-act" style="width:${actPct}%"></div>
+            <div class="bar-raw" style="width:${rawPct}%"></div>
+          </div>
+          <div class="mod-hint">${esc(m.hint)}</div>
+          <div style="display:flex;justify-content:flex-end;">
+            <button class="small" onclick="switchTab('${esc(m.jumpTab)}', '${esc(m.jumpFilter)}')">进入查看 →</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    return `${kpis}<h2 style="margin:6px 0 12px;font-size:16px;">模块进度雷达 & 下一步低垂果实</h2><div class="module-grid">${cards}</div>`;
+  }
+
+  // ==================== VIEW 2: UI PICKER ====================
+  function renderUI() {
+    const st = state.ui;
+    const q = st.q.trim().toLowerCase();
+    const filtered = DATA.uiItems.filter(it => {
+      if (st.group !== "all" && it.group !== st.group) return false;
+      if (st.size === "panel" && Math.max(it.w, it.h) < 500) return false;
+      if (st.size === "mid" && (Math.max(it.w, it.h) < 161 || Math.max(it.w, it.h) >= 500)) return false;
+      if (st.size === "icon" && (Math.max(it.w, it.h) === 0 || Math.max(it.w, it.h) > 160)) return false;
+      if (q && !(it.name.toLowerCase().includes(q) || it.label.toLowerCase().includes(q) || it.relPath.toLowerCase().includes(q))) return false;
+      return true;
+    });
+    const perPage = 60;
+    const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+    if (st.page > totalPages) st.page = 1;
+    const slice = filtered.slice((st.page - 1) * perPage, st.page * perPage);
+
+    const activeGroups = DATA.uiGroups.filter(g => g.layer === "active");
+    const refGroups = DATA.uiGroups.filter(g => g.layer === "ref");
+    const rawGroups = DATA.uiGroups.filter(g => g.layer === "raw");
+
+    const sidebarHtml = `
+      <aside class="sidebar">
+        <button class="group-btn ${st.group === 'all' ? 'active' : ''}" onclick="setUiGroup('all')"><span>全部 UI 与参考</span><span class="cnt">${DATA.uiItems.length}</span></button>
+        <h3>🟢 现役 UI 成品</h3>
+        ${activeGroups.map(g => `<button class="group-btn ${st.group === g.id ? 'active' : ''}" onclick="setUiGroup('${esc(g.id)}')"><span>${esc(g.label)}</span><span class="cnt">${g.count}</span></button>`).join("")}
+        <h3>📸 官方截图</h3>
+        ${refGroups.map(g => `<button class="group-btn ${st.group === g.id ? 'active' : ''}" onclick="setUiGroup('${esc(g.id)}')"><span>${esc(g.label)}</span><span class="cnt">${g.count}</span></button>`).join("")}
+        <h3>🟡 本地 Raw SWF 缩略图</h3>
+        ${rawGroups.map(g => `<button class="group-btn ${st.group === g.id ? 'active' : ''}" onclick="setUiGroup('${esc(g.id)}')"><span>${esc(g.label)}</span><span class="cnt">${g.count}</span></button>`).join("")}
+      </aside>
+    `;
+
+    const toolbarHtml = `
+      <div class="toolbar">
+        <input type="text" placeholder="搜索文件名 / 中文道具 / 星神名..." value="${esc(st.q)}" oninput="setUiQuery(this.value)" />
+        <select onchange="setUiSize(this.value)">
+          <option value="all" ${st.size === 'all' ? 'selected' : ''}>全部尺寸</option>
+          <option value="panel" ${st.size === 'panel' ? 'selected' : ''}>整版大面板 (≥500px)</option>
+          <option value="mid" ${st.size === 'mid' ? 'selected' : ''}>按钮与弹窗控件 (161~499px)</option>
+          <option value="icon" ${st.size === 'icon' ? 'selected' : ''}>小图标 (≤160px)</option>
+        </select>
+        <div style="display:flex;gap:4px;">
+          <button class="small ${state.bgMode === 'bg-dark-check' ? 'active' : ''}" onclick="setBgMode('bg-dark-check')">🌑 暗棋盘</button>
+          <button class="small ${state.bgMode === 'bg-light-check' ? 'active' : ''}" onclick="setBgMode('bg-light-check')">⬜ 浅棋盘</button>
+          <button class="small ${state.bgMode === 'bg-aoqi-blue' ? 'active' : ''}" onclick="setBgMode('bg-aoqi-blue')">🌃 深蓝夜底</button>
+          <button class="small ${state.bgMode === 'bg-scene-live' ? 'active' : ''}" onclick="setBgMode('bg-scene-live')">🎮 主城实景</button>
+        </div>
+        <span class="spacer"></span>
+        <span class="stat-txt">匹配 <b>${filtered.length}</b> 项</span>
+      </div>
+    `;
+
+    const cardsHtml = slice.map(it => {
+      const badge = it.layer === "active" ? '<span class="badge b-green thumb-badge">现役</span>' :
+                    it.layer === "ref" ? '<span class="badge b-blue thumb-badge">参考截图</span>' :
+                    '<span class="badge b-amber thumb-badge">Raw SWF</span>';
+      const dim = it.w ? `${it.w}×${it.h}` : `${it.kb} KB`;
+      const rid = regItem({
+        key: it.relPath,
+        title: it.label ? `${it.label} (${it.name})` : it.name,
+        relPath: it.relPath,
+        layer: it.layer,
+        dim,
+        src: it.src,
+        defaultTag: "🎨 UI选型",
+      });
+      return `
+        <div class="card">
+          <div class="thumb-box ${state.bgMode}" ${bgStyleAttr(state.bgMode)} onclick="openLightboxById('${rid}')">
+            ${badge}
+            ${it.src ? `<img loading="lazy" src="${esc(it.src)}" alt="${esc(it.name)}" />` : `<div class="thumb-empty">${esc(it.label || "无缩略图")}</div>`}
+            <span class="thumb-dim">${esc(dim)}</span>
+          </div>
+          <div class="card-body">
+            <div class="card-title" title="${esc(it.name)}">${esc(it.label ? it.label + " · " + it.name : it.name)}</div>
+            <div class="card-sub" title="${esc(it.relPath)}">${esc(it.kb)} KB</div>
+            <div class="card-foot">
+              <button class="small" onclick="copyTextById('${rid}')">复制路径</button>
+              <button class="small" onclick="addToCartById('${rid}')">+ 选品</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    return `<div class="split-layout">${sidebarHtml}<div>${toolbarHtml}<div class="asset-grid">${cardsHtml || '<div class="thumb-empty">当前筛选下无匹配项</div>'}</div>${renderPager(st.page, totalPages, "setUiPage")}</div></div>`;
+  }
+  window.setUiGroup = g => { state.ui.group = g; state.ui.page = 1; render(); };
+  window.setUiSize = s => { state.ui.size = s; state.ui.page = 1; render(); };
+  window.setUiQuery = q => { state.ui.q = q; state.ui.page = 1; render(); };
+  window.setUiPage = p => { state.ui.page = p; render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+
+  // ==================== VIEW 3: SCENES & MAPS ====================
+  function renderScenes() {
+    const st = state.scenes;
+    const q = st.q.trim().toLowerCase();
+    const counts = {
+      active_map: DATA.sceneItems.filter(s => s.subTab === "active_map" && !s.isObs).length,
+      minimap: DATA.sceneItems.filter(s => s.subTab === "minimap").length,
+      raw_scene: DATA.sceneItems.filter(s => s.subTab === "raw_scene").length,
+      raw_area: DATA.sceneItems.filter(s => s.subTab === "raw_area").length,
+    };
+    const filtered = DATA.sceneItems.filter(s => {
+      if (s.subTab !== st.subTab) return false;
+      if (st.subTab === "active_map" && !st.showObs && s.isObs) return false;
+      if (q && !(s.name.toLowerCase().includes(q) || (s.cnName || "").toLowerCase().includes(q))) return false;
+      return true;
+    });
+    const perPage = 36;
+    const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+    if (st.page > totalPages) st.page = 1;
+    const slice = filtered.slice((st.page - 1) * perPage, st.page * perPage);
+
+    const toolbar = `
+      <div class="toolbar">
+        <button class="${st.subTab === 'raw_scene' ? 'active' : ''}" onclick="setSceneTab('raw_scene')">🟡 本地官方场景 SWF (${counts.raw_scene})</button>
+        <button class="${st.subTab === 'active_map' ? 'active' : ''}" onclick="setSceneTab('active_map')">🟢 现役主城地图 (${counts.active_map})</button>
+        <button class="${st.subTab === 'minimap' ? 'active' : ''}" onclick="setSceneTab('minimap')">🗺️ 区域小地图 (${counts.minimap})</button>
+        <button class="${st.subTab === 'raw_area' ? 'active' : ''}" onclick="setSceneTab('raw_area')">🏝️ 区域小地图 SWF (${counts.raw_area})</button>
+        <input type="text" placeholder="搜索中文场景名或英文名..." value="${esc(st.q)}" oninput="setSceneQuery(this.value)" />
+        ${st.subTab === 'active_map' ? `<label style="font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:4px;"><input type="checkbox" ${st.showObs ? 'checked' : ''} onchange="toggleObs(this.checked)" /> 显示碰撞层 (_obs)</label>` : ''}
+        <span class="spacer"></span>
+        <span class="stat-txt">显示 <b>${filtered.length}</b> 张</span>
+      </div>
+    `;
+
+    const cards = slice.map(s => {
+      const badge = s.subTab.startsWith("raw")
+        ? (s.activeMatched ? '<span class="badge b-green thumb-badge">已接入游戏</span>' : '<span class="badge b-amber thumb-badge">本地已拉可开工</span>')
+        : '<span class="badge b-green thumb-badge">现役</span>';
+      const title = s.cnName ? `${s.cnName} (${s.name})` : s.name;
+      const dim = s.w ? `${s.w}×${s.h}` : `${s.kb} KB`;
+      const rid = regItem({
+        key: s.relPath, title, relPath: s.relPath,
+        layer: s.subTab.startsWith("raw") ? "Raw SWF" : "现役地图",
+        dim, src: s.src, defaultTag: "🚀 下一步开发",
+      });
+      return `
+        <div class="card">
+          <div class="thumb-box bg-dark-check" onclick="openLightboxById('${rid}')">
+            ${badge}
+            ${s.src ? `<img loading="lazy" src="${esc(s.src)}" alt="${esc(title)}" />` : `<div class="thumb-empty">无预览缩略图</div>`}
+            <span class="thumb-dim">${esc(dim)}</span>
+          </div>
+          <div class="card-body">
+            <div class="card-title" title="${esc(title)}">${esc(s.cnName || s.name)}</div>
+            <div class="card-sub" title="${esc(s.relPath)}">${esc(s.name)} · ${s.kb} KB</div>
+            <div class="card-foot">
+              <button class="small" onclick="copyTextById('${rid}')">复制路径</button>
+              <button class="small" onclick="addToCartById('${rid}')">+ 选品</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    return `${toolbar}<div class="asset-grid wide">${cards || '<div class="thumb-empty">无匹配场景</div>'}</div>${renderPager(st.page, totalPages, "setScenePage")}`;
+  }
+  window.setSceneTab = t => { state.scenes.subTab = t; state.scenes.page = 1; render(); };
+  window.setSceneQuery = q => { state.scenes.q = q; state.scenes.page = 1; render(); };
+  window.toggleObs = v => { state.scenes.showObs = v; render(); };
+  window.setScenePage = p => { state.scenes.page = p; render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+
+  // ==================== VIEW 4: PETS ====================
+  function renderPets() {
+    const st = state.pets;
+    const q = st.q.trim().toLowerCase();
+    const filtered = DATA.petItems.filter(p => {
+      if (st.filter === "active" && !p.isActive) return false;
+      if (st.filter === "ready" && !p.readyToPack) return false;
+      if (st.filter === "roster" && !p.inRoster) return false;
+      if (st.classicOnly && !p.classic) return false;
+      if (q && !(p.name.toLowerCase().includes(q) || String(p.id).includes(q) || String(p.officialId).includes(q))) return false;
+      return true;
+    });
+    const perPage = 48;
+    const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+    if (st.page > totalPages) st.page = 1;
+    const slice = filtered.slice((st.page - 1) * perPage, st.page * perPage);
+
+    const cntActive = DATA.petItems.filter(p => p.isActive).length;
+    const cntReady = DATA.petItems.filter(p => p.readyToPack).length;
+    const cntRoster = DATA.petItems.filter(p => p.inRoster).length;
+
+    const toolbar = `
+      <div class="toolbar">
+        <button class="${st.filter === 'all' ? 'active' : ''}" onclick="setPetFilter('all')">全部本地相关 (${DATA.petItems.length})</button>
+        <button class="${st.filter === 'active' ? 'active' : ''}" onclick="setPetFilter('active')">🟢 现役可上场 (${cntActive})</button>
+        <button class="${st.filter === 'ready' ? 'active' : ''}" onclick="setPetFilter('ready')">🟡 已拉齐待打包 (${cntReady})</button>
+        <button class="${st.filter === 'roster' ? 'active' : ''}" onclick="setPetFilter('roster')">📋 项目名册 (${cntRoster})</button>
+        <label style="font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:4px;">
+          <input type="checkbox" ${st.classicOnly ? 'checked' : ''} onchange="setPetClassic(this.checked)" /> 仅经典期 (ID≤1100)
+        </label>
+        <input type="text" placeholder="搜中文名或 ID（如：诺亚 / 61 / 撒古特）..." value="${esc(st.q)}" oninput="setPetQuery(this.value)" />
+        <span class="spacer"></span>
+        <span class="stat-txt">匹配 <b>${filtered.length}</b> 只</span>
+      </div>
+    `;
+
+    const cards = slice.map(p => {
+      const badge = p.isActive ? '<span class="badge b-green thumb-badge">现役</span>' :
+                    p.readyToPack ? '<span class="badge b-amber thumb-badge">待打包</span>' :
+                    '<span class="badge b-gray thumb-badge">仅冷库</span>';
+      const f = p.flags;
+      const extraHtml = `
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+          ${p.icon ? `<div><div style="font-size:11px;color:var(--muted);margin-bottom:3px;">头像 avatar.png</div><img src="${esc(p.icon)}" style="height:64px;border-radius:6px;background:#0d1422;padding:4px;" /></div>` : ""}
+          ${p.superName ? `<div><div style="font-size:11px;color:var(--muted);margin-bottom:3px;">超杀名牌 super_name.png</div><img src="${esc(p.superName)}" style="height:54px;border-radius:6px;background:#0d1422;padding:4px;" /></div>` : ""}
+        </div>
+        ${p.source || p.bio ? `<div style="font-size:12.5px;color:#c9d6f0;background:var(--card);padding:10px;border-radius:8px;">${p.source ? `<div><b>获得方式：</b>${esc(p.source)}</div>` : ""}${p.bio ? `<div style="margin-top:4px;"><b>图鉴简介：</b>${esc(p.bio)}</div>` : ""}</div>` : ""}
+      `;
+      const rid = regItem({
+        key: `pet:${p.id}`,
+        title: `#${p.id} ${p.name}`,
+        relPath: p.relPath,
+        layer: p.isActive ? "现役单位" : (p.readyToPack ? "已拉齐待打包" : "冷库素材"),
+        dim: `OfficialID ${p.officialId}`,
+        src: p.portrait,
+        extraHtml,
+        defaultTag: p.readyToPack ? "🚀 下一步开发" : "🎨 UI选型",
+      });
+      return `
+        <div class="card">
+          <div class="thumb-box bg-aoqi-blue" onclick="openLightboxById('${rid}')">
+            ${badge}
+            ${p.portrait ? `<img loading="lazy" src="${esc(p.portrait)}" alt="${esc(p.name)}" />` : `<div class="thumb-empty">暂无立绘预览</div>`}
+            <span class="thumb-dim">#${p.id}</span>
+          </div>
+          <div class="card-body">
+            <div class="card-title">${esc(p.name)} <span style="color:var(--muted);font-weight:400;">#${p.id}</span></div>
+            <div class="flags-row">
+              <span class="flag-dot ${f.active ? 'on' : ''}">Active</span>
+              <span class="flag-dot ${f.action ? 'on' : ''}">Action</span>
+              <span class="flag-dot ${f.normal ? 'on' : ''}">普攻</span>
+              <span class="flag-dot ${f.super ? 'on' : ''}">超杀</span>
+              <span class="flag-dot ${f.peticon ? 'on' : ''}">Icon</span>
+              <span class="flag-dot ${f.h5 ? 'on' : ''}">H5图</span>
+            </div>
+            <div class="card-foot">
+              <button class="small" onclick="copyTextById('${rid}')">复制路径</button>
+              <button class="small" onclick="addToCartById('${rid}')">+ 选品</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    return `${toolbar}<div class="asset-grid">${cards || '<div class="thumb-empty">无匹配精灵</div>'}</div>${renderPager(st.page, totalPages, "setPetPage")}`;
+  }
+  window.setPetFilter = f => { state.pets.filter = f; state.pets.page = 1; render(); };
+  window.setPetClassic = v => { state.pets.classicOnly = v; state.pets.page = 1; render(); };
+  window.setPetQuery = q => { state.pets.q = q; state.pets.page = 1; render(); };
+  window.setPetPage = p => { state.pets.page = p; render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+
+  // ==================== VIEW 5: AUDIO & QUEST MEDIA ====================
+  function renderMedia() {
+    const st = state.media;
+    const q = st.q.trim().toLowerCase();
+    const head = `
+      <div class="toolbar">
+        <button class="${st.subTab === 'audio' ? 'active' : ''}" onclick="setMediaTab('audio')">🔊 音频试听 (${DATA.audioItems.length})</button>
+        <button class="${st.subTab === 'quest' ? 'active' : ''}" onclick="setMediaTab('quest')">📖 剧情海报与立绘 (${DATA.questItems.length})</button>
+        <input type="text" placeholder="搜索文件名..." value="${esc(st.q)}" oninput="setMediaQuery(this.value)" />
+        ${st.subTab === 'quest' ? `
+          <select onchange="setQuestGroup(this.value)">
+            <option value="all" ${st.qGroup === 'all' ? 'selected' : ''}>全部剧情素材</option>
+            <option value="剧情海报与背景 (tp/bg)" ${st.qGroup === '剧情海报与背景 (tp/bg)' ? 'selected' : ''}>剧情海报与背景 (tp/bg)</option>
+            <option value="NPC 对话立绘 (portraits)" ${st.qGroup === 'NPC 对话立绘 (portraits)' ? 'selected' : ''}>NPC 对话立绘</option>
+            <option value="章节图标 (icon)" ${st.qGroup === '章节图标 (icon)' ? 'selected' : ''}>章节图标</option>
+            <option value="任务面板组件 (panel)" ${st.qGroup === '任务面板组件 (panel)' ? 'selected' : ''}>任务面板组件</option>
+          </select>
+        ` : ""}
+      </div>
+    `;
+    if (st.subTab === "audio") {
+      const list = DATA.audioItems.filter(a => !q || a.name.toLowerCase().includes(q) || a.group.toLowerCase().includes(q));
+      const rows = list.map(a => {
+        const rid = regItem({ key: a.relPath, title: a.name, relPath: a.relPath, layer: a.group, dim: `${a.kb} KB`, src: "", defaultTag: "🎨 UI选型" });
+        return `
+          <div class="audio-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div class="card-title" title="${esc(a.name)}">${esc(a.name)}</div>
+              <span class="badge b-gray">${esc(a.kb)} KB</span>
+            </div>
+            <div class="card-sub">${esc(a.group)}</div>
+            <audio controls preload="none" src="${esc(a.src)}"></audio>
+            <div class="card-foot">
+              <button class="small" onclick="copyTextById('${rid}')">复制路径</button>
+              <button class="small" onclick="addToCartById('${rid}')">+ 选品</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+      return `${head}<div class="audio-list">${rows || '<div class="thumb-empty">无匹配音频</div>'}</div>`;
+    }
+
+    const filtered = DATA.questItems.filter(it => {
+      if (st.qGroup !== "all" && it.group !== st.qGroup) return false;
+      if (q && !it.name.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    const perPage = 48;
+    const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+    if (st.page > totalPages) st.page = 1;
+    const slice = filtered.slice((st.page - 1) * perPage, st.page * perPage);
+    const cards = slice.map(it => {
+      const dim = it.w ? `${it.w}×${it.h}` : `${it.kb} KB`;
+      const rid = regItem({ key: it.relPath, title: it.name, relPath: it.relPath, layer: it.group, dim, src: it.src, defaultTag: "🎨 UI选型" });
+      return `
+        <div class="card">
+          <div class="thumb-box bg-dark-check" onclick="openLightboxById('${rid}')">
+            <img loading="lazy" src="${esc(it.src)}" alt="${esc(it.name)}" />
+            <span class="thumb-dim">${esc(dim)}</span>
+          </div>
+          <div class="card-body">
+            <div class="card-title" title="${esc(it.name)}">${esc(it.name)}</div>
+            <div class="card-sub">${esc(it.group)}</div>
+            <div class="card-foot">
+              <button class="small" onclick="copyTextById('${rid}')">复制路径</button>
+              <button class="small" onclick="addToCartById('${rid}')">+ 选品</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+    return `${head}<div class="asset-grid">${cards}</div>${renderPager(st.page, totalPages, "setMediaPage")}`;
+  }
+  window.setMediaTab = t => { state.media.subTab = t; state.media.page = 1; render(); };
+  window.setMediaQuery = q => { state.media.q = q; state.media.page = 1; render(); };
+  window.setQuestGroup = g => { state.media.qGroup = g; state.media.page = 1; render(); };
+  window.setMediaPage = p => { state.media.page = p; render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+
+  // ==================== VIEW 6: OFFICIAL MANIFEST RADAR ====================
+  function renderManifest() {
+    const st = state.manifest;
+    const isFlash = st.source === "flash";
+    const rows = isFlash ? DATA.flashManifest : DATA.h5Manifest;
+    const prefixes = isFlash ? DATA.flashPrefixes : DATA.h5Prefixes;
+    const q = st.q.trim().toLowerCase();
+
+    const filtered = [];
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i]; // [name, ver, prefix, eraYear, localFlag, cnHint]
+      if (st.prefix !== "all" && r[2] !== st.prefix) continue;
+      if (st.local === "local" && !r[4]) continue;
+      if (st.local === "remote" && r[4]) continue;
+      if (st.era === "classic" && !(r[3] >= 2012 && r[3] <= 2015)) continue;
+      if (st.era === "mid" && !(r[3] >= 2016 && r[3] <= 2019)) continue;
+      if (st.era === "new" && !(r[3] >= 2020)) continue;
+      if (q && !(r[0].toLowerCase().includes(q) || (r[5] && r[5].toLowerCase().includes(q)))) continue;
+      filtered.push(r);
+    }
+
+    const perPage = 100;
+    const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+    if (st.page > totalPages) st.page = 1;
+    const slice = filtered.slice((st.page - 1) * perPage, st.page * perPage);
+
+    const toolbar = `
+      <div class="toolbar">
+        <button class="${isFlash ? 'active' : ''}" onclick="setManSource('flash')">⚡ Flash 权威清单 (${DATA.flashManifest.length.toLocaleString()})</button>
+        <button class="${!isFlash ? 'active' : ''}" onclick="setManSource('h5')">📑 H5 查表清单 (${DATA.h5Manifest.length.toLocaleString()})</button>
+        <select onchange="setManPrefix(this.value)">
+          <option value="all">全部大类前缀</option>
+          ${prefixes.map(([p, c]) => `<option value="${esc(p)}" ${st.prefix === p ? 'selected' : ''}>${esc(p)} (${c})</option>`).join("")}
+        </select>
+        <select onchange="setManEra(this.value)">
+          <option value="all" ${st.era === 'all' ? 'selected' : ''}>全部年份</option>
+          <option value="classic" ${st.era === 'classic' ? 'selected' : ''}>⭐ 经典期 2012–2015</option>
+          <option value="mid" ${st.era === 'mid' ? 'selected' : ''}>中期 2016–2019</option>
+          <option value="new" ${st.era === 'new' ? 'selected' : ''}>后期 2020+</option>
+        </select>
+        <select onchange="setManLocal(this.value)">
+          <option value="all" ${st.local === 'all' ? 'selected' : ''}>全部本地状态</option>
+          <option value="local" ${st.local === 'local' ? 'selected' : ''}>🟢 本地已有</option>
+          <option value="remote" ${st.local === 'remote' ? 'selected' : ''}>⚪ 仅官方未拉</option>
+        </select>
+        <input type="text" placeholder="搜路径或中文名（如：scene / stargod / 诺亚 / 精灵医院）..." value="${esc(st.q)}" oninput="setManQuery(this.value)" />
+        <span class="spacer"></span>
+        <span class="stat-txt">匹配 <b>${filtered.length.toLocaleString()}</b> 条</span>
+      </div>
+    `;
+
+    const trs = slice.map(r => {
+      const [name, ver, prefix, era, loc, hint] = r;
+      const key = `${st.source}:${name}`;
+      const rid = regItem({
+        key,
+        title: hint ? `${hint} (${name})` : name,
+        relPath: isFlash ? `flash_manifest:${name}~${ver}.swf` : `h5_manifest:${name}`,
+        copyVal: name,
+        layer: loc ? "本地已有" : "官方清单(未拉)",
+        dim: era ? `${era}年` : "",
+        src: "",
+        defaultTag: loc ? "🚀 下一步开发" : "📥 拉取官方素材",
+      });
+      return `
+        <tr>
+          <td>${loc ? '<span class="badge b-green">本地已有</span>' : '<span class="badge b-gray">未拉取</span>'}</td>
+          <td><span class="badge b-blue">${esc(prefix)}</span></td>
+          <td><code class="path">${esc(name)}</code></td>
+          <td>${hint ? `<span style="color:var(--gold);font-weight:600;">${esc(hint)}</span>` : '<span style="color:#4f5f7d;">—</span>'}</td>
+          <td style="color:var(--muted);">${era || "—"}</td>
+          <td style="white-space:nowrap;">
+            <button class="small" onclick="copyTextById('${rid}')">复制</button>
+            <button class="small" onclick="addToCartById('${rid}')">+ 选品</button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+
+    return `
+      ${toolbar}
+      <div style="overflow-x:auto;">
+        <table class="manifest-tbl">
+          <thead><tr><th style="width:90px;">状态</th><th style="width:130px;">前缀大类</th><th>官方清单路径</th><th style="width:180px;">中文映射</th><th style="width:70px;">年份</th><th style="width:130px;">操作</th></tr></thead>
+          <tbody>${trs || '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">无匹配条目</td></tr>'}</tbody>
+        </table>
+      </div>
+      ${renderPager(st.page, totalPages, "setManPage")}
+    `;
+  }
+  window.setManSource = s => { state.manifest.source = s; state.manifest.prefix = "all"; state.manifest.page = 1; render(); };
+  window.setManPrefix = p => { state.manifest.prefix = p; state.manifest.page = 1; render(); };
+  window.setManEra = e => { state.manifest.era = e; state.manifest.page = 1; render(); };
+  window.setManLocal = l => { state.manifest.local = l; state.manifest.page = 1; render(); };
+  window.setManQuery = q => { state.manifest.q = q; state.manifest.page = 1; render(); };
+  window.setManPage = p => { state.manifest.page = p; render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+
+  function render() {
+    ITEM_REG.clear();
+    regSeq = 0;
+    const main = document.getElementById("appMain");
+    if (state.tab === "overview") main.innerHTML = renderOverview();
+    else if (state.tab === "ui") main.innerHTML = renderUI();
+    else if (state.tab === "scenes") main.innerHTML = renderScenes();
+    else if (state.tab === "pets") main.innerHTML = renderPets();
+    else if (state.tab === "media") main.innerHTML = renderMedia();
+    else if (state.tab === "manifest") main.innerHTML = renderManifest();
+  }
+
+  saveCart();
+  render();
+})();
+</script>
+</body>
+</html>

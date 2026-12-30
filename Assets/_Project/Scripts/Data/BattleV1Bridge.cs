@@ -70,7 +70,7 @@ namespace Aoqi.Data
             return PrepareV1(carrier, v1, teamA, teamB);
         }
 
-        static PreparedBattleV1 PrepareV1(BattleInput carrier, BattleRuleSetV1 v1, TeamV1 teamA, TeamV1 teamB)
+        internal static PreparedBattleV1 PrepareV1(BattleInput carrier, BattleRuleSetV1 v1, TeamV1 teamA, TeamV1 teamB)
         {
             var data = v1.Data;
             var catalog = carrier.Catalog;
@@ -157,7 +157,7 @@ namespace Aoqi.Data
             return parts.Count == 0 ? "无加成" : string.Join("  ", parts);
         }
 
-        static DeploymentV1 Synthetic(CultivationV1Catalog data, UnitCatalog catalog, UnitSpec member,
+        internal static DeploymentV1 Synthetic(CultivationV1Catalog data, UnitCatalog catalog, UnitSpec member,
             int cell, int level, string prefix)
         {
             int id = member.UnitId;

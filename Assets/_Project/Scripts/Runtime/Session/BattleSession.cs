@@ -38,6 +38,30 @@ namespace Aoqi.Runtime
             ApplyPreset(0);
         }
 
+        internal PetTrialRequest Trial { get; private set; }
+
+        internal BattleInput StartTrial(PetTrialRequest request, PlayerSaveProfile save)
+        {
+            Trial = request;
+            var battle = PetTrialService.Build(request, save, Catalog, SandboxRules);
+            var input = battle.Carrier;
+            prepared.Clear();
+            prepared[input] = battle;
+            Current.Mode = BattleMode.PetTrial;
+            Current.EnableDebugTools = false;
+            Current.FormationA = Array.IndexOf(FormationCodes, input.TeamA.Formation);
+            Current.FormationB = Array.IndexOf(FormationCodes, input.TeamB.Formation);
+            Fill(input.TeamA, Current.TeamA);
+            Fill(input.TeamB, Current.TeamB);
+            return input;
+
+            static void Fill(TeamSpec team, int[] slots)
+            {
+                Array.Clear(slots, 0, slots.Length);
+                foreach (var member in team.Members) slots[member.Slot - 1] = member.UnitId;
+            }
+        }
+
         internal BattleInput StartCampaign(BattleTransitionRequest request)
         {
             prepared.Clear();
