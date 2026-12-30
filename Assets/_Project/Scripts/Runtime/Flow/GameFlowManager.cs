@@ -584,7 +584,8 @@ namespace Aoqi.Runtime.Flow
             {
                 Title = "精灵试用战斗",
                 LeftLeadUnitId = request != null ? request.UnitId : 0,
-                RightLeadUnitId = 0
+                RightLeadUnitId = 0,
+                PlayerGenderOverride = ActiveSave != null ? ActiveSave.Gender : 0
             };
             Aoqi.Runtime.UI.SceneLoadingOverlay.EnsureInstance().LoadBattleSceneWithRelay(BattleSceneName, ctx);
         }
@@ -626,7 +627,8 @@ namespace Aoqi.Runtime.Flow
             {
                 Title = !string.IsNullOrWhiteSpace(request?.Title) ? request.Title : "战斗准备中……",
                 LeftLeadUnitId = FirstNonZeroUnit(request?.TeamAUnitIds, null),
-                RightLeadUnitId = FirstNonZeroUnit(request?.TeamBUnitIds, request?.TeamBIsBoss)
+                RightLeadUnitId = FirstNonZeroUnit(request?.TeamBUnitIds, request?.TeamBIsBoss),
+                PlayerGenderOverride = ActiveSave != null ? ActiveSave.Gender : 0
             };
             Aoqi.Runtime.UI.SceneLoadingOverlay.EnsureInstance().LoadBattleSceneWithRelay(BattleSceneName, ctx);
         }
