@@ -98,6 +98,7 @@
 ## 5. 专项设计文档索引
 - **序章新手引导与前期闭环定稿**：[prologue-onboarding.md](../world/prologue-onboarding.md)
 - **序章后首个自由玩法**：[王者之路 · 第一页](../world/kingroad-page1.md)。优先验证普通七关的 M1 战斗可读性、M2 调阵收益、M3 精灵替代性与 M4 培养兑换。关卡表 `kingroad-stages.json` 和玩法 UI 待接入，暂不列入现有配置清单。精英、英雄及战斗实验室均属后续规划。
+- **挑战系统与经典小游戏调研**：[challenge-system.md](../world/challenge-system.md)。汇总五王/王者之路/经典精灵与爬塔/经典小游戏官方资源、34 套提取的官方 9 宫格敌方阵容、`70xxx` 大 BOSS 形态单机化方案与「表现层定制 + 底层通用」双层架构。
 - **培养与战力快照架构**：[cultivation.md](../progression/cultivation.md)
 - **存档与成长契约**：[save-and-progression.md](../progression/save-and-progression.md)
 - **战斗引擎、规则与视觉演出**：[engine-architecture.md](../battle/engine-architecture.md)、[rules.md](../battle/rules.md)、[visual-spec.md](../battle/visual-spec.md)

@@ -24,6 +24,7 @@
 ### 4. 大世界与玩法 (`world/`)
 - [prologue-onboarding.md](./world/prologue-onboarding.md) — 5–10 分钟序章新手引导与前期玩法闭环设计定稿（9 拍状态机、三线教学战校验与素材清单）
 - [kingroad-page1.md](./world/kingroad-page1.md) — 序章后首个自由玩法「王者之路 · 第一页」。普通七关破阵、勋章兑换与 M1–M4 实测，另列多难度复玩规划和战斗实验室启动条件
+- [challenge-system.md](./world/challenge-system.md) — 五王、王者之路、经典精灵/爬塔与经典小游戏官方资源调研、提取的官方 9 宫格敌阵清单、大 BOSS 形态单机化方案与「表现层定制 + 底层通用」架构草案
 
 ### 5. 素材与构建管线 (`pipeline/`)
 - [asset-pipeline.md](./pipeline/asset-pipeline.md) — `ExternalData` 三层外部素材管线、Flash 第一权威源约定、图集帧事件协议与防误传安全门

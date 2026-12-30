@@ -281,6 +281,86 @@
   }
   .drawer-foot { padding: 12px 14px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
 
+  /* Pre-Battle Preparation Composer & Showcase */
+  .pb-hero {
+    display: grid; grid-template-columns: minmax(460px, 760px) 1fr; gap: 16px;
+    background: linear-gradient(145deg, #121c30 0%, #0d1424 100%);
+    border: 1px solid #30446b; border-radius: 12px; padding: 14px; margin-bottom: 16px;
+  }
+  @media (max-width: 1080px) { .pb-hero { grid-template-columns: 1fr; } }
+  .pb-stage {
+    position: relative; width: 100%; aspect-ratio: 960 / 560;
+    border-radius: 10px; overflow: hidden; border: 1px solid #3e5788;
+    background: #080e1c; box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+  }
+  .pb-stage-bg {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  }
+  .pb-stage-left {
+    position: absolute; left: 17.7%; bottom: 26%; transform: translateX(-50%);
+    height: 48%; max-width: 30%; object-fit: contain; pointer-events: none;
+    filter: drop-shadow(0 8px 14px rgba(0,0,0,0.55));
+  }
+  .pb-stage-left.is-cardface {
+    bottom: 20%; height: 60%; max-width: 34%;
+  }
+  .pb-stage-right {
+    position: absolute; left: 82.3%; bottom: 26%; transform: translateX(-50%) scaleX(-1);
+    height: 45%; max-width: 28%; object-fit: contain; pointer-events: none;
+    filter: drop-shadow(0 8px 14px rgba(0,0,0,0.55));
+  }
+  .pb-stage-barrage {
+    position: absolute; left: 3%; top: 5%; height: 18%; max-width: 48%;
+    object-fit: contain; pointer-events: none;
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.55));
+    animation: pbBarrageSlide 3.6s ease-in-out infinite;
+  }
+  @keyframes pbBarrageSlide {
+    0% { opacity: 0; transform: translateX(-30px); }
+    12%, 82% { opacity: 1; transform: translateX(0); }
+    100% { opacity: 0; transform: translateX(12px); }
+  }
+  .pb-stage-prog {
+    position: absolute; left: 16%; right: 16%; bottom: 6.5%; height: 7.5%;
+    display: flex; align-items: center; pointer-events: none;
+  }
+  .pb-prog-frame {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill;
+  }
+  .pb-prog-fill-wrap {
+    position: absolute; inset: 0; overflow: hidden;
+    animation: pbFillAnim 5s linear infinite;
+  }
+  @keyframes pbFillAnim { 0% { width: 8%; } 85% { width: 96%; } 100% { width: 96%; } }
+  .pb-prog-fill {
+    width: 100%; height: 100%; object-fit: fill;
+  }
+  .pb-prog-runner {
+    position: absolute; bottom: 52%; height: 185%; max-width: 160px; object-fit: contain;
+    transform: translateX(-50%);
+    animation: pbRunnerMove 5s linear infinite;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.65));
+  }
+  @keyframes pbRunnerMove { 0% { left: 8%; } 85% { left: 94%; } 100% { left: 94%; } }
+  .pb-panel { display: flex; flex-direction: column; gap: 10px; }
+  .pb-slot-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 11px;
+  }
+  .pb-slot-k { font-size: 12px; color: var(--muted); }
+  .pb-slot-v { font-size: 13.5px; font-weight: 700; color: var(--gold); }
+  .pb-anim-pill {
+    position: absolute; top: 6px; right: 6px;
+    background: rgba(16, 185, 129, 0.9); color: #052e16;
+    font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+  }
+  .pb-lines-box {
+    margin-top: 4px; padding: 6px 8px; border-radius: 6px;
+    background: #0e1627; border: 1px solid #22314f;
+    font-size: 11.5px; color: #b8cae8; line-height: 1.5;
+    max-height: 74px; overflow-y: auto;
+  }
+
   /* Toast */
   #toast {
     position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
@@ -308,7 +388,10 @@
     <button data-tab="ui">🎨 UI 挑品库</button>
     <button data-tab="scenes">🗺️ 场景与大地图</button>
     <button data-tab="pets">🐉 精灵图鉴</button>
+    <button onclick="location.href='challenge_hub.html'">🏆 挑战系统</button>
     <button onclick="location.href='battle_feedback.html'">⚔️ 战斗表现调校</button>
+    <button data-tab="prebattle">🎬 战前准备</button>
+    <button onclick="location.href='paperdoll_hub.html'">👗 纸片人系统</button>
     <button data-tab="media">🔊 音频与剧情海报</button>
     <button data-tab="manifest">📡 官方全站清单雷达</button>
   </nav>
@@ -399,6 +482,19 @@
   const state = {
     tab: "overview",
     bgMode: "bg-dark-check",
+    prebattle: {
+      subTab: "posters",
+      q: "",
+      bgFilter: "all",
+      selPosterId: "style_01",
+      selCardId: "cardface_01_boy",
+      selBarrageId: "barrage_01",
+      selBattleBgId: "custom_01",
+      selRunnerId: "runner_01_xiaonuo_apple",
+      showBarrage: true,
+      showProgress: true,
+      showComposer: true,
+    },
     ui: { group: "all", size: "all", q: "", page: 1 },
     scenes: { subTab: "raw_scene", showObs: false, q: "", page: 1 },
     pets: { filter: "all", classicOnly: false, q: "", page: 1 },
@@ -472,6 +568,7 @@
 
   window.switchTab = function(tab, filterVal) {
     state.tab = tab;
+    if (tab === "prebattle" && filterVal) { state.prebattle.subTab = filterVal; }
     if (tab === "ui" && filterVal) { state.ui.group = filterVal; state.ui.page = 1; }
     if (tab === "scenes" && filterVal) { state.scenes.subTab = filterVal; state.scenes.page = 1; }
     if (tab === "pets" && filterVal) { state.pets.filter = filterVal; state.pets.page = 1; }
@@ -696,7 +793,9 @@
           </div>
           <div class="mod-hint">${esc(m.hint)}</div>
           <div style="display:flex;justify-content:flex-end;">
-            <button class="small" onclick="switchTab('${esc(m.jumpTab)}', '${esc(m.jumpFilter)}')">进入查看 →</button>
+            ${m.jumpHref
+              ? `<button class="small primary" onclick="location.href='${esc(m.jumpHref)}'">进入专题工作台 →</button>`
+              : `<button class="small" onclick="switchTab('${esc(m.jumpTab)}', '${esc(m.jumpFilter)}')">进入查看 →</button>`}
           </div>
         </div>
       `;
@@ -1135,11 +1234,326 @@
   window.setManQuery = q => { state.manifest.q = q; state.manifest.page = 1; render(); };
   window.setManPage = p => { state.manifest.page = p; render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
 
+  // ==================== PRE-BATTLE PREPARATION TAB (战前准备) ====================
+  function renderPrebattle() {
+    const pb = DATA.prebattle || { posters: [], cardfaces: [], barrages: [], battlebgs: [], runners: [] };
+    const st = state.prebattle;
+    const findById = (arr, id) => (arr || []).find(x => x.id === id) || (arr || [])[0] || null;
+    const curPoster = findById(pb.posters, st.selPosterId);
+    const curCard = findById(pb.cardfaces, st.selCardId);
+    const curBarrage = findById(pb.barrages, st.selBarrageId);
+    const curBattleBg = findById(pb.battlebgs, st.selBattleBgId);
+    const curRunner = findById(pb.runners, st.selRunnerId);
+    const isCustomCard = curCard && curCard.num > 1;
+
+    const composerHtml = st.showComposer ? `
+      <div class="pb-hero">
+        <div class="pb-stage">
+          ${curPoster && curPoster.src ? `<img class="pb-stage-bg" src="${esc(curPoster.src)}" />` : ""}
+          ${curCard && curCard.src ? `<img class="pb-stage-left ${isCustomCard ? 'is-cardface' : ''}" src="${esc(curCard.src)}" />` : ""}
+          ${pb.enemyDemoSrc ? `<img class="pb-stage-right" src="${esc(pb.enemyDemoSrc)}" />` : ""}
+          ${st.showBarrage && curBarrage && curBarrage.src ? `<img class="pb-stage-barrage" src="${esc(curBarrage.src)}" />` : ""}
+          ${st.showProgress && pb.barFrameSrc ? `
+            <div class="pb-stage-prog">
+              <img class="pb-prog-frame" src="${esc(pb.barFrameSrc)}" />
+              <div class="pb-prog-fill-wrap"><img class="pb-prog-fill" src="${esc(pb.barFillSrc)}" /></div>
+              ${curRunner && curRunner.src ? `<img class="pb-prog-runner" src="${esc(curRunner.src)}" />` : ""}
+            </div>
+          ` : ""}
+        </div>
+        <div class="pb-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:16px;color:var(--gold);">🎬 战前准备 · 官方 4 槽位实时动态合成台</strong>
+            <button class="small" onclick="pbToggle('showComposer')">收起预览台</button>
+          </div>
+          <div style="font-size:12px;color:var(--muted);">
+            官方 Flash「战前准备」完整拆解：动态加载海报（不含旧进度条） + 战前卡面（默认男/女奥奇，装卡面即替换） + 战前宣言（开战滑入+可选CV） + 独立可换进度条与小诺趣味跑动 + 战斗场地背景。点下方任意卡片「▶ 设为预览」即可实时换装！
+          </div>
+          <div class="pb-slot-row">
+            <div><div class="pb-slot-k">🔥 战前加载海报（全动态 WebP）</div><div class="pb-slot-v">${esc(curPoster ? `${curPoster.id} · ${curPoster.name}` : "未选")}</div></div>
+            <button class="small" onclick="pbSetSub('posters')">挑海报</button>
+          </div>
+          <div class="pb-slot-row">
+            <div><div class="pb-slot-k">🃏 战前卡面（左位形象）</div><div class="pb-slot-v">${esc(curCard ? curCard.name : "未选")}</div></div>
+            <div style="display:flex;gap:4px;">
+              <button class="small ${st.selCardId==='cardface_01_boy'?'active':''}" onclick="pbPick('selCardId','cardface_01_boy')">男奥奇</button>
+              <button class="small ${st.selCardId==='cardface_01_girl'?'active':''}" onclick="pbPick('selCardId','cardface_01_girl')">女奥奇</button>
+              <button class="small" onclick="pbSetSub('cardfaces')">挑卡面</button>
+            </div>
+          </div>
+          <div class="pb-slot-row">
+            <div><div class="pb-slot-k">📣 战前宣言（入场弹幕）</div><div class="pb-slot-v">${esc(curBarrage ? curBarrage.name : "未选")}${curBarrage && curBarrage.hasCV ? " 🔊" : ""}</div></div>
+            <div style="display:flex;gap:4px;">
+              <button class="small ${st.showBarrage?'active':''}" onclick="pbToggle('showBarrage')">${st.showBarrage?'显示中':'已隐藏'}</button>
+              <button class="small" onclick="pbSetSub('barrages')">挑宣言</button>
+            </div>
+          </div>
+          <div class="pb-slot-row">
+            <div><div class="pb-slot-k">🚗 进度条跑动小人（复用转换条）</div><div class="pb-slot-v">${esc(curRunner ? curRunner.name : "未选")}</div></div>
+            <div style="display:flex;gap:4px;">
+              <button class="small ${st.showProgress?'active':''}" onclick="pbToggle('showProgress')">${st.showProgress?'显示中':'已隐藏'}</button>
+              <button class="small" onclick="pbSetSub('runners')">换小人</button>
+            </div>
+          </div>
+          <div class="pb-slot-row">
+            <div><div class="pb-slot-k">🏟️ 战斗场地背景（进战后场景）</div><div class="pb-slot-v">${esc(curBattleBg ? curBattleBg.name : "未选")}</div></div>
+            <button class="small" onclick="pbSetSub('battlebgs')">挑战场</button>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:auto;">
+            <button class="primary" style="flex:1;" onclick="pbAddComboToCart()">🛒 将当前战前搭配整套加入选品单</button>
+          </div>
+        </div>
+      </div>
+    ` : `
+      <div class="toolbar" style="justify-content:space-between;">
+        <span>🎬 战前准备实时动态合成台已收起（当前搭配：<b>${esc(curPoster?.name||"")}</b> / <b>${esc(curCard?.name||"")}</b> / <b>${esc(curBarrage?.name||"")}</b>）</span>
+        <button class="primary small" onclick="pbToggle('showComposer')">展开实时合成预览台</button>
+      </div>
+    `;
+
+    const subTabs = [
+      ["posters",   `🔥 战前加载海报 (${pb.posters.length} · 全动态)`],
+      ["cardfaces", `🃏 战前卡面 (${pb.cardfaces.length})`],
+      ["barrages",  `📣 战前宣言 (${pb.barrages.length})`],
+      ["battlebgs", `🏟️ 战斗背景 (${pb.battlebgs.length})`],
+      ["runners",   `🚗 进度条与小诺跑动 (${pb.runners.length})`],
+    ];
+
+    const q = st.q.trim().toLowerCase();
+    let cardsHtml = "";
+    let countShown = 0;
+
+    if (st.subTab === "posters") {
+      const list = pb.posters.filter(x => !q || x.name.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q) || x.id.includes(q));
+      countShown = list.length;
+      cardsHtml = `<div class="asset-grid wide">${list.map(x => {
+        const isSel = st.selPosterId === x.id;
+        const rid = regItem({
+          key: `pb_poster:${x.id}`,
+          title: `战前加载海报 · ${x.id} ${x.name}`,
+          relPath: x.rawSwf,
+          layer: "战前加载海报(动态)",
+          dim: `${x.w}×${x.h} · ${x.frames}f`,
+          src: x.src,
+          thumb: x.stillSrc || x.src,
+          extraBadge: x.animNote,
+          defaultTag: "🎨 UI选型",
+        });
+        return `
+          <div class="card" style="${isSel ? 'border-color:var(--gold);box-shadow:0 0 0 1px var(--gold);' : ''}">
+            <div class="thumb-box bg-aoqi-blue" onclick="openLightboxById('${rid}')">
+              <img src="${esc(x.src)}" loading="lazy" />
+              <span class="badge b-gold thumb-badge">${esc(x.id)}</span>
+              <span class="pb-anim-pill">▶ 动态 ${x.frames}f</span>
+              <span class="thumb-dim">${x.kb} KB</span>
+            </div>
+            <div class="card-body">
+              <div class="card-title">${esc(x.name)}</div>
+              <div class="card-sub" title="${esc(x.animNote)}">${esc(x.animNote)}</div>
+              <div class="card-sub">${esc(x.desc)}</div>
+              <div class="card-foot">
+                <button class="small ${isSel ? 'primary' : ''}" onclick="pbPick('selPosterId','${esc(x.id)}')">${isSel ? '✓ 预览中' : '▶ 设为预览'}</button>
+                <button class="small" onclick="addToCartById('${rid}')">+ 选品</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("")}</div>`;
+    } else if (st.subTab === "cardfaces") {
+      const list = pb.cardfaces.filter(x => !q || x.name.toLowerCase().includes(q) || (x.desc||"").toLowerCase().includes(q));
+      countShown = list.length;
+      cardsHtml = `<div class="asset-grid">${list.map(x => {
+        const isSel = st.selCardId === x.id;
+        const rid = regItem({
+          key: `pb_card:${x.id}`,
+          title: `战前卡面 · ${x.name}`,
+          relPath: x.rawSwf,
+          layer: x.num === 1 ? "默认奥奇形象" : "官方战前卡面",
+          dim: `${x.w}×${x.h}`,
+          src: x.src,
+          thumb: x.src,
+          defaultTag: "🎨 UI选型",
+        });
+        return `
+          <div class="card" style="${isSel ? 'border-color:var(--gold);box-shadow:0 0 0 1px var(--gold);' : ''}">
+            <div class="thumb-box ${state.bgMode}" style="height:210px;" onclick="openLightboxById('${rid}')">
+              <img src="${esc(x.src)}" loading="lazy" />
+              <span class="badge ${x.num === 1 ? 'b-green' : 'b-gold'} thumb-badge">${x.num === 1 ? '默认形象' : `卡面 #${x.num}`}</span>
+              <span class="thumb-dim">${x.w}×${x.h}</span>
+            </div>
+            <div class="card-body">
+              <div class="card-title">${esc(x.name)}</div>
+              <div class="card-sub">${esc(x.desc)}</div>
+              <div class="card-foot">
+                <button class="small ${isSel ? 'primary' : ''}" onclick="pbPick('selCardId','${esc(x.id)}')">${isSel ? '✓ 预览中' : '▶ 设为预览'}</button>
+                <button class="small" onclick="addToCartById('${rid}')">+ 选品</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("")}</div>`;
+    } else if (st.subTab === "barrages") {
+      const list = pb.barrages.filter(x => !q || x.name.toLowerCase().includes(q) || (x.lines||[]).join(" ").toLowerCase().includes(q));
+      countShown = list.length;
+      cardsHtml = `<div class="asset-grid wide">${list.map(x => {
+        const isSel = st.selBarrageId === x.id;
+        const linesHtml = (x.lines || []).map((ln, idx) => `${idx+1}. ${esc(ln)}`).join("<br/>");
+        const rid = regItem({
+          key: `pb_barrage:${x.id}`,
+          title: `战前宣言 · ${x.name}`,
+          relPath: x.rawSwf,
+          layer: x.hasCV ? "战前宣言(含CV语音)" : "战前宣言",
+          dim: `${x.w}×${x.h}`,
+          src: x.src,
+          thumb: x.src,
+          extraHtml: `<div class="pb-lines-box" style="max-height:none;"><b>包含官方宣言台词：</b><br/>${linesHtml}</div>`,
+          defaultTag: "🎨 UI选型",
+        });
+        return `
+          <div class="card" style="${isSel ? 'border-color:var(--gold);box-shadow:0 0 0 1px var(--gold);' : ''}">
+            <div class="thumb-box ${state.bgMode}" style="height:128px;" onclick="openLightboxById('${rid}')">
+              <img src="${esc(x.src)}" loading="lazy" />
+              <span class="badge b-blue thumb-badge">#${x.num} ${x.hasCV ? '🔊含语音' : ''}</span>
+              ${x.animated ? `<span class="pb-anim-pill">▶ 动态</span>` : ""}
+              <span class="thumb-dim">${x.w}×${x.h}</span>
+            </div>
+            <div class="card-body">
+              <div class="card-title">${esc(x.name)}</div>
+              <div class="pb-lines-box">${linesHtml || "（暂无台词记录）"}</div>
+              <div class="card-foot">
+                <button class="small ${isSel ? 'primary' : ''}" onclick="pbPick('selBarrageId','${esc(x.id)}')">${isSel ? '✓ 预览中' : '▶ 设为预览'}</button>
+                <button class="small" onclick="addToCartById('${rid}')">+ 选品</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("")}</div>`;
+    } else if (st.subTab === "battlebgs") {
+      const list = pb.battlebgs.filter(x => {
+        if (st.bgFilter === "anim" && !x.animated) return false;
+        if (st.bgFilter === "custom" && x.kind !== "custom") return false;
+        if (st.bgFilter === "classic" && x.kind !== "classic") return false;
+        if (q && !(x.name.toLowerCase().includes(q) || x.id.toLowerCase().includes(q))) return false;
+        return true;
+      });
+      countShown = list.length;
+      cardsHtml = `<div class="asset-grid wide">${list.map(x => {
+        const isSel = st.selBattleBgId === x.id;
+        const rid = regItem({
+          key: `pb_bg:${x.id}`,
+          title: `战斗背景 · ${x.name}`,
+          relPath: x.rawSwf,
+          layer: x.kind === "custom" ? "自定义战斗背景" : "经典场地战斗背景",
+          dim: `${x.w}×${x.h}`,
+          src: x.src,
+          thumb: x.src,
+          defaultTag: "🎨 UI选型",
+        });
+        return `
+          <div class="card" style="${isSel ? 'border-color:var(--gold);box-shadow:0 0 0 1px var(--gold);' : ''}">
+            <div class="thumb-box bg-aoqi-blue" onclick="openLightboxById('${rid}')">
+              <img src="${esc(x.src)}" loading="lazy" />
+              <span class="badge ${x.kind === 'custom' ? 'b-gold' : 'b-blue'} thumb-badge">${x.kind === 'custom' ? '可换背景' : '经典场地'}</span>
+              ${x.animated ? `<span class="pb-anim-pill">▶ 动态 ${x.origMaxF}f</span>` : ""}
+              <span class="thumb-dim">${x.w}×${x.h}</span>
+            </div>
+            <div class="card-body">
+              <div class="card-title">${esc(x.name)}</div>
+              <div class="card-sub">${esc(x.id)} · ${x.kb} KB</div>
+              <div class="card-foot">
+                <button class="small ${isSel ? 'primary' : ''}" onclick="pbPick('selBattleBgId','${esc(x.id)}')">${isSel ? '✓ 已选' : '选为参考'}</button>
+                <button class="small" onclick="addToCartById('${rid}')">+ 选品</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("")}</div>`;
+    } else if (st.subTab === "runners") {
+      const list = pb.runners.filter(x => !q || x.name.toLowerCase().includes(q) || (x.desc||"").toLowerCase().includes(q));
+      countShown = list.length;
+      cardsHtml = `<div class="asset-grid wide">${list.map(x => {
+        const isSel = st.selRunnerId === x.id;
+        const rid = regItem({
+          key: `pb_runner:${x.id}`,
+          title: `进度条跑动小人 · ${x.name}`,
+          relPath: x.rawSwf,
+          layer: "加载小人动画",
+          dim: `${x.w}×${x.h} · ${x.frames}f`,
+          src: x.src,
+          thumb: x.src,
+          defaultTag: "🎨 UI选型",
+        });
+        return `
+          <div class="card" style="${isSel ? 'border-color:var(--gold);box-shadow:0 0 0 1px var(--gold);' : ''}">
+            <div class="thumb-box ${state.bgMode}" style="height:175px;" onclick="openLightboxById('${rid}')">
+              <img src="${esc(x.src)}" loading="lazy" />
+              <span class="pb-anim-pill">▶ ${x.frames}f 透明动效</span>
+              <span class="thumb-dim">${x.w}×${x.h}</span>
+            </div>
+            <div class="card-body">
+              <div class="card-title">${esc(x.name)}</div>
+              <div class="card-sub">${esc(x.desc)}</div>
+              <div class="card-foot">
+                <button class="small ${isSel ? 'primary' : ''}" onclick="pbPick('selRunnerId','${esc(x.id)}')">${isSel ? '✓ 预览中' : '▶ 放上进度条'}</button>
+                <button class="small" onclick="addToCartById('${rid}')">+ 选品</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("")}</div>`;
+    }
+
+    return `
+      ${composerHtml}
+      <div class="toolbar">
+        ${subTabs.map(([k, lbl]) => `<button class="${st.subTab === k ? 'active' : ''}" onclick="pbSetSub('${k}')">${lbl}</button>`).join("")}
+        ${st.subTab === "battlebgs" ? `
+          <select onchange="pbSetBgFilter(this.value)">
+            <option value="all" ${st.bgFilter==='all'?'selected':''}>全部背景 (${pb.battlebgs.length})</option>
+            <option value="anim" ${st.bgFilter==='anim'?'selected':''}>▶ 仅看动态背景 (${pb.battlebgs.filter(x=>x.animated).length})</option>
+            <option value="custom" ${st.bgFilter==='custom'?'selected':''}>可替换皮肤 (27)</option>
+            <option value="classic" ${st.bgFilter==='classic'?'selected':''}>经典场地 (12)</option>
+          </select>
+        ` : ""}
+        <input type="text" placeholder="搜索当前分类名称、台词或编号..." value="${esc(st.q)}" oninput="pbSetQ(this.value)" />
+        <span class="spacer"></span>
+        <span class="stat-txt">显示 <b>${countShown}</b> 项</span>
+      </div>
+      ${cardsHtml}
+    `;
+  }
+  window.pbSetSub = s => { state.prebattle.subTab = s; state.prebattle.q = ""; render(); };
+  window.pbSetQ = q => { state.prebattle.q = q; render(); };
+  window.pbSetBgFilter = f => { state.prebattle.bgFilter = f; render(); };
+  window.pbPick = (field, val) => { state.prebattle[field] = val; render(); };
+  window.pbToggle = field => { state.prebattle[field] = !state.prebattle[field]; render(); };
+  window.pbAddComboToCart = () => {
+    const pb = DATA.prebattle || {};
+    const st = state.prebattle;
+    const find = (a, id) => (a||[]).find(x => x.id === id) || (a||[])[0];
+    const p = find(pb.posters, st.selPosterId);
+    const c = find(pb.cardfaces, st.selCardId);
+    const b = find(pb.barrages, st.selBarrageId);
+    const g = find(pb.battlebgs, st.selBattleBgId);
+    const r = find(pb.runners, st.selRunnerId);
+    addToCart({
+      key: `pb_combo:${p?.id}_${c?.id}_${b?.id}_${g?.id}_${r?.id}`,
+      title: `战前准备完整搭配（${p?.name||""} + ${c?.name||""}）`,
+      relPath: `${p?.rawSwf||""}`,
+      layer: "战前准备4件套",
+      dim: "动态搭配方案",
+      thumb: p?.stillSrc || p?.src || "",
+      tag: "🚀 下一步开发",
+      note: `海报=${p?.id}(${p?.name}) | 卡面=${c?.id}(${c?.name}) | 宣言=${b?.id}(${b?.name}) | 战斗背景=${g?.id}(${g?.name}) | 跑动小人=${r?.id}(${r?.name})`,
+    });
+  };
+
   function render() {
     ITEM_REG.clear();
     regSeq = 0;
     const main = document.getElementById("appMain");
     if (state.tab === "overview") main.innerHTML = renderOverview();
+    else if (state.tab === "prebattle") main.innerHTML = renderPrebattle();
     else if (state.tab === "ui") main.innerHTML = renderUI();
     else if (state.tab === "scenes") main.innerHTML = renderScenes();
     else if (state.tab === "pets") main.innerHTML = renderPets();
@@ -1148,7 +1562,15 @@
   }
 
   saveCart();
-  render();
+  const initHash = (location.hash || "").replace(/^#/, "");
+  if (["prebattle", "ui", "scenes", "pets", "media", "manifest"].includes(initHash)) {
+    switchTab(initHash);
+  } else {
+    render();
+    if (initHash === "cart") {
+      document.getElementById("btnOpenCart")?.click();
+    }
+  }
 })();
 </script>
 </body>

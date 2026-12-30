@@ -1056,6 +1056,28 @@ def build_index(repo: Path, local_assets: Path, external_root: Path, hub_dir: Pa
 
     modules = [
         {
+            "title": "🏆 挑战系统与小游戏 (五王/王者之路/敌阵库)",
+            "tag": "新专页 · 敌阵+选型",
+            "active": count_files(base_pack / "collection" / "boss_panels") + count_files(base_pack / "ui" / "kingroad"),
+            "raw": count_files(flash_raw / "challenges") + len(list((flash_raw / "ui_panels").glob("*kingroad*.swf"))),
+            "remote": flash_prefix_counter.get("interactext", 0) + flash_prefix_counter.get("gamecenter", 0) + sum(1 for n, _ in flash_entries if n.startswith(("kingroad", "boss/", "game/"))),
+            "hint": "已拉取五王/王者之路/经典精灵与爬塔/全部11款经典地图小游戏共200+官方SWF，反编译提取30+套官方9宫格敌方阵容与大BOSS血条配置，支持可视化查阵与架构选型",
+            "jumpHref": "challenge_hub.html",
+            "jumpTab": "overview",
+            "jumpFilter": "",
+        },
+        {
+            "title": "👗 纸片人系统 (历代版本 + 交互试衣)",
+            "tag": "新专页 · 交互沙盒",
+            "active": count_files(hub_dir / "paperdoll" / "skins") + count_files(hub_dir / "paperdoll" / "ridepets"),
+            "raw": count_files(flash_raw / "paperdoll_all_versions"),
+            "remote": flash_prefix_counter.get("skin", 0) + flash_prefix_counter.get("usercard", 0) + flash_prefix_counter.get("ridev2", 0) + flash_prefix_counter.get("robot", 0),
+            "hint": "已全量拉取官方人物卡(7套皮肤)/更衣室/经典&潮流两代魔模/191飞行翅膀/V1&V2坐骑/奇奇6形态/跟随精灵，支持实时换装走飞骑与历代 UI 对比",
+            "jumpHref": "paperdoll_hub.html",
+            "jumpTab": "overview",
+            "jumpFilter": "",
+        },
+        {
             "title": "王者之路 · 第 1 页",
             "tag": "热推下一步",
             "active": count_files(base_pack / "ui" / "kingroad"),
@@ -1086,14 +1108,14 @@ def build_index(repo: Path, local_assets: Path, external_root: Path, hub_dir: Pa
             "jumpFilter": "minimap",
         },
         {
-            "title": "⚔️ 官方战斗加载 (Flash 对战样式)",
-            "tag": "15套可替换+实机示范",
+            "title": "🎬 战前准备系统 (海报/卡面/宣言/背景)",
+            "tag": "全动态 WebP",
             "active": count_files(base_pack / "ui" / "loading" / "battle"),
-            "raw": len(list((flash_raw / "loading").glob("battleloadingstyle_*.swf"))),
-            "remote": 15,
-            "hint": "已按 Flash 960×560 官方舞台多帧展开渲染 style_01 最初的战斗 ~ style_15 神铸之刻 + 男女小奥奇站位示范，点此选型",
-            "jumpTab": "ui",
-            "jumpFilter": "work:loading_battle",
+            "raw": len(list((flash_raw / "loading").glob("battleloadingstyle_*.swf"))) + count_files(flash_raw / "prebattle"),
+            "remote": 15 + 10 + 14 + 39,
+            "hint": "独立一级页签！已全量拉齐官方战前加载海报(15套真动态)、战前卡面(默认奥奇+9套)、战前宣言(14套含台词)、战斗背景(39套含动态)及小诺趣味跑动，支持在线组合预览",
+            "jumpTab": "prebattle",
+            "jumpFilter": "posters",
         },
         {
             "title": "🌿 官方切换加载 (场景/启动 Loading)",
@@ -1101,7 +1123,7 @@ def build_index(repo: Path, local_assets: Path, external_root: Path, hub_dir: Pa
             "active": count_files(base_pack / "ui" / "loading" / "world_default"),
             "raw": len(list((flash_raw / "loading").glob("loader*.swf"))),
             "remote": 4,
-            "hint": "已独立拆出小诺追苹果无取消/带取消进度条、当前 P001 实机预览及官方启动全屏底图，点此查看",
+            "hint": "场景切换与启动加载组件（P001 + 小诺追苹果、loader_bg 等）",
             "jumpTab": "ui",
             "jumpFilter": "work:loading_scene",
         },
@@ -1173,6 +1195,45 @@ def build_index(repo: Path, local_assets: Path, external_root: Path, hub_dir: Pa
             preview_bg = rel_from_hub(cand, hub_dir)
             break
 
+    # 8. Pre-Battle Preparation Suite (战前准备: 15 dynamic posters, 11 cardfaces, 14 barrages, 39 battlebgs, runners)
+    prebattle_data = {
+        "posters": [],
+        "cardfaces": [],
+        "barrages": [],
+        "battlebgs": [],
+        "runners": [],
+        "barFrameSrc": "",
+        "barFillSrc": "",
+        "enemyDemoSrc": "",
+    }
+    pre_root = local_assets / "work" / "prebattle_showcase"
+    pre_mf = pre_root / "prebattle_manifest.json"
+    if pre_mf.is_file():
+        try:
+            raw_pre = json.loads(pre_mf.read_text(encoding="utf-8"))
+            for section in ("posters", "cardfaces", "barrages", "battlebgs", "runners"):
+                out_list = []
+                for row in raw_pre.get(section, []):
+                    item = dict(row)
+                    rel_f = item.get("file", "")
+                    fp = pre_root / rel_f if rel_f else None
+                    item["src"] = rel_from_hub(fp, hub_dir) if (fp and fp.is_file()) else ""
+                    if item.get("stillFile"):
+                        sfp = pre_root / item["stillFile"]
+                        item["stillSrc"] = rel_from_hub(sfp, hub_dir) if sfp.is_file() else ""
+                    out_list.append(item)
+                prebattle_data[section] = out_list
+        except Exception as e:
+            print(f"[WARN] Failed loading prebattle_manifest.json: {e}")
+
+    for attr, cand in [
+        ("barFrameSrc", pre_root / "runners" / "bar_frame.png"),
+        ("barFillSrc", pre_root / "runners" / "bar_fill.png"),
+        ("enemyDemoSrc", base_pack / "units" / "1001" / "portrait.png"),
+    ]:
+        if cand.is_file():
+            prebattle_data[attr] = rel_from_hub(cand, hub_dir)
+
     return {
         "generatedAt": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "flashReleaseDate": flash_release,
@@ -1190,6 +1251,7 @@ def build_index(repo: Path, local_assets: Path, external_root: Path, hub_dir: Pa
         },
         "existingGalleries": existing_galleries,
         "modules": modules,
+        "prebattle": prebattle_data,
         "uiGroups": ui_groups,
         "uiItems": ui_items,
         "sceneItems": scene_items,
@@ -1268,8 +1330,10 @@ def build_feedback_studio(repo: Path, base: Path, hub: Path, pets: List[dict]) -
             print(f"Skipping incomplete battle atlas {uid}: {ex}", file=sys.stderr)
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     (hub / "data" / "battle_feedback.js").write_text("window.BATTLE = " + payload + ";\n", encoding="utf-8")
-    for file in ("battle_feedback.html", "battle_gallery.js"):
-        shutil.copyfile(SCRIPT_DIR / file, hub / file)
+    for file in ("battle_feedback.html", "battle_gallery.js", "paperdoll_hub.html", "paperdoll_hub.js", "challenge_hub.html", "challenge_hub.js"):
+        src_file = SCRIPT_DIR / file
+        if src_file.is_file():
+            shutil.copyfile(src_file, hub / file)
 
 
 def main() -> int:
@@ -1309,6 +1373,18 @@ def main() -> int:
     out_html = hub_dir / "index.html"
     shutil.copyfile(tpl_path, out_html)
     build_feedback_studio(repo, external_root / "packs" / "base", hub_dir, index_data["petItems"])
+    try:
+        import build_challenge_hub
+        build_challenge_hub.write_challenge_hub(
+            repo=repo,
+            local_assets=local_assets,
+            external_root=external_root,
+            hub_dir=hub_dir,
+            skip_thumbs=args.skip_thumbs,
+            max_workers=max(1, args.max_workers),
+        )
+    except Exception as ex:
+        print(f"[ChallengeHub] WARNING: failed to refresh challenge_hub: {ex}", file=sys.stderr)
 
     # Generate 1-click Windows refresh helper
     bat_path = hub_dir / "refresh_hub.bat"

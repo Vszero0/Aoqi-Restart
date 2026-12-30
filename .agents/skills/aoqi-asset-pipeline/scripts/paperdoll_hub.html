@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>纸片人系统 · Aoqi-Restart 官方资产总控台</title>
+<style>
+  :root {
+    --bg: #0c111b;
+    --bg2: #121927;
+    --card: #172033;
+    --card-hover: #1e2a42;
+    --border: #273451;
+    --text: #e8eefc;
+    --muted: #93a4c7;
+    --gold: #f0b84c;
+    --gold-dim: rgba(240, 184, 76, 0.16);
+    --green: #3cd070;
+    --green-dim: rgba(60, 208, 112, 0.16);
+    --amber: #f59e0b;
+    --amber-dim: rgba(245, 158, 11, 0.16);
+    --blue: #60a5fa;
+    --blue-dim: rgba(96, 165, 250, 0.16);
+    --purple: #c084fc;
+    --purple-dim: rgba(192, 132, 252, 0.16);
+    --red: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  a { color: var(--gold); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button, input, select { font-family: inherit; font-size: 13px; }
+  button {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 6px 11px;
+    transition: all 0.14s ease;
+  }
+  button:hover { background: var(--card-hover); border-color: #3b4f78; }
+  button.primary { background: var(--gold); color: #1a1203; border-color: var(--gold); font-weight: 700; }
+  button.primary:hover { filter: brightness(1.07); }
+  button.active { background: var(--gold-dim); color: var(--gold); border-color: var(--gold); font-weight: 600; }
+  button.small { padding: 3px 8px; font-size: 12px; }
+  button.danger { color: var(--red); border-color: rgba(248, 113, 113, 0.35); }
+
+  header {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(12, 17, 27, 0.95);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 18px;
+  }
+  .header-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .brand h1 { margin: 0; font-size: 18px; color: var(--gold); letter-spacing: 0.4px; }
+  .brand .meta { font-size: 12px; color: var(--muted); }
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  nav.tabs {
+    display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; padding-bottom: 2px;
+  }
+  nav.tabs button {
+    padding: 7px 14px; border-radius: 8px; white-space: nowrap; font-weight: 600;
+    background: transparent; border-color: transparent; color: var(--muted);
+  }
+  nav.tabs button:hover { color: var(--text); background: var(--bg2); }
+  nav.tabs button.active { background: var(--gold-dim); color: var(--gold); border-color: rgba(240, 184, 76, 0.45); }
+
+  main { max-width: 1640px; margin: 0 auto; padding: 14px 18px 60px; }
+
+  .subtabs {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    margin-bottom: 14px; padding: 8px 12px;
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 10px;
+  }
+  .subtabs .spacer { flex: 1; }
+  .kpi-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px;
+  }
+  .kpi {
+    background: var(--card); border: 1px solid var(--border); border-radius: 9px; padding: 10px 13px;
+  }
+  .kpi .k-label { font-size: 11.5px; color: var(--muted); }
+  .kpi .k-val { font-size: 20px; font-weight: 800; color: var(--text); margin: 2px 0; }
+  .kpi .k-sub { font-size: 11.5px; color: var(--gold); }
+
+  .badge {
+    display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap;
+  }
+  .b-green { background: var(--green-dim); color: var(--green); }
+  .b-amber { background: var(--amber-dim); color: var(--amber); }
+  .b-blue { background: var(--blue-dim); color: var(--blue); }
+  .b-gold { background: var(--gold-dim); color: var(--gold); }
+  .b-purple { background: var(--purple-dim); color: var(--purple); }
+  .b-gray { background: rgba(147, 164, 199, 0.14); color: var(--muted); }
+
+  /* Interactive Sandbox Workspace */
+  .sandbox-grid {
+    display: grid;
+    grid-template-columns: 310px minmax(0, 1fr) 310px;
+    gap: 14px;
+    align-items: start;
+  }
+  @media (max-width: 1260px) {
+    .sandbox-grid { grid-template-columns: 280px 1fr; }
+    .sandbox-right { grid-column: 1 / -1; }
+  }
+  @media (max-width: 860px) {
+    .sandbox-grid { grid-template-columns: 1fr; }
+  }
+  .panel-box {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 11px; overflow: hidden;
+  }
+  .panel-head {
+    padding: 10px 13px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: rgba(23, 32, 51, 0.7);
+  }
+  .panel-head strong { font-size: 13.5px; color: var(--gold); }
+  .panel-body { padding: 11px 13px; display: flex; flex-direction: column; gap: 10px; }
+  .ctrl-group { display: flex; flex-direction: column; gap: 5px; }
+  .ctrl-label { font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+  .panel-body select, .panel-body input[type="text"] {
+    width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 9px;
+  }
+  .btn-row { display: flex; gap: 5px; flex-wrap: wrap; }
+  .btn-row button { flex: 1; min-width: 56px; padding: 5px 7px; font-size: 12px; }
+
+  .stage-wrap {
+    position: relative; width: 100%; background: #0a0f18;
+    border-bottom: 1px solid var(--border);
+  }
+  canvas#pdCanvas {
+    display: block; width: 100%; height: 540px; cursor: crosshair;
+  }
+  .stage-hud-overlay {
+    position: absolute; top: 10px; left: 10px; pointer-events: none;
+    display: flex; gap: 6px; flex-wrap: wrap;
+  }
+  .stage-pill {
+    background: rgba(10, 15, 24, 0.82); border: 1px solid rgba(240,184,76,0.35);
+    color: #e8eefc; font-size: 11.5px; padding: 3px 9px; border-radius: 999px;
+  }
+  .stage-toolbar {
+    padding: 9px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    background: #101725;
+  }
+  .stage-toolbar label { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); cursor: pointer; }
+  .stage-toolbar select { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 5px; padding: 4px 7px; font-size: 12px; }
+
+  .chip-list {
+    max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;
+    padding-right: 3px;
+  }
+  .item-chip {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 5px 8px; border-radius: 6px; background: var(--card); border: 1px solid var(--border);
+    font-size: 12px; cursor: pointer;
+  }
+  .item-chip:hover { border-color: #465d8c; }
+  .item-chip.on { background: var(--gold-dim); border-color: rgba(240,184,76,0.55); color: var(--gold); }
+  .item-chip .sub { font-size: 11px; color: var(--muted); }
+  .item-chip.on .sub { color: #f6d58f; }
+
+  .layer-row {
+    display: flex; align-items: center; gap: 6px; padding: 4px 7px;
+    border-radius: 5px; background: #101726; border: 1px solid #1e2b45; font-size: 11.5px;
+  }
+  .layer-row.hidden-layer { opacity: 0.45; }
+  .layer-z {
+    width: 28px; text-align: center; font-family: Consolas, monospace; font-size: 11px;
+    background: #1b2842; color: var(--gold); border-radius: 4px; padding: 1px 0; flex-shrink: 0;
+  }
+
+  /* Multi-Version UI Gallery */
+  .bg-dark-check {
+    background-color: #161d2b;
+    background-image: linear-gradient(45deg, #1f283b 25%, transparent 25%), linear-gradient(-45deg, #1f283b 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #1f283b 75%), linear-gradient(-45deg, transparent 75%, #1f283b 75%);
+    background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  }
+  .bg-light-check {
+    background-color: #dce3ef;
+    background-image: linear-gradient(45deg, #c5d0e3 25%, transparent 25%), linear-gradient(-45deg, #c5d0e3 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #c5d0e3 75%), linear-gradient(-45deg, transparent 75%, #c5d0e3 75%);
+    background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  }
+  .bg-aoqi-blue { background: radial-gradient(circle at 50% 30%, #163168 0%, #09132b 100%); }
+
+  .toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 9px 12px; margin-bottom: 12px;
+  }
+  .toolbar input[type="text"], .toolbar select {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px;
+  }
+  .panel-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 13px;
+  }
+  .p-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+    display: flex; flex-direction: column; transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  .p-card:hover { transform: translateY(-2px); border-color: #465d8c; }
+  .p-thumb {
+    height: 225px; display: flex; align-items: center; justify-content: center;
+    padding: 10px; position: relative; cursor: pointer; overflow: hidden;
+  }
+  .p-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .p-thumb .tl { position: absolute; top: 7px; left: 7px; }
+  .p-thumb .br {
+    position: absolute; bottom: 6px; right: 7px;
+    background: rgba(10,14,24,0.82); color: #dce7ff; font-size: 11px; padding: 1px 6px; border-radius: 4px;
+  }
+  .p-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
+  .p-title { font-size: 13.5px; font-weight: 700; color: var(--text); }
+  .p-sub { font-size: 11.5px; color: var(--gold); }
+  .p-note { font-size: 12px; color: var(--muted); flex: 1; }
+  .p-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding-top: 6px; border-top: 1px solid rgba(39,52,81,0.55); }
+
+  /* Version Timeline & Architecture */
+  .ver-section {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 12px;
+  }
+  .ver-section h3 { margin: 0 0 10px; font-size: 15px; color: var(--gold); }
+  .ver-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 10px; }
+  .ver-card {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 11px 13px;
+  }
+  .ver-card .vh { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .ver-card .vk { font-family: Consolas, monospace; font-size: 11.5px; color: var(--blue); margin-bottom: 5px; word-break: break-all; }
+  .ver-card p { margin: 0; font-size: 12.5px; color: #c7d5f0; }
+
+  /* Inventory Table */
+  table.inv-tbl { width: 100%; border-collapse: collapse; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  table.inv-tbl th, table.inv-tbl td { padding: 7px 10px; border-bottom: 1px solid #1e2940; text-align: left; font-size: 12.5px; }
+  table.inv-tbl th { background: #141d2e; color: var(--muted); font-weight: 600; }
+  table.inv-tbl tr:hover td { background: #182338; }
+  code.path { font-family: Consolas, monospace; font-size: 11.5px; color: #bcd3ff; word-break: break-all; }
+
+  /* Lightbox Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 80;
+    background: rgba(5, 8, 15, 0.85); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--bg2); border: 1px solid #394b72; border-radius: 12px;
+    max-width: 1120px; width: 100%; max-height: 92vh; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .modal-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+  }
+  .modal-body { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  .lightbox-stage {
+    min-height: 300px; max-height: 62vh; border-radius: 10px; border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center; overflow: auto; padding: 14px;
+  }
+  .lightbox-stage img { max-width: 100%; max-height: 58vh; }
+  .lightbox-stage img.zoom2 { max-width: none; max-height: none; transform: scale(1.45); transform-origin: center; }
+
+  #toast {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+    background: #1d2a44; color: var(--gold); border: 1px solid var(--gold);
+    padding: 8px 16px; border-radius: 8px; font-weight: 600; z-index: 120;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+  }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-top">
+    <div class="brand">
+      <h1>Aoqi-Restart 官方资产总控台</h1>
+      <span class="meta" id="metaLine">正在加载纸片人系统官方资产...</span>
+    </div>
+    <div class="header-actions">
+      <button onclick="location.href='index.html'">‹ 返回资产总览</button>
+      <button class="primary" id="btnCartJump" onclick="location.href='index.html#cart'">🛒 选品单 (<span id="cartCount">0</span>)</button>
+    </div>
+  </div>
+  <nav class="tabs" id="mainTabs">
+    <button onclick="location.href='index.html'">📊 总览与模块雷达</button>
+    <button onclick="location.href='index.html#ui'">🎨 UI 挑品库</button>
+    <button onclick="location.href='index.html#scenes'">🗺️ 场景与大地图</button>
+    <button onclick="location.href='index.html#pets'">🐉 精灵图鉴</button>
+    <button onclick="location.href='challenge_hub.html'">🏆 挑战系统</button>
+    <button onclick="location.href='battle_feedback.html'">⚔️ 战斗表现调校</button>
+    <button class="active">👗 纸片人系统</button>
+    <button onclick="location.href='index.html#media'">🔊 音频与剧情海报</button>
+    <button onclick="location.href='index.html#manifest'">📡 官方全站清单雷达</button>
+  </nav>
+</header>
+
+<main id="appMain"></main>
+
+<div class="modal-backdrop" id="lightboxModal">
+  <div class="modal">
+    <div class="modal-head">
+      <strong id="lbTitle">资产预览</strong>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="small" id="lbZoomBtn">🔍 切换放大</button>
+        <button class="small" id="lbCloseBtn">✕ 关闭</button>
+      </div>
+    </div>
+    <div class="modal-body" id="lbBody"></div>
+  </div>
+</div>
+
+<div id="toast">已复制</div>
+
+<script src="./data/paperdoll_index.js"></script>
+<script src="./paperdoll_hub.js"></script>
+</body>
+</html>
