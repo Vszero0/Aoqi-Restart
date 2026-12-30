@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "comboX": 96,
+  "comboY": 70,
+  "titleScale": 54,
+  "totalScale": 76,
+  "rowGap": 55,
+  "comboWidth": 224,
+  "holdMs": 1700,
+  "buffX": 0,
+  "buffY": 0,
+  "buffScale": 100,
+  "buffGap": 50,
+  "digitX": 0,
+  "digitY": 0,
+  "digitScale": 100,
+  "elementX": 0,
+  "elementY": 8,
+  "elementScale": 100
+}

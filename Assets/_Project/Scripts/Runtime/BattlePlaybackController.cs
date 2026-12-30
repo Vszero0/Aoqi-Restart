@@ -38,7 +38,6 @@ namespace Aoqi.Runtime
         readonly Action<string> log, sound;
         readonly IReadOnlyList<BattleEvent> events;
         readonly Dictionary<string,string> rolls = new Dictionary<string,string>();
-        readonly Dictionary<string,int> buffCount = new Dictionary<string,int>();
         readonly HashSet<(UnitActorView target, string kind)> impactWords = new();
         readonly Dictionary<UnitActorView, HitTotal> totals = new();
         BattleCastPlan plan;
@@ -113,7 +112,6 @@ namespace Aoqi.Runtime
 
         void BetweenActions()
         {
-            buffCount.Clear();
             rolls.Clear();
             while (cursor < events.Count && events[cursor].Kind != EventKind.ActionStarted)
             {
@@ -227,7 +225,6 @@ namespace Aoqi.Runtime
             }
             nextFrame = 0;
             rolls.Clear();
-            buffCount.Clear();
             if (!counter)
             {
                 string kind = super ? "超杀" : "普攻";
@@ -517,9 +514,11 @@ namespace Aoqi.Runtime
                     total.Hp += hp;
                     total.Shield += shield;
                     target.PreviewHit(last ? 0 : total.Hp, last ? 0 : total.Shield);
-                    if (pulseIndex > 0) stage.ShowMultiHit(target, pulseIndex + 1, total.Hp, total.Shield);
+                    if (pulseIndex > 0) stage.ShowMultiHit(target, pulseIndex + 1, total.Hp, total.Shield, last);
                 }
                 if (target.Alive) target.Play("hurt");
+                // The last pulse is represented by the cumulative readout alone.
+                if (multi && last) continue;
                 if (hp > 0) ShowDamage(target, hp, total.ElementBP);
                 if (shield > 0) stage.Number(target, "shield", "-" + shield, Color.cyan, .56f, -1, true);
             }
@@ -698,8 +697,7 @@ namespace Aoqi.Runtime
                             break;
                         }
                         bool up = !StatusMeta.IsNegative(st.Key, st.Value);
-                        int idx = buffCount.TryGetValue(entry.TargetId, out int c) ? c : 0;
-                        if (stage.Buff(target, st.Key, up, idx)) buffCount[entry.TargetId] = idx + 1;
+                        stage.Buff(target, st.Key, up);
                         log($"<color=#5CE1FF>[{target.Name}]</color> <color={(up ? "#FFB84D" : "#6EC6FF")}>{StatusText(st)}</color>");
                     }
                     break;

@@ -88,6 +88,12 @@ namespace Aoqi.Runtime
         internal readonly string SuperMovie, SuperMovieTiming;
         internal readonly float[] NormalHits, SuperHits;
         internal readonly float VisualScale;
+        readonly Dictionary<string, float> motionHeights;
+
+        // The first frame can include projectiles or a crouched pose. Use the idle body
+        // height at this clip's packing density, independent of its visible bounds.
+        internal float MotionHeight(string action, int fallback) =>
+            motionHeights != null && motionHeights.TryGetValue(action, out float h) && h > 0 ? h : fallback;
 
         internal BattleVisualEntry(JToken unit)
         {
@@ -104,6 +110,7 @@ namespace Aoqi.Runtime
             NormalHits = unit?["normalHits"]?.ToObject<float[]>() ?? Array.Empty<float>();
             SuperHits = unit?["superHits"]?.ToObject<float[]>() ?? Array.Empty<float>();
             float vs = (float?)unit?["visualScale"] ?? 1f;
+            motionHeights = unit?["motionHeights"]?.ToObject<Dictionary<string, float>>();
             VisualScale = vs > 0.25f ? vs : 1f;
         }
     }

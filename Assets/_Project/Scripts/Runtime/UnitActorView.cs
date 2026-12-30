@@ -19,6 +19,8 @@ namespace Aoqi.Runtime
         readonly float bodyHeightUnits, sizeRatio, barOffsetY;
         readonly ActionClip idle, flameClip, goldClip;
         ActionClip motion, lastClip;
+        float motionHeight;
+        internal Vector2 BodyAnchor => Feet + (Vector2)art.transform.localPosition + Vector2.up * (bodyHeightUnits * .5f);
         SkillTimeline motionTimeline;
         int lastFrameIndex = -1, lastFlameIndex = -1;
         bool hurt, flashing, charged, dying;
@@ -331,6 +333,7 @@ namespace Aoqi.Runtime
             elapsed = 0;
             hurt = action == "hurt";
             motion = Action(action);
+            motionHeight = motion == Action("idle") ? motion.RefHeight : VisualConfig.MotionHeight(action, motion.RefHeight);
             motionTimeline = action == "super" ? VisualConfig.SuperTimeline :
                 action == "normal" ? VisualConfig.NormalTimeline : null;
             UpdateMotion(0);
@@ -527,7 +530,7 @@ namespace Aoqi.Runtime
             if (clip == lastClip && index == lastFrameIndex) return;
             if (clip != lastClip)
             {
-                float scale = bodyHeightUnits / Mathf.Max(.01f, clip.RefHeight / 100f);
+                float scale = bodyHeightUnits / Mathf.Max(.01f, (motion != null ? motionHeight : idle.RefHeight) / 100f);
                 art.transform.localScale = new Vector3(Facing * scale, scale, 1);
                 lastClip = clip;
             }

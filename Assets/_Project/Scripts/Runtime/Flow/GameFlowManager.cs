@@ -575,7 +575,18 @@ namespace Aoqi.Runtime.Flow
             ActiveTrial = request;
             TrialBookmark = bookmark;
             TrialReturnPosition = worldPosition;
-            TransitionToScene(BattleSceneName, Aoqi.Runtime.UI.LoadingTransitionKind.Battle, "精灵试用战斗准备中……");
+            if (!Application.isPlaying)
+            {
+                SceneManager.LoadScene(BattleSceneName);
+                return;
+            }
+            var ctx = new Aoqi.Runtime.UI.BattleLoadingContext
+            {
+                Title = "精灵试用战斗",
+                LeftLeadUnitId = request != null ? request.UnitId : 0,
+                RightLeadUnitId = 0
+            };
+            Aoqi.Runtime.UI.SceneLoadingOverlay.EnsureInstance().LoadBattleSceneWithRelay(BattleSceneName, ctx);
         }
 
         internal void ReturnFromTrial(bool select)
@@ -606,8 +617,31 @@ namespace Aoqi.Runtime.Flow
         {
             if (Aoqi.Runtime.UI.SceneLoadingOverlay.IsLoading) return;
             RequestBattleTransition(request);
-            string label = !string.IsNullOrWhiteSpace(request?.Title) ? request.Title : "战斗准备中……";
-            TransitionToScene(BattleSceneName, Aoqi.Runtime.UI.LoadingTransitionKind.Battle, label);
+            if (!Application.isPlaying)
+            {
+                SceneManager.LoadScene(BattleSceneName);
+                return;
+            }
+            var ctx = new Aoqi.Runtime.UI.BattleLoadingContext
+            {
+                Title = !string.IsNullOrWhiteSpace(request?.Title) ? request.Title : "战斗准备中……",
+                LeftLeadUnitId = FirstNonZeroUnit(request?.TeamAUnitIds, null),
+                RightLeadUnitId = FirstNonZeroUnit(request?.TeamBUnitIds, request?.TeamBIsBoss)
+            };
+            Aoqi.Runtime.UI.SceneLoadingOverlay.EnsureInstance().LoadBattleSceneWithRelay(BattleSceneName, ctx);
+        }
+
+        static int FirstNonZeroUnit(int[] ids, bool[] bossFlags)
+        {
+            if (ids == null) return 0;
+            if (bossFlags != null)
+            {
+                for (int i = 0; i < ids.Length && i < bossFlags.Length; i++)
+                    if (bossFlags[i] && ids[i] > 0) return ids[i];
+            }
+            for (int i = 0; i < ids.Length; i++)
+                if (ids[i] > 0) return ids[i];
+            return 0;
         }
 
         public BattleTransitionRequest PendingReturnRoute { get; private set; }

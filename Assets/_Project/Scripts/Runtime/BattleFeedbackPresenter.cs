@@ -22,6 +22,10 @@ namespace Aoqi.Runtime
         readonly Dictionary<string, Combo> combos = new();
         readonly Dictionary<(UnitActorView target, Stat stat, bool up), double> statusPopEnds = new();
         readonly Dictionary<(UnitActorView, FeedbackSlot, int), (Transform node, Rect bounds)> active = new();
+        readonly Dictionary<UnitActorView, List<(Sprite sprite, bool up)>> pendingBuffs = new();
+        readonly Dictionary<UnitActorView, Transform> latestBuff = new();
+        readonly Dictionary<UnitActorView, Transform> outgoingBuff = new();
+        BattleFeedbackLayout layout;
         Transform layer;
         double clock;
         float redTime;
@@ -48,6 +52,7 @@ namespace Aoqi.Runtime
 
         internal void BindBoard(Transform board)
         {
+            layout = BattleFeedbackLayout.Load();
             layer = BattleStageView.Node(board, "BattleFeedback", Vector2.zero);
         }
 
@@ -65,6 +70,9 @@ namespace Aoqi.Runtime
         {
             SetCutinMuted(false);
             combos.Clear();
+            latestBuff.Clear();
+            outgoingBuff.Clear();
+            pendingBuffs.Clear();
             statusPopEnds.Clear();
             active.Clear();
             lastRedFlash = -10;
@@ -105,7 +113,7 @@ namespace Aoqi.Runtime
             int index = slot == FeedbackSlot.Status && kind != null ? StringComparer.Ordinal.GetHashCode(kind) : 0;
             var sprite = kind == null ? null : assets.Word(kind);
             if (kind == "block")
-                stage.Effect(assets.Effect("block_shield"), BattleFeedbackRig.Anchor(target, FeedbackSlot.SideFront), 1.7f, target.Facing);
+                stage.Effect(assets.Effect("block_shield"), BattleFeedbackRig.Anchor(target, FeedbackSlot.SideFront, layout), 1.7f, target.Facing);
             if (!sprite)
             {
                 Float(target, fallback, SandboxWidgets.Gold, 1 + lane, slot, index);
@@ -113,6 +121,7 @@ namespace Aoqi.Runtime
             }
             const float peak = 1.1f;
             float scale = Mathf.Min(1f, Mathf.Min(1.20f / sprite.bounds.size.x, .46f / sprite.bounds.size.y)) / peak;
+            if (slot == FeedbackSlot.Feet) scale *= layout.elementScale * .01f;
             var word = stage.Draw(layer, kind, sprite, BattleStageLayers.FeedbackWord, Vector2.zero, Vector2.one, Color.white);
             Pop(word.transform, target, slot, index, (Vector2)sprite.bounds.size * scale, scale,
                 alpha => word.color = new Color(1, 1, 1, alpha), peak);
@@ -156,6 +165,7 @@ namespace Aoqi.Runtime
             }
             const float peak = 1.16f;
             scale = Mathf.Min(scale, Mathf.Min(1.72f / totalWidth, .46f / height) / peak);
+            if (channel == FeedbackSlot.DamageDigit) scale *= layout.digitScale * .01f;
             Pop(node, target, channel, 0, new Vector2(totalWidth, height) * scale, scale, alpha =>
             {
                 var c = new Color(1, 1, 1, alpha);
@@ -173,8 +183,10 @@ namespace Aoqi.Runtime
                 if (previous.node && previous.node != node) previous.node.gameObject.SetActive(false);
                 active.Remove(key);
             }
-            Vector2 anchor = BattleFeedbackRig.Anchor(target, slot, index);
+            Vector2 anchor = BattleFeedbackRig.Anchor(target, slot, layout);
             size += new Vector2(.04f, .04f);
+            if (slot == FeedbackSlot.ShieldDigit && active.TryGetValue((target, FeedbackSlot.Combo, 0), out var summary))
+                anchor = new Vector2(summary.bounds.center.x, summary.bounds.yMin - size.y / 2 - .04f);
             Rect best = default;
             float least = float.MaxValue;
             // Keep the preferred slot unless a nearby popup is already using it.
@@ -182,8 +194,10 @@ namespace Aoqi.Runtime
             {
                 float dy = ((i + 1) / 2) * (i % 2 == 0 ? -.62f : .62f);
                 var rect = new Rect(0, 0, size.x, size.y);
-                rect.center = new Vector2(Mathf.Clamp(anchor.x, -4.68f + size.x / 2, 4.68f - size.x / 2),
-                    Mathf.Clamp(anchor.y + dy, -2.55f + size.y / 2, 2.55f - size.y / 2));
+                float x = Mathf.Clamp(anchor.x, -4.68f + size.x / 2, 4.68f - size.x / 2);
+                // Leave room for the centered round / team strip.
+                float ceiling = Mathf.Abs(x) < 1.82f + size.x / 2 ? 2.24f : 2.55f;
+                rect.center = new Vector2(x, Mathf.Clamp(anchor.y + dy, -2.55f + size.y / 2, ceiling - size.y / 2));
                 float overlap = 0;
                 foreach (var other in active.Values)
                 {
@@ -220,9 +234,9 @@ namespace Aoqi.Runtime
                 Word(target, UnitActorView.SpecialKey(stat), BattlePlaybackController.StatName(stat), lane: 1);
         }
 
-        internal bool Buff(UnitActorView target, Stat stat, bool up, int slotIndex = 0)
+        internal void Buff(UnitActorView target, Stat stat, bool up)
         {
-            if (!layer || !BeginStatusPop(target, stat, up)) return false;
+            if (!layer || !BeginStatusPop(target, stat, up)) return;
             var icon = stat switch
             {
                 Stat.PAtkFlat => Stat.PAtk, Stat.PDefFlat => Stat.PDef, Stat.MAtkFlat => Stat.MAtk,
@@ -235,24 +249,60 @@ namespace Aoqi.Runtime
             {
                 string suffix = icon <= Stat.DamageReduce || icon is Stat.AllStats or Stat.DamageUp ? (up ? "↑" : "↓") : "";
                 Float(target, BattlePlaybackController.StatName(stat) + suffix, up ? SandboxWidgets.Gold : Color.cyan,
-                    1, FeedbackSlot.Buff, slotIndex);
-                return true;
+                    1, FeedbackSlot.Status, (int)stat);
+                return;
             }
-            var node = stage.Draw(layer, "BuffPop", spr, BattleStageLayers.FeedbackBuff + slotIndex, Vector2.zero, Vector2.one, Color.white);
-            float factor = Mathf.Min(.64f, Mathf.Min(.36f / spr.bounds.size.x, .46f / spr.bounds.size.y) / 1.15f);
-            float travelY = up ? .08f : -.08f;
-            Vector2 origin = Place(node.transform, target, FeedbackSlot.Buff, slotIndex,
-                (Vector2)spr.bounds.size * (factor * 1.15f) + Vector2.up * Mathf.Abs(travelY)) - Vector2.up * (travelY / 2);
-            stage.Animate(node.transform, PopDuration, progress =>
+            if (!pendingBuffs.TryGetValue(target, out var group))
+                pendingBuffs.Add(target, group = new());
+            group.Add((spr, up));
+        }
+
+        // Batch one playback tick per actor. Reserve the entire block, so collision handling
+        // cannot move one icon out of its row. Center the final partial row independently.
+        void DrawBuffs(UnitActorView target, List<(Sprite sprite, bool up)> group)
+        {
+            var root = BattleStageView.Node(layer, "Buffs", Vector2.zero);
+            if (outgoingBuff.TryGetValue(target, out var older) && older) older.gameObject.SetActive(false);
+            if (latestBuff.TryGetValue(target, out var previous) && previous) outgoingBuff[target] = previous;
+            latestBuff[target] = root;
+            float factor = layout.buffScale * .01f;
+            float gap = Mathf.Max(layout.buffGap * .01f, .44f * factor);
+            float pitch = .70f * factor;
+            int rows = (group.Count + 2) / 3;
+            // Attribute arrows are attached to the body. Never move them into a free
+            // floating-number lane when damage and status changes arrive together.
+            var offset = new Vector2(target.Facing * layout.buffX, layout.buffY) * .01f;
+            var icons = new (SpriteRenderer art, float scale, Vector2 pos, float travel)[group.Count];
+            for (int i = 0; i < icons.Length; i++)
             {
-                float scale = progress < .12f ? Mathf.Lerp(.55f, 1.15f, progress / .12f)
-                    : progress < .22f ? Mathf.Lerp(1.15f, 1.0f, (progress - .12f) / .10f) : 1.0f;
-                node.transform.localScale = Vector3.one * (factor * scale);
-                node.transform.localPosition = origin + Vector2.up * (travelY * Mathf.SmoothStep(0, 1, progress));
-                float alpha = progress < .70f ? 1f : Mathf.Clamp01((1f - progress) / .30f);
-                node.color = new Color(1, 1, 1, alpha);
-            }, target, () => Release(node.transform, target, FeedbackSlot.Buff, slotIndex));
-            return true;
+                var (spr, up) = group[i];
+                int columns = Math.Min(3, group.Count - i / 3 * 3);
+                var pos = new Vector2(target.Facing * (i % 3 - (columns - 1) * .5f) * gap,
+                    (i / 3 - (rows - 1) * .5f) * pitch);
+                var art = stage.Draw(root, "BuffPop", spr, BattleStageLayers.FeedbackBuff + i, pos, Vector2.one, Color.white);
+                icons[i] = (art, .5f * factor, pos, up ? .30f : -.30f);
+            }
+            float displacedAt = -1;
+            const float frames = 38;
+            stage.Animate(root, frames / 24f, progress =>
+            {
+                root.localPosition = target.BodyAnchor + offset;
+                float frame = progress * frames;
+                float alpha = frame < 3 ? Mathf.Lerp(.2f, 1, frame / 3) : Mathf.Clamp01((frames - frame) / 10);
+                float travel = 1 - Mathf.Pow(1 - Mathf.Clamp01((frame - 3) / 25), 2);
+                if (latestBuff.TryGetValue(target, out var current) && current != root && displacedAt < 0)
+                    displacedAt = frame;
+                // Separate consecutive waves immediately; finish the older wave at the body edge.
+                float displaced = displacedAt < 0 ? 0 : Mathf.Lerp(.72f, 1f, (frame - displacedAt) / 30);
+                alpha *= 1 - displaced * .5f;
+                foreach (var icon in icons)
+                {
+                    icon.art.transform.localScale = Vector3.one * icon.scale;
+                    icon.art.transform.localPosition = icon.pos + Vector2.up *
+                        Mathf.Lerp(icon.travel * travel, Mathf.Sign(icon.travel) * Mathf.Max(target.BodyHeightUnits * .5f, 1.06f * factor), displaced);
+                    icon.art.color = new Color(1, 1, 1, alpha);
+                }
+            }, target);
         }
 
         internal void Float(UnitActorView target, string value, Color color, int lane = 0) =>
@@ -291,9 +341,22 @@ namespace Aoqi.Runtime
             }, target, () => Release(node, target, slot, index));
         }
 
-        internal void ShowMultiHit(UnitActorView target, int hitCount, int totalHp, int totalShield)
+        void RetirePulse(UnitActorView target, FeedbackSlot channel)
+        {
+            if (active.Remove((target, channel, 0), out var pulse) && pulse.node)
+                pulse.node.gameObject.SetActive(false);
+        }
+
+        internal void ShowMultiHit(UnitActorView target, int hitCount, int totalHp, int totalShield, bool last)
         {
             if (!layer) return;
+            if (last)
+            {
+                if (totalHp > 0) RetirePulse(target, FeedbackSlot.DamageDigit);
+                if (totalShield > 0) RetirePulse(target, FeedbackSlot.ShieldDigit);
+            }
+            const float peak = 1.12f;
+            float hold = layout.holdMs * .001f;
             if (!combos.TryGetValue(target.Id, out var combo))
             {
                 combo = new Combo { Root = BattleStageView.Node(layer, "Combo", Vector2.zero) };
@@ -301,7 +364,7 @@ namespace Aoqi.Runtime
                 stage.AddAnimation(delta =>
                 {
                     combo.Age += delta;
-                    if (combo.Age >= 2.25f)
+                    if (combo.Age >= hold + .25f)
                     {
                         Release(combo.Root, target, FeedbackSlot.Combo, 0);
                         if (combos.TryGetValue(target.Id, out var current) && current == combo) combos.Remove(target.Id);
@@ -309,9 +372,9 @@ namespace Aoqi.Runtime
                         UnityEngine.Object.Destroy(combo.Root.gameObject);
                         return false;
                     }
-                    float fade = Mathf.Clamp01((combo.Age - 2f) / .25f);
+                    float fade = Mathf.Clamp01((combo.Age - hold) / .25f);
                     combo.Root.localPosition = combo.Origin + Vector2.left * (.20f * fade);
-                    combo.Root.localScale = new Vector3(Mathf.Lerp(1.5f, 1f, combo.Age / .12f), 1f, 1f) * combo.Scale;
+                    combo.Root.localScale = new Vector3(Mathf.Lerp(peak, 1f, combo.Age / .12f), 1f, 1f) * combo.Scale;
                     foreach (var part in combo.Parts) part.color = new Color(1, 1, 1, 1 - fade);
                     return true;
                 });
@@ -346,22 +409,26 @@ namespace Aoqi.Runtime
                 x = 0;
             }
 
-            Digits("hit_num_", hitCount, .64f);
-            Add(assets.Hud("multihit_word"), .64f);
-            CenterRow(.27f);
-            if (totalHp > 0) Digits("total_hp_", totalHp, .54f);
-            if (totalShield > 0)
+            float title = layout.titleScale * .01f, total = layout.totalScale * .01f;
+            float halfGap = layout.rowGap * .005f;
+            Digits("hit_num_", hitCount, title);
+            Add(assets.Hud("multihit_word"), title);
+            CenterRow(halfGap);
+            if (totalHp > 0) Digits("total_hp_", totalHp, total);
+            else if (totalShield > 0)
             {
-                if (totalHp > 0) x += .08f;
-                Digits("total_sp_", totalShield, .54f);
+                Add(assets.Hud("num_shield_head"), total);
+                Digits("total_sp_", totalShield, total);
             }
-            CenterRow(-.27f);
-            combo.Scale = Mathf.Min(.8f, 1.9f / Mathf.Max(widest, .01f));
-            combo.Root.localScale = new Vector3(1.5f, 1f, 1f) * combo.Scale;
+            CenterRow(-halfGap);
+            combo.Scale = Mathf.Min(1f, layout.comboWidth * .01f / Mathf.Max(widest, .01f));
+            combo.Root.localScale = new Vector3(peak, 1f, 1f) * combo.Scale;
             combo.Origin = Place(combo.Root, target, FeedbackSlot.Combo, 0,
-                new Vector2(widest * 1.5f, tallest + .54f) * combo.Scale + Vector2.right * .40f);
+                new Vector2(widest * peak, tallest + 2 * halfGap) * combo.Scale);
             combo.Root.localPosition = combo.Origin;
             for (; used < combo.Parts.Count; used++) combo.Parts[used].sprite = null;
+            if (last && totalHp > 0 && totalShield > 0)
+                Number(target, "shield", "-" + totalShield, Color.cyan, .56f, -1, true);
         }
 
         internal void FlashRedScreen()
@@ -384,6 +451,8 @@ namespace Aoqi.Runtime
                 redScreen.color = new Color(1, 1, 1, .95f * redTime / .16f);
                 if (redTime == 0) redScreen.gameObject.SetActive(false);
             }
+            foreach (var pair in pendingBuffs) DrawBuffs(pair.Key, pair.Value);
+            pendingBuffs.Clear();
             clock += delta;
         }
     }
@@ -403,14 +472,13 @@ namespace Aoqi.Runtime
         SideFront,
         SideBack,
         Status,
-        Buff,
         Combo,
         SkillTitle
     }
 
     internal static class BattleFeedbackRig
     {
-        internal static Vector2 Anchor(UnitActorView actor, FeedbackSlot slot, int index = 0)
+        internal static Vector2 Anchor(UnitActorView actor, FeedbackSlot slot, BattleFeedbackLayout layout)
         {
             float facing = actor.Facing;
             Vector2 feet = actor.Feet;
@@ -418,16 +486,15 @@ namespace Aoqi.Runtime
             float hitY = Mathf.Min(feet.y + Mathf.Max(.72f, actor.BarOffsetY * .78f), 1.52f);
             return slot switch
             {
-                FeedbackSlot.Feet => feet + Vector2.up * .08f,
-                FeedbackSlot.DamageDigit => new Vector2(feet.x, hitY),
+                FeedbackSlot.Feet => feet + new Vector2(facing * layout.elementX, layout.elementY) * .01f,
+                FeedbackSlot.DamageDigit => new Vector2(feet.x + facing * layout.digitX * .01f, hitY + layout.digitY * .01f),
                 FeedbackSlot.ShieldDigit => new Vector2(feet.x, hitY + .62f),
                 FeedbackSlot.HealDigit => new Vector2(feet.x, hitY - .62f),
                 FeedbackSlot.Crit => new Vector2(feet.x + facing * 1.52f, hitY),
                 FeedbackSlot.SideFront => new Vector2(feet.x + facing * .78f, hitY - .62f),
                 FeedbackSlot.SideBack => new Vector2(feet.x - facing * .78f, hitY - .62f),
                 FeedbackSlot.Status => new Vector2(feet.x - facing * 1.14f, hitY + .62f),
-                FeedbackSlot.Buff => new Vector2(feet.x + facing * ((index % 3 - 1) * .42f), headY + .28f + index / 3 * .62f),
-                FeedbackSlot.Combo => new Vector2(feet.x + facing * 1.60f, Mathf.Min(hitY + 1.00f, 1.98f)),
+                FeedbackSlot.Combo => new Vector2(feet.x + facing * layout.comboX * .01f, hitY + layout.comboY * .01f),
                 FeedbackSlot.SkillTitle => new Vector2(Mathf.Clamp(feet.x, -3.48f, 3.48f), Mathf.Min(headY + .24f, 2.15f)),
                 _ => actor.Center
             };

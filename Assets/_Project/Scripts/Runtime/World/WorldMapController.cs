@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Aoqi.Data;
 using Aoqi.Runtime.Flow;
+using Aoqi.Runtime.UI;
 using Newtonsoft.Json;
 using UnityEngine;
 using UnityEngine.UI;
@@ -223,7 +224,6 @@ namespace Aoqi.Runtime.World
         IEnumerator TransitionRoutine(string mapId, Vector2? spawnOverride, Action onBeforeSwap)
         {
             IsTransitioning = true;
-            EnsureFadeOverlay();
             if (player != null) player.SetMovementLocked(true);
 
             var map = Catalog?.FindById(mapId);
@@ -232,9 +232,21 @@ namespace Aoqi.Runtime.World
                 ? StartDiskPreloadTask(map, basePackDir)
                 : null;
 
-            // Smooth fade-out to dark while disk bytes are read on a worker thread
-            yield return AnimateFade(0f, 1f, 0.16f);
+            yield return SceneLoadingOverlay.EnsureInstance().RunMapTransition(
+                map?.Name,
+                ExecuteMapSwapWork(map, spawnOverride, onBeforeSwap, preloadTask));
 
+            if (player != null) player.SetMovementLocked(false);
+            IsTransitioning = false;
+            transitionRoutine = null;
+        }
+
+        IEnumerator ExecuteMapSwapWork(
+            WorldMapDef map,
+            Vector2? spawnOverride,
+            Action onBeforeSwap,
+            Task<Dictionary<string, byte[]>> preloadTask)
+        {
             if (preloadTask != null)
             {
                 while (!preloadTask.IsCompleted) yield return null;
@@ -248,16 +260,7 @@ namespace Aoqi.Runtime.World
                 yield return StartCoroutine(LoadMapSliced(map, spawnOverride));
 
             activePreloadedBytes = null;
-
-            // Let one clean frame settle before starting fade-in
             yield return null;
-
-            // Smooth fade-in to the newly loaded scene
-            yield return AnimateFade(1f, 0f, 0.24f);
-
-            if (player != null) player.SetMovementLocked(false);
-            IsTransitioning = false;
-            transitionRoutine = null;
         }
 
         IEnumerator AnimateFade(float from, float to, float duration)

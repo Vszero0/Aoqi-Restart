@@ -4,6 +4,7 @@
   "units": [
     {
       "unitId": 1,
+      "motionHeights": {"hurt": 127.0, "normal": 127.0, "super": 127.0},
       "officialPetId": 1,
       "normalPos": 5,
       "superPos": 5,
@@ -18,6 +19,7 @@
     },
     {
       "unitId": 2,
+      "motionHeights": {"hurt": 163.0, "normal": 163.0, "super": 71.648},
       "officialPetId": 2,
       "normalPos": 10,
       "superPos": 10,
@@ -32,6 +34,7 @@
     },
     {
       "unitId": 3,
+      "motionHeights": {"hurt": 212.0, "normal": 212.0, "super": 189.286},
       "officialPetId": 3,
       "normalPos": 5,
       "superPos": 5,
@@ -46,6 +49,7 @@
     },
     {
       "unitId": 4,
+      "motionHeights": {"hurt": 136.0, "normal": 136.0, "super": 136.0},
       "officialPetId": 4,
       "normalPos": 10,
       "superPos": 10,
@@ -60,6 +64,7 @@
     },
     {
       "unitId": 5,
+      "motionHeights": {"hurt": 180.0, "normal": 180.0, "super": 180.0},
       "officialPetId": 5,
       "normalPos": 10,
       "superPos": 10,
@@ -74,6 +79,7 @@
     },
     {
       "unitId": 6,
+      "motionHeights": {"hurt": 196.0, "normal": 171.836, "super": 178.995},
       "officialPetId": 6,
       "normalPos": 5,
       "superPos": 5,
@@ -91,6 +97,7 @@
     },
     {
       "unitId": 7,
+      "motionHeights": {"hurt": 139.0, "normal": 139.0, "super": 139.0},
       "officialPetId": 7,
       "normalPos": 10,
       "superPos": 10,
@@ -105,6 +112,7 @@
     },
     {
       "unitId": 8,
+      "motionHeights": {"hurt": 193.0, "normal": 193.0, "super": 193.0},
       "officialPetId": 8,
       "normalPos": 10,
       "superPos": 10,
@@ -119,6 +127,7 @@
     },
     {
       "unitId": 9,
+      "motionHeights": {"hurt": 266.0, "normal": 266.0, "super": 242.369},
       "officialPetId": 9,
       "normalPos": 10,
       "superPos": 10,
@@ -133,6 +142,7 @@
     },
     {
       "unitId": 10,
+      "motionHeights": {"hurt": 90.0, "normal": 90.0, "super": 90.0},
       "officialPetId": 10,
       "normalPos": 10,
       "superPos": 10,
@@ -147,6 +157,7 @@
     },
     {
       "unitId": 11,
+      "motionHeights": {"hurt": 110.0, "normal": 110.0, "super": 110.0},
       "officialPetId": 11,
       "normalPos": 5,
       "superPos": 5,
@@ -161,6 +172,7 @@
     },
     {
       "unitId": 12,
+      "motionHeights": {"hurt": 150.0, "normal": 150.0, "super": 150.0},
       "officialPetId": 12,
       "normalPos": 5,
       "superPos": 5,
@@ -175,6 +187,7 @@
     },
     {
       "unitId": 13,
+      "motionHeights": {"hurt": 108.0, "normal": 108.0, "super": 108.0},
       "officialPetId": 13,
       "normalPos": 5,
       "superPos": 10,
@@ -189,6 +202,7 @@
     },
     {
       "unitId": 14,
+      "motionHeights": {"hurt": 136.0, "normal": 136.0, "super": 136.0},
       "officialPetId": 14,
       "normalPos": 5,
       "superPos": 10,
@@ -203,6 +217,7 @@
     },
     {
       "unitId": 15,
+      "motionHeights": {"hurt": 156.0, "normal": 156.0, "super": 156.0},
       "officialPetId": 15,
       "normalPos": 5,
       "superPos": 5,
@@ -217,6 +232,7 @@
     },
     {
       "unitId": 16,
+      "motionHeights": {"hurt": 118.0, "normal": 118.0, "super": 118.0},
       "officialPetId": 16,
       "normalPos": 5,
       "superPos": 5,
@@ -231,6 +247,7 @@
     },
     {
       "unitId": 17,
+      "motionHeights": {"hurt": 138.0, "normal": 138.0, "super": 138.0},
       "officialPetId": 17,
       "normalPos": 10,
       "superPos": 10,
@@ -245,6 +262,7 @@
     },
     {
       "unitId": 18,
+      "motionHeights": {"hurt": 206.0, "normal": 206.0, "super": 206.0},
       "officialPetId": 18,
       "normalPos": 5,
       "superPos": 5,
@@ -259,6 +277,7 @@
     },
     {
       "unitId": 25,
+      "motionHeights": {"hurt": 128.0, "normal": 128.0, "super": 128.0},
       "officialPetId": 25,
       "normalPos": 10,
       "superPos": 10,
@@ -273,6 +292,7 @@
     },
     {
       "unitId": 26,
+      "motionHeights": {"hurt": 164.0, "normal": 164.0, "super": 164.0},
       "officialPetId": 26,
       "normalPos": 10,
       "superPos": 5,
@@ -287,6 +307,7 @@
     },
     {
       "unitId": 27,
+      "motionHeights": {"hurt": 194.0, "normal": 194.0, "super": 194.0},
       "officialPetId": 27,
       "normalPos": 10,
       "superPos": 5,
@@ -301,6 +322,7 @@
     },
     {
       "unitId": 28,
+      "motionHeights": {"hurt": 134.0, "normal": 134.0, "super": 134.0},
       "officialPetId": 28,
       "normalPos": 10,
       "superPos": 5,
@@ -315,6 +337,7 @@
     },
     {
       "unitId": 29,
+      "motionHeights": {"hurt": 180.0, "normal": 180.0, "super": 180.0},
       "officialPetId": 29,
       "normalPos": 5,
       "superPos": 5,
@@ -329,6 +352,7 @@
     },
     {
       "unitId": 30,
+      "motionHeights": {"hurt": 218.0, "normal": 201.231, "super": 209.615},
       "officialPetId": 30,
       "normalPos": 5,
       "superPos": 5,
@@ -343,6 +367,7 @@
     },
     {
       "unitId": 34,
+      "motionHeights": {"hurt": 144.0, "normal": 144.0, "super": 144.0},
       "officialPetId": 34,
       "normalPos": 5,
       "superPos": 5,
@@ -357,6 +382,7 @@
     },
     {
       "unitId": 35,
+      "motionHeights": {"hurt": 192.0, "normal": 192.0, "super": 192.0},
       "officialPetId": 35,
       "normalPos": 10,
       "superPos": 10,
@@ -371,6 +397,7 @@
     },
     {
       "unitId": 36,
+      "motionHeights": {"hurt": 218.0, "normal": 218.0, "super": 218.0},
       "officialPetId": 36,
       "normalPos": 10,
       "superPos": 10,
@@ -385,6 +412,7 @@
     },
     {
       "unitId": 53,
+      "motionHeights": {"hurt": 148.0, "normal": 148.0, "super": 148.0},
       "officialPetId": 53,
       "normalPos": 5,
       "superPos": 10,
@@ -399,6 +427,7 @@
     },
     {
       "unitId": 54,
+      "motionHeights": {"hurt": 186.0, "normal": 186.0, "super": 186.0},
       "officialPetId": 54,
       "normalPos": 5,
       "superPos": 5,
@@ -413,6 +442,7 @@
     },
     {
       "unitId": 55,
+      "motionHeights": {"hurt": 220.0, "normal": 220.0, "super": 220.0},
       "officialPetId": 55,
       "normalPos": 5,
       "superPos": 5,
@@ -427,6 +457,7 @@
     },
     {
       "unitId": 56,
+      "motionHeights": {"hurt": 144.0, "normal": 144.0, "super": 144.0},
       "officialPetId": 56,
       "normalPos": 5,
       "superPos": 10,
@@ -441,6 +472,7 @@
     },
     {
       "unitId": 57,
+      "motionHeights": {"hurt": 186.0, "normal": 179.457, "super": 186.0},
       "officialPetId": 57,
       "normalPos": 5,
       "superPos": 5,
@@ -455,6 +487,7 @@
     },
     {
       "unitId": 58,
+      "motionHeights": {"hurt": 234.0, "normal": 205.62, "super": 214.188},
       "officialPetId": 58,
       "normalPos": 5,
       "superPos": 10,
@@ -469,6 +502,7 @@
     },
     {
       "unitId": 71,
+      "motionHeights": {"hurt": 152.0, "normal": 152.0, "super": 152.0},
       "officialPetId": 71,
       "normalPos": 5,
       "superPos": 5,
@@ -483,6 +517,7 @@
     },
     {
       "unitId": 72,
+      "motionHeights": {"hurt": 208.0, "normal": 208.0, "super": 208.0},
       "officialPetId": 72,
       "normalPos": 5,
       "superPos": 5,
@@ -497,6 +532,7 @@
     },
     {
       "unitId": 73,
+      "motionHeights": {"hurt": 310.0, "normal": 310.0, "super": 310.0},
       "officialPetId": 73,
       "normalPos": 5,
       "superPos": 10,
@@ -511,6 +547,7 @@
     },
     {
       "unitId": 77,
+      "motionHeights": {"hurt": 144.0, "normal": 144.0, "super": 144.0},
       "officialPetId": 77,
       "normalPos": 5,
       "superPos": 5,
@@ -525,6 +562,7 @@
     },
     {
       "unitId": 78,
+      "motionHeights": {"hurt": 182.0, "normal": 182.0, "super": 182.0},
       "officialPetId": 78,
       "normalPos": 5,
       "superPos": 5,
@@ -539,6 +577,7 @@
     },
     {
       "unitId": 79,
+      "motionHeights": {"hurt": 230.0, "normal": 161.168, "super": 167.883},
       "officialPetId": 79,
       "normalPos": 5,
       "superPos": 5,
@@ -553,6 +592,7 @@
     },
     {
       "unitId": 89,
+      "motionHeights": {"hurt": 308.0, "normal": 207.495, "super": 216.14},
       "officialPetId": 89,
       "normalPos": 5,
       "superPos": 10,
@@ -567,6 +607,7 @@
     },
     {
       "unitId": 104,
+      "motionHeights": {"hurt": 154.0, "normal": 154.0, "super": 154.0},
       "officialPetId": 104,
       "normalPos": 5,
       "superPos": 5,
@@ -581,6 +622,7 @@
     },
     {
       "unitId": 105,
+      "motionHeights": {"hurt": 192.0, "normal": 192.0, "super": 192.0},
       "officialPetId": 105,
       "normalPos": 5,
       "superPos": 5,
@@ -595,6 +637,7 @@
     },
     {
       "unitId": 106,
+      "motionHeights": {"hurt": 266.0, "normal": 202.265, "super": 210.693},
       "officialPetId": 106,
       "normalPos": 5,
       "superPos": 10,
@@ -609,6 +652,7 @@
     },
     {
       "unitId": 110,
+      "motionHeights": {"hurt": 148.0, "normal": 148.0, "super": 148.0},
       "officialPetId": 110,
       "normalPos": 5,
       "superPos": 5,
@@ -623,6 +667,7 @@
     },
     {
       "unitId": 111,
+      "motionHeights": {"hurt": 198.0, "normal": 186.811, "super": 194.595},
       "officialPetId": 111,
       "normalPos": 5,
       "superPos": 5,
@@ -637,6 +682,7 @@
     },
     {
       "unitId": 112,
+      "motionHeights": {"hurt": 204.0, "normal": 204.0, "super": 204.0},
       "officialPetId": 112,
       "normalPos": 5,
       "superPos": 5,
@@ -651,6 +697,7 @@
     },
     {
       "unitId": 116,
+      "motionHeights": {"hurt": 172.0, "normal": 172.0, "super": 172.0},
       "officialPetId": 116,
       "normalPos": 5,
       "superPos": 10,
@@ -665,6 +712,7 @@
     },
     {
       "unitId": 117,
+      "motionHeights": {"hurt": 210.0, "normal": 206.24, "super": 210.0},
       "officialPetId": 117,
       "normalPos": 5,
       "superPos": 5,
@@ -679,6 +727,7 @@
     },
     {
       "unitId": 118,
+      "motionHeights": {"hurt": 222.0, "normal": 179.092, "super": 186.555},
       "officialPetId": 118,
       "normalPos": 5,
       "superPos": 5,
@@ -693,6 +742,7 @@
     },
     {
       "unitId": 119,
+      "motionHeights": {"hurt": 124.0, "normal": 124.0, "super": 124.0},
       "officialPetId": 119,
       "normalPos": 10,
       "superPos": 5,
@@ -707,6 +757,7 @@
     },
     {
       "unitId": 120,
+      "motionHeights": {"hurt": 190.0, "normal": 190.0, "super": 190.0},
       "officialPetId": 120,
       "normalPos": 5,
       "superPos": 5,
@@ -721,6 +772,7 @@
     },
     {
       "unitId": 121,
+      "motionHeights": {"hurt": 252.0, "normal": 252.0, "super": 252.0},
       "officialPetId": 121,
       "normalPos": 10,
       "superPos": 5,
@@ -735,6 +787,7 @@
     },
     {
       "unitId": 128,
+      "motionHeights": {"hurt": 160.0, "normal": 160.0, "super": 160.0},
       "officialPetId": 128,
       "normalPos": 5,
       "superPos": 5,
@@ -749,6 +802,7 @@
     },
     {
       "unitId": 129,
+      "motionHeights": {"hurt": 204.0, "normal": 204.0, "super": 204.0},
       "officialPetId": 129,
       "normalPos": 10,
       "superPos": 10,
@@ -763,6 +817,7 @@
     },
     {
       "unitId": 130,
+      "motionHeights": {"hurt": 264.0, "normal": 252.808, "super": 263.342},
       "officialPetId": 130,
       "normalPos": 10,
       "superPos": 5,
@@ -777,6 +832,7 @@
     },
     {
       "unitId": 137,
+      "motionHeights": {"hurt": 104.0, "normal": 104.0, "super": 104.0},
       "officialPetId": 137,
       "normalPos": 5,
       "superPos": 5,
@@ -791,6 +847,7 @@
     },
     {
       "unitId": 138,
+      "motionHeights": {"hurt": 138.0, "normal": 138.0, "super": 138.0},
       "officialPetId": 138,
       "normalPos": 5,
       "superPos": 5,
@@ -805,6 +862,7 @@
     },
     {
       "unitId": 139,
+      "motionHeights": {"hurt": 148.0, "normal": 148.0, "super": 148.0},
       "officialPetId": 139,
       "normalPos": 10,
       "superPos": 10,
@@ -819,6 +877,7 @@
     },
     {
       "unitId": 146,
+      "motionHeights": {"hurt": 164.0, "normal": 164.0, "super": 164.0},
       "officialPetId": 146,
       "normalPos": 5,
       "superPos": 5,
@@ -833,6 +892,7 @@
     },
     {
       "unitId": 147,
+      "motionHeights": {"hurt": 200.0, "normal": 200.0, "super": 200.0},
       "officialPetId": 147,
       "normalPos": 10,
       "superPos": 5,
@@ -847,6 +907,7 @@
     },
     {
       "unitId": 148,
+      "motionHeights": {"hurt": 238.0, "normal": 238.0, "super": 238.0},
       "officialPetId": 148,
       "normalPos": 5,
       "superPos": 5,
@@ -861,6 +922,7 @@
     },
     {
       "unitId": 191,
+      "motionHeights": {"hurt": 166.0, "normal": 166.0, "super": 166.0},
       "officialPetId": 191,
       "normalPos": 5,
       "superPos": 5,
@@ -875,6 +937,7 @@
     },
     {
       "unitId": 202,
+      "motionHeights": {"hurt": 152.0, "normal": 152.0, "super": 152.0},
       "officialPetId": 202,
       "normalPos": 5,
       "superPos": 5,
@@ -889,6 +952,7 @@
     },
     {
       "unitId": 203,
+      "motionHeights": {"hurt": 182.0, "normal": 182.0, "super": 182.0},
       "officialPetId": 203,
       "normalPos": 5,
       "superPos": 5,
@@ -903,6 +967,7 @@
     },
     {
       "unitId": 204,
+      "motionHeights": {"hurt": 218.0, "normal": 218.0, "super": 218.0},
       "officialPetId": 204,
       "normalPos": 5,
       "superPos": 5,
@@ -917,6 +982,7 @@
     },
     {
       "unitId": 208,
+      "motionHeights": {"hurt": 204.0, "normal": 192.472, "super": 200.491},
       "officialPetId": 208,
       "normalPos": 10,
       "superPos": 10,
@@ -931,6 +997,7 @@
     },
     {
       "unitId": 215,
+      "motionHeights": {"hurt": 234.0, "normal": 181.895, "super": 189.474},
       "officialPetId": 215,
       "normalPos": 10,
       "superPos": 10,
@@ -948,6 +1015,7 @@
     },
     {
       "unitId": 237,
+      "motionHeights": {"hurt": 182.0, "normal": 182.0, "super": 182.0},
       "officialPetId": 237,
       "normalPos": 5,
       "superPos": 5,
@@ -962,6 +1030,7 @@
     },
     {
       "unitId": 238,
+      "motionHeights": {"hurt": 220.0, "normal": 220.0, "super": 220.0},
       "officialPetId": 238,
       "normalPos": 5,
       "superPos": 5,
@@ -976,6 +1045,7 @@
     },
     {
       "unitId": 239,
+      "motionHeights": {"hurt": 270.0, "normal": 192.714, "super": 200.743},
       "officialPetId": 239,
       "normalPos": 5,
       "superPos": 5,
@@ -990,6 +1060,7 @@
     },
     {
       "unitId": 373,
+      "motionHeights": {"hurt": 186.0, "normal": 186.0, "super": 186.0},
       "officialPetId": 373,
       "normalPos": 10,
       "superPos": 10,
@@ -1004,6 +1075,7 @@
     },
     {
       "unitId": 374,
+      "motionHeights": {"hurt": 248.0, "normal": 248.0, "super": 248.0},
       "officialPetId": 374,
       "normalPos": 10,
       "superPos": 5,
@@ -1018,6 +1090,7 @@
     },
     {
       "unitId": 377,
+      "motionHeights": {"hurt": 166.0, "normal": 166.0, "super": 166.0},
       "officialPetId": 377,
       "normalPos": 5,
       "superPos": 10,
@@ -1032,6 +1105,7 @@
     },
     {
       "unitId": 378,
+      "motionHeights": {"hurt": 212.4, "normal": 164.771, "super": 105.006},
       "officialPetId": 378,
       "normalPos": 10,
       "superPos": 10,
@@ -1051,6 +1125,7 @@
     },
     {
       "unitId": 401,
+      "motionHeights": {"hurt": 198.0, "normal": 198.0, "super": 198.0},
       "officialPetId": 401,
       "normalPos": 10,
       "superPos": 10,
@@ -1065,6 +1140,7 @@
     },
     {
       "unitId": 416,
+      "motionHeights": {"hurt": 264.0, "normal": 208.593, "super": 107.099},
       "officialPetId": 416,
       "normalPos": 5,
       "superPos": 5,
@@ -1087,6 +1163,7 @@
     },
     {
       "unitId": 513,
+      "motionHeights": {"hurt": 166.0, "normal": 166.0, "super": 166.0},
       "officialPetId": 513,
       "normalPos": 5,
       "superPos": 5,
@@ -1101,6 +1178,7 @@
     },
     {
       "unitId": 514,
+      "motionHeights": {"hurt": 220.0, "normal": 220.0, "super": 130.758},
       "officialPetId": 514,
       "normalPos": 5,
       "superPos": 10,
@@ -1126,6 +1204,7 @@
     },
     {
       "unitId": 515,
+      "motionHeights": {"hurt": 264.0, "normal": 242.526, "super": 220.0},
       "officialPetId": 515,
       "normalPos": 10,
       "superPos": 10,
@@ -1152,6 +1231,7 @@
     },
     {
       "unitId": 587,
+      "motionHeights": {"hurt": 155.0, "normal": 155.0, "super": 155.0},
       "officialPetId": 587,
       "normalPos": 5,
       "superPos": 10,
@@ -1166,6 +1246,7 @@
     },
     {
       "unitId": 588,
+      "motionHeights": {"hurt": 249.3, "normal": 104.899, "super": 145.789},
       "officialPetId": 588,
       "normalPos": 10,
       "superPos": 10,
@@ -1180,6 +1261,7 @@
     },
     {
       "unitId": 589,
+      "motionHeights": {"hurt": 252.632, "normal": 106.14, "super": 147.757},
       "officialPetId": 589,
       "normalPos": 10,
       "superPos": 10,
@@ -1194,6 +1276,7 @@
     },
     {
       "unitId": 604,
+      "motionHeights": {"hurt": 164.0, "normal": 164.0, "super": 164.0},
       "officialPetId": 604,
       "normalPos": 10,
       "superPos": 5,
@@ -1208,6 +1291,7 @@
     },
     {
       "unitId": 605,
+      "motionHeights": {"hurt": 250.0, "normal": 196.319, "super": 250.0},
       "officialPetId": 605,
       "normalPos": 10,
       "superPos": 5,
@@ -1222,6 +1306,7 @@
     },
     {
       "unitId": 700,
+      "motionHeights": {"hurt": 96.0, "normal": 96.0, "super": 96.0},
       "officialPetId": 700,
       "normalPos": 10,
       "superPos": 10,
@@ -1236,6 +1321,7 @@
     },
     {
       "unitId": 701,
+      "motionHeights": {"hurt": 173.0, "normal": 149.285, "super": 173.0},
       "officialPetId": 701,
       "normalPos": 10,
       "superPos": 10,
@@ -1250,6 +1336,7 @@
     },
     {
       "unitId": 750,
+      "motionHeights": {"hurt": 211.298, "normal": 119.562, "super": 123.357},
       "officialPetId": 750,
       "normalPos": 5,
       "superPos": 10,
@@ -1269,6 +1356,7 @@
     },
     {
       "unitId": 901,
+      "motionHeights": {"hurt": 143.0, "normal": 143.0, "super": 143.0},
       "officialPetId": 901,
       "normalPos": 5,
       "superPos": 10,
@@ -1283,6 +1371,7 @@
     },
     {
       "unitId": 902,
+      "motionHeights": {"hurt": 216.774, "normal": 158.118, "super": 164.706},
       "officialPetId": 902,
       "normalPos": 10,
       "superPos": 10,
@@ -1297,6 +1386,7 @@
     },
     {
       "unitId": 903,
+      "motionHeights": {"hurt": 150.0, "normal": 150.0, "super": 117.417},
       "officialPetId": 903,
       "normalPos": 10,
       "superPos": 10,
@@ -1315,6 +1405,7 @@
     },
     {
       "unitId": 904,
+      "motionHeights": {"hurt": 265.0, "normal": 160.505, "super": 158.921},
       "officialPetId": 904,
       "normalPos": 10,
       "superPos": 10,
@@ -1333,6 +1424,7 @@
     },
     {
       "unitId": 954,
+      "motionHeights": {"hurt": 148.0, "normal": 126.575, "super": 131.849},
       "officialPetId": 954,
       "normalPos": 5,
       "superPos": 10,
@@ -1347,6 +1439,7 @@
     },
     {
       "unitId": 955,
+      "motionHeights": {"hurt": 223.0, "normal": 175.475, "super": 164.576},
       "officialPetId": 955,
       "normalPos": 5,
       "superPos": 5,
@@ -1361,6 +1454,7 @@
     },
     {
       "unitId": 956,
+      "motionHeights": {"hurt": 196.0, "normal": 108.138, "super": 147.368},
       "officialPetId": 956,
       "normalPos": 10,
       "superPos": 10,
@@ -1375,6 +1469,7 @@
     },
     {
       "unitId": 957,
+      "motionHeights": {"hurt": 240.0, "normal": 124.709, "super": 131.327},
       "officialPetId": 957,
       "normalPos": 5,
       "superPos": 10,
@@ -1389,6 +1484,7 @@
     },
     {
       "unitId": 962,
+      "motionHeights": {"hurt": 186.0, "normal": 151.643, "super": 139.85},
       "officialPetId": 962,
       "normalPos": 5,
       "superPos": 10,
@@ -1403,6 +1499,7 @@
     },
     {
       "unitId": 963,
+      "motionHeights": {"hurt": 198.038, "normal": 214.594, "super": 217.4},
       "officialPetId": 963,
       "normalPos": 10,
       "superPos": 10,
@@ -1421,6 +1518,7 @@
     },
     {
       "unitId": 964,
+      "motionHeights": {"hurt": 211.046, "normal": 181.181, "super": 142.408},
       "officialPetId": 964,
       "normalPos": 5,
       "superPos": 10,
@@ -1440,6 +1538,7 @@
     },
     {
       "unitId": 965,
+      "motionHeights": {"hurt": 206.0, "normal": 81.551, "super": 127.95},
       "officialPetId": 965,
       "normalPos": 5,
       "superPos": 10,
@@ -1454,6 +1553,7 @@
     },
     {
       "unitId": 978,
+      "motionHeights": {"hurt": 228.128, "normal": 155.569, "super": 140.444},
       "officialPetId": 978,
       "normalPos": 10,
       "superPos": 10,
@@ -1468,6 +1568,7 @@
     },
     {
       "unitId": 990,
+      "motionHeights": {"hurt": 224.39, "normal": 212.308, "super": 221.154},
       "officialPetId": 990,
       "normalPos": 5,
       "superPos": 10,
@@ -1482,6 +1583,7 @@
     },
     {
       "unitId": 1001,
+      "motionHeights": {"hurt": 279.0, "normal": 279.0, "super": 275.556},
       "officialPetId": 496,
       "normalPos": 5,
       "superPos": 10,
@@ -1498,6 +1600,7 @@
     },
     {
       "unitId": 1002,
+      "motionHeights": {"hurt": 286.0, "normal": 282.324, "super": 131.343},
       "officialPetId": 512,
       "normalPos": 10,
       "superPos": 10,
@@ -1514,6 +1617,7 @@
     },
     {
       "unitId": 1003,
+      "motionHeights": {"hurt": 284.211, "normal": 211.765, "super": 178.306},
       "officialPetId": 714,
       "normalPos": 5,
       "superPos": 10,
@@ -1530,6 +1634,7 @@
     },
     {
       "unitId": 1004,
+      "motionHeights": {"hurt": 249.524, "normal": 154.782, "super": 134.359},
       "officialPetId": 1013,
       "normalPos": 10,
       "superPos": 10,
@@ -1546,6 +1651,7 @@
     },
     {
       "unitId": 1005,
+      "motionHeights": {"hurt": 292.0, "normal": 143.754, "super": 92.552},
       "officialPetId": 739,
       "normalPos": 10,
       "superPos": 10,
@@ -1562,6 +1668,7 @@
     },
     {
       "unitId": 1006,
+      "motionHeights": {"hurt": 186.0, "normal": 186.0, "super": 186.0},
       "officialPetId": 198,
       "normalPos": 10,
       "superPos": 5,
@@ -1576,6 +1683,7 @@
     },
     {
       "unitId": 1007,
+      "motionHeights": {"hurt": 240.0, "normal": 200.348, "super": 149.533},
       "officialPetId": 192,
       "normalPos": 5,
       "superPos": 10,
@@ -1590,6 +1698,7 @@
     },
     {
       "unitId": 1008,
+      "motionHeights": {"hurt": 224.0, "normal": 207.768, "super": 216.425},
       "officialPetId": 193,
       "normalPos": 10,
       "superPos": 10,
@@ -1608,6 +1717,7 @@
     },
     {
       "unitId": 1009,
+      "motionHeights": {"hurt": 317.796, "normal": 221.265, "super": 117.702},
       "officialPetId": 76,
       "normalPos": 10,
       "superPos": 10,
@@ -1622,6 +1732,7 @@
     },
     {
       "unitId": 1010,
+      "motionHeights": {"hurt": 296.528, "normal": 117.793, "super": 119.809},
       "officialPetId": 316,
       "normalPos": 5,
       "superPos": 10,
@@ -1636,6 +1747,7 @@
     },
     {
       "unitId": 1011,
+      "motionHeights": {"hurt": 282.0, "normal": 220.546, "super": 111.133},
       "officialPetId": 381,
       "normalPos": 5,
       "superPos": 5,
@@ -1656,6 +1768,7 @@
     },
     {
       "unitId": 1012,
+      "motionHeights": {"hurt": 268.0, "normal": 179.602, "super": 217.886},
       "officialPetId": 309,
       "normalPos": 5,
       "superPos": 10,
@@ -1670,6 +1783,7 @@
     },
     {
       "unitId": 1013,
+      "motionHeights": {"hurt": 220.0, "normal": 167.287, "super": 121.884},
       "officialPetId": 366,
       "normalPos": 5,
       "superPos": 10,
@@ -1690,6 +1804,7 @@
     },
     {
       "unitId": 1052,
+      "motionHeights": {"hurt": 168.0, "normal": 133.289, "super": 138.843},
       "officialPetId": 1052,
       "normalPos": 5,
       "superPos": 5,
@@ -1704,6 +1819,7 @@
     },
     {
       "unitId": 1053,
+      "motionHeights": {"hurt": 189.082, "normal": 171.82, "super": 154.107},
       "officialPetId": 1053,
       "normalPos": 5,
       "superPos": 10,
@@ -1718,6 +1834,7 @@
     },
     {
       "unitId": 2007,
+      "motionHeights": {"hurt": 178.0, "normal": 178.0, "super": 133.835},
       "officialPetId": 1007,
       "normalPos": 5,
       "superPos": 5,
@@ -1732,6 +1849,7 @@
     },
     {
       "unitId": 2008,
+      "motionHeights": {"hurt": 210.22, "normal": 142.958, "super": 136.586},
       "officialPetId": 1008,
       "normalPos": 5,
       "superPos": 10,
@@ -1749,6 +1867,7 @@
     },
     {
       "unitId": 9001,
+      "motionHeights": {"hurt": 353.056, "normal": 223.992, "super": 194.208},
       "officialPetId": 551,
       "normalPos": 5,
       "superPos": 10,
@@ -1768,6 +1887,7 @@
     },
     {
       "unitId": 9002,
+      "motionHeights": {"hurt": 270.72, "normal": 220.098, "super": 165.154},
       "officialPetId": 471,
       "normalPos": 5,
       "superPos": 5,

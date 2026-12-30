@@ -49,6 +49,23 @@
 
 ---
 
+### 项目内调校与验收
+
+打开 `LocalAssets/asset_hub/index.html` 的「战斗表现调校」。如需重新生成页面和贴图索引，在仓库根目录运行 `python .agents/skills/aoqi-asset-pipeline/scripts/build_asset_hub.py --skip-thumbs`。页面直接使用本机基础包的 HUD、战斗背景和待机图集。HTML 中的精灵、伤害、段数、站位和破盾选项只构造预览样例，不会写入战斗规则。
+
+先从「战斗分层浏览」的 L0 看位置总览，开启轮播，或按层选择镜头、精灵动作与状态、技能特效、飘字、播片、战场界面与结算。只读项用于查位置和触发条件，区域示意不代表实际战报数据或精确时序。L2 可对照脚底线和待机高度检查动作缩放。
+
+本地 Flash 源码 `mmo/battle/avatar/BattleAvatar.as` 的 `getAvatarPos(CENTER)` 使用身体边界中点，`playBuffEffect` 的普通效果取中心，部分特殊效果取顶部。`showAttrBuffEffect` 用 3 帧淡入、25 帧上移或下移 30 像素、10 帧淡出。项目让同批属性箭头在身体中央横排，后续批次出现时将上一批移向边缘。
+
+更新精灵动作图集后，在仓库根目录运行 `python .agents/skills/aoqi-asset-pipeline/scripts/measure_battle_motion.py`，再生成工作台。脚本按原帧和图集的打包比例换算待机参考高，写入 `battle-visual-config.json` 的 `motionHeights`，避免首帧自带文字或光效时压缩身体。序章共用高度的动作沿用原配置。
+
+1. 点击「读取项目配置」，选择 `Assets/_Project/Resources/BattleFeedbackLayout.json`。直接打开页面时使用上次生成总控台时的数据快照。
+2. 选中图层，拖动虚线框内的效果，或输入数值。位置按 960 × 540 逻辑像素计算，横向正值朝对手，纵向正值向上。连击与单段伤害相对受击点，增减益相对身体中心，强弱提示相对脚底。用「按住对比原值」检查差异。
+3. 点击「写回项目」。如果浏览器不支持写入，可导出同名 JSON 替换项目文件。浏览器草稿独立保存。Unity 资源刷新后，下一次建立战场时加载配置，已发布版本需要重新打包。
+4. 在图鉴试用中复核诺亚普攻和超杀。多目标避让、遮挡、受击动作和镜头震动以 Unity 回放为准。
+
+项目默认在末段收起前一段数字，弱效保留脚底提示。生命伤害与护盾同时发生时，汇总只排生命伤害，灵盾累计在下方独立弹出。纯护盾伤害保留灵盾标识。同一帧的增减益按目标分组，每行最多三个图标，末行独立居中。以上均为显示规则，计算与奖励不变。
+
 ## 4. 顶部出手顺序 UI (`RoundRes` + `BattleTeamRoundQueue`)
 
 - **官方原版位置与结构**（`ui_res.swf` → `mmo.battle.common.RoundRes`，挂在 `960×560` 舞台 `(480, 0)`）：

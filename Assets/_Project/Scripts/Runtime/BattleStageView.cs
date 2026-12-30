@@ -403,10 +403,10 @@ namespace Aoqi.Runtime
             float scale = .62f, int lane = 0, bool shieldHead = false) =>
             Feedback.Number(target, palette, text, fallbackColor, scale, lane, shieldHead);
         internal void StatusWord(UnitActorView target, Stat stat) => Feedback.StatusWord(target, stat);
-        internal bool Buff(UnitActorView target, Stat stat, bool up, int slotIndex = 0) => Feedback.Buff(target, stat, up, slotIndex);
+        internal void Buff(UnitActorView target, Stat stat, bool up) => Feedback.Buff(target, stat, up);
         internal void Float(UnitActorView target, string value, Color color, int lane = 0) => Feedback.Float(target, value, color, lane);
-        internal void ShowMultiHit(UnitActorView target, int hitCount, int totalHp, int totalShield) =>
-            Feedback.ShowMultiHit(target, hitCount, totalHp, totalShield);
+        internal void ShowMultiHit(UnitActorView target, int hitCount, int totalHp, int totalShield, bool last) =>
+            Feedback.ShowMultiHit(target, hitCount, totalHp, totalShield, last);
         internal void FlashRedScreen() => Feedback.FlashRedScreen();
     }
 }

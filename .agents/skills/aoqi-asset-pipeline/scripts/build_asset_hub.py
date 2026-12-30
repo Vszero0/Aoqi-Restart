@@ -645,31 +645,84 @@ def build_index(repo: Path, local_assets: Path, external_root: Path, hub_dir: Pa
                 })
                 ui_group_counts[gid] += 1
 
-    # Official Loading Screen 2x MSAA Unpacked Showcase (Game Loading + Battle Loading Styles)
+    # Official Loading Screen Unpacked Showcase — cleanly split into Battle Loading vs Scene/Game Loading
     loading_showcase_dir = local_assets / "work" / "loading_showcase"
-    if loading_showcase_dir.is_dir():
-        gid = "work:loading_showcase"
-        add_ui_group(gid, "🚀 官方加载页精选 · 游戏/战斗 Loading", "ref")
-        for p in sorted(loading_showcase_dir.rglob("*")):
+    battle_style_labels = {
+        0:  "元祖经典版 · BattleLoadingSprite_Res (loader_ext.swf · 51f电弧VS+攻略条)",
+        1:  "style_01 最初的战斗 · 官方默认经典蓝耀星阵 (51f闪电VS · 100f进度条)",
+        2:  "style_02 爆裂对决 · 热血漫画分镜对决 (48f炽焰斩击VS · 左右漫画立绘框)",
+        3:  "style_03 决战云顶 · 云顶天宫双圆盘法阵 (60f炙焰VS)",
+        4:  "style_04 璨金之巅 · 鎏金圣殿双擂台 (45f圣光VS)",
+        5:  "style_05 冰淇淋酷浪 · 夏日海浪动态背景 (60f背景 + 28f清凉VS)",
+        6:  "style_06 清风明月 · 满月青松荷花台·水墨对决 (59f动态背景 + 10f水墨VS)",
+        7:  "style_07 新春热斗 · 空中仙山金瓦武斗台 (65f书法战字VS)",
+        8:  "style_08 星海无垠 · 浩瀚银河星流 (80f动态星海 + 15f霓虹VS)",
+        9:  "style_09 VIP12周年庆 · 周年庆典舞台 (157f超长动态背景 + 39f出发徽章)",
+        10: "style_10 风暴裂隙 · 深蓝时空风暴漩涡 (106f超燃开战VS)",
+        11: "style_11 鹤舞仙踪 · 水墨双仙鹤振翅·毛笔斗字 (30f动态水墨 + 75f斗字VS)",
+        12: "style_12 13周年庆 · 荒漠古战场旗帜 (75f动态背景 + 75f火焰开战VS)",
+        13: "style_13 悠然度假 · 夏日水上乐园西瓜擂台 (79f度假VS)",
+        14: "style_14 14周年庆 · 梦幻云端城堡鎏金双船 (79f周年庆VS)",
+        15: "style_15 神铸之刻 · 暗金星辰双神殿堂 (31f紫金开战VS)",
+    }
+
+    battle_loading_dir = loading_showcase_dir / "battle"
+    if battle_loading_dir.is_dir():
+        gid = "work:loading_battle"
+        add_ui_group(gid, "⚔️ 官方战斗加载精选 · Flash 对战样式", "ref")
+        for p in sorted(battle_loading_dir.rglob("*")):
             if p.is_file() and p.suffix.lower() in IMAGE_EXTS:
                 w, h = image_size(p)
                 fname = p.name
-                if fname.startswith("01_loader_ext") or fname.startswith("01_client_loader"):
-                    lbl = "官方核心加载条/战斗与全屏加载面板 (loader_ext.swf)"
-                elif fname.startswith("02_game_loader_bg"):
-                    lbl = "官方游戏加载全屏底图 (loader_bg.swf)"
-                elif fname.startswith("03_game_loader_bg01"):
-                    lbl = "官方经典游戏加载底图01 (loader_bg01.swf)"
-                elif fname.startswith("04_game_loader_res"):
-                    lbl = "官方加载动画/进度条组件 (loader_res.swf)"
-                elif fname.startswith("10_battle_style_"):
-                    m_st = re.search(r"style_(\d+)", fname)
-                    lbl = f"官方战斗加载页样式 #{int(m_st.group(1))}" if m_st else "官方战斗加载页"
+                if fname.startswith("demo_"):
+                    lbl = "官方坐标实机站位示范 · 左 spLAvatar(170,395)男女小奥奇 vs 右 spRAvatar(790,395)"
+                elif fname.startswith("battle_style_"):
+                    m_st = re.search(r"battle_style_(\d+)", fname)
+                    sid = int(m_st.group(1)) if m_st else -1
+                    lbl = battle_style_labels.get(sid, f"官方 Flash 战斗加载样式 #{sid}")
                 else:
-                    lbl = "官方加载页素材"
+                    lbl = "官方 Flash 战斗加载样式"
                 ui_items.append({
-                    "id": f"work_load_{len(ui_items)}",
-                    "name": p.relative_to(loading_showcase_dir).as_posix(),
+                    "id": f"work_btl_load_{len(ui_items)}",
+                    "name": p.relative_to(battle_loading_dir).as_posix(),
+                    "group": gid,
+                    "layer": "ref",
+                    "src": rel_from_hub(p, hub_dir),
+                    "relPath": rel_from_repo(p, repo),
+                    "w": w,
+                    "h": h,
+                    "kb": file_kb(p),
+                    "label": lbl,
+                })
+                ui_group_counts[gid] += 1
+
+    scene_loading_dir = loading_showcase_dir / "scene"
+    if scene_loading_dir.is_dir():
+        gid = "work:loading_scene"
+        add_ui_group(gid, "🌿 官方切换加载精选 · 场景/启动 Loading", "ref")
+        for p in sorted(scene_loading_dir.rglob("*")):
+            if p.is_file() and p.suffix.lower() in IMAGE_EXTS:
+                w, h = image_size(p)
+                fname = p.name
+                if fname.startswith("scene_00_"):
+                    lbl = "当前项目实机切换加载 · P001浮空奥奇城 + 2x小诺追苹果"
+                elif fname.startswith("scene_01_"):
+                    lbl = "官方无取消加载条 · 小诺追苹果 (loader_ext::LoadingSpriteWithoutCancle_Res)"
+                elif fname.startswith("scene_02_"):
+                    lbl = "官方带取消按钮加载条 (loader_ext::LoadingSpriteWithCancle_Res)"
+                elif fname.startswith("scene_03_"):
+                    lbl = "官方全屏启动加载框架 (loader_ext::FullScreenLoadingSprite_Res)"
+                elif fname.startswith("scene_04_"):
+                    lbl = "官方最新版启动全屏底图 (loader_bg.swf)"
+                elif fname.startswith("scene_05_"):
+                    lbl = "官方经典启动全屏底图01 (loader_bg01.swf)"
+                elif fname.startswith("scene_06_"):
+                    lbl = "官方加载页宣传动画组件 (loader_res.swf)"
+                else:
+                    lbl = "官方场景切换加载素材"
+                ui_items.append({
+                    "id": f"work_scn_load_{len(ui_items)}",
+                    "name": p.relative_to(scene_loading_dir).as_posix(),
                     "group": gid,
                     "layer": "ref",
                     "src": rel_from_hub(p, hub_dir),
@@ -1033,14 +1086,24 @@ def build_index(repo: Path, local_assets: Path, external_root: Path, hub_dir: Pa
             "jumpFilter": "minimap",
         },
         {
-            "title": "官方加载页 (进游戏 / 进战斗)",
-            "tag": "新拉入库",
-            "active": 0,
-            "raw": count_files(flash_raw / "loading"),
-            "remote": sum(1 for n, _ in flash_entries if "loader" in n.lower() or "battleloadingstyle" in n.lower()),
-            "hint": "已拉齐官方游戏加载底图/进度条 (loader/loader_bg/loader_res) 与全套战斗加载样式 (style_1~15+)，点此进 UI 挑品库选型",
+            "title": "⚔️ 官方战斗加载 (Flash 对战样式)",
+            "tag": "15套可替换+实机示范",
+            "active": count_files(base_pack / "ui" / "loading" / "battle"),
+            "raw": len(list((flash_raw / "loading").glob("battleloadingstyle_*.swf"))),
+            "remote": 15,
+            "hint": "已按 Flash 960×560 官方舞台多帧展开渲染 style_01 最初的战斗 ~ style_15 神铸之刻 + 男女小奥奇站位示范，点此选型",
             "jumpTab": "ui",
-            "jumpFilter": "work:loading_showcase",
+            "jumpFilter": "work:loading_battle",
+        },
+        {
+            "title": "🌿 官方切换加载 (场景/启动 Loading)",
+            "tag": "小诺追苹果+启动底图",
+            "active": count_files(base_pack / "ui" / "loading" / "world_default"),
+            "raw": len(list((flash_raw / "loading").glob("loader*.swf"))),
+            "remote": 4,
+            "hint": "已独立拆出小诺追苹果无取消/带取消进度条、当前 P001 实机预览及官方启动全屏底图，点此查看",
+            "jumpTab": "ui",
+            "jumpFilter": "work:loading_scene",
         },
         {
             "title": "核心 UI & 通用控件",
@@ -1141,6 +1204,74 @@ def build_index(repo: Path, local_assets: Path, external_root: Path, hub_dir: Pa
     }
 
 
+def build_feedback_studio(repo: Path, base: Path, hub: Path, pets: List[dict]) -> None:
+    """Only index sprite coordinates. The page reads the local pack images in place."""
+    project = repo / "Assets" / "_Project"
+
+    def read(path: Path) -> dict:
+        return json.loads(path.read_text(encoding="utf-8-sig"))
+
+    def idle(folder: Path, name: str):
+        atlas = folder / (name + ".json")
+        image = folder / (name + ".png")
+        if not atlas.is_file() or not image.is_file():
+            return None
+        clip = read(atlas).get("clips", {}).get("idle")
+        if not clip or not clip.get("frames"):
+            return None
+        return {"image": rel_from_hub(image, hub), "height": clip["refHeight"],
+                "frames": clip["frames"], "fps": clip["fps"]}
+
+    battle = base / "ui" / "battle"
+    config = project / "Resources" / "BattleFeedbackLayout.json"
+    data = {"config": rel_from_hub(config, hub), "layout": read(config),
+            "hud": rel_from_hub(battle / "hud_atlas.png", hub),
+            "background": rel_from_hub(battle / "bg_default.png", hub),
+            "sprites": {}, "units": []}
+    if (battle / "hud_atlas.json").is_file():
+        data["sprites"] = read(battle / "hud_atlas.json")["sprites"]
+    visual = read(project / "Configs" / "battle-visual-config.json")
+    settings = {row["unitId"]: row for row in visual["units"]}
+
+    def clips(path: Path):
+        if not path.is_file() or not path.with_suffix(".png").is_file():
+            return {}
+        image = rel_from_hub(path.with_suffix(".png"), hub)
+        return {key: dict(clip, image=image) for key, clip in read(path)["clips"].items()}
+
+    data["common"] = clips(base / "vfx/common/common_vfx_atlas.json")
+    data["movies"] = {p.stem: clip for p in sorted((base / "vfx/battlemovies").glob("*.json"))
+                      if (clip := clips(p).get("play"))}
+    result = battle / "settlement_atlas.json"
+    data["result"] = read(result)["sprites"] if result.is_file() else {}
+    data["resultImage"] = rel_from_hub(result.with_suffix(".png"), hub)
+
+    names = {pet["id"]: pet["name"] for pet in pets}
+    for folder in sorted((base / "units").glob("*"), key=lambda path: path.name):
+        if not folder.name.isdigit():
+            continue
+        uid = int(folder.name)
+        try:
+            normal = idle(folder, "actions_atlas")
+            if normal:
+                data["units"].append({"id": uid, "name": names.get(uid, "精灵"),
+                                      "scale": settings.get(uid, {}).get("visualScale", 1), "normal": normal,
+                                      "visual": settings.get(uid, {}),
+                                      "actions": clips(folder / "actions_atlas.json"),
+                                      "effects": clips(folder / "vfx_atlas.json"),
+                                      "title": rel_from_hub(folder / "super_name.png", hub)
+                                      if (folder / "super_name.png").is_file() else None,
+                                      "avatar": rel_from_hub(folder / "avatar.png", hub)
+                                      if (folder / "avatar.png").is_file() else None,
+                                      "boss": idle(folder, "idle_hd")})
+        except (OSError, ValueError, KeyError) as ex:
+            print(f"Skipping incomplete battle atlas {uid}: {ex}", file=sys.stderr)
+    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    (hub / "data" / "battle_feedback.js").write_text("window.BATTLE = " + payload + ";\n", encoding="utf-8")
+    for file in ("battle_feedback.html", "battle_gallery.js"):
+        shutil.copyfile(SCRIPT_DIR / file, hub / file)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build offline static Asset Hub HTML for Aoqi-Restart")
     parser.add_argument("--root", default=None, help="Explicit repo root")
@@ -1177,6 +1308,7 @@ def main() -> int:
         return 1
     out_html = hub_dir / "index.html"
     shutil.copyfile(tpl_path, out_html)
+    build_feedback_studio(repo, external_root / "packs" / "base", hub_dir, index_data["petItems"])
 
     # Generate 1-click Windows refresh helper
     bat_path = hub_dir / "refresh_hub.bat"

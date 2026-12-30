@@ -101,7 +101,8 @@ namespace Aoqi.Runtime
         {
             tooltip.Hide();
             session.State = state;
-            loading.gameObject.SetActive(state == BattleFlowState.Loading);
+            // Normal Loading is rendered exclusively by the unified official Flash SceneLoadingOverlay (zero old black debug bar!)
+            loading.gameObject.SetActive(false);
             formationView.SetVisible(state == BattleFlowState.FormationSetup);
             hudView.SetVisible(state == BattleFlowState.InBattle);
             resultView.SetVisible(state == BattleFlowState.Settlement && trialReport == null);
@@ -314,19 +315,60 @@ namespace Aoqi.Runtime
             stage.Clear();
             var ids = new HashSet<int>(input.TeamA.Members.Concat(input.TeamB.Members).Select(member => member.UnitId));
             assets.UnloadUnusedUnits(ids);
-            if (assets.Ready(ids)) begin();
+            var loadingCtx = BuildBattleLoadingContext(input);
+            if (assets.Ready(ids))
+            {
+                begin();
+                if (UI.SceneLoadingOverlay.IsAwaitingBattleRelay)
+                    UI.SceneLoadingOverlay.Instance?.CompleteBattleRelay();
+            }
             else
             {
                 SetState(BattleFlowState.Loading);
+                if (Application.isPlaying)
+                {
+                    var overlay = UI.SceneLoadingOverlay.EnsureInstance();
+                    if (UI.SceneLoadingOverlay.IsAwaitingBattleRelay)
+                        overlay.UpdateBattleContextIfMissing(loadingCtx);
+                    else
+                        overlay.BeginStandaloneBattleLoad(loadingCtx);
+                }
                 Progress(0, $"正在预载精灵合图 0/{ids.Count}...");
                 host.StartCoroutine(Load(ids, begin));
             }
+        }
+
+        UI.BattleLoadingContext BuildBattleLoadingContext(BattleInput input)
+        {
+            int leftId = input.TeamA?.Members != null && input.TeamA.Members.Count > 0 ? input.TeamA.Members[0].UnitId : 0;
+            int rightId = 0;
+            var bossFlags = session.ActiveTransition?.TeamBIsBoss;
+            var enemyIds = session.ActiveTransition?.TeamBUnitIds;
+            if (bossFlags != null && enemyIds != null)
+            {
+                for (int i = 0; i < bossFlags.Length && i < enemyIds.Length; i++)
+                {
+                    if (bossFlags[i] && enemyIds[i] > 0) { rightId = enemyIds[i]; break; }
+                }
+            }
+            if (rightId <= 0 && input.TeamB?.Members != null && input.TeamB.Members.Count > 0)
+                rightId = input.TeamB.Members[0].UnitId;
+            string title = session.ActiveTransition?.Title;
+            if (string.IsNullOrWhiteSpace(title))
+                title = trialReport != null ? "精灵试用战斗" : "战斗准备中……";
+            return new UI.BattleLoadingContext
+            {
+                Title = title,
+                LeftLeadUnitId = leftId,
+                RightLeadUnitId = rightId
+            };
         }
 
         void Progress(float amount, string message)
         {
             loadingText.text = message;
             progress.rectTransform.localScale = new Vector3(amount, 1, 1);
+            UI.SceneLoadingOverlay.Instance?.ReportBattleRelayProgress(amount);
         }
 
         IEnumerator Load(HashSet<int> ids, Action begin)
@@ -351,11 +393,13 @@ namespace Aoqi.Runtime
                             initialized = true;
                         }
                         begin();
+                        UI.SceneLoadingOverlay.Instance?.CompleteBattleRelay();
                         yield break;
                     }
                 }
                 catch (Exception error)
                 {
+                    UI.SceneLoadingOverlay.Instance?.AbortBattleRelay();
                     ShowError(error);
                     yield break;
                 }
@@ -367,6 +411,7 @@ namespace Aoqi.Runtime
         {
             Debug.LogException(error);
             failed = true;
+            UI.SceneLoadingOverlay.Instance?.AbortBattleRelay();
             loading.gameObject.SetActive(false);
             if (trialReport != null)
             {

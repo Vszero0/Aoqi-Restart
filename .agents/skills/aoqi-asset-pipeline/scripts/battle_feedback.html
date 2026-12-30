@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>战斗表现调校 · Aoqi-Restart</title>
+<style>
+:root{color-scheme:dark;--ink:#edf3ff;--muted:#a4b4d1;--line:#2b3b56;--gold:#f6bf53;--blue:#73bcff;--card:#141e31}
+*{box-sizing:border-box}
+body{background:#0c111b;color:var(--ink);margin:0;font:14px/1.55 "Microsoft YaHei UI",sans-serif}
+main{max-width:1460px;margin:auto;padding:18px 3vw}
+header,.row,.tools,.tabs,.rail,.numbers,.title{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header{padding:0 0 16px}h1,h2{margin:0;font-size:21px}h2{font-size:16px}
+.push{margin-right:auto}a{color:var(--muted);text-decoration:none}a:hover{color:var(--gold)}
+small,.help,.label{font-size:13px;color:var(--muted)}
+button,select,input[type=number]{font:inherit;color:inherit;background:#1b2941;border-radius:7px;border:1px solid #344865;padding:7px 12px}
+button,select,input[type=range],input[type=checkbox]{cursor:pointer;accent-color:var(--gold)}
+button:hover,select:hover{background:#273b5b;border-color:var(--blue)}
+button:disabled{opacity:.42;cursor:default}
+button.primary{background:var(--gold);border-color:var(--gold);color:#211906;font-weight:bold}
+button.primary:hover{background:#ffda86}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 332px;gap:16px;align-items:start}
+section,aside{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tools,.rail,.numbers,.title,.footer{padding:14px 16px}
+.tools select{max-width:205px}.tools label,.numbers label{display:flex;align-items:center;gap:6px}
+canvas{display:block;width:100%;aspect-ratio:16/9;touch-action:none;background:#101724}
+.rail{border-bottom:1px solid var(--line);flex-wrap:nowrap}
+.rail input{min-width:50px;flex:1}.rail button{min-width:64px}
+output,.mono,input[type=number]{font-variant-numeric:tabular-nums}
+.numbers{gap:16px}.numbers input[type=number]{width:100px}
+.title{border-bottom:1px solid var(--line)}
+.tabs{gap:6px;padding:14px 16px 0;display:grid;grid-template-columns:1fr 1fr}
+.tabs button[aria-pressed=true]{color:var(--gold);background:#3a3024;border-color:#9c783e;font-weight:bold}
+.params{padding:4px 16px 14px}.field{display:grid;grid-template-columns:92px 1fr 72px;align-items:center;gap:8px;margin:11px 0}
+.field input{width:100%;min-width:0;margin:0}
+input[type=number]{padding:5px 6px;text-align:right}
+.hint{padding:12px 16px;background:#10192a;color:var(--muted);font-size:13px}
+.footer{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;overflow-wrap:anywhere}
+#notice{color:var(--blue)}#notice.bad{color:#ff9898}
+#file{font-family:Consolas,monospace;color:#c8d6ec;user-select:all}
+label:has(input[type=checkbox]){cursor:pointer}
+[hidden]{display:none!important}
+@media(min-width:1041px) and (max-height:860px){
+main{padding:10px 2vw;max-width:max(1100px,calc((100vh - 300px)*1.78 + 400px))}
+header{padding-bottom:10px}.rail,.tools,.numbers,.footer{padding:8px 12px}.hint{padding:8px 12px}
+}
+@media(max-width:1040px){main{padding:12px}.workspace{grid-template-columns:1fr}.params{display:grid;grid-template-columns:1fr 1fr;column-gap:22px}.tabs{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:640px){.params{display:block}.rail{flex-wrap:wrap}.tools select{max-width:165px}.tabs{grid-template-columns:1fr 1fr}}
+#library{padding:12px 16px;border-bottom:1px solid var(--line)}
+#library select{min-width:0;max-width:100%}
+#library .row{margin-top:9px}
+#scene{flex:1;width:140px}
+#design{padding:14px 16px;line-height:1.85}
+#design b{color:var(--gold)}
+#design p{margin:8px 0;color:var(--muted)}
+#design button{margin:4px 4px 0 0;padding:5px 8px;font-size:13px}
+#design button.active{color:var(--gold);border-color:var(--gold)}
+#tabs{padding-bottom:10px}
+#stat{max-width:120px}
+</style>
+<main>
+<header>
+  <a href="index.html">‹ 资产总控台</a><span class="label">/</span><h1 class="push">战斗表现调校</h1>
+  <button id="open">读取项目配置</button><button id="export">导出 JSON</button><button class="primary" id="save">写回项目</button>
+  <input id="upload" type="file" accept=".json" hidden>
+</header>
+<div class="workspace">
+<section>
+  <div class="tools">
+    <select id="unit" aria-label="预览精灵"></select>
+    <select id="depth" aria-label="纵深"><option value="0">前列</option><option value="1">中列</option><option value="2">后列</option></select>
+    <select id="side" aria-label="目标阵营"><option value="-1">敌方 · 右</option><option value="1">我方 · 左</option></select>
+    <select id="row" aria-label="站位"><option value="1">中排</option><option value="0">上排</option><option value="2">下排</option><option value="3">独阵 BOSS</option></select>
+    <label style="margin-left:auto"><input type="checkbox" id="hud" checked>界面</label>
+    <label><input type="checkbox" id="guides" checked>参考线</label>
+  </div>
+  <canvas width="1920" height="1080" id="stage" aria-label="960 × 540 战斗预览，拖动飘字调整位置"></canvas>
+  <div class="rail">
+    <label><input type="checkbox" id="tour">轮播</label>
+    <button id="play">▶ 播放</button><button id="restart">重播</button>
+    <input type="range" id="time" min="0" max="1950" value="320" aria-label="时间轴">
+    <output class="mono" id="stamp"></output>
+    <select id="speed" aria-label="速度"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option></select>
+  </div>
+  <div class="numbers">
+    <span class="label">预览样例</span>
+    <label id="hitsBox">连击<input type="number" id="hits" min="2" max="99" value="6" style="width:62px"></label>
+    <label id="lossBox">伤害<input type="number" id="loss" min="1" max="999999999" value="12345"></label>
+    <select id="kind" aria-label="属性效果"><option value="weak">弱效</option><option value="strong">强效</option><option value="normal">普通</option></select>
+    <label id="shieldBox"><input type="checkbox" id="shield">破盾 508</label>
+    <select id="stat" aria-label="属性"></select>
+    <select id="count" aria-label="图标数量" hidden></select>
+    <select id="dir" aria-label="增减益" hidden><option value="up">增益</option><option value="dn">减益</option></select>
+  </div>
+  <div class="hint" id="caption"></div>
+</section>
+<aside>
+  <div id="library">
+    <div class="row"><h2 class="push">战斗分层浏览</h2><span class="label" id="progress"></span></div>
+    <div class="row"><select id="layer" aria-label="图层"></select></div>
+    <div class="row"><button id="prev" aria-label="上一项">‹</button><select id="scene" aria-label="演示项目"></select><button id="next" aria-label="下一项">›</button></div>
+  </div>
+  <div id="design" hidden></div>
+  <div class="title"><h2 class="push">可调反馈</h2><button id="reset">还原本组</button></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="params" class="params"></div>
+  <div class="hint">拖动舞台上的效果，或输入数值精调。横向正值朝向对手，纵向正值向上。单位为 960 × 540 舞台像素。</div>
+  <div class="tools"><button id="compare" class="push">按住对比原值</button><button id="undo">撤销</button><button id="restore">恢复草稿</button></div>
+</aside>
+</div>
+<div class="footer">
+  <span id="notice" role="status" class="push"></span>
+  <span class="help">项目配置　<span id="file"></span></span>
+</div>
+</main>
+<script src="data/battle_feedback.js"></script>
+<script src="battle_gallery.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const fields = {
+  combo: ['连击汇总', ['comboX','横向位置',-200,200],['comboY','纵向位置',-120,160],
+    ['titleScale','连击字号 %',30,80],['totalScale','总伤害 %',40,110],['rowGap','行间距',30,100],
+    ['comboWidth','最大宽度',140,320],['holdMs','停留 ms',400,3500]],
+  digit: ['单段伤害',['digitX','横向位置',-150,150],['digitY','纵向位置',-120,120],['digitScale','字号 %',60,160]],
+  buff: ['增益与减益',['buffX','横向位置',-150,150],['buffY','纵向位置',-120,120],['buffScale','图标大小 %',60,160],['buffGap','图标间距',20,90]],
+  element: ['强效与弱效',['elementX','横向位置',-150,150],['elementY','纵向位置',-120,120],['elementScale','字号 %',60,160]]
+};
+const limits=Object.values(fields).flatMap(g=>g.slice(1)), draftKey='aoqi.feedback.v1';
+const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
+const bounded=(id)=>clamp(Math.round(+$(id).value),+$(id).min,+$(id).max);
+const say=(text,error=false)=>{ $('notice').textContent=text; $('notice').classList.toggle('bad',error); };
+const ctx=$('stage').getContext('2d');
+let baseline=BATTLE.layout, config={...baseline}, mode='combo', playing=false, comparing=false, drag=null;
+let handle=null, originalText=null, box=null, history=[], currentTime=320, lastTime=0;
+$('file').textContent=BATTLE.config.replace(/^(\.\.\/)+/,'');
+function validate(raw){
+  const v=JSON.parse(raw);
+  if(v?.version!==1 || Object.keys(v).length!==limits.length+1 ||
+    limits.some(([k,,lo,hi])=>!Number.isInteger(v[k]) || v[k]<lo || v[k]>hi))
+    throw Error('配置版本、字段或数值范围不匹配');
+  return v;
+}
+function remember(){
+  if(JSON.stringify(history.at(-1))!==JSON.stringify(config)) history.push({...config});
+  if(history.length>80) history.shift();
+  $('undo').disabled=false;
+}
+function dirty(){
+  try{ localStorage.setItem(draftKey,JSON.stringify(config)); $('restore').disabled=false; }
+  catch{ say('浏览器没有开放草稿存储，请导出 JSON',true); return; }
+  say('当前调整已暂存到本机草稿，写回后在下一场战斗生效。');
+}
+function sync(){
+  if(mode==='browse'){render();return;}
+  for(const [k] of fields[mode].slice(1)){
+    $(k).value=config[k]; $(k+'Range').value=config[k];
+  }
+  $('undo').disabled=!history.length;
+  render();
+}
+function selectMode(next){
+  mode=next;
+  const browse=next==='browse';
+  $('design').hidden=!browse;
+  $('reset').disabled=$('compare').disabled=browse;
+  $('params').hidden=document.querySelector('.numbers').hidden=browse;
+  $('stat').hidden=next!=='buff';
+  if(!browse){$('layer').value='adjust';showOptions(next);}
+  pause(); currentTime=320; box=null;
+  for(const b of $('tabs').children) b.setAttribute('aria-pressed',b.id===mode);
+  for(const k of ['hitsBox','shieldBox']) $(k).hidden=mode!=='combo';
+  $('lossBox').hidden=!['digit','combo'].includes(mode);
+  $('kind').hidden=mode==='buff';
+  if(mode==='element' && $('kind').value==='normal') $('kind').value='weak';
+  $('kind').options[2].disabled=mode==='element';
+  $('count').hidden=$('dir').hidden=mode!=='buff';
+  $('params').replaceChildren();
+  if(browse){showDesign();render();return;}
+  for(const [k,label,min,max] of fields[mode].slice(1)){
+    const line=document.createElement('div'); line.className='field';
+    line.innerHTML='<label for="'+k+'">'+label+'</label>';
+    for(const type of ['range','number']){
+      const input=document.createElement('input');
+      Object.assign(input,{id:type==='range'?k+'Range':k,type,min,max,step:1,value:config[k]});
+      input.setAttribute('aria-label',label);
+      input.onfocus=()=>remember();
+      input.onpointerdown=()=>remember();
+      input.oninput=()=>{
+        if(input.value==='' || !input.validity.valid) return;
+        config[k]=+input.value;
+        $(type==='range'?k:k+'Range').value=config[k];
+        if(!playing && currentTime>duration()-260) currentTime=320;
+        dirty(); render();
+      };
+      input.onchange=()=>{ config[k]=input.value===''?config[k]:bounded(input.id);dirty();sync(); };
+      line.append(input);
+    }
+    $('params').append(line);
+  }
+  $('caption').textContent={
+    combo:'从最后一击开始预览。上排是连击次数，下排是累计生命伤害。长数字会按最大宽度等比缩小。',
+    digit:'预览普通攻击或连击中的单段扣血。弱效使用灰字，强效使用红字。',
+    buff:'从精灵身体中心播放，3 帧淡入、25 帧上下移动 30 px、10 帧淡出。同帧多属性分列显示。',
+    element:'属性提示以脚底为基准。单独调校此层时隐藏伤害数字。'
+  }[mode];
+  sync();
+}
+for(const [key,[title]] of Object.entries(fields)){
+  const b=document.createElement('button'); b.id=key; b.textContent=title;
+  b.onclick=()=>selectMode(key); $('tabs').append(b);
+}
+for(let i=1;i<=6;i++) $('count').add(new Option(i+' 个图标',i));
+$('reset').onclick=()=>{ remember(); for(const [k] of fields[mode].slice(1)) config[k]=baseline[k];dirty();sync(); };
+$('undo').onclick=()=>{ if(history.length){ config=history.pop();dirty();sync(); } };
+$('restore').onclick=()=>{ try{ const v=validate(localStorage.getItem(draftKey));remember();config=v;sync();say('已恢复本机草稿，尚未写回。'); }catch(e){ say(e.message,true); } };
+try{ $('restore').disabled=!localStorage.getItem(draftKey); }catch{ $('restore').disabled=true; }
+$('compare').onpointerdown=e=>{ e.currentTarget.setPointerCapture(e.pointerId);comparing=true;render(); };
+$('compare').onlostpointercapture=()=>{ comparing=false;render(); };
+
+// Draw directly from the pack. Unity rects and pivots use a bottom-left origin.
+const imgs=new Map();
+function image(path){
+  if(!imgs.has(path)){
+    if(imgs.size>=24)imgs.delete(imgs.keys().next().value);
+    const img=new Image(); imgs.set(path,img);
+    img.onload=render; img.onerror=()=>say('缺少贴图 '+path+'，请刷新资产总控台。',true);
+    img.src=path;
+  }
+  return imgs.get(path);
+}
+function blit(img,s,x,y,sx=1,sy=sx){
+  if(!img.naturalWidth || !s) return;
+  const [u,v,w,h]=s.rect,[px,py]=s.pivot;
+  ctx.save();ctx.translate(x,y);ctx.scale(sx,sy);
+  ctx.drawImage(img,u,img.height-v-h,w,h,-px*w,-(1-py)*h,w,h);
+  ctx.restore();
+}
+const sprite=(key,x,y,sx,sy=sx)=>blit(image(BATTLE.hud),BATTLE.sprites[key],x,y,sx,sy);
+const dims=k=>BATTLE.sprites[k].rect.slice(2);
+const smooth=p=>p*p*(3-2*p);
+const fade=(t,d)=>clamp(1-(t-d)/250,0,1);
+const point=(x,y,w,h)=>({x,y,w,h});
+const grid=[
+ [[[302.4,299.5],[202.4,299.5],[102.4,299.5]],[[341.2,377],[239.7,377],[135,377]],[[372.1,460.7],[270.5,460.7],[165.7,460.7]]],
+ [[[592,300.2],[696,299.4],[797.6,299.4]],[[625.3,376.9],[730,376.9],[831.5,376.9]],[[656.7,460.4],[759.8,460.4],[862.2,460.4]]]
+];
+function actor(unit,facing,row,t,other=false){
+  const boss=row===3, clip=(boss && unit.boss)||unit.normal;
+  const depth=other?0:+$('depth').value;
+  const [x,flashY]=boss?[480-facing*238,0]:grid[facing===1?0:1][row][depth];
+  const y=boss?426:flashY*540/560;
+  const h=boss?Math.min(305,365*clip.height/Math.max(...clip.frames.map(f=>f.rect[2])))
+    :clip.height*[.48,.54,.6][row]*unit.scale;
+  const selected=!other && mode==='browse'?sceneKey():'';
+  const action=selected.startsWith('action:')?selected.slice(7):'idle';
+  const motion=action==='idle'?clip:unit.actions[action]||clip;
+  const ref=motion===clip?clip.height:unit.visual.motionHeights?.[action]||motion.refHeight;
+  const scale=h/ref, bar=Math.min(h+10,y-42);
+  const frame=frameAt(motion,t);
+  ctx.save();
+  if(selected==='move')ctx.translate((960-2*x-facing*100)*Math.sin(Math.PI*t/1200),0);
+  if(selected==='blink' && t<600)ctx.translate(-facing*30*(1-(1-t/600)**3),0);
+  ctx.save();
+  if(selected==='death_wing')ctx.globalAlpha=clamp(1-t/800,0,1);
+
+  blit(image(motion.image),frame,x,y,facing*scale,scale);
+  ctx.restore();
+  if(other || (mode==='browse' && !['L4','L5'].includes($('layer').value) && selected!=='death_wing') || (mode==='combo' && (t>=860 || ($('kind').value==='normal' && !$('shield').checked)))){
+    const mult=boss?1.4:1;
+    for(const [k,dy] of [['hp',-6.2],['qi',5]]){
+      sprite('flash_'+k+'_bg',x,y-bar+dy*mult,.64*mult);
+      sprite('flash_'+k+'_fill',x-39.04*mult,y-bar+dy*mult,(k==='hp'?.54:.34)*mult,.64*mult);
+    }
+  }
+  ctx.restore();
+  return {x,y,h,center:y-h*.5,head:y-bar,hit:Math.max(y-Math.max(72,bar*.78),118)};
+}
+// Same stage margins and candidate order as BattleFeedbackPresenter.Place.
+let occupied=[];
+function place(x,y,w,h){
+  w+=4; h+=4;
+  let best,least=Infinity;
+  for(const dy of [0,-62,62,-124,124]){
+    const cx=clamp(x,12+w/2,948-w/2);
+    const top=Math.abs(cx-480)<182+w/2?46:15;
+    const r=point(cx,clamp(y+dy,top+h/2,525-h/2),w,h);
+    let area=0;
+    for(const o of occupied){
+      const dx=Math.min(r.x+r.w/2,o.x+o.w/2)-Math.max(r.x-r.w/2,o.x-o.w/2);
+      const dy=Math.min(r.y+r.h/2,o.y+o.h/2)-Math.max(r.y-r.h/2,o.y-o.h/2);
+      area+=Math.max(0,dx)*Math.max(0,dy);
+    }
+    if(area<least){ best=r;least=area; }
+    if(!area) break;
+  }
+  occupied.push(best);return best;
+}
+function combo(c,a,f,t){
+  const title=c.titleScale/100,total=c.totalScale/100;
+  const rows=[[...String(bounded('hits'))].map(n=>'hit_num_'+n).concat('multihit_word'),
+              [...String(bounded('loss'))].map(n=>'total_hp_'+n)];
+  const widths=rows.map((r,i)=>r.reduce((sum,k)=>sum+dims(k)[0],0)*(i?total:title));
+  const tallest=Math.max(...rows.flatMap((r,i)=>r.map(k=>dims(k)[1]*(i?total:title))));
+  const width=Math.max(...widths), scale=Math.min(1,c.comboWidth/width);
+  box=place(a.x+f*c.comboX,a.hit-c.comboY,width*1.12*scale,(tallest+c.rowGap)*scale);
+  const alpha=fade(t,c.holdMs);
+  ctx.save();ctx.globalAlpha=alpha;ctx.translate(box.x-20*(1-alpha),box.y);
+  ctx.scale(scale*(1+.12*clamp(1-t/120,0,1)),scale);
+  rows.forEach((row,i)=>{
+    let x=-widths[i]/2;
+    for(const key of row){
+      const size=i?total:title,w=dims(key)[0]*size;
+      sprite(key,x+w/2,(i?1:-1)*c.rowGap/2,size);x+=w;
+    }
+  });
+  ctx.restore();
+}
+function pop(c,a,f,t,type){
+  const p=clamp(t/860,0,1),kind=$('kind').value, word=type==='element',shield=type==='shield';
+  let keys,scale,x,y;
+  const peak=word?1.1:1.16;
+  if(word){
+    if(kind==='normal')return;
+    keys=['callout_'+kind]; const [w,h]=dims(keys[0]);
+    scale=Math.min(1,120/w,46/h)/peak*c.elementScale/100;
+    x=a.x+f*c.elementX; y=a.y-c.elementY;
+  }else{
+    const prefix='num_'+(shield?'shield':{weak:'gray',normal:'yellow',strong:'red'}[kind])+'_';
+    keys=[prefix+'minus',...String(shield?508:bounded('loss')).split('').map(n=>prefix+n)];
+    if(shield) keys.unshift(prefix+'head');
+    x=a.x+(shield?0:f*c.digitX); y=a.hit-(shield?62:c.digitY);
+  }
+  const width=keys.reduce((n,k)=>n+dims(k)[0]-6,6), height=Math.max(...keys.map(k=>dims(k)[1]));
+  if(!word) scale=Math.min(shield?.56:.62,Math.min(172/width,46/height)/peak)*(shield?1:c.digitScale/100);
+  if(shield && box){ x=box.x; y=box.y+box.h/2+(height*scale*peak+14)/2+4; }
+  const r=place(x,y,width*scale*peak,height*scale*peak+10);
+  if(mode===type) box=r;
+  const zoom=p<.11?.48+(peak-.48)*p/.11:p<.20?peak+(1-peak)*(p-.11)/.09:1;
+  ctx.save();ctx.globalAlpha=clamp((1-p)/.28,0,1);
+  ctx.translate(r.x,r.y+5-10*smooth(p));ctx.scale(scale*zoom,scale*zoom);
+  let cur=-width/2;
+  for(const key of keys){const w=dims(key)[0];sprite(key,cur+w/2,0,1);cur+=w-6;}
+  ctx.restore();
+}
+function buffs(c,a,f,t){
+  const n=+$('count').value, up=$('dir').value==='up', rows=Math.ceil(n/3);
+  const factor=c.buffScale/100,gap=Math.max(c.buffGap,44*factor),pitch=70*factor;
+  const frame=24*t/1000, travel=1-(1-clamp((frame-3)/25,0,1))**2;
+  box=point(a.x+f*c.buffX,a.center-c.buffY-(up?30:-30)*travel,
+    (Math.min(n,3)-1)*gap+44*factor,(rows-1)*pitch+66*factor);
+  ctx.save();ctx.globalAlpha=frame<3?.2+.8*frame/3:clamp((38-frame)/10,0,1);
+  for(let i=0;i<n;i++){
+    const row=Math.floor(i/3), columns=Math.min(3,n-row*3);
+    const id=stats[(+$('stat').value+i)%stats.length][0];
+    sprite('buff_pop_'+id+'_'+$('dir').value,box.x+f*(i%3-(columns-1)/2)*gap,
+      box.y-(row-(rows-1)/2)*pitch,.5*factor);
+  }
+  ctx.restore();
+}
+function duration(){
+  if(mode==='browse')return sceneDuration();
+  if(mode==='buff')return 38000/24;
+  return mode==='combo'?(comparing?baseline:config).holdMs+250:860;
+}
+function render(){
+  const c=comparing?baseline:config, f=+$('side').value, row=+$('row').value;
+  const unit=BATTLE.units.find(u=>u.id===+$('unit').value);
+  if(!unit) return;
+  currentTime=Math.min(currentTime,duration());
+  $('time').max=duration();$('time').value=currentTime;
+  $('stamp').textContent=(currentTime/1000).toFixed(2)+' s';
+  ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,960,540);
+  const bg=image(BATTLE.background);
+  if(bg.naturalWidth){
+    const s=Math.max(960/bg.width,540/bg.height);
+    ctx.drawImage(bg,(960-bg.width*s)/2,(540-bg.height*s)/2,bg.width*s,bg.height*s);
+  }
+  occupied=[];box=null;
+  const scene=mode==='browse'?sceneKey():'';
+  if(scene==='dim'||scene==='unique_charge_black'){ctx.fillStyle='#000c';ctx.fillRect(0,0,960,540);}
+  if(scene==='shake')ctx.translate(Math.cos(currentTime*.105)*12*(1-currentTime/220),0);
+  const other=BATTLE.units.find(u=>u.id===(unit.id===1001?1006:1001));
+  $('depth').disabled=row===3;
+  if(other && scene!=='arena')actor(other,-f,1,currentTime,true);
+  if(scene==='arena')return;
+  const a=actor(unit,f,row,currentTime);
+  if(mode==='browse') drawScene(unit,a,f,currentTime);
+  else if(mode==='buff') buffs(c,a,f,currentTime);
+  else{
+    if(mode==='combo'){
+      combo(c,a,f,currentTime);
+      if($('shield').checked)pop(c,a,f,currentTime,'shield');
+    }
+    if(mode==='digit')pop(c,a,f,currentTime,'digit');
+    pop(c,a,f,currentTime,'element');
+  }
+  ctx.setTransform(2,0,0,2,0,0);
+  if($('hud').checked && !(mode==='browse' && ['L5','end'].includes($('layer').value))) drawHud(unit,other);
+  if($('guides').checked && box && !playing && !comparing){
+    const base=mode==='buff'?a.center:mode==='element'?a.y:a.hit;
+    ctx.save();ctx.strokeStyle='white';ctx.shadowColor='#000';ctx.shadowBlur=4;ctx.lineWidth=1.3;
+    ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(a.x,Math.min(base,box.y)-25);ctx.stroke();
+    ctx.strokeRect(box.x-box.w/2,box.y-box.h/2,box.w,box.h);
+    ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(a.x-8,base);ctx.lineTo(a.x+8,base);ctx.stroke();ctx.restore();
+  }
+}
+
+function pause(){playing=false;cancelAnimationFrame(lastFrame);$('play').textContent='▶ 播放';}
+let lastFrame;
+function tick(now){
+  if(!playing)return;
+  currentTime+=(now-lastTime)*+$('speed').value;lastTime=now;
+  if($('tour').checked){
+    if(currentTime>=duration())tourElapsed+=now-tourLast;
+    tourLast=now;
+    if(tourElapsed>Math.max(350,1800-duration())){
+      advanceScene();return;
+    }
+    currentTime=Math.min(currentTime,duration()-.1);
+  }else currentTime%=duration();
+  render();lastFrame=requestAnimationFrame(tick);
+}
+function play(){
+  if(playing)return;
+  playing=true;lastTime=tourLast=performance.now();tourElapsed=0;$('play').textContent='Ⅱ 暂停';lastFrame=requestAnimationFrame(tick);
+}
+$('play').onclick=()=>playing?pause():play();
+$('restart').onclick=()=>{currentTime=0;play();};
+$('time').oninput=()=>{pause();currentTime=+$('time').value;render();};
+for(const id of ['unit','row','depth','hud','stat','side','guides','kind','count','dir','hits','loss','shield']){
+  $(id).oninput=()=>{if(mode==='browse' && (id==='unit'||id==='row'))showDesign(); render();};
+  if($(id).type==='number')$(id).onchange=()=>{$(id).value=bounded(id);render();};
+}
+function xy(e){
+  const r=$('stage').getBoundingClientRect();
+  return [(e.clientX-r.left)*960/r.width,(e.clientY-r.top)*540/r.height];
+}
+function over(x,y){return box && Math.abs(x-box.x)<box.w/2+6 && Math.abs(y-box.y)<box.h/2+6;}
+$('stage').onpointerdown=e=>{
+  if(!over(...xy(e)) || e.button!==0 || comparing)return;
+  pause();remember();e.currentTarget.setPointerCapture(e.pointerId);
+  drag={pos:xy(e),x:config[mode+'X'],y:config[mode+'Y']};
+};
+$('stage').onpointermove=e=>{
+  const [x,y]=xy(e);
+  $('stage').style.cursor=drag?'grabbing':over(x,y)?'grab':'default';
+  if(!drag)return;
+  for(const [k,v] of [[mode+'X',drag.x+(x-drag.pos[0])*+$('side').value],[mode+'Y',drag.y-y+drag.pos[1]]]){
+    const range=$(k+'Range');range.value=Math.round(v);config[k]=+range.value;
+  }
+  dirty(); sync();
+};
+$('stage').onlostpointercapture=()=>{drag=null;};
+const json=()=>JSON.stringify(config,null,2)+'\n';
+const fileName='BattleFeedbackLayout.json';
+$('export').onclick=()=>{
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json()],{type:'application/json'}));
+  a.download=fileName;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  say('已请求下载。将导出的文件替换到右侧路径后，重新进入战斗。');
+};
+const options={id:'aoqi-battle-layout',types:[{description:'BattleFeedbackLayout',accept:{'application/json':['.json']}}],multiple:false};
+function error(e){ if(e.name!=='AbortError')say(e.message+'。可改用导出 JSON。',true); }
+async function readFile(file,source){
+  const raw=await file.text(), imported=validate(raw);
+  remember(); config={...imported};baseline=imported;
+  originalText=raw;handle=source;sync();
+  say(source?'已读取项目配置。调整后点击写回项目。':'已载入本地配置，可以继续调整或导出。');
+}
+$('open').onclick=async()=>{
+  if(!window.showOpenFilePicker){$('upload').click();return;}
+  try{
+    const [h]=await window.showOpenFilePicker(options);
+    await readFile(await h.getFile(),h);
+  }catch(e){error(e);}
+};
+$('upload').onchange=async e=>{
+  try{if(e.target.files[0])await readFile(e.target.files[0],null);}catch(err){error(err);}
+  e.target.value='';
+};
+$('save').onclick=async()=>{
+  if(!window.showOpenFilePicker){say('当前浏览器不支持写回，请使用导出 JSON。',true);return;}
+  $('save').disabled=true;
+  try{
+    const h=handle||(await window.showOpenFilePicker({...options,mode:'readwrite'}))[0];
+    if(h.name!==fileName)throw Error('请选择项目中的 '+fileName);
+    if(await h.requestPermission({mode:'readwrite'})!=='granted')throw Error('未授予写入权限');
+    const raw=await (await h.getFile()).text(), current=validate(raw);
+    if(handle?raw!==originalText:limits.some(([key])=>current[key]!==baseline[key]))
+      throw Error('磁盘配置已变动，请先读取项目配置，再按需恢复草稿');
+    const data=json();validate(data);
+    const stream=await h.createWritable();
+    try{await stream.write(data);await stream.close();}
+    catch(e){await stream.abort().catch(()=>{});throw e;}
+    handle=h;originalText=data;baseline=JSON.parse(data);
+    say(data===json()?'已写回。回到 Unity，等待资源刷新后进入下一场战斗。':'已保存前一版，当前仍有新调整。');
+  }catch(e){error(e);}
+  finally{$('save').disabled=false;}
+};
+if(!BATTLE.units.length || !BATTLE.sprites.multihit_word){
+  say('缺少基础包或战斗图集，请检查 ExternalData 后刷新总控台。',true);
+}else{
+  BATTLE.units.sort((a,b)=>a.id-b.id);
+  for(const u of BATTLE.units)$('unit').add(new Option(u.name+' · '+u.id,u.id,false,u.id===1001));
+  say('离线预览使用建站时的配置。首次写回请选择右侧文件。');
+  initLibrary();selectMode('buff');
+}
+</script>
+</html>
