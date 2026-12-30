@@ -477,7 +477,9 @@ namespace Aoqi.Tests.EditMode
             StringAssert.Contains("03_Modern_Optional", tac);
 
             string pres = UI("FormationSetupPresenter");
-            StringAssert.Contains("BuildSandboxTeamV1", pres);
+            StringAssert.Contains("prep.TeamA", pres);
+            StringAssert.Contains("prep.TeamB", pres);
+            StringAssert.DoesNotContain("BuildSandboxTeamV1", pres);
             StringAssert.Contains("FormationBonusText", pres);
             StringAssert.Contains("HeroIncrement", pres);
             StringAssert.Contains("v1Score", UI("FormationSetupView"));

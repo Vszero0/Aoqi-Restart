@@ -11,14 +11,14 @@ namespace Aoqi.Runtime
 
         internal FormationSetupView(Transform parent, SandboxWidgets ui) : base(parent, ui, "Formation Setup")
         {
-            var bar = Art(root, "panel_card_bg", 0, -30, 566, 60).rectTransform;
+            var bar = Art(root, "panel_card_bg", 0, -40, 594, 80).rectTransform;
             SandboxWidgets.Anchor(bar, .5f, 1);
-            preset = Pill(bar, "", true, 0, 9, 236, 30, 13, () => SwitchPreset?.Invoke());
-            teamA = Pill(bar, "", false, -196, 9, 136, 30, 13, () => RotateA?.Invoke());
-            teamB = Pill(bar, "", false, 196, 9, 136, 30, 13, () => RotateB?.Invoke());
-            speed = ui.Label(bar, "", 0, -14, 520, 18, 12, true);
+            preset = Pill(bar, "", true, 0, 19, 244, 30, 12, () => SwitchPreset?.Invoke());
+            teamA = Pill(bar, "", false, -206, 19, 148, 30, 12, () => RotateA?.Invoke());
+            teamB = Pill(bar, "", false, 206, 19, 148, 30, 12, () => RotateB?.Invoke());
+            speed = ui.Label(bar, "", 0, -5, 520, 18, 12, true);
             speed.color = SandboxWidgets.Gold;
-            v1Score = ui.Label(bar, "", 0, -32, 560, 16, 11, true);
+            v1Score = ui.Label(bar, "", 0, -23, 560, 16, 11, true);
             v1Score.color = new Color(0.62f, 0.86f, 1f, 1f);
             var footer = ui.Box(root, "Launch", 0, 49, 440, 48);
             SandboxWidgets.Anchor(footer, .5f, 0);

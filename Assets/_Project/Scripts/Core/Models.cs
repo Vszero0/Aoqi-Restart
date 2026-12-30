@@ -9,8 +9,10 @@ namespace Aoqi.Core
     // Serialized prefab indices. Flash icon IDs have a different order.
     public enum Element { 水, 火, 草, 光, 暗, 武, 机械, 风, 电, 土, 龙, 普, 冰, 飞行, 美食, 超能, 幻化, 恶魔, 萌, 战神 }
     public enum Role { 肉盾, 利爪, 平衡, 治疗, 魔法, 射击, 英雄, 召唤师 }
-    public enum Stat { Hp, PAtk, MAtk, PDef, MDef, SAtk, SDef, Speed, Hit, Dodge, Crit, Block, DamageReduce, Taunt, Burn, Freeze, Poison, Stun, Sleep, Immune }
-    public enum Target { Enemy, EnemyRandom, EnemyRow, EnemyCol, AllyLow, AllyAll, AllyDead, Self }
+    public enum Stat { Hp, PAtk, MAtk, PDef, MDef, SAtk, SDef, Speed, Hit, Dodge, Crit, Block, DamageReduce, Taunt, Burn, Freeze, Poison, Stun, Sleep, Immune,
+        AllStats, DamageUp, Vulnerability, Confusion, Paralysis, Counter, DeathGuard, Pain, Awaken, Bloodline, Drumstick,
+        PAtkFlat, PDefFlat, MAtkFlat, MDefFlat, SAtkFlat, SDefFlat, Frozen, Reflect, BossEvade, Revival, Regen, RoastFish }
+    public enum Target { Enemy, EnemyRandom, EnemyRow, EnemyCol, AllyLow, AllyAll, AllyDead, Self, EnemyBehind, EnemyAll }
     public enum Primitive { Damage, Heal, ModifyQi, Shield, Revive, AddBuff, Taunt, InflictStatus, Dispel, Counter, SurviveLethal }
     public enum Channel { Physical, Magic, Super }
     public enum Condition { Always, OnHit, TargetIsBoss }
@@ -19,10 +21,9 @@ namespace Aoqi.Core
 
     public static class StatusMeta
     {
-        public static bool IsDoT(Stat s) => s == Stat.Burn || s == Stat.Freeze || s == Stat.Poison;
-        public static bool IsControl(Stat s) => s == Stat.Stun || s == Stat.Sleep;
-        public static bool IsNegative(Stat s, int value) => IsDoT(s) || IsControl(s) ||
-            (s >= Stat.PAtk && s <= Stat.DamageReduce && value < 0);
+        public static bool IsDoT(Stat s) => s == Stat.Burn || s == Stat.Freeze || s == Stat.Poison || s == Stat.Pain;
+        public static bool IsControl(Stat s) => s is Stat.Frozen or Stat.Stun or Stat.Sleep or Stat.Confusion or Stat.Paralysis or Stat.RoastFish;
+        public static bool IsNegative(Stat s, int value) => IsDoT(s) || IsControl(s) || s == Stat.Vulnerability || value < 0;
         public static bool IsPositiveBuff(Stat s, int value) => s == Stat.Taunt || s == Stat.Immune ||
             (s >= Stat.PAtk && s <= Stat.DamageReduce && value > 0);
     }
@@ -114,7 +115,7 @@ namespace Aoqi.Core
             }
         }
 
-        private static bool IsEnemy(Target target) => target is Target.Enemy or Target.EnemyRandom or Target.EnemyRow or Target.EnemyCol;
+        private static bool IsEnemy(Target target) => target is Target.Enemy or Target.EnemyRandom or Target.EnemyRow or Target.EnemyCol or Target.EnemyBehind or Target.EnemyAll;
         private static bool IsAlly(Target target) => target is Target.Self or Target.AllyLow or Target.AllyAll;
 
         private static bool Supports(Primitive type, Target target) => type switch

@@ -57,6 +57,8 @@ namespace Aoqi.Runtime.UI
         int pendingDeleteSlot;
         Button cancelDelete;
         TMP_Text deleteMessage;
+        TitleCoverOverlay coverOverlay;
+        TitleSaveCardsView saveCardsView;
 
         public void Configure(
             SavePedestalRefs[] slotPedestals,
@@ -101,24 +103,15 @@ namespace Aoqi.Runtime.UI
         void Start()
         {
             selectedSlot = GameFlowManager.EnsureInstance().GetLastPlayedSlotIndex();
-            if (WorldBgmPlayer.Instance != null) WorldBgmPlayer.Instance.StopBgm();
+            WorldBgmPlayer.EnsureInstance().PlayBgm("audio/bgm/bgm_login.mp3");
             PrepareLoginLayout();
             PrepareDeleteDialog();
-
-            if (pedestals != null)
-            {
-                foreach (var p in pedestals)
-                {
-                    if (p?.SelectButton == null) continue;
-                    int idx = p.SlotIndex;
-                    p.SelectButton.onClick.AddListener(() => OnPedestalClicked(idx));
-                }
-            }
-
-            loginButton.onClick.AddListener(OnLoginClicked);
-            registerButton.onClick.AddListener(ExitGame);
-            switchDeleteButton.onClick.AddListener(RequestDelete);
+            PrepareCoverAndSaveViews();
             RefreshAll();
+        }
+
+        void OnDestroy()
+        {
         }
 
         void OnPedestalClicked(int slotIndex)
@@ -131,6 +124,7 @@ namespace Aoqi.Runtime.UI
         void OnLoginClicked()
         {
             if (pendingDeleteSlot != 0 || (displaySettingsModal != null && displaySettingsModal.IsOpen)) return;
+            if (coverOverlay != null) coverOverlay.PlayConfirmSfx();
             var flow = GameFlowManager.EnsureInstance();
             if (flow.HasSlotFile(selectedSlot))
                 flow.EnterWorldWithSlot(selectedSlot);
@@ -147,7 +141,14 @@ namespace Aoqi.Runtime.UI
         void OpenDisplaySettings()
         {
             if (pendingDeleteSlot != 0 || displaySettingsModal == null) return;
+            displaySettingsModal.transform.SetAsLastSibling();
             displaySettingsModal.Open();
+        }
+
+        void ReturnToCover()
+        {
+            if (pendingDeleteSlot != 0 || (displaySettingsModal != null && displaySettingsModal.IsOpen)) return;
+            if (coverOverlay != null) coverOverlay.RackFocusToCover();
         }
 
         void Update()
@@ -157,6 +158,8 @@ namespace Aoqi.Runtime.UI
                 displaySettingsModal.Close();
             else if (pendingDeleteSlot != 0)
                 CloseDelete(false);
+            else if (coverOverlay != null && !coverOverlay.IsInCoverMode && !coverOverlay.IsTransitioning)
+                ReturnToCover();
         }
 
         void RequestDelete()
@@ -167,6 +170,7 @@ namespace Aoqi.Runtime.UI
             pendingDeleteSlot = selectedSlot;
             deleteMessage.text = $"确定要删除存档 {selectedSlot}「{save.PlayerName}」吗？";
             SetMenuEnabled(false);
+            createModalRoot.transform.SetAsLastSibling();
             createModalRoot.SetActive(true);
             cancelDelete.Select();
         }
@@ -185,54 +189,18 @@ namespace Aoqi.Runtime.UI
                 catch (System.UnauthorizedAccessException e) { Debug.LogWarning(e.Message); }
             }
             RefreshAll();
-            if (switchDeleteButton.interactable) switchDeleteButton.Select();
-            else UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(null);
+            UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(null);
         }
 
         void SetMenuEnabled(bool enabled)
         {
-            foreach (var p in pedestals) p.SelectButton.interactable = enabled;
-            loginButton.interactable = registerButton.interactable = switchDeleteButton.interactable = enabled;
-            if (displaySettingsButton != null) displaySettingsButton.interactable = enabled;
+            if (saveCardsView != null) saveCardsView.SetInteractable(enabled);
         }
 
         void RefreshAll()
         {
-            var flow = GameFlowManager.EnsureInstance();
-            if (pedestals != null)
-            {
-                foreach (var p in pedestals)
-                {
-                    if (p == null) continue;
-                    PlayerSaveProfile data = flow.LoadSlot(p.SlotIndex);
-                    bool exists = data != null;
-                    bool unreadable = !exists && flow.HasSlotFile(p.SlotIndex);
-                    bool isSel = p.SlotIndex == selectedSlot;
-
-                    if (p.PedestalHighlight != null)
-                        p.PedestalHighlight.color = isSel ? Color.white : new Color(0.72f, 0.78f, 0.88f, 0.85f);
-
-                    if (p.CharacterAvatar != null)
-                    {
-                        p.CharacterAvatar.sprite = (exists && data.Gender == 1) ? girlAvatarSprite : boyAvatarSprite;
-                        p.CharacterAvatar.color = exists ? Color.white : new Color(0.3f, 0.45f, 0.65f, 0.55f);
-                    }
-
-                    if (p.NameText != null)
-                        p.NameText.text = exists ? data.PlayerName : unreadable ? $"存档 {p.SlotIndex}" : $"空存档位 {p.SlotIndex}";
-
-                    if (p.InfoText != null)
-                        p.InfoText.text = exists
-                            ? $"{MapName(data.CurrentMapId)} · 精灵 {data.OwnedPets.Count} · 金币 {data.Gold}"
-                            : unreadable ? "存档读取失败" : "开启新的冒险";
-
-                    if (!isSel) continue;
-                    selectedSummaryText.text = exists ? data.PlayerName : unreadable ? "存档读取失败" : "新建存档";
-                    loginButton.interactable = !unreadable;
-                    switchDeleteButton.interactable = exists;
-                    switchDeleteButton.GetComponent<CanvasGroup>().alpha = exists ? 1f : 0.45f;
-                }
-            }
+            if (saveCardsView != null)
+                saveCardsView.RefreshSlots(selectedSlot, MapName);
         }
 
         static string MapName(string mapId) => mapId switch

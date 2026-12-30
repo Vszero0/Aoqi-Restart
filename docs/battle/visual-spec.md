@@ -1,5 +1,7 @@
 # 《奥奇传说》官方 Flash 战斗演出规范与本地改造蓝图 (`visual-spec.md`)
 
+> 当前的锁定目标、命中分段、实时属性和 Unity 验收样例见[经典技能与回放](classic-skills-v1.md)。
+
 > **调研基准**：基于官方 Flash 战斗客户端 `battle.swf`（192 个 AS3 源码类）、`library_interfaces.swf`、`battleconfig/battleconfig.swf`（全部 21 份官方 XML，含 18,628 条 `SkillConfigXML` 与 `SkillEmbedEffectXML`）、`default.swf`、`ui_res.swf`、`common_res.swf`、`battle_uniqueskill_effect.swf` 及本地 66 套 `action*.swf` / `effect*.swf` 实测整理。  
 > **适用范围**：`Aoqi.Runtime` 战斗表现层（`BattleStageView`、`BattlePlaybackController`、`UnitActorView`、`BattleHudView`、`ExternalAssetProvider`）；**严禁反向修改 `Aoqi.Core` 战斗数值与 RNG 确定性**。
 

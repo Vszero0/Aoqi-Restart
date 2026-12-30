@@ -12,7 +12,7 @@ namespace Aoqi.Core
         BattleStarted, RoundStarted, ActionStarted, EffectSkipped, HitRolled, ShieldChanged,
         DamageResolved, Died, HealResolved, QiChanged, StatusSet, Revived, StatusTicked,
         StatusExpired, ActionEnded, RoundEnded, BattleEnded,
-        HeroSkillActivated, PassiveTriggered, StatusBlocked, StatusDispelled, ActionSkipped, DotDamageResolved, LethalPrevented
+        HeroSkillActivated, PassiveTriggered, StatusBlocked, StatusDispelled, ActionSkipped, DotDamageResolved, LethalPrevented, PanelChanged, PotentialTriggered
     }
     public enum ChangeReason { Normal, Super, Hit, Block, Kill, ModifyQi, Shield, Absorption, Heal, Revive }
     public enum SkipReason { NoTarget, Ineligible, ConditionFailed }
@@ -110,9 +110,10 @@ namespace Aoqi.Core
     public readonly struct HitRoll
     {
         public readonly int HitRollBP, CritRollBP, BlockRollBP, HitBP, CritBP, BlockBP;
-        public readonly bool Hit, Critical, Blocked;
+        public readonly bool Hit, Critical, Blocked, Immune;
         internal HitRoll(BattleRng rng, UnitState actor, UnitState target)
         {
+            Immune = false;
             HitRollBP = rng.NextInt();
             CritRollBP = rng.NextInt();
             BlockRollBP = rng.NextInt();
@@ -124,8 +125,9 @@ namespace Aoqi.Core
             Blocked = Hit && DamageCalculator.Pass(BlockRollBP, BlockBP);
         }
         internal HitRoll(int hitRoll, int critRoll, int blockRoll, int hitBp, int critBp, int blockBp,
-            bool hit, bool critical, bool blocked)
+            bool hit, bool critical, bool blocked, bool immune = false)
         {
+            Immune = immune;
             HitRollBP = hitRoll;
             CritRollBP = critRoll;
             BlockRollBP = blockRoll;

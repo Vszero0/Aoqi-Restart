@@ -6,32 +6,53 @@ using UnityEngine;
 namespace Aoqi.Runtime
 {
     // === SECTION MAP ===
-    // BetweenActions / Begin | Tick / Advance | Impact / ScheduleHits | Apply
+    // BetweenActions / Begin | Tick / Advance | Impact / Pulse / ResolveStrike | Apply
     internal sealed class BattlePlaybackController
     {
-        static readonly string[] StatNames = { "生命", "物攻", "魔攻", "物防", "魔防", "超攻", "超防", "速度", "命中", "闪避", "暴击", "格挡", "减伤", "嘲讽", "烧伤", "冻伤", "中毒", "控制", "睡眠", "免疫" };
-        internal static string StatName(Stat stat) => StatNames[(int)stat];
+        internal static string StatName(Stat stat) => stat switch
+        {
+            Stat.Hp => "生命", Stat.PAtk or Stat.PAtkFlat => "物攻", Stat.MAtk or Stat.MAtkFlat => "魔攻",
+            Stat.PDef or Stat.PDefFlat => "物防", Stat.MDef or Stat.MDefFlat => "魔防",
+            Stat.SAtk or Stat.SAtkFlat => "超攻", Stat.SDef or Stat.SDefFlat => "超防", Stat.Speed => "速度",
+            Stat.Hit => "命中", Stat.Dodge => "闪避", Stat.Crit => "暴击", Stat.Block => "格挡",
+            Stat.DamageReduce => "减伤", Stat.Taunt => "嘲讽", Stat.Burn => "烧伤", Stat.Freeze => "冻伤",
+            Stat.Poison => "中毒", Stat.Stun => "眩晕", Stat.Sleep => "睡眠", Stat.Immune => "免疫",
+            Stat.AllStats => "全属性", Stat.DamageUp => "伤害", Stat.Vulnerability => "易伤",
+            Stat.Confusion => "混乱", Stat.Paralysis => "麻痹", Stat.Counter => "反击", Stat.DeathGuard => "免死",
+            Stat.Pain => "痛苦", Stat.Awaken => "觉醒", Stat.Bloodline => "战神血脉", Stat.Drumstick => "鸡腿",
+            Stat.RoastFish => "烤鱼", Stat.Frozen => "冰冻", Stat.Reflect => "反弹", Stat.BossEvade => "首领闪避", Stat.Revival => "复活", Stat.Regen => "再生",
+            _ => stat.ToString()
+        };
+
+        internal static string StatusText(Status status)
+        {
+            var key = status.Key;
+            string text = StatName(key);
+            if ((key >= Stat.PAtk && key <= Stat.DamageReduce) || key is Stat.AllStats or Stat.DamageUp or Stat.Vulnerability or Stat.Reflect)
+                text += (status.Value / 100m).ToString("+0.##;-0.##;0") + "%";
+            else if ((key >= Stat.PAtkFlat && key <= Stat.SDefFlat) || key == Stat.Counter) text += status.Value.ToString("+0;-0;0");
+            else if (key == Stat.Drumstick) text += "×" + status.Value;
+            return status.Turns >= 50 ? text : $"{text}（{status.Turns}回合）";
+        }
         readonly BattleStageView stage;
         readonly Action<string> log, sound;
         readonly IReadOnlyList<BattleEvent> events;
         readonly Dictionary<string,string> rolls = new Dictionary<string,string>();
         readonly Dictionary<string,int> buffCount = new Dictionary<string,int>();
         readonly HashSet<(UnitActorView target, string kind)> impactWords = new();
-        readonly Queue<int> impacts = new Queue<int>();
+        readonly Dictionary<UnitActorView, HitTotal> totals = new();
+        BattleCastPlan plan;
+        int strikeIndex, pulseIndex;
         readonly System.Random visualRng = new System.Random(20120427);
         string animationKey, castKey, pendingMovie, skillName;
         float[] hitPulses;
         SkillTimeline timeline;
-        float lastPulse, approachStart, returnStart, contact;
+        float approachStart, jumpPause, returnStart, contact, effectStart, effectDuration;
         bool awaitingContact, composite;
-        readonly List<BattleEvent> pendingDeaths = new();
         sealed class HitTotal
         {
-            internal int Hp, Shield;
+            internal int Hp, Shield, ElementBP = 10000;
             internal int[] HpParts, ShieldParts;
-            internal string Palette;
-            internal Color Tint;
-            internal float Scale;
         }
         readonly List<UnitActorView> targets = new List<UnitActorView>();
         UnitActorView actor;
@@ -92,6 +113,8 @@ namespace Aoqi.Runtime
 
         void BetweenActions()
         {
+            buffCount.Clear();
+            rolls.Clear();
             while (cursor < events.Count && events[cursor].Kind != EventKind.ActionStarted)
             {
                 var entry = events[cursor++];
@@ -151,9 +174,9 @@ namespace Aoqi.Runtime
         {
             var cast = events[cursor++];
             actor = stage[cast.SourceId];
-            ActionActorStarted?.Invoke(cast.SourceId);
             castKey = cast.SkillKey;
             bool counter = castKey == "counter";
+            if (!counter) ActionActorStarted?.Invoke(cast.SourceId);
             animationKey = counter ? "normal" : castKey;
             clip = actor.Action(animationKey);
             skill = actor.Skill(animationKey);
@@ -167,12 +190,11 @@ namespace Aoqi.Runtime
             timeline = super ? vc.SuperTimeline : vc.NormalTimeline;
             hitPulses = super ? vc.SuperHits : vc.NormalHits;
             var info = (Cast)cast.Payload;
+            plan = new BattleCastPlan(events, cursor - 1, hitPulses.Length > 1 ? 0 : clip.Timing.ExtraHitFrames.Count);
+            strikeIndex = pulseIndex = 0;
+            healing = plan.Healing;
             targets.Clear();
-            foreach (var group in info.TargetsByEffect)
-                foreach (string id in group)
-                    if (!targets.Contains(stage[id])) targets.Add(stage[id]);
-            if (targets.Exists(target => target.Team != actor.Team))
-                targets.RemoveAll(target => target.Team == actor.Team);
+            foreach (string id in plan.Targets) targets.Add(stage[id]);
             foreach (var target in targets)
                 if (target != actor) target.Highlight(false);
             actor.Highlight(true);
@@ -181,10 +203,10 @@ namespace Aoqi.Runtime
             windup = dash && timeline == null ? ReturnTime : 0f;
             approachStart = dash && timeline != null
                 ? (float)timeline.Frame(timeline.Jump, clip.Timing.FrameCount) / clip.Timing.Fps : -windup;
-            returnStart = clip.Duration;
+            jumpPause = dash && timeline != null ? ReturnTime : 0;
+            returnStart = clip.Duration + jumpPause;
             awaitingContact = composite = false;
             elapsed = -windup;
-            lastPulse = 0;
             skillName = info.Name;
             pendingMovie = null;
             if (super)
@@ -196,28 +218,21 @@ namespace Aoqi.Runtime
                 if (timeline == null || timeline.Hide == 0) pendingMovie = vc.SuperMovie;
             }
             nextFrame = 0;
-            healing = false;
             rolls.Clear();
             buffCount.Clear();
-            impacts.Clear();
             if (!counter)
             {
                 string kind = super ? "超杀" : "普攻";
                 log($"<color=#5CE1FF>[{actor.Name}]</color> 释放 <color=#FFD459>【{kind}·{info.Name}】</color>");
             }
-            int? lastEffect = null;
-            for (int index = cursor; events[index].Kind != EventKind.ActionEnded; index++)
-            {
-                var entry = events[index];
-                if (!counter && entry.SkillKey == castKey && (entry.Kind == EventKind.HealResolved || entry.Kind == EventKind.Revived)) healing = true;
-                // A bubble timeline covers the whole skill. Extra frames only split real damage groups.
-                if (hitPulses.Length > 1 || entry.Kind != EventKind.HitRolled || entry.SourceId != cast.SourceId
-                    || entry.SkillKey != castKey || entry.EffectIndex == lastEffect) continue;
-                if (lastEffect.HasValue && impacts.Count < clip.Timing.ExtraHitFrames.Count) impacts.Enqueue(index);
-                lastEffect = entry.EffectIndex;
-            }
             while (events[cursor].Kind == EventKind.QiChanged && ((Change)events[cursor].Payload).Reason == ChangeReason.Super)
                 Apply(events[cursor++]);
+        }
+
+        float FrameTime(int frame)
+        {
+            float time = (float)frame / clip.Timing.Fps;
+            return time > 0 && time >= approachStart ? time + jumpPause : time;
         }
 
         internal void Tick(float delta, int rate)
@@ -255,15 +270,18 @@ namespace Aoqi.Runtime
             int hit = timeline == null ? timing.HitFrame ?? timing.FrameCount / 2
                 : timeline.Frame(timeline.Effect, timing.FrameCount);
             float until = elapsed + delta;
-            while (nextFrame < timing.FrameCount && (float)nextFrame / timing.Fps <= until)
+            while (nextFrame < timing.FrameCount && FrameTime(nextFrame) <= until)
             {
                 int current = nextFrame++;
-                Advance((float)current / timing.Fps);
+                Advance(FrameTime(current));
                 if (current == 0)
                 {
-                    if (super && (timeline == null || timeline.Hide == 0)) stage.ShowSkillName(actor, skillName);
-                    actor.Play(animationKey);
+                    if (super) stage.Feedback.SetCutinMuted(false);
+                    actor.Play(animationKey, approachStart, jumpPause);
                 }
+                if (super && (timeline == null || timeline.Hide == 0)
+                    && current == (jumpPause > 0 ? Mathf.Max(1, timeline.Frame(timeline.Jump, timing.FrameCount)) : 0))
+                    stage.ShowSkillName(actor, skillName);
                 if (timeline != null && timeline.Hide > 0 && !string.IsNullOrEmpty(actor.VisualConfig.SuperMovie))
                 {
                     int hide = timeline.Frame(timeline.Hide, timing.FrameCount);
@@ -274,24 +292,25 @@ namespace Aoqi.Runtime
                         actor.SetCastHidden(true);
                         foreach (var target in targets) target.SetCastHidden(true);
                     }
-                    if (current == show) RestoreCast();
+                    if (current == show)
+                    {
+                        RestoreCast();
+                        if (super) stage.ShowSkillName(actor, skillName);
+                    }
                 }
-                if (timeline == null && !dash && current == Mathf.Max(0, hit - 2))
-                    foreach (var target in targets)
-                        stage.Bolt(actor.Center, target.Center, (float)(hit - current) / timing.Fps, healing);
-                if (timeline == null && current == (timing.SfxFrame ?? hit))
+                if (timeline == null && hitPulses.Length == 0 && current == (timing.SfxFrame ?? hit))
                     sound(AttackSound);
                 if (current == hit) StartEffect();
-                else if (!awaitingContact && current > hit && events[cursor].Kind != EventKind.ActionEnded)
+                else if (!awaitingContact && pulseIndex == 0 && current > hit && strikeIndex < plan.Strikes.Count)
                     foreach (int extra in timing.ExtraHitFrames)
-                        if (current == extra) { sound(AttackSound); StartEffect(); break; }
+                        if (current == extra) { StartEffect(); break; }
                 if (hold > 0) return;
             }
-            // Impact can extend this action past both the clip and the return dash in this very tick.
-            float endTime = Mathf.Max(lastPulse, returnStart + (dash || composite ? ReturnTime : 0f));
+            float endTime = returnStart + (dash || composite ? ReturnTime : 0f);
             Advance(Mathf.Min(until, endTime));
-            // A single late contact can schedule its final pulse after the last action frame.
-            if (elapsed < endTime || elapsed < lastPulse) return;
+            // Compare the requested time, not the clamped float stored by Advance.
+            // Mono can round that stored value just below the end of a dash forever.
+            if (until < returnStart + (dash || composite ? ReturnTime : 0f) || awaitingContact || pulseIndex > 0) return;
             while (events[cursor].Kind != EventKind.ActionEnded) Apply(events[cursor++]);
             cursor++;
             FinishAction();
@@ -311,8 +330,10 @@ namespace Aoqi.Runtime
         void FinishAction()
         {
             RestoreCast();
-            foreach (var death in pendingDeaths) stage[death.TargetId].Apply(death, animate: false);
-            pendingDeaths.Clear();
+            foreach (var target in totals.Keys) target.PreviewHit(0, 0);
+            totals.Clear();
+            pulseIndex = 0;
+            awaitingContact = false;
             foreach (var target in targets)
                 if (target != actor) target.Finish(false);
             actor?.Finish(true);
@@ -332,6 +353,15 @@ namespace Aoqi.Runtime
                 elapsed = contact;
                 sound(AttackSound);
                 Impact();
+            }
+            while (pulseIndex > 0)
+            {
+                float at = effectStart + effectDuration * hitPulses[pulseIndex];
+                if (at > time) break;
+                stage.Tick(at - elapsed);
+                elapsed = at;
+                sound(AttackSound);
+                Pulse();
             }
             stage.Tick(time - elapsed);
             elapsed = time;
@@ -353,12 +383,13 @@ namespace Aoqi.Runtime
         void StartEffect()
         {
             var vc = actor.VisualConfig;
+            var strike = plan.Strikes[strikeIndex];
             bool atFeet = (super ? vc.SuperPos : vc.NormalPos) == 10;
-            if (timeline != null && skill != null && timeline.CastWidth > 0 && targets.Count > 0)
+            if (timeline != null && skill != null && timeline.CastWidth > 0 && strike.Targets.Count > 0)
             {
                 // These effects include the attacker. Draw one composite even for area hits.
                 float width = timeline.CastWidth;
-                var anchor = targets[0].Center;
+                var anchor = stage[strike.Targets[0]].Center;
                 var offset = timeline.ImpactOffset;
                 if (timeline.BeamStart > 0)
                 {
@@ -373,24 +404,25 @@ namespace Aoqi.Runtime
             }
             else
             {
-                foreach (var target in targets)
+                foreach (string id in strike.Targets)
                 {
+                    var target = stage[id];
                     // The packed effects use center pivots even for ground-registered Flash clips.
                     float size = timeline?.EffectSize ?? (super ? 2.72f : 1.64f);
-                    var point = atFeet ? target.Home : target.Center;
-                    if (atFeet && timeline != null && skill != null)
-                        point.y += timeline.GroundLift * size * skill.SourceHeight / skill.SourceMaxSide;
+                    var point = atFeet ? target.Feet : target.Center;
+                    if (atFeet && skill != null)
+                        point.y += (timeline?.GroundLift ?? .40f) * size * skill.SourceHeight / skill.SourceMaxSide;
                     stage.Effect(skill, point, size, actor.Facing);
                 }
             }
-            if (timeline == null) { Impact(); return; }
-            float duration = skill?.Duration ?? 0f;
-            returnStart = Mathf.Max(returnStart, elapsed + duration);
-            contact = elapsed + (hitPulses.Length > 0 ? hitPulses[0] * duration : 0f);
+            effectStart = elapsed;
+            effectDuration = skill?.Duration ?? (hitPulses.Length > 1 ? .55f : 0f);
+            returnStart = Mathf.Max(returnStart, effectStart + effectDuration);
+            contact = effectStart + (hitPulses.Length > 0 ? hitPulses[0] * effectDuration : 0f);
             awaitingContact = contact > elapsed;
             if (!awaitingContact)
             {
-                sound(AttackSound);
+                if (timeline != null || hitPulses.Length > 0 || strikeIndex > 0) sound(AttackSound);
                 Impact();
             }
         }
@@ -398,31 +430,38 @@ namespace Aoqi.Runtime
         void Impact()
         {
             var vc = actor.VisualConfig;
-            var totals = hitPulses.Length > 1 ? new Dictionary<UnitActorView, HitTotal>() : null;
             impactWords.Clear();
+            rolls.Clear();
             bool connected = false, critical = false, blocked = false;
-            int end = impacts.Count > 0 ? impacts.Dequeue() : events.Count;
-            while (cursor < end && events[cursor].Kind != EventKind.ActionEnded)
+            int end = plan.Strikes[strikeIndex].End;
+            for (int i = cursor; i < end; i++)
             {
-                var entry = events[cursor++];
+                var entry = events[i];
+                if (!plan.IsPrimary(entry)) continue;
                 if (entry.Kind == EventKind.HitRolled)
                 {
                     var roll = (HitRoll)entry.Payload;
                     connected |= roll.Hit;
                     critical |= roll.Critical;
                     blocked |= roll.Blocked;
-                }
-                if (totals != null && entry.Kind == EventKind.Died && totals.ContainsKey(stage[entry.TargetId]))
-                {
-                    pendingDeaths.Add(entry);
+                    Apply(entry);
                     continue;
                 }
-                if (entry.Kind == EventKind.Revived)
-                    pendingDeaths.RemoveAll(death => death.TargetId == entry.TargetId);
-                Apply(entry, entry.SourceId == actor.Id && entry.SkillKey == castKey ? totals : null);
+                if (entry.Kind == EventKind.DamageResolved)
+                {
+                    var damage = (Damage)entry.Payload;
+                    if (damage.Loss <= 0) continue;
+                    var total = Total(stage[entry.TargetId]);
+                    total.Hp += damage.Loss;
+                    total.ElementBP = damage.ElementBP;
+                }
+                else if (entry.Kind == EventKind.ShieldChanged)
+                {
+                    var change = (Change)entry.Payload;
+                    if (change.After < change.Before) Total(stage[entry.TargetId]).Shield += change.Before - change.After;
+                }
             }
-            if (totals != null && totals.Count > 0) ScheduleHits(totals, hitPulses);
-            else if (critical) stage.FlashRedScreen();
+            if (critical && hitPulses.Length <= 1) stage.FlashRedScreen();
             if (blocked) sound("block");
             else if (critical) sound("crit");
             if (critical || (connected && (super ? vc.SuperShock : vc.NormalShock)))
@@ -430,69 +469,85 @@ namespace Aoqi.Runtime
                 hold = .045f;
                 stage.Shake(super ? .09f : .05f);
             }
-        }
-
-        int[] Split(int total, int count)
-        {
-            var chunks = new int[count];
-            double average = (double)total / count;
-            int min = (int)Math.Ceiling(average * .85), max = (int)Math.Floor(average * 1.15);
-            if (min > average) min--;
-            if (max < average) max++;
-            int remaining = total;
-            for (int i = 0; i < count - 1; i++)
-            {
-                int left = count - i - 1;
-                int low = (int)Math.Max(min, remaining - (long)left * max);
-                int high = Math.Min(max, remaining - left * min);
-                chunks[i] = visualRng.Next(low, high + 1);
-                remaining -= chunks[i];
-            }
-            chunks[count - 1] = remaining;
-            return chunks;
-        }
-
-        void ScheduleHits(Dictionary<UnitActorView, HitTotal> totals, float[] hits)
-        {
-            foreach (var total in totals.Values)
-            {
-                total.HpParts = Split(total.Hp, hits.Length);
-                total.ShieldParts = Split(total.Shield, hits.Length);
-                total.Hp = total.Shield = 0;
-            }
-            string cue = AttackSound;
-            float span = skill?.Duration ?? (timeline == null ? .55f : 0f);
-            float first = timeline == null ? 0f : hits[0];
-            for (int i = 0; i < hits.Length; i++)
-            {
-                int index = i;
-                float delay = (hits[i] - first) * span;
-                float fade = Showcase && pendingDeaths.Count > 0 ? UnitActorView.DeathDuration : 0f;
-                lastPulse = Mathf.Max(lastPulse, elapsed + delay + fade);
-                stage.Schedule(delay, () =>
+            if (totals.Count == 0) { ResolveStrike(); return; }
+            if (hitPulses.Length > 1)
+                foreach (var total in totals.Values)
                 {
-                    if (index == hits.Length - 1 && (super || timeline == null)) stage.FlashRedScreen();
-                    if (index > 0) sound(cue);
-                    foreach (var (target, total) in totals)
+                    // One damage budget per hit. A shield must be gone before the first HP loss.
+                    total.HpParts = BattleCastPlan.Split(checked(total.Hp + total.Shield), hitPulses.Length, visualRng);
+                    total.ShieldParts = new int[hitPulses.Length];
+                    for (int i = 0; i < hitPulses.Length && total.Shield > 0; i++)
                     {
-                        if (target.Alive || pendingDeaths.Exists(death => death.TargetId == target.Id)) target.Play("hurt");
-                        int hp = total.HpParts[index], shield = total.ShieldParts[index];
-                        total.Hp += hp;
-                        total.Shield += shield;
-                        if (hp > 0) stage.Number(target, total.Palette, "-" + hp, total.Tint, total.Scale);
-                        if (shield > 0) stage.Number(target, "shield", "-" + shield, Color.cyan, .56f, -1, true);
-                        if (index > 0) stage.ShowMultiHit(target, index + 1, total.Hp, total.Shield);
+                        int absorbed = Math.Min(total.Shield,total.HpParts[i]);
+                        total.ShieldParts[i] = absorbed;
+                        total.HpParts[i] -= absorbed;
+                        total.Shield -= absorbed;
                     }
-                    if (index == hits.Length - 1)
-                    {
-                        foreach (var death in pendingDeaths) Apply(death);
-                        pendingDeaths.Clear();
-                    }
-                });
-            }
+                    total.Hp = total.Shield = 0;
+                }
+            Pulse();
         }
 
-        void Apply(BattleEvent entry, Dictionary<UnitActorView, HitTotal> totals = null)
+        HitTotal Total(UnitActorView target)
+        {
+            if (!totals.TryGetValue(target, out var total)) totals.Add(target, total = new HitTotal());
+            return total;
+        }
+
+        void Pulse()
+        {
+            bool multi = hitPulses.Length > 1;
+            bool last = pulseIndex + 1 >= hitPulses.Length;
+            if (multi) stage.FlashRedScreen();
+            foreach (var (target, total) in totals)
+            {
+                int hp = total.Hp, shield = total.Shield;
+                if (multi)
+                {
+                    hp = total.HpParts[pulseIndex];
+                    shield = total.ShieldParts[pulseIndex];
+                    total.Hp += hp;
+                    total.Shield += shield;
+                    target.PreviewHit(last ? 0 : total.Hp, last ? 0 : total.Shield);
+                    if (pulseIndex > 0) stage.ShowMultiHit(target, pulseIndex + 1, total.Hp, total.Shield);
+                }
+                if (target.Alive) target.Play("hurt");
+                if (hp > 0) ShowDamage(target, hp, total.ElementBP);
+                if (shield > 0) stage.Number(target, "shield", "-" + shield, Color.cyan, .56f, -1, true);
+            }
+            if (last) ResolveStrike();
+            else pulseIndex++;
+        }
+
+        void ResolveStrike()
+        {
+            // Commit once, in the recorded order. A skip during a combo still sees this
+            // entire range at cursor, including paired shield, death and revive events.
+            int end = plan.Strikes[strikeIndex++].End;
+            while (cursor < end)
+            {
+                var entry = events[cursor++];
+                bool primary = plan.IsPrimary(entry);
+                if (primary && entry.Kind == EventKind.HitRolled) continue;
+                Apply(entry, shown: primary && totals.Count > 0);
+            }
+            pulseIndex = 0;
+            totals.Clear();
+        }
+
+        void ShowDamage(UnitActorView target, int loss, int elementBp)
+        {
+            var (palette, tint) = elementBp switch
+            {
+                < 10000 => ("gray", new Color(.76f, .80f, .86f)),
+                > 10000 => ("red", new Color(1f, .36f, .28f)),
+                _ => ("yellow", SandboxWidgets.Gold)
+            };
+            bool critical = rolls.TryGetValue(target.Id, out string prefix) && prefix.Contains("暴击");
+            stage.Number(target, palette, "-" + loss, tint, critical ? .78f : .62f);
+        }
+
+        void Apply(BattleEvent entry, bool shown = false)
         {
             if (entry.Kind == EventKind.HeroSkillActivated)
             {
@@ -504,18 +559,18 @@ namespace Aoqi.Runtime
             if (entry.TargetId == null) return;
             var target = stage[entry.TargetId];
             if (Showcase) target.SuppressControlVfx = true;
-            target.Apply(entry, deferHurt: totals != null);
+            target.Apply(entry, deferHurt: shown);
             void ImpactWord(string kind, string text, int lane = 0)
             {
                 if (clip == null || impactWords.Add((target, kind))) stage.Word(target, kind, text, lane);
             }
-            HitTotal Total()
-            {
-                if (!totals.TryGetValue(target, out var total)) totals.Add(target, total = new HitTotal());
-                return total;
-            }
             switch (entry.Kind)
             {
+                case EventKind.PotentialTriggered:
+                    string potential = (string)entry.Payload;
+                    stage.Word(target, null, potential, lane: 1);
+                    log($"<color=#5CE1FF>[{target.Name}]</color> 触发潜能 <color=#FFD459>【{potential}】</color>");
+                    break;
                 case EventKind.PassiveTriggered:
                     var passive = (PassiveActivation)entry.Payload;
                     log($"<color=#5CE1FF>[{target.Name}]</color> 触发被动 <color=#FFD459>【{passive.Name}】</color>");
@@ -526,12 +581,13 @@ namespace Aoqi.Runtime
                     var dot = (DotDamage)entry.Payload;
                     string dotName = StatName(dot.Kind);
                     stage.StatusWord(target, dot.Kind);
-                    stage.Number(target, "red", "-" + dot.Loss, new Color(1, .44f, .36f));
+                    if (dot.Loss > 0) stage.Number(target, "red", "-" + dot.Loss, new Color(1, .44f, .36f));
                     sound("hit");
-                    log($"<color=#5CE1FF>[{target.Name}]</color> 受到 <color=#FF8844>{dotName} -{dot.Loss}</color>");
+                    log($"<color=#5CE1FF>[{target.Name}]</color> 受到 <color=#FF8844>{dotName} {Math.Min(0, -dot.Loss)}</color>");
                     break;
                 case EventKind.ActionSkipped:
                     var control = (Stat)entry.Payload;
+                    ActionActorStarted?.Invoke(entry.TargetId);
                     // In the directed showcase the root is an off-screen sequencing device, not a
                     // gameplay status: never show a stun word over the Shadow Emperor.
                     if (Showcase) break;
@@ -545,7 +601,7 @@ namespace Aoqi.Runtime
                     break;
                 case EventKind.StatusDispelled:
                     var removed = (Status)entry.Payload;
-                    if (StatusMeta.IsPositiveBuff(removed.Key, removed.Value))
+                    if (!StatusMeta.IsNegative(removed.Key, removed.Value))
                     {
                         ImpactWord("dispel", "清除增益", lane: 1);
                         log($"<color=#5CE1FF>[{target.Name}]</color> 增益被 <color=#FFCE66>清除</color>");
@@ -553,13 +609,21 @@ namespace Aoqi.Runtime
                     else log($"<color=#5CE1FF>[{target.Name}]</color> 负面状态已 <color=#62F28A>净化</color>");
                     break;
                 case EventKind.LethalPrevented:
-                    stage.Word(target, "undying", "不灭意志", lane: 1);
+                    string guard = target.IsCultivation && target.ActiveStatuses.ContainsKey(Stat.DeathGuard)
+                        ? target.SuperSkill.Name : "不灭意志";
+                    stage.Word(target, guard == "不灭意志" ? "undying" : null, guard, lane: 1);
                     sound("heal");
-                    log($"<color=#5CE1FF>[{target.Name}]</color> 触发 <color=#FF9E3B>【不灭意志】</color> 锁血存活！");
+                    log($"<color=#5CE1FF>[{target.Name}]</color> 触发 <color=#FF9E3B>【{guard}】</color>，剩余生命 {target.Hp}");
                     break;
                 case EventKind.HitRolled:
                     var roll = (HitRoll)entry.Payload;
                     rolls[entry.TargetId] = (roll.Critical ? "暴击 " : "") + (roll.Blocked ? "格挡 " : "");
+                    if (roll.Immune)
+                    {
+                        stage.StatusWord(target, Stat.Immune);
+                        log($"<color=#5CE1FF>[{target.Name}]</color> <color=#FFE88A>免疫</color> 了本次攻击");
+                        break;
+                    }
                     if (!roll.Hit)
                     {
                         target.SlideBackward();
@@ -572,24 +636,13 @@ namespace Aoqi.Runtime
                 case EventKind.DamageResolved:
                     var damage = (Damage)entry.Payload;
                     string prefix = rolls.TryGetValue(entry.TargetId, out string p) ? p : "";
-                    bool isCrit = prefix.Contains("暴击");
-                    var (palette, tint) = damage.ElementBP switch
+                    if (entry.SkillKey is "reflect" or "counter" && entry.SourceId != actor?.Id)
                     {
-                        < 10000 => ("gray", new Color(.76f, .80f, .86f)),
-                        > 10000 => ("red", new Color(1f, .36f, .28f)),
-                        _ => ("yellow", SandboxWidgets.Gold)
-                    };
-                    float scale = isCrit ? .78f : .62f;
-                    // A scripted SurviveLethal reset can yield Loss 0; never pop a "-0" digit.
-                    if (totals == null && damage.Loss > 0) stage.Number(target, palette, "-" + damage.Loss, tint, scale);
-                    else if (damage.Loss > 0)
-                    {
-                        var total = Total();
-                        total.Hp += damage.Loss;
-                        total.Palette = palette;
-                        total.Tint = tint;
-                        total.Scale = scale;
+                        var source = stage[entry.SourceId];
+                        prefix = entry.SkillKey == "reflect" ? "反弹 " : "反击 ";
+                        if (impactWords.Add((source, entry.SkillKey))) stage.Word(source, entry.SkillKey, prefix.Trim(), lane: 1);
                     }
+                    if (!shown && damage.Loss > 0) ShowDamage(target, damage.Loss, damage.ElementBP);
                     string element = "";
                     if (damage.ElementBP > 10000)
                     {
@@ -601,20 +654,20 @@ namespace Aoqi.Runtime
                         ImpactWord("weak", "弱效", lane: 2);
                         element = "<color=#9EB2C7>[弱效]</color>";
                     }
-                    log($"<color=#5CE1FF>[{target.Name}]</color> 受到 {element}<color=#FF7A52>{prefix}-{damage.Loss}</color>");
+                    log($"<color=#5CE1FF>[{target.Name}]</color> 受到 {element}<color=#FF7A52>{prefix}{Math.Min(0, -damage.Loss)}</color>");
                     break;
                 case EventKind.Revived:
                 case EventKind.HealResolved:
                     var heal = (Change)entry.Payload;
                     int gained = heal.After - heal.Before;
-                    stage.Number(target, "green", "+" + gained, Color.green, .64f, 0);
+                    if (entry.Kind == EventKind.Revived) ImpactWord("revive", "复活", lane: 1);
+                    if (gained > 0) stage.Number(target, "green", "+" + gained, Color.green, .64f, 0);
                     log($"<color=#5CE1FF>[{target.Name}]</color> <color=#62F28A>{(entry.Kind == EventKind.Revived ? "复活 +" : "恢复生命 +")}{gained}</color>");
                     break;
                 case EventKind.ShieldChanged:
                     var shield = (Change)entry.Payload;
                     int diff = shield.After - shield.Before;
-                    if (totals != null && diff < 0) Total().Shield -= diff;
-                    else stage.Number(target, "shield", $"{diff:+0;-0;0}", Color.cyan, .56f, -1, true);
+                    if (diff > 0 || (!shown && diff < 0)) stage.Number(target, "shield", $"{diff:+0;-0;0}", Color.cyan, .56f, -1, true);
                     log($"<color=#5CE1FF>[{target.Name}]</color> <color=#5EE6FF>护盾 {diff:+0;-0;0}</color>");
                     break;
                 case EventKind.QiChanged:
@@ -626,24 +679,24 @@ namespace Aoqi.Runtime
                     if (statusChange.After.HasValue)
                     {
                         var st = statusChange.After.Value;
-                        if (UnitActorView.SpecialKey(st.Key) != null)
+                        if (UnitActorView.SpecialKey(st.Key) != null || StatusMeta.IsControl(st.Key) || StatusMeta.IsDoT(st.Key))
                         {
                             // Showcase root status (boss stun) stays invisible to the audience.
                             if (!Showcase)
                             {
                                 stage.StatusWord(target, st.Key);
-                                log($"<color=#5CE1FF>[{target.Name}]</color> 获得 <color=#FFD459>{StatName(st.Key)}（{st.Turns}回合）</color>");
+                                log($"<color=#5CE1FF>[{target.Name}]</color> 获得 <color=#FFD459>{StatusText(st)}</color>");
                             }
                             break;
                         }
-                        bool up = st.Value >= 0;
+                        bool up = !StatusMeta.IsNegative(st.Key, st.Value);
                         int idx = buffCount.TryGetValue(entry.TargetId, out int c) ? c : 0;
                         if (stage.Buff(target, st.Key, up, idx)) buffCount[entry.TargetId] = idx + 1;
-                        string sName = StatNames[(int)st.Key];
-                        log($"<color=#5CE1FF>[{target.Name}]</color> <color={(up ? "#FFB84D" : "#6EC6FF")}>{sName}{(up ? "↑" : "↓")}</color>");
+                        log($"<color=#5CE1FF>[{target.Name}]</color> <color={(up ? "#FFB84D" : "#6EC6FF")}>{StatusText(st)}</color>");
                     }
                     break;
                 case EventKind.Died:
+                    if (Showcase && clip != null) returnStart = Mathf.Max(returnStart, elapsed + UnitActorView.DeathDuration);
                     UnitDied?.Invoke(entry.TargetId);
                     log($"<color=#5CE1FF>[{target.Name}]</color> <color=#FF5A5A>阵亡</color>");
                     break;

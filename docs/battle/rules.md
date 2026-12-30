@@ -2,7 +2,7 @@
 
 本规格书面向 `Aoqi-Restart` **经典基础属性时代（无神属，`officialPetId ≤ 1600`）**，作为 `Aoqi.Core` 纯 C# 确定性战斗引擎、`Aoqi.Data` 数值换算与单元测试的唯一真源（SSOT）。
 
-> **v1 战斗基线迁移（Stage 5b 起）**：本文 v2 契约描述经典九宫格 `BattleEngine`（`ClassicBaseV2` / `CreateFiveKingsV1`）口径，仍用于序章教学战与旧版本回放。自 Stage 5b 起，**默认战斗入口与培养快照的权威基线切换为 [精灵培养体系v1.md](../progression/精灵培养体系v1.md)**：`BattleEngineV1`（规则版本 `CultivationV1`）采用 400 格矩阵 + 每宠先天隐藏属性 + 10 经典阵型多维加成 + 英雄入场光环 + 36 潜能（`RunWithPotentials`），战前/战中/战后统一读取 `PetStatCalculatorV1` 快照，并经 `BattleV1Compat.Adapt` 适配为旧 presentation 事件流供回放与结算 HP 提取。旧规则集与既有 `BattleRulesTests`（57 项）保持 100% 兼容；旧回放版本若与新引擎不兼容须显式提示。本文克制表/职业/公式作为 v1 数值校准的历史参照保留。
+> **v1 战斗基线迁移（Stage 5b 起）**：本文 v2 契约描述经典九宫格 `BattleEngine`（`ClassicBaseV2` / `CreateFiveKingsV1`）口径，仍用于序章教学战与旧版本回放。自 Stage 5b 起，**默认战斗入口与培养快照的权威基线切换为 [精灵培养体系v1.md](../progression/精灵培养体系v1.md)**：`BattleEngineV1`（规则版本 `CultivationV1`）采用 400 格矩阵 + 每宠先天隐藏属性 + 10 经典阵型多维加成 + 英雄入场光环 + 36 潜能（`RunWithPotentials`），战前/战中/战后统一读取 `PetStatCalculatorV1` 快照，由 `BattleV1Compat.Adapt` 生成回放事件，战后生命按结算结果和个人生命上限换算。普通沙盒、任务战、选敌和数值校准详见[经典技能与回放](classic-skills-v1.md)。旧规则集与既有 `BattleRulesTests`（57 项）保持 100% 兼容；旧回放版本若与新引擎不兼容须显式提示。本文克制表/职业/公式作为 v1 数值校准的历史参照保留。
 
 - **时代边界与版本渐进**：
   - **1.0 核心闭环（路线 B · Stage 1–2）**：3×3 九宫格（每方最多 5 宠）、10 大经典阵型（`P/M/G/C/E/H/D/S/W/Q`）、双方总速度定先手、按位交替出手、气势（初始 50 / 满 100 必放超杀）、普攻（物攻/魔攻）与超杀（超攻/超防）双通道结算、**官方完整 20 基础属性与原版克制表**、6 基础职业（预留英雄/召唤师职业枚举）、**官方 `petdata.json` 18 维种族值换算公式**、等级/进化 + 8 维天赋 + 经典星神快照（**无学习力**）、Boss 遭遇覆写剥离、Boss 克星机制原语、被动钩子与异常/控制/净化/反击/不灭意志。

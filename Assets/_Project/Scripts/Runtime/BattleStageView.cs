@@ -32,6 +32,7 @@ namespace Aoqi.Runtime
         internal float ViewHalfWidth => camera.orthographicSize * camera.aspect;
         internal UnitActorView this[string id] => actors[id];
         internal bool IsCutinActive => activeMovie && activeMovie.gameObject.activeInHierarchy;
+        internal bool HideOverlays => IsCutinActive || blackScreen.enabled;
         internal static Color TeamColor(Side side) => side == Side.A ? new Color(.31f, .89f, 1) : new Color(1, .56f, .41f);
 
         internal BattleStageView(Transform root, SandboxWidgets ui, ExternalAssetProvider assets)
@@ -168,10 +169,10 @@ namespace Aoqi.Runtime
                         cells.Add((feet, side, slot));
                     }
                     if (slot == 0) continue;
-                    string id = side.ToString() + slot;
-                    var unit = opening.Units.FirstOrDefault(item => item.Id == id);
+                    var unit = opening.Units.FirstOrDefault(item => item.Cell == cell && item.Id[0] == (side == Side.A ? 'A' : 'B'));
                     if (unit.Id != null)
-                        actors[id] = new UnitActorView(board, this, assets, unit, side, catalog[unit.TemplateId], feet, row);
+                        actors[unit.Id] = new UnitActorView(board, this, assets, unit, side, catalog[unit.TemplateId],
+                            feet, row, rules.Version == "CultivationV1");
                     if (!editing) continue;
                     Vector2 tag = feet - Vector2.up * .30f;
                     if (row == 2 && depth == 0) tag.x += Mathf.Sign(feet.x) * .13f;
@@ -184,6 +185,7 @@ namespace Aoqi.Runtime
 
         internal UnitActorView HitTestUnit(Vector2 screenPos)
         {
+            if (HideOverlays) return null;
             var system = UnityEngine.EventSystems.EventSystem.current;
             if (system && system.IsPointerOverGameObject()) return null;
             Vector2 point = field.InverseTransformPoint(camera.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, 10)));
@@ -191,7 +193,7 @@ namespace Aoqi.Runtime
             UnitActorView result = null;
             foreach (var unit in actors.Values)
             {
-                if (!unit.Alive) continue;
+                if (!unit.CanInspect) continue;
                 float distance = (point - unit.Center).sqrMagnitude;
                 if (distance > nearest) continue;
                 nearest = distance;
@@ -239,7 +241,13 @@ namespace Aoqi.Runtime
             foreach (var actor in actors.Values) actor.Settle();
         }
 
-        internal void SetSuperBlackScreen(bool active) => blackScreen.enabled = active;
+        internal void SetSuperBlackScreen(bool active)
+        {
+            if (blackScreen.enabled == active) return;
+            blackScreen.enabled = active;
+            Feedback.SetCutinMuted(HideOverlays);
+            foreach (var unit in actors.Values) unit.RefreshOverlays();
+        }
 
         internal void HideOthersForSuper(UnitActorView caster, IReadOnlyList<UnitActorView> targets)
         {
@@ -355,19 +363,6 @@ namespace Aoqi.Runtime
             });
         }
 
-        internal void Bolt(Vector2 from, Vector2 to, float duration, bool healing)
-        {
-            Vector2 path = to - from;
-            if (path.sqrMagnitude < .0001f || duration <= 0) return;
-            var bolt = Node(board, "Bolt", from);
-            bolt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(path.y, path.x) * Mathf.Rad2Deg);
-            Color tint = healing ? new Color(.2f, 1, .57f, .38f) : new Color(.2f, .8f, 1, .42f);
-            Draw(bolt, "Trail", assets.Pixel, BattleStageLayers.BoltTrail, Vector2.left * .36f, new Vector2(.92f, .1f), tint);
-            Draw(bolt, "Core", assets.Pixel, BattleStageLayers.BoltCore, Vector2.left * .26f, new Vector2(.64f, .03f), Color.white);
-            Draw(bolt, "Head", assets.Ring, BattleStageLayers.BoltHead, Vector2.zero, new Vector2(.18f, .31f), Color.white);
-            Animate(bolt, duration, progress => bolt.localPosition = from + path * progress);
-        }
-
         internal void Shake(float amplitude)
         {
             strength = amplitude;
@@ -402,7 +397,6 @@ namespace Aoqi.Runtime
         internal void Float(UnitActorView target, string value, Color color, int lane = 0) => Feedback.Float(target, value, color, lane);
         internal void ShowMultiHit(UnitActorView target, int hitCount, int totalHp, int totalShield) =>
             Feedback.ShowMultiHit(target, hitCount, totalHp, totalShield);
-        internal void Schedule(float delay, Action pulse) => Feedback.Schedule(delay, pulse);
         internal void FlashRedScreen() => Feedback.FlashRedScreen();
     }
 }

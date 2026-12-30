@@ -122,9 +122,10 @@ namespace Aoqi.Tests.EditMode
         [Test]
         public void AllFormsAndSixSlotException()
         {
-            foreach (var p in data.Pets.Values)
+            foreach (var pair in data.Pets)
             {
-                var pet = Pet(p.OfficialPetId, p.MaxLevel, 0, 0);
+                var p = pair.Value;
+                var pet = Pet(pair.Key, p.MaxLevel, 0, 0);
                 int initial = Compute(data, pet).CurrentPower;
                 pet.TalentValues[p.AttackChannel == "physical" ? 2 : 0] = 62;
                 Assert.AreEqual(initial, Compute(data, pet).CurrentPower);

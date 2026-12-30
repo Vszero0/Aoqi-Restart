@@ -156,11 +156,11 @@ namespace Aoqi.Tests.EditMode
         [Test]
         public void EveryFrozenFormCanReachCap()
         {
-            foreach (var form in data.Pets.Values)
+            foreach (int unitId in data.Pets.Keys)
             {
-                var p = service.AcquirePet(form.OfficialPetId,PetSourceV1.Story);
+                var p = service.AcquirePet(unitId,PetSourceV1.Story);
                 save.SharedExpPool = 100000000;
-                Assert.True(service.SpendSharedExp(p,100),form.OfficialPetId.ToString());
+                Assert.True(service.SpendSharedExp(p,100),unitId.ToString());
                 Assert.AreEqual(100,p.Level);
             }
         }
@@ -375,12 +375,13 @@ namespace Aoqi.Tests.EditMode
         [Test]
         public void AllPetsBornBound()
         {
-            foreach (var form in data.Pets.Values)
+            foreach (var pair in data.Pets)
             {
-                var gift = service.AcquirePet(form.OfficialPetId,PetSourceV1.UniqueFirstClear);
+                var form = pair.Value;
+                var gift = service.AcquirePet(pair.Key,PetSourceV1.UniqueFirstClear);
                 Assert.AreEqual(form.RecPotential,gift.BoundPotentialId);
                 Assert.AreEqual(0,gift.PotentialLevel);
-                var wild = service.AcquirePet(form.OfficialPetId,PetSourceV1.Wild);
+                var wild = service.AcquirePet(pair.Key,PetSourceV1.Wild);
                 Assert.Contains(wild.BoundPotentialId,form.SuitPotentials);
                 Assert.AreEqual(0,wild.PotentialLevel);
                 foreach (var born in new[] { gift, wild })

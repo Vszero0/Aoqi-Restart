@@ -787,8 +787,8 @@ namespace Aoqi.Runtime.UI
                 else infoExpFillRect.anchorMax = new Vector2(ratio, 1f);
             }
             if (infoExpText != null) infoExpText.text = progress.Text;
-            normalSkill = tpl?.NormalSkill;
-            superSkill = tpl?.SuperSkill;
+            normalSkill = ClassicSkillBook.Describe(tpl,false);
+            superSkill = ClassicSkillBook.Describe(tpl,true);
             if (infoSkillsText != null) infoSkillsText.text = normalSkill?.Name ?? "";
             if (visuals?.SuperSkill != null) visuals.SuperSkill.text = superSkill?.Name ?? "";
             if (visuals?.NormalCard != null)

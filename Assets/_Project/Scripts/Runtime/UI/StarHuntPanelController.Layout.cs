@@ -67,19 +67,16 @@ namespace Aoqi.Runtime.UI
             Place(ui.PetPower.rectTransform, 380, 81, PetPowerBanner.Width, 72);
             petPower = new PetPowerBanner(ui.PetPower.transform, cache);
 
-            var blue = cache.GetIcon("ui/minimaps/ui/official_pill_normal.png") ?? ui.Exchange.image.sprite;
-            var gold = cache.GetIcon("ui/kingroad/button.png") ?? ui.Exchange.image.sprite;
-            var navy = new Color32(11, 44, 137, 255);
-            // The blue plate has a glint above the rim. Align the faces with the two tray rows.
-            ActionButton(ui.Catch, "全部拾取", blue, 1519, 763, 176, navy, 6);
-            ActionButton(ui.Package, "星神背包", blue, 1719, 763, 176, navy, 6);
-            ActionButton(ui.OneKey, "一键猎星", gold, 1519, 926, 176);
-            ActionButton(ui.Leave, "离开", blue, 1719, 921, 176, navy, 6);
-            // The recess on pkg_bg is centered at (1232, 979), plus the frame offset (27, 10).
-            var batch = cache.GetIcon("ui/geniusreform/btn_extreme.png") ?? gold;
-            ActionButton(ui.AutoFusion, "一键吞噬星元", batch, 1158, 952, 202);
-            ActionButton(ui.Compound, "碎片合成", blue, 845, 945, 188, navy, 7);
-            ActionButton(ui.Hunt, "前往猎星", blue, 1499, 945, 188, navy, 7);
+            // Hunt bottom-right 4 buttons use P-V2-01 metallic official art with baked lettering.
+            SpriteButton(ui.Catch, 1518, 754, 176);
+            SpriteButton(ui.Package, 1720, 754, 191);
+            SpriteButton(ui.OneKey, 1518, 912, 176);
+            SpriteButton(ui.Leave, 1720, 912, 192);
+            // Package bottom bar uses P-V1-15 official buttons; AutoFusion uses the blank V1 red-gold plate.
+            ActionButton(ui.AutoFusion, "一键吞噬星元", ui.AutoFusion.image.sprite, 1108, 948, 302,
+                new Color32(110, 22, 5, 255), 0);
+            SpriteButton(ui.Compound, 838, 932, 118);
+            SpriteButton(ui.Hunt, 1511, 948, 264);
             BuildPackageControls();
             foreach (var button in new[] { ui.Close, ui.ModalClose, ui.Exchange })
                 Hover(button);
@@ -154,6 +151,15 @@ namespace Aoqi.Runtime.UI
             effect.Configure(button, 1.055f, .95f, 4, null, true, true, true);
         }
 
+        void SpriteButton(Button button, float x, float y, float width)
+        {
+            var face = button.image.sprite;
+            float height = face != null ? width * face.rect.height / face.rect.width : 80f;
+            Place((RectTransform)button.transform, x, y, width, height);
+            button.image.preserveAspect = true;
+            Hover(button);
+        }
+
         void ActionButton(Button button, string caption, Sprite face, float x, float y, float width,
             Color? outline = null, float captionOffset = 0)
         {
@@ -163,8 +169,8 @@ namespace Aoqi.Runtime.UI
             var label = Instantiate(ui.Gold, button.transform, false);
             label.name = "Caption";
             label.text = caption;
-            Place(label.rectTransform, 8, captionOffset, width - 16, height - 3);
-            Style(label, button == ui.AutoFusion ? 28 : 30, Color.white, TextAlignmentOptions.Center,
+            Place(label.rectTransform, 22, captionOffset, width - 44, height - 6);
+            Style(label, button == ui.AutoFusion ? 31 : 30, Color.white, TextAlignmentOptions.Center,
                 outline ?? new Color32(116, 44, 5, 255));
             Hover(button);
         }

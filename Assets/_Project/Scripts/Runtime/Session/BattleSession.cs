@@ -12,7 +12,9 @@ namespace Aoqi.Runtime
         internal static readonly string[] FormationCodes = { "P", "M", "G", "C", "E", "H", "D", "S", "W", "Q" };
         internal static readonly string[] FormationNames = { "物攻阵", "魔攻阵", "格挡阵", "暴击阵", "闪避阵", "命中阵", "物防阵", "超攻阵", "智慧阵", "奇迹阵" };
         static readonly string[] Presets = { "五王队 vs 梦之队混编", "五王队 vs 黄金圣龙", "神盾阿瑞斯 vs 碎空终结者" };
-        internal readonly RuleSet Rules = RuleSetFactory.CreateFiveKingsV1();
+        readonly RuleSet legacyRules = RuleSetFactory.CreateFiveKingsV1();
+        internal readonly BattleRuleSetV1 SandboxRules;
+        internal RuleSet Rules => SandboxRules.Rules;
         internal readonly UnitCatalog Catalog;
         internal readonly int[] Roster;
         readonly BattleLaunchConfig sandbox = new();
@@ -27,15 +29,18 @@ namespace Aoqi.Runtime
         internal string PresetName => ActiveTransition?.Title ?? Presets[Current.PresetIndex];
         int lastPreset;
 
-        internal BattleSession(UnitCatalog catalog)
+        internal BattleSession(UnitCatalog catalog, CultivationV1Catalog data)
         {
             Catalog = catalog;
-            Roster = catalog.Keys.OrderBy(id => id).ToArray();
+            SandboxRules = RuleSetFactory.CreateCultivationV1(data);
+            Roster = catalog.Keys.Where(id => data.Pets.ContainsKey(id) &&
+                data.Pets[id].OfficialPetId == catalog[id].OfficialPetId).OrderBy(id => id).ToArray();
             ApplyPreset(0);
         }
 
         internal BattleInput StartCampaign(BattleTransitionRequest request)
         {
+            prepared.Clear();
             var flow = GameFlowManager.Instance;
             BattleInput input;
             if (request.IsPrologueVision)
@@ -46,7 +51,7 @@ namespace Aoqi.Runtime
                     visionCatalog = CatalogReader.Merge(Catalog, System.IO.File.ReadAllText(visionPath));
                 // The showcase sequence (five opening supers, rooted boss, tuned killing HP) is
                 // fully data-driven in the Vision roster JSON and BuildPrologueVisionInput.
-                input = BattleSaveBridge.BuildPrologueVisionInput(visionCatalog, Rules, request.Seed);
+                input = BattleSaveBridge.BuildPrologueVisionInput(visionCatalog, legacyRules, request.Seed);
             }
             else
             {
@@ -62,7 +67,7 @@ namespace Aoqi.Runtime
                 }
                 else
                 {
-                    input = BattleSaveBridge.BuildCampaignInput(flow.ActiveSave, Catalog, Rules, flow.ProgressionConfig,
+                    input = BattleSaveBridge.BuildCampaignInput(flow.ActiveSave, Catalog, legacyRules, flow.ProgressionConfig,
                         request.FormationA, request.FormationB, request.TeamAPetInstanceIds, request.TeamAUnitIds,
                         request.TeamBUnitIds, request.TeamBLevels, request.Seed, flow.Cultivation,
                         request.TeamBIsBoss, request.TeamBBossHpMultiplierBP);
@@ -129,7 +134,11 @@ namespace Aoqi.Runtime
                 ? new TeamSpec(FormationCodes[Current.FormationB],
                     new UnitSpec(1, enemies[0], isBossEncounter: true, bossHpMultiplierBP: 25000))
                 : Team(Current.FormationB, enemies);
-            return new BattleInput(Team(Current.FormationA, Current.TeamA), teamB, Rules, Catalog, overrideSeed ?? Current.Seed);
+            var raw = new BattleInput(Team(Current.FormationA, Current.TeamA), teamB, Rules, Catalog, overrideSeed ?? Current.Seed);
+            var prep = BattleSaveBridge.BuildSandboxV1(raw, SandboxRules);
+            foreach (var stale in prepared.Keys.Where(i => i != LastLaunchedInput).ToArray()) prepared.Remove(stale);
+            prepared[prep.Carrier] = prep;
+            return prep.Carrier;
         }
 
         // Previewing edits must never replace the replay snapshot.
@@ -181,8 +190,9 @@ namespace Aoqi.Runtime
                         var heal = (Change)entry.Payload;
                         contributions[entry.SourceId] += heal.After - heal.Before;
                         break;
+                    case EventKind.DotDamageResolved:
                     case EventKind.DamageResolved:
-                        int loss = ((Damage)entry.Payload).Loss;
+                        int loss = entry.Payload is DotDamage dot ? dot.Loss : ((Damage)entry.Payload).Loss;
                         contributions[entry.SourceId] += loss;
                         if (entry.SourceId[0] == 'A') result.TeamATotalDamage += loss;
                         else result.TeamBTotalDamage += loss;

@@ -23,6 +23,8 @@ namespace Aoqi.Runtime
         int lastFrameIndex = -1, lastFlameIndex = -1;
         bool hurt, flashing, charged, dying;
         float elapsed, auraTime, deathFade, slideTime, blinkAlpha = 1f;
+        float pauseAt, pauseRemaining;
+        int previewLoss, previewAbsorbed;
         internal const float DeathDuration = .80f;
         int overlayHideCount;
         bool spendingQi;
@@ -32,18 +34,23 @@ namespace Aoqi.Runtime
         float statusTime;
         Stat activeEffect;
         int statusFrame;
-        static readonly Stat[] Priority = { Stat.Stun, Stat.Sleep, Stat.Burn, Stat.Freeze, Stat.Poison, Stat.Immune };
+        static readonly Stat[] Priority = { Stat.Stun, Stat.Sleep, Stat.Frozen, Stat.Burn, Stat.Freeze, Stat.Poison, Stat.Immune };
         internal string Id => Opening.Id;
         internal UnitTemplate Template { get; }
+        internal bool IsCultivation { get; }
+        internal Skill NormalSkill { get; }
+        internal Skill SuperSkill { get; }
         internal InitialUnit Opening { get; }
-        internal int Hp => hp;
+        internal Snapshot<int> LivePanel { get; private set; }
+        internal int Hp => Mathf.Max(0, hp - previewLoss);
         internal int MaxHp => maxHp;
-        internal int Shield => shield;
+        internal int Shield => Mathf.Max(0, shield - previewAbsorbed);
         internal int Qi => qi;
         internal float BarOffsetY => barOffsetY;
         // World-unit height of the rendered idle body; feedback rig offsets scale with this so 2.2x bosses get proportionate anchors.
         internal float BodyHeightUnits => bodyHeightUnits;
         internal bool Alive => hp > 0;
+        internal bool CanInspect => Alive && root.gameObject.activeInHierarchy && root.localScale.x > 0 && blinkAlpha >= .95f;
         internal bool SuppressControlVfx { get; set; }
         internal int StatusVersion { get; private set; }
         internal IReadOnlyDictionary<Stat, Status> ActiveStatuses => statuses;
@@ -53,24 +60,29 @@ namespace Aoqi.Runtime
         internal readonly bool IsMagicNormal;
         internal readonly Vector2 Home;
         internal float Facing => Team == Side.A ? 1 : -1;
-        internal Vector2 Center => (Vector2)root.localPosition + Vector2.up * (bodyHeightUnits * .48f);
+        internal Vector2 Feet => root.localPosition;
+        internal Vector2 Center => Feet + Vector2.up * (bodyHeightUnits * .48f);
         internal Sprite Portrait => assets.Portrait(template, Team);
         internal Sprite SuperName => assets.SuperName(template);
         internal ActionClip Skill(string action) => assets.Skill(template, action);
         internal ActionClip Action(string action) => assets.Action(template, Team, action);
 
         internal UnitActorView(Transform board, BattleStageView stage, ExternalAssetProvider assets,
-            InitialUnit unit, Side side, UnitTemplate model, Vector2 feet, int row)
+            InitialUnit unit, Side side, UnitTemplate model, Vector2 feet, int row, bool isCultivation)
         {
             this.assets = assets;
             this.stage = stage;
             Template = model;
             Opening = unit;
+            LivePanel = unit.Panel;
             baseOrder = BattleStageLayers.UnitRowBase + row * BattleStageLayers.UnitRowStride;
             Home = feet;
             Team = side;
             template = unit.TemplateId;
-            IsMagicNormal = model.NormalSkill.Effects.Any(e => e.Type == Primitive.Damage && e.Channel == Channel.Magic);
+            IsCultivation = isCultivation;
+            NormalSkill = isCultivation ? Data.ClassicSkillBook.Describe(model, false) : model.NormalSkill;
+            SuperSkill = isCultivation ? Data.ClassicSkillBook.Describe(model, true) : model.SuperSkill;
+            IsMagicNormal = NormalSkill.Effects.Any(e => e.Type == Primitive.Damage && e.Channel == Channel.Magic);
             Melee = model.Role is Role.肉盾 or Role.利爪 or Role.平衡 || (model.Role is Role.英雄 or Role.召唤师 && !IsMagicNormal);
             Name = side + "·" + model.Name;
             hp = unit.Hp;
@@ -154,10 +166,10 @@ namespace Aoqi.Runtime
         void Refresh(bool refreshStatuses = true)
         {
             if (!dying) art.color = ArtTint;
-            float hpRatio = Mathf.Clamp01((float)hp / maxHp);
-            float shieldRatio = Mathf.Clamp01((float)shield / maxHp);
+            float hpRatio = Mathf.Clamp01((float)Hp / maxHp);
+            float shieldRatio = Mathf.Clamp01((float)Shield / maxHp);
             float qiRatio = Mathf.Clamp01(qi / 100f);
-            bool hasShield = shield > 0 && hp > 0;
+            bool hasShield = Shield > 0 && Hp > 0;
             if (officialHud)
             {
                 const float s = .64f;
@@ -200,7 +212,9 @@ namespace Aoqi.Runtime
                 }
             if (selected == activeEffect) return;
             activeEffect = selected;
-            var next = selected == default ? null : assets.Effect("status_" + SpecialKey(selected));
+            // The ice animation is shared. Keep the control and the frostbite callouts distinct.
+            var effectKey = selected == Stat.Frozen ? "freeze" : SpecialKey(selected);
+            var next = effectKey == null ? null : assets.Effect("status_" + effectKey);
             statusClip = next;
             RefreshOverlays();
             if (next == null) return;
@@ -248,14 +262,15 @@ namespace Aoqi.Runtime
             SetBlinkAlpha(1f);
             Move(Vector2.zero);
             Sort(baseOrder);
+            Refresh(false);
         }
 
-        void UpdatePanel() => panel.gameObject.SetActive(Alive && !stage.IsCutinActive && overlayHideCount == 0 && blinkAlpha >= .95f);
+        void UpdatePanel() => panel.gameObject.SetActive(Alive && !stage.HideOverlays && overlayHideCount == 0 && blinkAlpha >= .95f);
 
         internal void RefreshOverlays()
         {
             UpdatePanel();
-            statusFx.enabled = statusClip != null && !stage.IsCutinActive;
+            statusFx.enabled = statusClip != null && !stage.HideOverlays;
         }
 
         internal void PushOverlayHide()
@@ -289,8 +304,10 @@ namespace Aoqi.Runtime
             art.transform.localPosition = Vector3.zero;
         }
 
-        internal void Play(string action)
+        internal void Play(string action, float jumpAt = 0, float travelTime = 0)
         {
+            pauseAt = jumpAt;
+            pauseRemaining = travelTime;
             if (action == "hurt") slideTime = 0;
             if (hurt || action == "hurt") art.transform.localPosition = Vector3.zero;
             elapsed = 0;
@@ -299,6 +316,15 @@ namespace Aoqi.Runtime
             motionTimeline = action == "super" ? VisualConfig.SuperTimeline :
                 action == "normal" ? VisualConfig.NormalTimeline : null;
             UpdateMotion(0);
+        }
+
+        // Bubble frames preview a cumulative loss. Authoritative HP, shields and
+        // death/revive state still come solely from the recorded event stream.
+        internal void PreviewHit(int lost, int absorbed)
+        {
+            previewLoss = lost;
+            previewAbsorbed = absorbed;
+            Refresh(false);
         }
 
         internal void Apply(BattleEvent entry, bool animate = true, bool deferHurt = false)
@@ -349,8 +375,11 @@ namespace Aoqi.Runtime
                     slideTime = 0;
                     deathFade = DeathDuration;
                     if (animate)
-                        stage.Effect(assets.Effect("death_wing"), Home + Vector2.up * barOffsetY, 1.15f, 1f);
+                        stage.Effect(assets.Effect("death_wing"), Feet + Vector2.up * barOffsetY, 1.15f, 1f);
                     break;
+                case EventKind.PanelChanged:
+                    LivePanel = (Snapshot<int>)entry.Payload;
+                    return;
                 case EventKind.StatusDispelled:
                     statuses.Remove(((Status)entry.Payload).Key);
                     StatusVersion++;
@@ -381,6 +410,8 @@ namespace Aoqi.Runtime
         {
             motion = null;
             hurt = flashing = dying = false;
+            previewLoss = previewAbsorbed = 0;
+            pauseRemaining = 0;
             art.transform.localPosition = Vector3.zero;
             SetSuperHidden(false);
             overlayHideCount = 0;
@@ -446,6 +477,12 @@ namespace Aoqi.Runtime
 
         void UpdateMotion(float delta)
         {
+            if (pauseRemaining > 0 && elapsed + delta > pauseAt)
+            {
+                float paused = Mathf.Min(pauseRemaining, elapsed + delta - pauseAt);
+                delta -= paused;
+                pauseRemaining -= paused;
+            }
             elapsed += delta;
             if (motion != null && elapsed >= motion.Duration)
             {

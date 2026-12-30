@@ -5,7 +5,7 @@ using System.Linq;
 namespace Aoqi.Core
 {
     public enum EncounterV1 { Standard, Tutorial, Boss }
-    public enum StatusV1 { Stun, Sleep, Immunity, Dot, Regen, Counter, DeathGuard, Revive, DamageUp, Reduction, Vulnerability, StatsUp, StatsDown, Blind, DodgeDown, Freeze, Confusion, Paralysis }
+    public enum StatusV1 { Stun, Sleep, Immunity, Dot, Regen, Counter, DeathGuard, Revive, DamageUp, Reduction, Vulnerability, StatsUp, StatsDown, Blind, DodgeDown, Freeze, Confusion, Paralysis, Modifier, Taunt, Reflect, Bloodline, Awaken, Drumstick, BossEvade, RoastFish }
     public enum PhaseV1 { Entry, RoundStart, BeforeAction, Immunity, Attack, Defense, FullHp, Damage,
         Lethal, Additional, Attacker, Defender, CastEnd, RoundEnd }
     public enum EventV1 { Opening, Entry, Speed, Initiative, Round, Action, Skip, Roll, Segment, Extra, Counter,
@@ -14,14 +14,33 @@ namespace Aoqi.Core
     public sealed class BuffV1
     {
         public StatusV1 Kind;
+        // A stat-specific buff must never fall back to all stats or affect initiative.
+        public Stat? Attribute;
+        public string Family;
         public bool Dispellable = true;
         public int Id, Value, Priority, PotentialId, Turns = 1, Stacks = 1;
         public BuffV1 Copy() => (BuffV1)MemberwiseClone();
     }
 
+    // Mechanics whose timing or calculations require more than the ordered effect list.
+    public enum Technique
+    {
+        None, Insight, HuntClaws, Despair, Learn, SuperFocus, Feast, ConvertGuard, DrainPair, Bloodline,
+        Repair, LastStand, WoundedCrit, Riposte, Frost, Stun, Reflect, BreakArmor, Rage,
+        Curse, DrainLife, Confuse, Recharge, NightBlade, Nightmare, Awaken, AwakenedGuard, Archer,
+        Paralyze, DragonChill, DragonBurst, HealStars, Judgement, Verdict, StealAttack, BossSlayer,
+        BossCrit, BossBlock, BossBurst, BossTransform, BossEvasionDown, BossEvade, ExposeBoss, AccurateShot,
+        PiercingShot, CannonCharge, CannonBurst, BladeCharge, Execute, WaterCrit, PierceArmor,
+        SacredGuard, Escalate, SlayerBurst
+    }
+
     public sealed class SkillV1
     {
-        public string Id;
+        public string Id, Description;
+        public Technique Technique;
+        public int Parameter;
+        // Immutable effects in their original order, including individual selectors and conditions.
+        public Effect[] Effects = Array.Empty<Effect>();
         public Target Target = Target.Enemy;
         public Channel? Channel;
         public int PowerBp = 10000, ExtraDamage, Shield;
@@ -30,6 +49,7 @@ namespace Aoqi.Core
         {
             var copy = (SkillV1)MemberwiseClone();
             copy.Weights = Weights.ToArray();
+            copy.Effects = Effects.ToArray();
             copy.Apply = Apply.Select(b => b.Copy()).ToArray();
             return copy;
         }
@@ -39,9 +59,10 @@ namespace Aoqi.Core
     // Frozen by the Data bridge before each run. Panel uses chapter 2 order.
     public sealed class EntryV1
     {
-        public bool PotentialSuspended;
+        public bool PotentialSuspended, StarSpirit;
         public string InstanceId;
         public EncounterV1 Encounter;
+        public int Level = 100, StarPower, PersonalMaxHp;
         public int PetId, Cell, Job, PotentialId, PotentialLevel, Power, HeroIncrement;
         public Element Element;
         public int[] Panel;
@@ -87,6 +108,7 @@ namespace Aoqi.Core
         public bool Alive => Hp > 0;
         public int Speed { get; internal set; }
         internal int BaseSpeed;
+        internal readonly Dictionary<object,int> Uses = new();
         internal readonly List<ActiveV1> Active = new();
         public IReadOnlyList<ActiveV1> Statuses => Active.AsReadOnly();
         internal FighterV1(Side side, EntryV1 entry)
@@ -118,13 +140,17 @@ namespace Aoqi.Core
     public struct BattleEventV1
     {
         public EventV1 Kind;
+        public int? EffectIndex;
         public int Seq, Parent, Round, Action, SourceCell, TargetCell, Segment, ElementBp;
         public string Source, Target, Skill, Reason, ImmunitySource;
+        public Snapshot<Snapshot<string>> TargetsByEffect;
+        public Snapshot<int> UpdatedPanel;
         public long DrawCount, Amount;
         public int HitRoll, CritRoll, BlockRoll, HitBp, CritBp, BlockBp;
         public bool Hit, Critical, Blocked;
         public int BuffId, PotentialId, Stacks, Turns, AppliedSeq, Value, Priority;
         public StatusV1? Status;
+        public Stat? Attribute;
         public ValuesV1 Before, After;
         public bool IsSummary => Kind == EventV1.EndAction;
         public ValuesV1 Delta => new ValuesV1(After, Before);

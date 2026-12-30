@@ -15,6 +15,7 @@ namespace Aoqi.Core
         readonly HashSet<FighterV1> spent = new();
         Side first;
         int round, action;
+        int? effectIndex;
         string skillId;
         bool started;
 
@@ -36,10 +37,14 @@ namespace Aoqi.Core
             ValuesV1? before = null, string reason = null, long amount = 0, BattleEventV1 e = default)
         {
             e.Kind = kind;
+            if (kind == EventV1.Speed || kind == EventV1.Status && reason != "tick" &&
+                e.Status is StatusV1.Modifier or StatusV1.Blind or StatusV1.DodgeDown)
+                e.UpdatedPanel = LivePanel(target);
             e.Seq = events.Count + 1;
             e.Parent = parent;
             e.Round = round;
             e.Action = action;
+            e.EffectIndex = effectIndex;
             e.DrawCount = rng.DrawCount;
             e.Source = actor?.Id;
             e.SourceCell = actor?.Cell ?? 0;
@@ -65,7 +70,7 @@ namespace Aoqi.Core
             {
                 int id = Emit(EventV1.Potential,parent,ctx.Owner,target,reason:"dispel",
                     e:new BattleEventV1 { PotentialId=ctx.Owner.Entry.PotentialId, BuffId=ctx.BaseBuff });
-                foreach (var item in Ordered(target.Active).Where(x => x.Buff.Dispellable && !Negative(x.Buff.Kind)).ToArray())
+                foreach (var item in Ordered(target.Active).Where(x => x.Buff.Dispellable && !Harmful(x.Buff)).ToArray())
                     Remove(id,target,item,"dispel");
             };
             ctx.Round = round;
@@ -119,6 +124,7 @@ namespace Aoqi.Core
                 spent.Clear();
                 int root = Emit(EventV1.Round, opening);
                 Hook(PhaseV1.RoundStart, root, new PotentialContextV1());
+                foreach (var u in units.Where(x => x.Alive)) StartRoundSkills(root,u);
                 Side next = first;
                 while (!Over)
                 {
@@ -147,15 +153,21 @@ namespace Aoqi.Core
             var allies = alive.Where(x => x.Side == actor.Side);
             if (type == Target.Self) return new[] { actor };
             if (type == Target.AllyAll) return allies;
+            if (type == Target.AllyDead) return units.Where(x => !x.Alive && x.Side == actor.Side).OrderBy(x => x.Cell).Take(1);
             if (type == Target.AllyLow) return allies.OrderBy(x => (decimal)x.Hp / x.MaxHp).Take(1);
             var enemies = alive.Where(x => x.Side != actor.Side).ToArray();
-            if (type == Target.EnemyRandom) return new[] { enemies[rng.NextInt(enemies.Length)] };
+            if (type == Target.EnemyAll) return enemies;
+            var forced = enemies.Where(x => Find(x,StatusV1.Taunt) != null).ToArray();
+            var pool = forced.Length > 0 ? forced : enemies;
+            if (type == Target.EnemyRandom) return new[] { pool[rng.NextInt(pool.Length)] };
             int Row(FighterV1 x) => Grid.Position(x.Cell).row;
             int Depth(FighterV1 x) => Grid.Position(x.Cell).depth;
-            var primary = enemies.OrderBy(x => Math.Abs(Row(actor) - Row(x))).ThenBy(Row).ThenBy(Depth).First();
+            var primary = pool.OrderBy(x => Math.Abs(Row(actor) - Row(x))).ThenBy(Row).ThenBy(Depth).First();
             return type switch
             {
                 Target.Enemy => new[] { primary },
+                Target.EnemyBehind => new[] { enemies.FirstOrDefault(x => Row(x)==Row(primary) &&
+                    Depth(x)==Depth(primary)+1) ?? primary },
                 Target.EnemyRow => enemies.Where(x => Row(x) == Row(primary)),
                 Target.EnemyCol => enemies.Where(x => Depth(x) == Depth(primary)),
                 _ => throw new ArgumentException(nameof(type))
@@ -188,7 +200,13 @@ namespace Aoqi.Core
             int cast = Emit(EventV1.Action, root, actor, actor, before, friend != null ? "confusion" : super ? "super" : "normal",e:Info(control));
             if (friend != null) Remove(cast,actor,control,"consumed");
             if (super) Qi(cast,actor,actor,-100,"super");
-            foreach (var target in friend == null ? Targets(actor,skill.Target).ToArray() : new[] { friend })
+            OnCast(cast,actor,skill);
+            if (skill.Effects.Length != 0)
+            {
+                RunEffects(cast,actor,skill,super,friend);
+                effectIndex = null;
+            }
+            else foreach (var target in friend == null ? Targets(actor,skill.Target).ToArray() : new[] { friend })
             {
                 if (!actor.Alive || !target.Alive) continue;
                 if (friend != null || actor.Side != target.Side && skill.PowerBp > 0)
@@ -202,6 +220,7 @@ namespace Aoqi.Core
             }
             if (actor.Alive)
             {
+                AfterCast(cast,actor,skill);
                 Hook(PhaseV1.CastEnd,cast,new PotentialContextV1 { Actor = actor, Super = super });
                 if (!super) Qi(cast,actor,actor,50,"normal");
             }
@@ -215,26 +234,29 @@ namespace Aoqi.Core
             _ => actor.Entry.Job is 2 or 4 or 8 ? 2 : 0
         };
 
-        void Strike(int cast, FighterV1 a, FighterV1 t, SkillV1 skill, bool super)
+        bool Strike(int cast, FighterV1 a, FighterV1 t, SkillV1 skill, bool super, Effect effect = null)
         {
             var ar = a.Entry.Rates;
             var tr = t.Entry.Rates;
             var roll = new BattleEventV1
             {
                 HitRoll = rng.NextInt(), CritRoll = rng.NextInt(), BlockRoll = rng.NextInt(),
-                HitBp = Threshold(9500 + ar.HitBP - tr.DodgeBP - Math.Min(8000,Sum(a,StatusV1.Blind))
-                    + Math.Min(8000,Sum(t,StatusV1.DodgeDown))),
-                CritBp = Threshold(500 + ar.CritBP - tr.AntiCritBP),
-                BlockBp = Threshold(tr.BlockBP - ar.BreakBP),
+                HitBp = Aim(a) - Evasion(t),
+                CritBp = CriticalRate(a) - tr.AntiCritBP,
+                BlockBp = BlockRate(t) - ar.BreakBP,
                 ElementBp = rules.ElementMatrix[(int)a.Entry.Element][(int)t.Entry.Element]
             };
-            roll.Hit = roll.HitRoll < roll.HitBp;
-            int index = AttackIndex(a, skill.Channel ?? (super ? Channel.Super : (Channel?)null));
-            var ctx = new PotentialContextV1 { Actor = a, Target = t, Super = super, PowerBp = skill.PowerBp,
-                Attack = StatValue(a,a.Entry.Panel[index]), Defense = StatValue(t,t.Entry.Panel[index+1]), ExtraDamage = skill.ExtraDamage,
+            int index = AttackIndex(a, effect?.Channel ?? skill.Channel ?? (super ? Channel.Super : (Channel?)null));
+            var ctx = new PotentialContextV1 { Actor = a, Target = t, Super = super, PowerBp = effect?.Value ?? skill.PowerBp,
+                Attack = Attribute(a,index), Defense = Attribute(t,index+1), ExtraDamage = skill.ExtraDamage,
                 DamageBp = a.Entry.DamageBp + Sum(a,StatusV1.DamageUp) +
                     (t.Entry.Encounter == EncounterV1.Boss ? a.Entry.BossDamageBp : 0),
                 ReductionBp = t.Entry.ReductionBp + Sum(t,StatusV1.Reduction) - Sum(t,StatusV1.Vulnerability) };
+            bool alternate = ConfigureStrike(cast,a,t,skill,ctx,ref roll);
+            roll.HitBp = Threshold(roll.HitBp);
+            roll.CritBp = Threshold(roll.CritBp);
+            roll.BlockBp = Threshold(roll.BlockBp);
+            roll.Hit = roll.HitRoll < roll.HitBp;
             if (roll.Hit)
             {
                 var immunity = Find(t, StatusV1.Immunity);
@@ -252,13 +274,14 @@ namespace Aoqi.Core
             ctx.Critical = roll.Critical = effective && roll.CritRoll < roll.CritBp;
             ctx.Blocked = roll.Blocked = effective && roll.BlockRoll < roll.BlockBp;
             int hit = Emit(EventV1.Roll,cast,a,t,e:roll);
-            if (!effective) return;
+            if (!effective) return false;
             Hook(PhaseV1.Attack,hit,ctx);
             Hook(PhaseV1.Defense,hit,ctx);
             Hook(PhaseV1.FullHp,hit,ctx);
             Hook(PhaseV1.Damage,hit,ctx);
             long total = Calculate(rules,ctx.Attack,ctx.Defense,ctx.PowerBp,roll.ElementBp,
                 roll.Critical,roll.Blocked,ctx.ReductionBp,ctx.DamageBp);
+            if (alternate && skill.Technique == Technique.Execute) total = (long)t.Hp + t.Shield;
             long remainder = total;
             for (int i = 0; i < skill.Weights.Length && t.Alive; i++)
             {
@@ -275,12 +298,17 @@ namespace Aoqi.Core
                 if (t.Alive && ctx.ExtraDamage > 0) Hurt(EventV1.Extra,hit,a,t,ctx.ExtraDamage);
             }
             if (t.Alive) Qi(hit,a,t,roll.Blocked ? 35 : 25,roll.Blocked ? "block" : "hit");
-            Support(hit,a,t,skill);
-            Hook(PhaseV1.Attacker,hit,ctx);
-            if (!t.Alive) return;
+            if (skill.Effects.Length == 0) Support(hit,a,t,skill);
+            OnImpact(hit,a,t,skill,alternate,ctx.HpLoss);
+            if (a.Alive) Hook(PhaseV1.Attacker,hit,ctx);
+            if (!t.Alive) return true;
             Hook(PhaseV1.Defender,hit,ctx);
+            var reflect = Find(t,StatusV1.Reflect);
+            if (reflect != null && a.Alive && ctx.HpLoss > 0)
+                Hurt(EventV1.Counter,hit,t,a,Scale(ctx.HpLoss,reflect.Buff.Value),buff:reflect);
             foreach (var counter in Ordered(t.Active).Where(x => x.Buff.Kind == StatusV1.Counter).ToArray())
                 if (a.Alive) Hurt(EventV1.Counter,hit,t,a,counter.Buff.Value,buff:counter);
+            return true;
         }
     }
 }

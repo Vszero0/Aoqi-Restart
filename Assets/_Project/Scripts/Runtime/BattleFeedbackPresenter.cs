@@ -19,7 +19,6 @@ namespace Aoqi.Runtime
         readonly BattleStageView stage;
         readonly ExternalAssetProvider assets;
         readonly Image redScreen;
-        readonly List<(double time, Action pulse)> pending = new();
         readonly Dictionary<string, Combo> combos = new();
         readonly Dictionary<(UnitActorView target, Stat stat, bool up), double> statusPopEnds = new();
         readonly Dictionary<(UnitActorView, FeedbackSlot, int), (Transform node, Rect bounds)> active = new();
@@ -55,11 +54,16 @@ namespace Aoqi.Runtime
         internal void SetCutinMuted(bool muted)
         {
             if (layer) layer.gameObject.SetActive(!muted);
+            if (muted)
+            {
+                redTime = 0;
+                redScreen.gameObject.SetActive(false);
+            }
         }
 
         internal void Reset()
         {
-            pending.Clear();
+            SetCutinMuted(false);
             combos.Clear();
             statusPopEnds.Clear();
             active.Clear();
@@ -95,11 +99,11 @@ namespace Aoqi.Runtime
                 "strong" or "weak" => FeedbackSlot.Feet,
                 "crit" => FeedbackSlot.Crit,
                 "dodge" or "block" => FeedbackSlot.SideFront,
-                "counter" => FeedbackSlot.SideBack,
+                "counter" or "reflect" => FeedbackSlot.SideBack,
                 _ => FeedbackSlot.Status
             };
             int index = slot == FeedbackSlot.Status && kind != null ? StringComparer.Ordinal.GetHashCode(kind) : 0;
-            var sprite = assets.Word(kind);
+            var sprite = kind == null ? null : assets.Word(kind);
             if (kind == "block")
                 stage.Effect(assets.Effect("block_shield"), BattleFeedbackRig.Anchor(target, FeedbackSlot.SideFront), 1.7f, target.Facing);
             if (!sprite)
@@ -218,10 +222,22 @@ namespace Aoqi.Runtime
 
         internal bool Buff(UnitActorView target, Stat stat, bool up, int slotIndex = 0)
         {
-            if (!layer || stat < Stat.PAtk || stat > Stat.Taunt || stat == Stat.Speed) return false;
+            if (!layer || !BeginStatusPop(target, stat, up)) return false;
+            var icon = stat switch
+            {
+                Stat.PAtkFlat => Stat.PAtk, Stat.PDefFlat => Stat.PDef, Stat.MAtkFlat => Stat.MAtk,
+                Stat.MDefFlat => Stat.MDef, Stat.SAtkFlat => Stat.SAtk, Stat.SDefFlat => Stat.SDef, _ => stat
+            };
             string dir = up ? "up" : "dn";
-            var spr = assets.Hud($"buff_pop_{(int)stat}_{dir}");
-            if (!spr || !BeginStatusPop(target, stat, up)) return false;
+            var spr = icon >= Stat.PAtk && icon <= Stat.Taunt && icon != Stat.Speed
+                ? assets.Hud($"buff_pop_{(int)icon}_{dir}") : null;
+            if (!spr)
+            {
+                string suffix = icon <= Stat.DamageReduce || icon is Stat.AllStats or Stat.DamageUp ? (up ? "↑" : "↓") : "";
+                Float(target, BattlePlaybackController.StatName(stat) + suffix, up ? SandboxWidgets.Gold : Color.cyan,
+                    1, FeedbackSlot.Buff, slotIndex);
+                return true;
+            }
             var node = stage.Draw(layer, "BuffPop", spr, BattleStageLayers.FeedbackBuff + slotIndex, Vector2.zero, Vector2.one, Color.white);
             float factor = Mathf.Min(.64f, Mathf.Min(.36f / spr.bounds.size.x, .46f / spr.bounds.size.y) / 1.15f);
             float travelY = up ? .08f : -.08f;
@@ -285,7 +301,7 @@ namespace Aoqi.Runtime
                 stage.AddAnimation(delta =>
                 {
                     combo.Age += delta;
-                    if (combo.Age >= 1.04f)
+                    if (combo.Age >= 2.25f)
                     {
                         Release(combo.Root, target, FeedbackSlot.Combo, 0);
                         if (combos.TryGetValue(target.Id, out var current) && current == combo) combos.Remove(target.Id);
@@ -293,9 +309,9 @@ namespace Aoqi.Runtime
                         UnityEngine.Object.Destroy(combo.Root.gameObject);
                         return false;
                     }
-                    float fade = Mathf.Clamp01((combo.Age - .79f) / .25f);
-                    combo.Root.localPosition = combo.Origin + Vector2.left * (target.Facing * .06f * fade);
-                    combo.Root.localScale = Vector3.one * (combo.Scale * Mathf.Lerp(1.12f, 1, combo.Age / .12f));
+                    float fade = Mathf.Clamp01((combo.Age - 2f) / .25f);
+                    combo.Root.localPosition = combo.Origin + Vector2.left * (.20f * fade);
+                    combo.Root.localScale = new Vector3(Mathf.Lerp(1.5f, 1f, combo.Age / .12f), 1f, 1f) * combo.Scale;
                     foreach (var part in combo.Parts) part.color = new Color(1, 1, 1, 1 - fade);
                     return true;
                 });
@@ -341,26 +357,17 @@ namespace Aoqi.Runtime
             }
             CenterRow(-.27f);
             combo.Scale = Mathf.Min(.8f, 1.9f / Mathf.Max(widest, .01f));
-            combo.Root.localScale = Vector3.one * (combo.Scale * 1.12f);
+            combo.Root.localScale = new Vector3(1.5f, 1f, 1f) * combo.Scale;
             combo.Origin = Place(combo.Root, target, FeedbackSlot.Combo, 0,
-                new Vector2(widest, tallest + .54f) * (combo.Scale * 1.12f) + Vector2.right * .12f);
+                new Vector2(widest * 1.5f, tallest + .54f) * combo.Scale + Vector2.right * .40f);
             combo.Root.localPosition = combo.Origin;
             for (; used < combo.Parts.Count; used++) combo.Parts[used].sprite = null;
-        }
-
-        internal void Schedule(float delay, Action pulse)
-        {
-            if (delay <= 0) { pulse(); return; }
-            double time = clock + delay;
-            int i = pending.Count;
-            while (i > 0 && pending[i - 1].time > time) i--;
-            pending.Insert(i, (time, pulse));
         }
 
         internal void FlashRedScreen()
         {
             // Multi-hit timelines invoke this once per pulse; collapse same-burst calls so the edge flash does not strobe.
-            if (clock - lastRedFlash < .14) return;
+            if (!layer || !layer.gameObject.activeSelf || clock - lastRedFlash < .14) return;
             if (!redScreen.sprite) redScreen.sprite = assets.Hud("red_screen");
             if (!redScreen.sprite) return;
             lastRedFlash = clock;
@@ -378,12 +385,6 @@ namespace Aoqi.Runtime
                 if (redTime == 0) redScreen.gameObject.SetActive(false);
             }
             clock += delta;
-            while (pending.Count > 0 && pending[0].time <= clock + .00001)
-            {
-                var pulse = pending[0].pulse;
-                pending.RemoveAt(0);
-                pulse();
-            }
         }
     }
 
@@ -412,7 +413,7 @@ namespace Aoqi.Runtime
         internal static Vector2 Anchor(UnitActorView actor, FeedbackSlot slot, int index = 0)
         {
             float facing = actor.Facing;
-            Vector2 feet = actor.Home;
+            Vector2 feet = actor.Feet;
             float headY = feet.y + actor.BarOffsetY;
             float hitY = Mathf.Min(feet.y + Mathf.Max(.72f, actor.BarOffsetY * .78f), 1.52f);
             return slot switch

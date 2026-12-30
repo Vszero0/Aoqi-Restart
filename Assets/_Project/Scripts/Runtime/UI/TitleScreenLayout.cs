@@ -6,107 +6,118 @@ namespace Aoqi.Runtime.UI
 {
     public sealed partial class TitleScreenController
     {
-        // Coordinates are local to the original 1920 x 1120 Flash stage.
-        Button displaySettingsButton;
         DisplaySettingsModal displaySettingsModal;
+        Texture legacyOrangeBtnTexture;
 
         void PrepareLoginLayout()
         {
             var stage = (RectTransform)loginButton.transform.parent;
-            var bg = stage.Find("OfficialLoginBg").GetComponent<Image>();
-            var texture = bg.sprite.texture;
-            // Reuse clean strips of the same artwork for the baked-in web labels.
-            Strip(bg.transform, texture, 75, 121, 164, 44, 75, 167, 164, 8);
-            Strip(bg.transform, texture, 845, 11, 215, 33, 831, 11, 10, 33);
-            Label(bg.transform, "请选择存档", 952, 26, 260, 48, 32, new Color32(22, 48, 105, 255));
+            var modalHost = (stage.parent as RectTransform) ?? stage;
 
-            var corner = new GameObject("Sky", typeof(RectTransform), typeof(TitleCorner)).GetComponent<TitleCorner>();
-            corner.transform.SetParent(bg.transform, false);
-            Place(corner.rectTransform, 1828, 92, 184, 184);
-            corner.texture = texture;
-            corner.raycastTarget = false;
+            // Capture official orange button skin before hiding legacy 2012 login UI so Delete Dialog stays official-styled!
+            if (registerButton != null && registerButton.image != null && registerButton.image.sprite != null)
+                legacyOrangeBtnTexture = registerButton.image.sprite.texture;
 
-            // Keep the stage intact and reclaim some of the empty floor for the footer.
-            Strip(bg.transform, texture, 0, 860, 1920, 24, 0, 860, 1920, 70);
-            Strip(bg.transform, texture, 0, 884, 1920, 236, 0, 930, 1920, 190);
-            // The right edge of the original gold rail ends abruptly. Mirror the complete left cap.
-            Strip(bg.transform, texture, 1408, 1033, 512, 87, 478, 1050, -478, 70);
-            Strip(bg.transform, texture, 596, 940, 294, 84, 570, 975, 20, 68);
-            Strip(bg.transform, texture, 554, 944, 350, 78, 606, 984, 270, 52);
-
-            // Seamless 16:9 side wings (-56..0 and 1920..1976) so 1991x1120 16:9 canvas has zero black bars!
-            Strip(bg.transform, texture, -56, 0, 56, 1033, 56, 0, -56, 1033);
-            Strip(bg.transform, texture, -56, 1033, 56, 87, 56, 1050, -56, 70);
-            Strip(bg.transform, texture, 1920, 0, 56, 184, 1736, 0, -56, 184);
-            Strip(bg.transform, texture, 1920, 184, 56, 849, 1920, 184, -56, 849);
-            Strip(bg.transform, texture, 1920, 1033, 56, 87, 0, 1050, 56, 70);
-
-            Place(selectedSummaryText.rectTransform, 729, 983, 310, 58);
-            Typeset(selectedSummaryText, 32);
-            var orange = registerButton.image.sprite.texture;
-            displaySettingsButton = Instantiate(registerButton, stage, false);
-            displaySettingsButton.name = "Btn_DisplaySettings";
-
-            StyleAction(loginButton, loginButton.image.sprite.texture, "奥奇账号登录", 1134, 983, 392, 86, true);
-            StyleAction(registerButton, orange, "退出游戏", 292, 1077, 204, 65);
-            StyleAction(displaySettingsButton, orange, "画面设置", 960, 1077, 204, 65);
-            StyleAction(switchDeleteButton, orange, "删除存档", 1628, 1077, 204, 65);
-            switchDeleteButton.gameObject.AddComponent<CanvasGroup>();
-
-            // Build shared official DisplaySettingsModal using TitleScene's serialized dialog frame & pill button skin.
+            // Build shared official DisplaySettingsModal on TitleCanvas so it cleanly overlays both Cover & V1 Save screens.
             var dialogImg = createModalTitle != null ? createModalTitle.transform.parent.GetComponent<Image>() : null;
             Sprite pillSp = pedestals != null && pedestals.Length > 0 && pedestals[0]?.NameText != null
                 ? pedestals[0].NameText.transform.parent.GetComponent<Image>()?.sprite
                 : null;
             displaySettingsModal = DisplaySettingsModal.Create(
-                stage,
+                modalHost,
                 dialogImg != null ? dialogImg.sprite : null,
                 dialogImg != null ? dialogImg.pixelsPerUnitMultiplier : 1.35f,
                 pillSp,
                 selectedSummaryText != null ? selectedSummaryText.font : null);
-            displaySettingsButton.onClick.AddListener(OpenDisplaySettings);
-            foreach (var p in pedestals)
-            {
-                var plate = (RectTransform)p.NameText.transform.parent;
-                plate.sizeDelta = new Vector2(400, 112);
-                plate.anchoredPosition = new Vector2(0, -16);
-                Place(p.NameText.rectTransform, 200, 32, 366, 48);
-                Place(p.InfoText.rectTransform, 200, 78, 376, 42);
-                Typeset(p.NameText, 30);
-                Typeset(p.InfoText, 23);
-            }
         }
 
         void PrepareDeleteDialog()
         {
-            // The old account form is unused. Keep its gold frame, title and close button.
+            var stage = (RectTransform)loginButton.transform.parent;
+            var canvasRoot = stage.parent != null ? stage.parent : stage;
+
+            // Re-parent Delete Confirmation Dialog onto TitleCanvas so it renders cleanly ABOVE V1 SaveCardsView!
+            createModalRoot.transform.SetParent(canvasRoot, false);
             createModalRoot.SetActive(false);
             if (createModalRoot.transform is RectTransform modalShadeRt)
             {
+                modalShadeRt.anchorMin = Vector2.zero;
+                modalShadeRt.anchorMax = Vector2.one;
                 modalShadeRt.offsetMin = new Vector2(-160f, -90f);
                 modalShadeRt.offsetMax = new Vector2(160f, 90f);
             }
+
             var panel = (RectTransform)createModalTitle.transform.parent;
             foreach (Transform child in panel)
                 child.gameObject.SetActive(child == createModalTitle.transform || child == cancelCreateButton.transform);
+
             panel.sizeDelta = new Vector2(680, 344);
             createModalTitle.text = "删除存档";
             Typeset(createModalTitle, 32);
             deleteMessage = Label(panel, "", 340, 135, 610, 60, 29, new Color32(45, 63, 96, 255));
             Label(panel, "删除后，所有游戏进度将永久丢失，无法恢复！", 340, 190, 610, 50, 25,
                 new Color32(183, 56, 26, 255));
+
             cancelDelete = Instantiate(registerButton, panel, false);
             var confirm = Instantiate(registerButton, panel, false);
-            Place((RectTransform)cancelDelete.transform, 220, 265, 204, 65);
-            Place((RectTransform)confirm.transform, 460, 265, 204, 65);
-            cancelDelete.GetComponentInChildren<TMP_Text>(true).text = "取消";
-            confirm.GetComponentInChildren<TMP_Text>(true).text = "确认删除";
+            if (legacyOrangeBtnTexture != null)
+            {
+                StyleAction(cancelDelete, legacyOrangeBtnTexture, "取消", 220, 265, 204, 65);
+                StyleAction(confirm, legacyOrangeBtnTexture, "确认删除", 460, 265, 204, 65);
+            }
+            else
+            {
+                Place((RectTransform)cancelDelete.transform, 220, 265, 204, 65);
+                Place((RectTransform)confirm.transform, 460, 265, 204, 65);
+                cancelDelete.GetComponentInChildren<TMP_Text>(true).text = "取消";
+                confirm.GetComponentInChildren<TMP_Text>(true).text = "确认删除";
+            }
+
             cancelDelete.onClick.AddListener(() => CloseDelete(false));
             cancelCreateButton.onClick.AddListener(() => CloseDelete(false));
             confirm.onClick.AddListener(() => CloseDelete(true));
         }
 
-        // Only sample the unlettered edges of each skin. All captions are rendered at display resolution.
+        void PrepareCoverAndSaveViews()
+        {
+            var stage = (RectTransform)loginButton.transform.parent;
+            var canvasRoot = stage.parent != null ? stage.parent : stage;
+            var cnFont = selectedSummaryText != null ? selectedSummaryText.font : null;
+
+            // Hide legacy blurry 2012 login backdrop & old pedestals cleanly (keep scene serialized refs intact!)
+            stage.gameObject.SetActive(false);
+
+            // 1. Mount V1 Modern Frosted-Crystal Adventure Cards view (controlled by rack-focus progress)
+            saveCardsView = TitleSaveCardsView.Create(
+                canvasRoot,
+                cnFont,
+                boyAvatarSprite,
+                girlAvatarSprite,
+                OnPedestalClicked,
+                OnLoginClicked,
+                RequestDelete,
+                ReturnToCover,
+                OpenDisplaySettings,
+                ExitGame);
+
+            // 2. Mount unified living 2.5D parallax Cover & Rack-Focus host underneath SaveCardsView
+            coverOverlay = TitleCoverOverlay.Create(
+                canvasRoot,
+                cnFont,
+                OpenDisplaySettings,
+                () => pendingDeleteSlot != 0 || (displaySettingsModal != null && displaySettingsModal.IsOpen),
+                progress => saveCardsView.SetRevealProgress(progress),
+                inCover => { if (!inCover) RefreshAll(); },
+                TitleCoverOverlay.ShouldShowOnTitleStart);
+
+            // Enforce clean z-order on TitleCanvas:
+            //   TitleCoverOverlay (living parallax + rack-focus bokeh) -> TitleSaveCardsView_V1 -> DeleteModal -> DisplaySettingsModal
+            coverOverlay.transform.SetAsFirstSibling();
+            saveCardsView.transform.SetSiblingIndex(coverOverlay.transform.GetSiblingIndex() + 1);
+            if (createModalRoot != null) createModalRoot.transform.SetAsLastSibling();
+            if (displaySettingsModal != null) displaySettingsModal.transform.SetAsLastSibling();
+        }
+
         void StyleAction(Button button, Texture skin, string caption, float x, float y, float w, float h, bool primary = false)
         {
             Place((RectTransform)button.transform, x, y, w, h);
@@ -130,7 +141,7 @@ namespace Aoqi.Runtime.UI
                 .GetComponent<TextMeshProUGUI>();
             label.transform.SetParent(parent, false);
             Place(label.rectTransform, x, y, w, h);
-            label.font = selectedSummaryText.font;
+            if (selectedSummaryText != null) label.font = selectedSummaryText.font;
 
             label.alignment = TextAlignmentOptions.Center;
             label.color = color;

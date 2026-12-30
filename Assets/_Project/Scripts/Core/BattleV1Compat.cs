@@ -7,15 +7,18 @@ namespace Aoqi.Core
     // Adapts a CultivationV1 result into the legacy BattleEvent stream consumed by the
     // playback/stage/HUD/tooltip/result presenters. The carrier BattleInput supplies the
     // slot ids ("A1".."B5"), catalog and rule hashes; mechanical truth stays in ResultV1.
-    // Generic v1 buffs without a legacy Stat equivalent use a representative stat for display.
+    // The visual layer keeps one status per stat. Keep each application until its own removal.
     public static class BattleV1Compat
     {
         public static IReadOnlyList<BattleEvent> Adapt(ResultV1 result, BattleInput carrier,
-            IReadOnlyList<HeroActivation> heroes)
+            IReadOnlyList<HeroActivation> heroes, Func<int,string> potentialName = null)
         {
             var fighters = result.Units.ToDictionary(u => u.Id);
             var idMap = new Dictionary<string, string>();
             var initial = new List<InitialUnit>();
+            var speeds = result.Events.TakeWhile(e => e.Kind != EventV1.Initiative)
+                .Where(e => e.Kind == EventV1.Speed).GroupBy(e => e.Target)
+                .ToDictionary(g => g.Key,g => checked((int)g.Last().Amount));
             foreach (Side side in new[] { Side.A, Side.B })
             {
                 var cells = carrier.Rules.Formations[side == Side.A ? carrier.TeamA.Formation : carrier.TeamB.Formation].Cells.ToArray();
@@ -23,61 +26,75 @@ namespace Aoqi.Core
                 for (int i = 0; i < members.Length; i++)
                 {
                     var u = members[i];
-                    string id = side.ToString() + (i + 1);
+                    string id = side.ToString() + (Array.IndexOf(cells,u.Cell) + 1);
                     idMap[u.Id] = id;
-                    initial.Add(new InitialUnit(id, u.Entry.PetId, u.Cell, u.Entry.Hp, u.Entry.Qi, Panel(u.Entry)));
+                    initial.Add(new InitialUnit(id, u.Entry.PetId, u.Cell, u.Entry.Hp, u.Entry.Qi, Panel(u.Entry,speeds.TryGetValue(u.Id,out int speed) ? speed : u.Entry.Panel[7])));
                 }
             }
             string Map(string fighterId) => fighterId != null && idMap.TryGetValue(fighterId, out string id) ? id : null;
 
             var output = new List<BattleEvent>();
-            void Emit(EventKind kind, object payload, BattleEventV1 e, string skill = null, int? index = null,
+            void Emit(EventKind kind, object payload, BattleEventV1 e, string skill = null,
                 string source = null, string target = null)
             {
                 output.Add(new BattleEvent(output.Count, e.Round, e.Action, kind, payload,
-                    source ?? Map(e.Source), target ?? Map(e.Target), skill, index));
+                    source ?? Map(e.Source), target ?? Map(e.Target), skill, e.EffectIndex));
             }
 
             var opening = new Opening(carrier.Rules.Version, carrier.Rules.Fingerprint, carrier.Catalog.Fingerprint,
                 carrier.TeamA.Formation, carrier.TeamB.Formation, carrier.Seed, result.First, new Snapshot<InitialUnit>(initial));
             output.Add(new BattleEvent(0, 0, 0, EventKind.BattleStarted, opening, null, null, null, null));
+            foreach (var u in result.Units.Where(u => u.Entry.Shield > 0))
+                Emit(EventKind.ShieldChanged,new Change(0,u.Entry.Shield,ChangeReason.Shield),default,
+                    source:Map(u.Id),target:Map(u.Id));
             foreach (var hero in heroes ?? Array.Empty<HeroActivation>())
                 output.Add(new BattleEvent(output.Count, 0, 0, EventKind.HeroSkillActivated, hero, null, null, "heroSkill", null));
 
+            var statuses = new Dictionary<(string,Stat), Dictionary<int,Status>>();
             var dead = new HashSet<string>();
+            var announced = new HashSet<(int action,string owner,int id)>();
             var element = new Dictionary<string, int>();
             string castKey = null;
-            int effectIndex = 0;
 
             for (int i = 0; i < result.Events.Count; i++)
             {
                 var e = result.Events[i];
                 string src = Map(e.Source), tgt = Map(e.Target);
+                // Announce only a successful activation. A debuff can hit several enemies
+                // and a single activation can both benefit the caster and harm a target.
+                if (e.PotentialId > 0 && (e.Kind is EventV1.Potential or EventV1.Roll or EventV1.Extra
+                    or EventV1.Heal or EventV1.Revive or EventV1.Intercept or EventV1.Qi ||
+                    e.Kind == EventV1.Status && e.Reason == "apply"))
+                {
+                    string owner = e.Kind == EventV1.Roll ? tgt : src;
+                    if (owner != null && announced.Add((e.Action,owner,e.PotentialId)))
+                        Emit(EventKind.PotentialTriggered,potentialName?.Invoke(e.PotentialId) ?? "潜能" + e.PotentialId,
+                            e,source:owner,target:owner);
+                }
+                if (e.UpdatedPanel != null) Emit(EventKind.PanelChanged,e.UpdatedPanel,e);
                 switch (e.Kind)
                 {
                     case EventV1.Round:
                         Emit(EventKind.RoundStarted, new RoundSnapshot(
-                            idMap.Where(kv => kv.Key[0] == 'A' && !dead.Contains(kv.Value)).Select(kv => kv.Value),
-                            idMap.Where(kv => kv.Key[0] == 'B' && !dead.Contains(kv.Value)).Select(kv => kv.Value)), e);
+                            initial.Where(u => u.Id[0] == 'A' && !dead.Contains(u.Id)).Select(u => u.Id),
+                            initial.Where(u => u.Id[0] == 'B' && !dead.Contains(u.Id)).Select(u => u.Id)), e);
                         break;
                     case EventV1.Action:
                         castKey = e.Reason == "super" ? "super" : "normal";
-                        effectIndex = 0;
                         element.Clear();
-                        var actorEntry = fighters[e.Source].Entry;
-                        var template = carrier.Catalog[actorEntry.PetId];
-                        string name = castKey == "super" ? template.SuperSkill.Name : template.NormalSkill.Name;
-                        Emit(EventKind.ActionStarted, new Cast(0, name, new[] { Targets(result, i, idMap, e.Source) }),
-                            e, castKey, source: src, target: src);
+                        var skill = fighters[e.Source].Entry;
+                        var targets = e.TargetsByEffect?.Select(group => group.Select(Map))
+                            ?? new[] { Targets(result, i, idMap, e.Source) };
+                        Emit(EventKind.ActionStarted, new Cast(0, e.Skill ?? (castKey == "super" ? skill.Super.Id : skill.Normal.Id),
+                            targets), e, castKey, source:src, target:src);
                         break;
                     case EventV1.Skip:
                         Emit(EventKind.ActionSkipped, MapStat(Enum.Parse<StatusV1>(e.Reason)), e, source: src, target: tgt);
                         break;
                     case EventV1.Roll:
-                        effectIndex++;
                         if (tgt != null) element[tgt] = e.ElementBp;
                         Emit(EventKind.HitRolled, new HitRoll(e.HitRoll, e.CritRoll, e.BlockRoll, e.HitBp, e.CritBp, e.BlockBp,
-                            e.Hit, e.Critical, e.Blocked), e, castKey, effectIndex);
+                            e.Hit && e.ImmunitySource == null, e.Critical, e.Blocked, e.ImmunitySource != null), e, castKey);
                         break;
                     case EventV1.Segment:
                     case EventV1.Extra:
@@ -85,37 +102,46 @@ namespace Aoqi.Core
                         int bp = e.Kind == EventV1.Segment && tgt != null && element.TryGetValue(tgt, out int el) ? el
                             : e.Kind == EventV1.Extra && e.PotentialId == 0 && tgt != null && element.TryGetValue(tgt, out int el2) ? el2
                             : 10000;
+                        var damageKey = e.Kind == EventV1.Counter
+                            ? e.Status == StatusV1.Reflect ? "reflect" : "counter" : castKey;
                         Emit(EventKind.DamageResolved, new Damage(e.Amount, e.Before.Shield - e.After.Shield,
-                            e.Before.Hp, e.After.Hp, bp), e, castKey);
+                            e.Before.Hp, e.After.Hp, bp), e, damageKey);
+                        Absorption(e,damageKey);
                         break;
                     case EventV1.Dot:
-                        Emit(EventKind.DotDamageResolved, new DotDamage(Stat.Poison, e.Before.Hp, e.After.Hp), e);
+                        Emit(EventKind.DotDamageResolved, new DotDamage(Key(e), e.Before.Hp, e.After.Hp), e);
+                        Absorption(e,null);
                         break;
                     case EventV1.Heal:
                         Emit(EventKind.HealResolved, new Change(e.Before.Hp, e.After.Hp, ChangeReason.Heal), e, castKey);
                         break;
                     case EventV1.Shield:
-                        Emit(EventKind.ShieldChanged, new Change(e.Before.Shield, e.After.Shield, ChangeReason.Shield), e);
+                        Emit(EventKind.ShieldChanged, new Change(e.Before.Shield, e.After.Shield, ChangeReason.Shield), e, castKey);
                         break;
                     case EventV1.Qi:
                         Emit(EventKind.QiChanged, new Change(e.Before.Qi, e.After.Qi, QiReason(e.Reason)), e);
                         break;
                     case EventV1.Status:
-                        EmitStatus(e, src, tgt);
+                        EmitStatus(e, tgt);
                         break;
                     case EventV1.Intercept:
                         Emit(EventKind.LethalPrevented, e.After.Hp, e);
                         break;
                     case EventV1.Revive:
                         dead.Remove(tgt);
-                        Emit(EventKind.Revived, new Change(e.Before.Hp, e.After.Hp, ChangeReason.Revive), e);
+                        if (e.Before.Qi != e.After.Qi)
+                            Emit(EventKind.QiChanged,new Change(e.Before.Qi,e.After.Qi,ChangeReason.Revive),e);
+                        Emit(EventKind.Revived, new Change(e.Before.Hp, e.After.Hp, ChangeReason.Revive), e, castKey);
                         break;
                     case EventV1.Death:
                         if (tgt != null) dead.Add(tgt);
-                        Emit(EventKind.Died, new Death(0, 0, new Snapshot<Status>(Array.Empty<Status>())), e);
+                        Emit(EventKind.Died, new Death(e.Before.Qi,e.Before.Shield,
+                            new Snapshot<Status>(statuses.Where(p => p.Key.Item1 == tgt).OrderBy(p => p.Key.Item2)
+                                .Select(p => Aggregate(p.Value).Value))), e);
                         break;
                     case EventV1.EndAction:
                         Emit(EventKind.ActionEnded, null, e, castKey, source: src, target: src);
+                        castKey = null;
                         break;
                     case EventV1.EndRound:
                         Emit(EventKind.RoundEnded, null, e);
@@ -127,34 +153,47 @@ namespace Aoqi.Core
             }
             return Array.AsReadOnly(output.ToArray());
 
-            void EmitStatus(BattleEventV1 e, string s, string t)
+            void Absorption(BattleEventV1 e, string skill)
             {
-                var key = MapStat(e.Status.Value);
-                int value = e.Value;
-                if (e.Status.Value is StatusV1.StatsDown or StatusV1.Vulnerability or StatusV1.Blind or StatusV1.DodgeDown)
-                    value = -value;
-                var status = new Status(key, value, e.Turns, e.Action);
-                switch (e.Reason)
+                if (e.Before.Shield != e.After.Shield)
+                    Emit(EventKind.ShieldChanged,new Change(e.Before.Shield,e.After.Shield,ChangeReason.Absorption),e,skill);
+            }
+
+            Status? Aggregate(Dictionary<int,Status> group)
+            {
+                if (group.Count == 0) return null;
+                var latest = group[group.Keys.Max()];
+                return new Status(latest.Key,group.Values.Sum(x => x.Value),group.Values.Max(x => x.Turns),latest.AppliedAction);
+            }
+
+            void EmitStatus(BattleEventV1 e, string t)
+            {
+                var key = Key(e);
+                if (!statuses.TryGetValue((t,key),out var group))
+                    statuses[(t,key)] = group = new Dictionary<int,Status>();
+                var before = Aggregate(group);
+                int value = checked(e.Value * Math.Max(1,e.Stacks));
+                if (e.Status is StatusV1.StatsDown or StatusV1.Blind or StatusV1.DodgeDown) value = -value;
+                if (e.Reason is "apply" or "tick")
                 {
-                    case "apply":
-                        output.Add(new BattleEvent(output.Count, e.Round, e.Action, EventKind.StatusSet,
-                            new StatusChange(null, status), s, t, null, null));
-                        break;
-                    case "tick":
-                        output.Add(new BattleEvent(output.Count, e.Round, e.Action, EventKind.StatusTicked,
-                            new StatusChange(new Status(key, value, e.Turns + 1, e.Action), status), s, t, null, null));
-                        break;
-                    case "dispel":
-                        output.Add(new BattleEvent(output.Count, e.Round, e.Action, EventKind.StatusDispelled,
-                            status, s, t, null, null));
-                        break;
-                    default:
-                        output.Add(new BattleEvent(output.Count, e.Round, e.Action, EventKind.StatusExpired,
-                            new StatusChange(status, null), s, t, null, null));
-                        break;
+                    int applied = group.TryGetValue(e.AppliedSeq,out var old) ? old.AppliedAction : e.Action;
+                    group[e.AppliedSeq] = new Status(key,value,e.Turns,applied);
                 }
+                else group.Remove(e.AppliedSeq);
+                var after = Aggregate(group);
+                if (!after.HasValue) statuses.Remove((t,key));
+                if (e.Reason == "death") return;
+                if (e.Reason == "dispel" && !after.HasValue && before.HasValue)
+                    Emit(EventKind.StatusDispelled,before.Value,e);
+                else
+                    Emit(!after.HasValue ? EventKind.StatusExpired :
+                        e.Reason == "apply" ? EventKind.StatusSet : EventKind.StatusTicked,
+                        new StatusChange(before,after),e);
             }
         }
+
+        static Stat Key(BattleEventV1 e) => e.Attribute ?? (e.Status == StatusV1.Dot && e.PotentialId == 16
+            ? Stat.Burn : e.Status == StatusV1.Dot && e.PotentialId == 19 ? Stat.Freeze : MapStat(e.Status.Value));
 
         static IEnumerable<string> Targets(ResultV1 result, int actionIndex, Dictionary<string, string> idMap, string actor)
         {
@@ -181,35 +220,45 @@ namespace Aoqi.Core
 
         internal static Stat MapStat(StatusV1 kind) => kind switch
         {
+            StatusV1.RoastFish => Stat.RoastFish,
             StatusV1.Sleep => Stat.Sleep,
-            StatusV1.Freeze => Stat.Freeze,
+            StatusV1.Freeze => Stat.Frozen,
             StatusV1.Dot => Stat.Poison,
             StatusV1.Immunity => Stat.Immune,
-            StatusV1.Regen => Stat.Hp,
-            StatusV1.StatsUp => Stat.PAtk,
-            StatusV1.StatsDown => Stat.PAtk,
-            StatusV1.DamageUp => Stat.SAtk,
-            StatusV1.Reduction => Stat.PDef,
-            StatusV1.Vulnerability => Stat.PDef,
+            StatusV1.Regen => Stat.Regen,
+            StatusV1.StatsUp or StatusV1.StatsDown => Stat.AllStats,
+            StatusV1.DamageUp => Stat.DamageUp,
+            StatusV1.Reduction => Stat.DamageReduce,
+            StatusV1.Vulnerability => Stat.Vulnerability,
             StatusV1.Blind => Stat.Hit,
             StatusV1.DodgeDown => Stat.Dodge,
-            StatusV1.Counter => Stat.Block,
-            StatusV1.DeathGuard => Stat.Immune,
-            StatusV1.Revive => Stat.Immune,
+            StatusV1.Counter => Stat.Counter,
+            StatusV1.DeathGuard => Stat.DeathGuard,
+            StatusV1.Revive => Stat.Revival,
+            StatusV1.Confusion => Stat.Confusion,
+            StatusV1.Paralysis => Stat.Paralysis,
+            StatusV1.Taunt => Stat.Taunt,
+            StatusV1.Reflect => Stat.Reflect,
+            StatusV1.Bloodline => Stat.Bloodline,
+            StatusV1.Awaken => Stat.Awaken,
+            StatusV1.Drumstick => Stat.Drumstick,
+            StatusV1.BossEvade => Stat.BossEvade,
             _ => Stat.Stun
         };
 
-        // Legacy 20-stat panel order from the chapter-2 eight-stat entry panel plus rates.
-        internal static Snapshot<int> Panel(EntryV1 entry)
+        // Legacy panel order from the chapter-2 eight-stat entry panel plus rates.
+        internal static Snapshot<int> Panel(EntryV1 entry, int speed)
         {
             var p = entry.Panel;
             var r = entry.Rates;
-            return new Snapshot<int>(new[]
-            {
-                p[6], p[0], p[2], p[1], p[3], p[4], p[5], p[7],
-                9500 + r.HitBP, r.DodgeBP, 500 + r.CritBP, r.BlockBP,
-                0, 0, 0, 0, 0, 0, 0, 0
-            });
+            return Panel(p[6],p[0],p[2],p[1],p[3],p[4],p[5],speed,9500 + r.HitBP,r.DodgeBP,500 + r.CritBP,r.BlockBP);
+        }
+
+        internal static Snapshot<int> Panel(params int[] stats)
+        {
+            var panel = new int[Enum.GetValues(typeof(Stat)).Length];
+            stats.CopyTo(panel,0);
+            return new Snapshot<int>(panel);
         }
     }
 }

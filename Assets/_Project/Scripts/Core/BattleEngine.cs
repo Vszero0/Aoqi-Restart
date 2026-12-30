@@ -138,6 +138,9 @@ namespace Aoqi.Core
             switch (target)
             {
                 case Target.Enemy: return new[] { primary };
+                case Target.EnemyAll: return enemies.OrderBy(unit => unit.Cell).ToArray();
+                case Target.EnemyBehind:
+                    return new[] { enemies.FirstOrDefault(u => u.Row == primary.Row && u.Depth == primary.Depth + 1) ?? primary };
                 case Target.EnemyRow: return enemies.Where(unit => unit.Row == primary.Row).OrderBy(unit => unit.Depth).ToArray();
                 case Target.EnemyCol: return enemies.Where(unit => unit.Depth == primary.Depth).OrderBy(unit => unit.Row).ToArray();
                 default: throw new ArgumentOutOfRangeException(nameof(target));

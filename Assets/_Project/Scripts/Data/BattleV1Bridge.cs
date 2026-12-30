@@ -11,6 +11,15 @@ namespace Aoqi.Data
         public IReadOnlyList<BattleEvent> Events;
         public ResultV1 Result;
         public BattleRuleSetV1 Rules;
+        public TeamV1 TeamA, TeamB;
+
+        // Entry HP is scaled down with integer division. Map the live fraction back to
+        // personal HP with ceiling so an untouched pet never loses a point on entry.
+        public Dictionary<string,int> ExtractCampaignHp()
+        {
+            return Result.Units.Where(u => u.Side == Side.A).ToDictionary(u => u.Entry.InstanceId,
+                u => u.Alive ? (int)(((long)u.Hp * u.Entry.PersonalMaxHp + u.MaxHp - 1) / u.MaxHp) : 0);
+        }
     }
 
     public static partial class BattleSaveBridge
@@ -32,12 +41,12 @@ namespace Aoqi.Data
             {
                 var pet = save.FindPet(teamAPetInstanceIds[i]);
                 int id = pet?.UnitId ?? teamAUnitIds[i];
-                if (id == 0 || pet == null || pet.CurrentHp == 0 || !data.Pets.ContainsKey(id)) continue;
+                if (id == 0 || pet == null || pet.CurrentHp == 0) continue;
                 var snapshot = PetStatCalculatorV1.ComputeFromSave(data, save, pet.InstanceId);
                 deployA.Add(new DeploymentV1
                 {
                     Cell = cellsA[i], Pet = snapshot, Hp = Math.Min(pet.CurrentHp, snapshot.Final[6]),
-                    Normal = MapSkill(catalog[id].NormalSkill), Super = MapSkill(catalog[id].SuperSkill)
+                    Normal = MapSkill(catalog[id], false), Super = MapSkill(catalog[id], true)
                 });
                 carrierA.Add(new UnitSpec(i + 1, id));
             }
@@ -46,35 +55,33 @@ namespace Aoqi.Data
             for (int i = 0; i < teamBUnitIds.Count; i++)
             {
                 int id = teamBUnitIds[i];
-                if (id == 0 || !data.Pets.ContainsKey(id)) continue;
+                if (id == 0) continue;
                 int level = PetProgressionService.EnemyLevel(cfg, id, teamBLevels, i);
                 bool isBoss = i < teamBIsBoss?.Count && teamBIsBoss[i];
                 int hpScale = isBoss && i < teamBBossHpMultiplierBP?.Count ? teamBBossHpMultiplierBP[i] : 10000;
-                var enemy = new OwnedPetInstance
-                {
-                    InstanceId = "e" + i + "_" + id, UnitId = id, Level = Math.Max(1, Math.Min(level, data.Pets[id].MaxLevel)),
-                    TalentValues = Enumerable.Repeat(15, 8).ToArray(), BoundPotentialId = data.Pets[id].RecPotential
-                };
-                var snapshot = PetStatCalculatorV1.Compute(data, enemy);
-                deployB.Add(new DeploymentV1
-                {
-                    Cell = cellsB[i], Pet = snapshot, Encounter = isBoss ? EncounterV1.Boss : EncounterV1.Standard,
-                    HpScaleBp = hpScale, Normal = MapSkill(catalog[id].NormalSkill), Super = MapSkill(catalog[id].SuperSkill)
-                });
-                carrierB.Add(new UnitSpec(i + 1, id));
+                var enemy = new UnitSpec(i + 1, id, isBossEncounter: isBoss, bossHpMultiplierBP: hpScale);
+                deployB.Add(Synthetic(data, catalog, enemy, cellsB[i], level, "e"));
+                carrierB.Add(enemy);
             }
             var teamA = BuildTeamV1(v1, formationA, deployA);
             var teamB = BuildTeamV1(v1, formationB, deployB);
-            var result = v1.RunWithPotentials(teamA, teamB, seed);
             var carrier = new BattleInput(new TeamSpec(formationA, carrierA.ToArray()),
                 new TeamSpec(formationB, carrierB.ToArray()), v1.Rules, catalog, seed);
+            return PrepareV1(carrier, v1, teamA, teamB);
+        }
+
+        static PreparedBattleV1 PrepareV1(BattleInput carrier, BattleRuleSetV1 v1, TeamV1 teamA, TeamV1 teamB)
+        {
+            var data = v1.Data;
+            var catalog = carrier.Catalog;
+            var result = v1.RunWithPotentials(teamA, teamB, carrier.Seed);
             var heroes = new List<HeroActivation>();
             AddHero(Side.A, teamA);
             AddHero(Side.B, teamB);
             return new PreparedBattleV1
             {
-                Carrier = carrier, Result = result, Rules = v1,
-                Events = BattleV1Compat.Adapt(result, carrier, heroes)
+                Carrier = carrier, Result = result, Rules = v1, TeamA = teamA, TeamB = teamB,
+                Events = BattleV1Compat.Adapt(result, carrier, heroes, data.PotentialName)
             };
 
             void AddHero(Side side, TeamV1 team)
@@ -90,48 +97,9 @@ namespace Aoqi.Data
             }
         }
 
-        // Classic normal/super skills map to a single-power v1 skill; passives are not ported
-        // because potentials are the v1 combat mechanism. AddBuff and hard control carry over.
-        internal static SkillV1 MapSkill(Skill skill)
-        {
-            var primary = skill.Effects.FirstOrDefault(e => e.Type is Primitive.Damage or Primitive.Heal)
-                ?? skill.Effects[0];
-            var mapped = new SkillV1
-            {
-                Id = skill.Name, Target = primary.Target, PowerBp = primary.Value,
-                Channel = primary.Type == Primitive.Heal
-                    ? (primary.Stat == Stat.SAtk ? Channel.Super : Channel.Magic)
-                    : primary.Channel
-            };
-            int hits = skill.Effects.Count(e => e.Type == Primitive.Damage);
-            if (hits > 1)
-            {
-                mapped.Weights = new int[hits];
-                for (int i = 0; i < hits; i++) mapped.Weights[i] = 10000 / hits;
-                mapped.Weights[hits - 1] += 10000 - mapped.Weights.Sum();
-            }
-            mapped.Shield = skill.Effects.FirstOrDefault(e => e.Type == Primitive.Shield)?.Value ?? 0;
-            var apply = new List<BuffV1>();
-            int buffId = 1;
-            foreach (var e in skill.Effects)
-            {
-                BuffV1 buff = null;
-                if (e.Type == Primitive.AddBuff)
-                    buff = new BuffV1 { Kind = e.Value >= 0 ? StatusV1.StatsUp : StatusV1.StatsDown, Value = Math.Abs(e.Value), Turns = e.Turns };
-                else if (e.Type == Primitive.InflictStatus)
-                    buff = e.Stat switch
-                    {
-                        Stat.Stun => new BuffV1 { Kind = StatusV1.Stun, Value = 1, Turns = e.Turns },
-                        Stat.Sleep => new BuffV1 { Kind = StatusV1.Sleep, Value = 1, Turns = e.Turns },
-                        Stat.Immune => new BuffV1 { Kind = StatusV1.Immunity, Value = 1, Turns = e.Turns },
-                        Stat.Freeze => new BuffV1 { Kind = StatusV1.Freeze, Value = 1, Turns = e.Turns },
-                        _ => null
-                    };
-                if (buff != null) { buff.Id = buffId++; apply.Add(buff); }
-            }
-            mapped.Apply = apply.ToArray();
-            return mapped;
-        }
+        internal static SkillV1 MapSkill(UnitTemplate unit, bool super) => ClassicSkillBook.Resolve(unit, super);
+
+        internal static SkillV1 MapSkill(Skill skill) => ClassicSkillBook.FromEffects(skill);
 
         public static bool CanRunV1(PlayerSaveProfile save, CultivationV1Catalog data, UnitCatalog catalog,
             IReadOnlyList<int> teamAUnitIds, IReadOnlyList<int> teamBUnitIds)
@@ -140,8 +108,12 @@ namespace Aoqi.Data
             if (save.PrologueStep is PrologueStep.FirstBattleWin or PrologueStep.SecondBattleLose or PrologueStep.RematchAndGraduate)
                 return false;
             return teamAUnitIds.Concat(teamBUnitIds).Where(id => id != 0)
-                .All(id => data.Pets.ContainsKey(id) && catalog.ContainsKey(id));
+                .All(id => HasTemplate(data, catalog, id));
         }
+
+        static bool HasTemplate(CultivationV1Catalog data, UnitCatalog catalog, int id) =>
+            data.Pets.TryGetValue(id, out var pet) && catalog.TryGetValue(id, out var unit)
+            && (unit.OfficialPetId ?? id) == pet.OfficialPetId;
 
         static readonly Stat[] PanelStats = { Stat.PAtk, Stat.PDef, Stat.MAtk, Stat.MDef, Stat.SAtk, Stat.SDef, Stat.Hp, Stat.Speed };
         static readonly string[] PanelStatNames = { "物攻", "物防", "魔攻", "魔防", "超攻", "超防", "生命", "速度" };
@@ -160,12 +132,12 @@ namespace Aoqi.Data
             {
                 var pet = save.FindPet(slots[i]);
                 if (pet == null || pet.StorageZone != PetStorageZone.Bag
-                    || !data.Pets.ContainsKey(pet.UnitId) || !catalog.ContainsKey(pet.UnitId)) continue;
+                    || !HasTemplate(data, catalog, pet.UnitId)) continue;
                 var snapshot = PetStatCalculatorV1.ComputeFromSave(data, save, pet.InstanceId);
                 deploy.Add(new DeploymentV1
                 {
                     Cell = cells[i], Pet = snapshot, Hp = snapshot.Final[6],
-                    Normal = MapSkill(catalog[pet.UnitId].NormalSkill), Super = MapSkill(catalog[pet.UnitId].SuperSkill)
+                    Normal = MapSkill(catalog[pet.UnitId], false), Super = MapSkill(catalog[pet.UnitId], true)
                 });
             }
             return deploy.Count == 0 ? null : BuildTeamV1(v1, formation, deploy);
@@ -185,10 +157,42 @@ namespace Aoqi.Data
             return parts.Count == 0 ? "无加成" : string.Join("  ", parts);
         }
 
-        // Sandbox formation-setup preview: a synthetic full-HP v1 team at a fixed preview level,
-        // exposing personal power + hero increment for the preset lineup (not the player's save).
+        static DeploymentV1 Synthetic(CultivationV1Catalog data, UnitCatalog catalog, UnitSpec member,
+            int cell, int level, string prefix)
+        {
+            int id = member.UnitId;
+            var template = data.Pets[id];
+            var pet = new OwnedPetInstance
+            {
+                InstanceId = prefix + (member.Slot - 1) + "_" + id, UnitId = id,
+                Level = Math.Clamp(level, 1, template.MaxLevel),
+                TalentValues = Enumerable.Repeat(15, 8).ToArray(), BoundPotentialId = template.RecPotential
+            };
+            var snapshot = PetStatCalculatorV1.Compute(data, pet, preBattleVigour: member.StartingMomentumBonus);
+            return new DeploymentV1
+            {
+                Cell = cell, Pet = snapshot, Hp = member.InitialHp,
+                Encounter = member.IsBossEncounter ? EncounterV1.Boss : EncounterV1.Standard,
+                HpScaleBp = member.IsBossEncounter ? member.BossHpMultiplierBP : 10000,
+                Normal = MapSkill(catalog[id], false), Super = MapSkill(catalog[id], true)
+            };
+        }
+
+        // Sandbox and formation preview share the same full-HP, save-independent team.
+        public static PreparedBattleV1 BuildSandboxV1(BattleInput input, BattleRuleSetV1 v1, int level = 100)
+        {
+            var carrier = new BattleInput(input.TeamA, input.TeamB, v1.Rules, input.Catalog, input.Seed);
+            TeamV1 Build(TeamSpec team)
+            {
+                var cells = v1.Data.FormationCells[team.Formation];
+                return BuildTeamV1(v1, team.Formation, team.Members.Where(x => x.UnitId != 0)
+                    .Select(x => Synthetic(v1.Data, input.Catalog, x, cells[x.Slot - 1], level, "s")));
+            }
+            return PrepareV1(carrier, v1, Build(input.TeamA), Build(input.TeamB));
+        }
+
         public static TeamV1 BuildSandboxTeamV1(UnitCatalog catalog, BattleRuleSetV1 v1, string formation,
-            IReadOnlyList<int> unitIds, int level)
+            IReadOnlyList<int> unitIds, int level = 100)
         {
             var data = v1.Data;
             if (catalog == null || !data.FormationCells.ContainsKey(formation)) return null;
@@ -197,20 +201,8 @@ namespace Aoqi.Data
             for (int i = 0; i < unitIds.Count && i < cells.Length; i++)
             {
                 int id = unitIds[i];
-                if (id == 0 || !data.Pets.ContainsKey(id) || !catalog.ContainsKey(id)) continue;
-                var pet = new OwnedPetInstance
-                {
-                    InstanceId = "s" + i + "_" + id, UnitId = id,
-                    Level = Math.Max(1, Math.Min(level, data.Pets[id].MaxLevel)),
-                    TalentValues = Enumerable.Repeat(15, 8).ToArray(),
-                    BoundPotentialId = data.Pets[id].RecPotential
-                };
-                var snapshot = PetStatCalculatorV1.Compute(data, pet);
-                deploy.Add(new DeploymentV1
-                {
-                    Cell = cells[i], Pet = snapshot, Hp = snapshot.Final[6],
-                    Normal = MapSkill(catalog[id].NormalSkill), Super = MapSkill(catalog[id].SuperSkill)
-                });
+                if (id == 0 || !HasTemplate(data, catalog, id)) continue;
+                deploy.Add(Synthetic(data, catalog, new UnitSpec(i + 1, id), cells[i], level, "s"));
             }
             return deploy.Count == 0 ? null : BuildTeamV1(v1, formation, deploy);
         }

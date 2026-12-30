@@ -38,7 +38,7 @@ namespace Aoqi.Runtime
         {
             this.host = host;
             this.assets = assets;
-            session = new BattleSession(assets.LoadCatalog());
+            session = new BattleSession(assets.LoadCatalog(), GameFlowManager.EnsureInstance().CultivationV1);
             audio = new BattleAudio(assets, music, effects);
             stage = new BattleStageView(root, ui, assets);
             ui.Dispatch = Dispatch;
@@ -203,7 +203,7 @@ namespace Aoqi.Runtime
         void Launch(uint? seed = null, bool single = false, bool replay = false, bool skip = false)
         {
             if (!replay && session.Current.Mode == BattleMode.Replay) session.Current.Mode = BattleMode.CustomSandbox;
-            Play(session.BuildBattleInput(seed), single, skip);
+            Play(replay ? session.LastLaunchedInput : session.BuildBattleInput(seed), single, skip);
         }
 
         void Play(BattleInput input, bool single = false, bool skip = false)
@@ -239,7 +239,9 @@ namespace Aoqi.Runtime
                     {
                         ChallengeId = request.ChallengeId, Victory = outcome.Winner == Winner.A,
                         SummaryText = summary.PresetName,
-                        RemainingHpByInstanceId = BattleSaveBridge.ExtractRemainingHp(playback.Events, request.TeamAPetInstanceIds)
+                        RemainingHpByInstanceId = session.TryGetPrepared(session.LastLaunchedInput, out var battle)
+                            ? battle.ExtractCampaignHp()
+                            : BattleSaveBridge.ExtractRemainingHp(playback.Events, request.TeamAPetInstanceIds)
                     });
                 if (!isReplay && request.AllowCapture && outcome.Winner == Winner.A)
                 {

@@ -56,7 +56,10 @@ namespace Aoqi.Data
         public const string Fingerprint = "4d623952fdfe99117c3ba7bc8bf90b6e9538539deb084f131d39bf3569e08529";
         const string ManifestHash = "6e160d3b5b8a98216d6121fa54c6fc467816736ded9222fa1a7ce4c2c7520c5e";
 
+        // Saves, formations, battle entries and views all use UnitId. The frozen snapshot and
+        // hero conditions use official IDs. Never fall back between these indices on a miss.
         public IReadOnlyDictionary<int, PetTemplateV1> Pets { get; }
+        public IReadOnlyDictionary<int, PetTemplateV1> PetsByOfficialId { get; }
         public IReadOnlyDictionary<int, StarGodV1> Stars { get; }
         public IReadOnlyDictionary<int, HeroSkillV1> Heroes { get; }
         public IReadOnlyDictionary<string, Dictionary<string, int>> FormationBp { get; }
@@ -65,6 +68,17 @@ namespace Aoqi.Data
         public JObject ElementMatrix { get; }
 
         readonly Dictionary<int, JToken> potentialItems;
+        // Non-identity keys of this snapshot's roster. Keep the standalone loader independent
+        // of world assets. BattleIdentityTests checks each mapping against the combined roster.
+        static int UnitId(int officialId) => officialId switch
+        {
+            496 => 1001, 512 => 1002, 714 => 1003, 1013 => 1004, 739 => 1005,
+            198 => 1006, 192 => 1007, 193 => 1008, 76 => 1009, 316 => 1010,
+            381 => 1011, 309 => 1012, 366 => 1013, 551 => 9001, 471 => 9002,
+            1007 => 2007, 1008 => 2008,
+            _ => officialId
+        };
+
         public string PotentialName(int id) => (string)potentialItems[id]["name"];
         public string PotentialEffect(int id, int level) =>
             (string)potentialItems[id]["levels"].Single(row => (int)row["level"] == level)["description"];
@@ -109,7 +123,8 @@ namespace Aoqi.Data
 
         CultivationV1Catalog(Dictionary<string, JToken> data)
         {
-            Pets = data["pets"].ToObject<PetTemplateV1[]>().ToDictionary(x => x.OfficialPetId);
+            PetsByOfficialId = data["pets"].ToObject<PetTemplateV1[]>().ToDictionary(x => x.OfficialPetId);
+            Pets = PetsByOfficialId.Values.ToDictionary(x => UnitId(x.OfficialPetId));
             HuntGold = data["stargods"]["huntGold"].ToObject<int[]>();
             Stars = data["stargods"]["items"].ToObject<StarGodV1[]>().ToDictionary(x => x.Id);
             Heroes = data["hero-skills"].ToObject<HeroSkillV1[]>().ToDictionary(x => x.Id);

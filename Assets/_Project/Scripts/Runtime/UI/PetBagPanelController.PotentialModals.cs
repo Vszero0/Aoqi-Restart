@@ -121,8 +121,10 @@ namespace Aoqi.Runtime.UI
                 OfficialSprite(board, "ElemIcon", elemSp, 636, 235.5f, 62, 62);
 
                 string normalCard = form.AttackChannel == "magic" ? "skill_card_magic" : "skill_card_phys";
-                DrawOfficialSkillCard(board, normalCard, tpl.NormalSkill?.Name ?? "普通攻击", 944, 198, false, tpl.NormalSkill?.LoreDescription);
-                DrawOfficialSkillCard(board, "skill_card_super", tpl.SuperSkill?.Name ?? "超杀必杀", 1304, 198, true, tpl.SuperSkill?.LoreDescription);
+                var normalSkill = ClassicSkillBook.Describe(tpl,false);
+                var superSkill = ClassicSkillBook.Describe(tpl,true);
+                DrawOfficialSkillCard(board, normalCard, normalSkill?.Name ?? "普通攻击", 944, 198, false, normalSkill?.LoreDescription);
+                DrawOfficialSkillCard(board, "skill_card_super", superSkill?.Name ?? "超杀必杀", 1304, 198, true, superSkill?.LoreDescription);
             }
 
             // Prompt bar (cy = 354 matching 推荐潜能): main heading cleanly centered over middle card + compact status tag on left.

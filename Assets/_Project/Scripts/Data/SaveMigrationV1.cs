@@ -68,9 +68,28 @@ namespace Aoqi.Data
             if (pets.Values.Any(p => !string.IsNullOrEmpty(p.CultivationRuleVersion)
                 && p.CultivationRuleVersion != CultivationV1Catalog.Version))
                 throw new InvalidDataException("Unsupported cultivationRuleVersion");
-            if (legacy.Count == 0) return report;
+            // Early v1 saves could bind a potential from a different pet whose official ID
+            // collided with the saved UnitId. Only repair bindings attributable to that bug.
+            var collisions = pets.Values.Where(p => p.CultivationRuleVersion == CultivationV1Catalog.Version
+                && !p.PotentialSuspended && data.PetsByOfficialId.TryGetValue(p.UnitId, out var previous)
+                && data.Pets.TryGetValue(p.UnitId, out var current) && previous != current
+                && previous.SuitPotentials.Contains(p.BoundPotentialId)
+                && !current.SuitPotentials.Contains(p.BoundPotentialId)).ToList();
+            if (legacy.Count == 0 && collisions.Count == 0) return report;
 
             report.BackupJson = JsonConvert.SerializeObject(save);
+            if (legacy.Count > 0) MigrateLegacy(save, data, report, pets, legacy);
+            foreach (var pet in collisions)
+            {
+                pet.BoundPotentialId = data.Pets[pet.UnitId].RecPotential;
+                report.Migrated.Add(pet.InstanceId);
+            }
+            return report;
+        }
+
+        static void MigrateLegacy(PlayerSaveProfile save, CultivationV1Catalog data, MigrationReportV1 report,
+            Dictionary<string, OwnedPetInstance> pets, List<OwnedPetInstance> legacy)
+        {
             var stars = save.OwnedStarGods.ToDictionary(s => s.InstanceId);
             if (stars.Keys.Concat(pets.Keys).Any(string.IsNullOrWhiteSpace))
                 throw new InvalidDataException("Missing instance ID");
@@ -152,7 +171,6 @@ namespace Aoqi.Data
                 star.EquippedPetInstanceId = owners.GetValueOrDefault(star.InstanceId);
                 star.CultivationQuarantined = quarantine.Contains(star.InstanceId);
             }
-            return report;
         }
     }
 }

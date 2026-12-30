@@ -496,8 +496,8 @@ namespace Aoqi.Runtime.UI
                 int count = snapshot.StarCount;
                 ui.StarCount.text = $"{count}/3";
                 ui.Stars.fillAmount = count / 3f;
-                normal = tpl?.NormalSkill;
-                super = tpl?.SuperSkill;
+                normal = ClassicSkillBook.Describe(tpl,false);
+                super = ClassicSkillBook.Describe(tpl,true);
                 ui.NormalName.text = normal?.Name ?? "";
                 ui.SuperName.text = super?.Name ?? "";
                 ui.NormalCard.sprite = Magic ? ui.Magic : ui.Physical;

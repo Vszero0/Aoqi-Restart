@@ -88,8 +88,10 @@ namespace Aoqi.Runtime
         {
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(root, screenPos, null, out var point)) return;
             Rect bounds = root.rect;
-            float half = Width / 2;
-            float height = card.sizeDelta.y / 2;
+            float scale = Mathf.Clamp01(Mathf.Min((bounds.height - 12) / card.sizeDelta.y, (bounds.width - 12) / Width));
+            card.localScale = Vector3.one * scale;
+            float half = Width * scale / 2;
+            float height = card.sizeDelta.y * scale / 2;
             float x = point.x + (right ? 1 : -1) * (half + 32);
             card.anchoredPosition = new Vector2(
                 Mathf.Clamp(x, bounds.xMin + half + 6, bounds.xMax - half - 6),

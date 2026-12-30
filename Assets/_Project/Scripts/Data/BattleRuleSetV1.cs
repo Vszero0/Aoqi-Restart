@@ -41,7 +41,7 @@ namespace Aoqi.Data
             {
                 data.DataFingerprint, data.FormationBp, Base = JObject.Parse(rules.Snapshot),
                 PotentialVersion = PotentialBattleV1.Revision,
-                Contract = "4b.1:xorshift32/target/hit/crit/block/hooks"
+                Contract = "4c.2:identity/effect-targets/classic-kits/round-hooks/live-panel"
             });
             Rules = rules.WithSnapshot(snapshot, RuleSetFactory.Hash(snapshot));
         }
@@ -165,6 +165,9 @@ namespace Aoqi.Data
                 return new EntryV1
                 {
                     Cell = row.Cell, InstanceId = pet.InstanceId, PetId = pet.PetId, Job = template.Job,
+                    Level = pet.Level, StarPower = pet.StarPower, PersonalMaxHp = pet.Final[6],
+                    // petdictionarydata column 28 marks only official pet 589 as 星神精灵 in the current roster.
+                    StarSpirit = template.OfficialPetId == 589 || row.Tags.Contains("星神") || row.Tags.Contains("星神精灵"),
                     Element = Enum.Parse<Element>(template.Element), Encounter = row.Encounter,
                     PotentialId = pet.PotentialId, PotentialLevel = pet.PotentialLevel,
                     Power = Alive(row) ? pet.CurrentPower : 0,
