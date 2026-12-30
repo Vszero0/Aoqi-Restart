@@ -15,3 +15,6 @@ MonoBehaviour:
   panel: {fileID: 21300000, guid: 2d26da33389aad441ae615f305936085, type: 3}
   slot: {fileID: 21300000, guid: 4263f4f511dd8f64bae766302a2e5d6e, type: 3}
   go: {fileID: 21300000, guid: f92b0f71c86e4ea984a02c18445d5cc2, type: 3}
+  physical: {fileID: 21300000, guid: c2517a6614be4e9ca6bca628a9bc737b, type: 3}
+  magic: {fileID: 21300000, guid: aa96d43209914fb783b8548c000a9a87, type: 3}
+  super: {fileID: 21300000, guid: 5a294388dce440c4a89a513398b8f3dc, type: 3}

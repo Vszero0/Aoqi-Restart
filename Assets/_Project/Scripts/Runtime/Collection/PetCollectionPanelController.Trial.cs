@@ -2,6 +2,7 @@ using System;
 using Aoqi.Core;
 using Aoqi.Data;
 using Aoqi.Runtime.Flow;
+using Aoqi.Runtime.UI;
 using UnityEngine;
 using UnityEngine.UI;
 using static Aoqi.Runtime.Collection.CollectionAssetStore;
@@ -67,11 +68,11 @@ namespace Aoqi.Runtime.Collection
         {
             var units = GameFlowManager.Instance?.FullUnitCatalog;
             if (units == null || !units.TryGetValue(entry.UnitId, out var unit)) return;
-            SkillLine(ClassicSkillBook.Describe(unit, false), false, 608);
-            SkillLine(ClassicSkillBook.Describe(unit, true), true, 669);
+            SkillCard(ClassicSkillBook.Describe(unit, false), false, 1044);
+            SkillCard(ClassicSkillBook.Describe(unit, true), true, 1316);
             // The standalone CollectionPreview scene has no battle navigation host.
             if (TrialRequested == null) return;
-            var open = store.PlaceSpriteAt(coreGroup, "trial_go", 1454, 638, 119, 56);
+            var open = store.PlaceSpriteAt(coreGroup, "trial_go", 1454, 521, 119, 56);
             open.name = "TrialOpen";
             store.Label(open.transform, "试用", 0, -2, 119, 56, 34, Color.white,
                 TextAnchor.MiddleCenter, true, Hex(0xc90303));
@@ -81,17 +82,20 @@ namespace Aoqi.Runtime.Collection
             })));
         }
 
-        void SkillLine(Skill skill, bool super, float y)
+        void SkillCard(Skill skill, bool super, float x)
         {
-            var line = Node(coreGroup, super ? "SkillSuper" : "SkillNormal", 1050, y, 375, 54);
-            store.Label(line, super ? "超杀" : "普攻", 0, 0, 80, 54, 28,
-                super ? Hex(0xb43607) : Hex(0x965311), TextAnchor.MiddleLeft, true);
-            var name = store.Label(line, skill.Name, 84, 0, 290, 54, 29, Hex(0x472811), TextAnchor.MiddleLeft, true);
+            const float y = 602, scale = .86f;
+            string key = super ? "skill_card_super" :
+                PetBagPanelController.UsesMagicCard(skill) ? "skill_card_normal_magic" : "skill_card_normal_phys";
+            var hit = store.PlaceSpriteAt(coreGroup, key, x, y, 303 * scale, (super ? 115 : 116) * scale, true, true);
+            hit.name = super ? "SkillSuper" : "SkillNormal";
+            // Same label rectangle as petbag-v1-layout, relative to the glossy name plate.
+            var name = store.Label(hit.transform, skill.Name, (super ? 115 : 116) * scale, (super ? 22 : 24) * scale,
+                153 * scale, 77 * scale, 24, Hex(0xffdf36), TextAnchor.MiddleCenter, true, Hex(0x382069));
             name.resizeTextForBestFit = true;
-            name.resizeTextMinSize = 20;
-            name.resizeTextMaxSize = 29;
-            var hit = line.gameObject.AddComponent<Image>();
-            hit.color = Color.clear;
+            name.resizeTextMinSize = 17;
+            name.resizeTextMaxSize = 24;
+            name.verticalOverflow = VerticalWrapMode.Truncate;
             int lines = Mathf.CeilToInt(skill.LoreDescription.Length / 21f);
             int height = 80 + 30 * Mathf.Clamp(lines, 1, 3);
             var tip = store.Tip(coreGroup, "", 1040, y - height - 15, 552, height);
@@ -106,12 +110,13 @@ namespace Aoqi.Runtime.Collection
             description.resizeTextMaxSize = 24;
             description.verticalOverflow = VerticalWrapMode.Truncate;
             tip.gameObject.SetActive(false);
-            store.BindHover(hit, hover =>
+            var trigger = hit.gameObject.AddComponent<SkillHoverTrigger>();
+            trigger.Enter = () =>
             {
-                name.color = hover ? Hex(0xc64c13) : Hex(0x472811);
-                if (hover) tip.transform.SetAsLastSibling();
-                tip.gameObject.SetActive(hover);
-            });
+                tip.transform.SetAsLastSibling();
+                tip.gameObject.SetActive(true);
+            };
+            trigger.Exit = () => tip.gameObject.SetActive(false);
         }
     }
 }

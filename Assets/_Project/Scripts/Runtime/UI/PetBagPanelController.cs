@@ -539,7 +539,10 @@ namespace Aoqi.Runtime.UI
             }
         }
 
-        bool Magic => normal?.Effects?.Count > 0 && normal.Effects[0]?.Channel == Channel.Magic;
+        internal static bool UsesMagicCard(Skill skill) =>
+            skill?.Effects?.Count > 0 && skill.Effects[0]?.Channel == Channel.Magic;
+
+        bool Magic => UsesMagicCard(normal);
 
         void BindHover(Image card, bool special)
         {

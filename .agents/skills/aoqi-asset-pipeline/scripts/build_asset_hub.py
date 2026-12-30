@@ -364,6 +364,7 @@ def collect_key_swfs(local_assets: Path) -> List[Tuple[str, Path]]:
         ("map_areas", flash_raw / "map_areas", False),
         ("ui_core", flash_raw / "ui_core", False),
         ("ui_panels", flash_raw / "ui_panels", False),
+        ("loading", flash_raw / "loading", False),
         ("pethatch", flash_raw / "ui_panels" / "pethatch", False),
         ("dailytask", flash_raw / "ui_panels" / "dailytask", False),
         ("petegg", flash_raw / "petegg", False),
@@ -644,8 +645,45 @@ def build_index(repo: Path, local_assets: Path, external_root: Path, hub_dir: Pa
                 })
                 ui_group_counts[gid] += 1
 
+    # Official Loading Screen 2x MSAA Unpacked Showcase (Game Loading + Battle Loading Styles)
+    loading_showcase_dir = local_assets / "work" / "loading_showcase"
+    if loading_showcase_dir.is_dir():
+        gid = "work:loading_showcase"
+        add_ui_group(gid, "🚀 官方加载页精选 · 游戏/战斗 Loading", "ref")
+        for p in sorted(loading_showcase_dir.rglob("*")):
+            if p.is_file() and p.suffix.lower() in IMAGE_EXTS:
+                w, h = image_size(p)
+                fname = p.name
+                if fname.startswith("01_loader_ext") or fname.startswith("01_client_loader"):
+                    lbl = "官方核心加载条/战斗与全屏加载面板 (loader_ext.swf)"
+                elif fname.startswith("02_game_loader_bg"):
+                    lbl = "官方游戏加载全屏底图 (loader_bg.swf)"
+                elif fname.startswith("03_game_loader_bg01"):
+                    lbl = "官方经典游戏加载底图01 (loader_bg01.swf)"
+                elif fname.startswith("04_game_loader_res"):
+                    lbl = "官方加载动画/进度条组件 (loader_res.swf)"
+                elif fname.startswith("10_battle_style_"):
+                    m_st = re.search(r"style_(\d+)", fname)
+                    lbl = f"官方战斗加载页样式 #{int(m_st.group(1))}" if m_st else "官方战斗加载页"
+                else:
+                    lbl = "官方加载页素材"
+                ui_items.append({
+                    "id": f"work_load_{len(ui_items)}",
+                    "name": p.relative_to(loading_showcase_dir).as_posix(),
+                    "group": gid,
+                    "layer": "ref",
+                    "src": rel_from_hub(p, hub_dir),
+                    "relPath": rel_from_repo(p, repo),
+                    "w": w,
+                    "h": h,
+                    "kb": file_kb(p),
+                    "label": lbl,
+                })
+                ui_group_counts[gid] += 1
+
     # Key Raw UI / Item / Egg / Stargod SWFs
     raw_ui_group_labels = {
+        "loading": "🟡 Raw SWF · 官方加载页 (loading)",
         "ui_core": "🟡 Raw SWF · 核心框架 (ui_core)",
         "ui_panels": "🟡 Raw SWF · 系统面板 (ui_panels)",
         "pethatch": "🟡 Raw SWF · 孵蛋器 (pethatch)",
@@ -993,6 +1031,16 @@ def build_index(repo: Path, local_assets: Path, external_root: Path, hub_dir: Pa
             "hint": "18 张岛屿小地图成品图已入包，可直接在场景页核对与补充传送节点",
             "jumpTab": "scenes",
             "jumpFilter": "minimap",
+        },
+        {
+            "title": "官方加载页 (进游戏 / 进战斗)",
+            "tag": "新拉入库",
+            "active": 0,
+            "raw": count_files(flash_raw / "loading"),
+            "remote": sum(1 for n, _ in flash_entries if "loader" in n.lower() or "battleloadingstyle" in n.lower()),
+            "hint": "已拉齐官方游戏加载底图/进度条 (loader/loader_bg/loader_res) 与全套战斗加载样式 (style_1~15+)，点此进 UI 挑品库选型",
+            "jumpTab": "ui",
+            "jumpFilter": "work:loading_showcase",
         },
         {
             "title": "核心 UI & 通用控件",

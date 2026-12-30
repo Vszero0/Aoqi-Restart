@@ -199,7 +199,15 @@ namespace Aoqi.Runtime
                 if (target != actor) target.Highlight(false);
             actor.Highlight(true);
             dash = (timeline == null ? actor.Melee : timeline.Jump > 0) && targets.Count > 0 && targets[0].Team != actor.Team;
-            travel = dash ? targets[0].Home - actor.Home - Vector2.right * (.75f * actor.Facing) : Vector2.zero;
+            travel = Vector2.zero;
+            if (dash)
+            {
+                var target = targets[0];
+                var contactPoint = target.Home - Vector2.right * ((actor.MeleeReach + target.MeleeReach) * actor.Facing);
+                // A large attacker would leave the frame if it used a top-row target's feet.
+                if (actor.LargeBoss) contactPoint.y = Mathf.Min(contactPoint.y, 1.9f - actor.BodyHeightUnits);
+                travel = contactPoint - actor.Home;
+            }
             windup = dash && timeline == null ? ReturnTime : 0f;
             approachStart = dash && timeline != null
                 ? (float)timeline.Frame(timeline.Jump, clip.Timing.FrameCount) / clip.Timing.Fps : -windup;

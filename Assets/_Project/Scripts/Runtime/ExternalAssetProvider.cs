@@ -113,6 +113,7 @@ namespace Aoqi.Runtime
         sealed class Bundle : IDisposable
         {
             internal readonly Dictionary<string, ActionClip> Actions = new();
+            internal Dictionary<string, ActionClip> BossClips;
             internal readonly Dictionary<string, ActionClip> Effects = new();
             internal readonly Dictionary<string, Sprite> Sprites = new();
             internal readonly List<Object> Owned = new();
@@ -448,6 +449,19 @@ namespace Aoqi.Runtime
             if (actions.TryGetValue(key, out var clip) || actions.TryGetValue("idle", out clip)) return clip;
             ArtPlaceholder(side);
             return placeholders[side];
+        }
+
+        // The optional HD idle has its own pixel density. Never replace the regular combat clips:
+        // an owned pet and the enemy boss can have the same template in the same fight.
+        internal ActionClip BossIdle(int id)
+        {
+            var bundle = units[id];
+            if (bundle.BossClips == null)
+            {
+                bundle.BossClips = new Dictionary<string, ActionClip>();
+                LoadAtlas(bundle, $"units/{id}/idle_hd", bundle.BossClips, compress: false);
+            }
+            return bundle.BossClips.GetValueOrDefault("idle");
         }
 
         internal ActionClip BattleMovie(string movieName)

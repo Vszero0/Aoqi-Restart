@@ -155,6 +155,7 @@ namespace Aoqi.Runtime
             foreach (Side side in new[] { Side.A, Side.B })
             {
                 var formation = rules.Formations[side == Side.A ? opening.FormationA : opening.FormationB].Cells.ToList();
+                bool solo = !editing && opening.Units.Count(u => u.Id[0] == (side == Side.A ? 'A' : 'B')) == 1;
                 for (int cell = 1; cell <= 9; cell++)
                 {
                     var (row, depth) = Aoqi.Core.Grid.Position(cell);
@@ -172,8 +173,13 @@ namespace Aoqi.Runtime
                     if (slot == 0) continue;
                     var unit = opening.Units.FirstOrDefault(item => item.Cell == cell && item.Id[0] == (side == Side.A ? 'A' : 'B'));
                     if (unit.Id != null)
+                    {
+                        // A solo boss uses the whole side visually. Keep its real cell for targeting and turn order.
+                        bool largeBoss = solo && unit.IsBossEncounter;
+                        if (largeBoss) feet = new Vector2(side == Side.A ? -2.38f : 2.38f, -1.56f);
                         actors[unit.Id] = new UnitActorView(board, this, assets, unit, side, catalog[unit.TemplateId],
-                            feet, row, rules.Version == "CultivationV1");
+                            feet, row, rules.Version == "CultivationV1", largeBoss);
+                    }
                     if (!editing) continue;
                     Vector2 tag = feet - Vector2.up * .30f;
                     if (row == 2 && depth == 0) tag.x += Mathf.Sign(feet.x) * .13f;
@@ -195,7 +201,10 @@ namespace Aoqi.Runtime
             foreach (var unit in actors.Values)
             {
                 if (!unit.CanInspect) continue;
-                float distance = (point - unit.Center).sqrMagnitude;
+                var offset = point - unit.Center;
+                if (unit.LargeBoss)
+                    offset /= unit.BodyHeightUnits / 1.55f;
+                float distance = offset.sqrMagnitude;
                 if (distance > nearest) continue;
                 nearest = distance;
                 result = unit;

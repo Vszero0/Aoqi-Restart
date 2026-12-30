@@ -28,7 +28,9 @@ namespace Aoqi.Core
                     var u = members[i];
                     string id = side.ToString() + (Array.IndexOf(cells,u.Cell) + 1);
                     idMap[u.Id] = id;
-                    initial.Add(new InitialUnit(id, u.Entry.PetId, u.Cell, u.Entry.Hp, u.Entry.Qi, Panel(u.Entry,speeds.TryGetValue(u.Id,out int speed) ? speed : u.Entry.Panel[7])));
+                    initial.Add(new InitialUnit(id, u.Entry.PetId, u.Cell, u.Entry.Hp, u.Entry.Qi,
+                        Panel(u.Entry,speeds.TryGetValue(u.Id,out int speed) ? speed : u.Entry.Panel[7]),
+                        u.Entry.Encounter == EncounterV1.Boss));
                 }
             }
             string Map(string fighterId) => fighterId != null && idMap.TryGetValue(fighterId, out string id) ? id : null;

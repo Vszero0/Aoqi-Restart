@@ -422,8 +422,12 @@ namespace Aoqi.Runtime.Collection
 
             var progress = CollectionService.GetCollectionProgress(catalog, activeSave);
             var status = isCollected ? "已收集" : "未收集";
-            store.Label(coreGroup, $"图鉴收集  {progress.Collected} / {progress.Total}      {status}      No.{entry.OfficialPetId:D4}",
-                1050, 528, 520, 42, 26, CollectionAssetStore.Hex(0x482810), TextAnchor.MiddleLeft, true);
+            var ink = CollectionAssetStore.Hex(0x482810);
+            store.Label(coreGroup, $"图鉴收集 {progress.Collected}/{progress.Total}", 1048, 528, 185, 42, 23,
+                ink, TextAnchor.MiddleLeft, true);
+            store.Label(coreGroup, status, 1234, 528, 86, 42, 23, ink, TextAnchor.MiddleCenter, true);
+            store.Label(coreGroup, $"No.{entry.OfficialPetId:D4}", 1324, 528, 112, 42, 23,
+                ink, TextAnchor.MiddleCenter, true);
 
             BuildTrialEntry(entry);
 

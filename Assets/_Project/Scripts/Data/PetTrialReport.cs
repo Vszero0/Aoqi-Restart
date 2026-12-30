@@ -10,6 +10,7 @@ namespace Aoqi.Data
     public sealed class PetTrialReport
     {
         public int Level, Power, Rounds, Normal, Super, Critical, Kills, Control, Counters;
+        public long Mitigated;
         public int Damage, Taken, Healing, ShieldGiven, ShieldAbsorbed, BlockedByShield;
         public readonly List<string> Details = new();
 
@@ -30,7 +31,7 @@ namespace Aoqi.Data
                 switch (e.Kind)
                 {
                     case EventV1.Round:
-                        if (focus.Alive || report.Rounds == 0) report.Rounds = e.Round;
+                        if (focus.Alive) report.Rounds = e.Round;
                         break;
                     case EventV1.Action when mine:
                         if (e.Reason == "super") report.Super++; else report.Normal++;
@@ -72,6 +73,7 @@ namespace Aoqi.Data
                         if (incoming)
                         {
                             report.Taken += hp;
+                            report.Mitigated += e.Mitigated;
                             report.BlockedByShield += shield;
                         }
                         if (shield > 0 && granted.TryGetValue(e.Target, out int remaining))

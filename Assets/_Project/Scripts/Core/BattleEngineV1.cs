@@ -282,12 +282,21 @@ namespace Aoqi.Core
             long total = Calculate(rules,ctx.Attack,ctx.Defense,ctx.PowerBp,roll.ElementBp,
                 roll.Critical,roll.Blocked,ctx.ReductionBp,ctx.DamageBp);
             if (alternate && skill.Technique == Technique.Execute) total = (long)t.Hp + t.Shield;
+            long mitigated = 0;
+            if ((roll.Blocked || ctx.ReductionBp > 0) && !(alternate && skill.Technique == Technique.Execute))
+            {
+                long withoutMitigation = Calculate(rules,ctx.Attack,ctx.Defense,ctx.PowerBp,roll.ElementBp,
+                    roll.Critical,false,Math.Min(0,ctx.ReductionBp),ctx.DamageBp);
+                // Ignore overkill. Additional, reflect and dot damage bypass this calculation.
+                mitigated = Math.Max(0, Math.Min((long)t.Hp + t.Shield, withoutMitigation) - total);
+            }
             long remainder = total;
             for (int i = 0; i < skill.Weights.Length && t.Alive; i++)
             {
                 long part = i == skill.Weights.Length - 1 ? remainder : Scale(total,skill.Weights[i]);
                 remainder -= part;
-                ctx.HpLoss += Hurt(EventV1.Segment,hit,a,t,part,i+1);
+                ctx.HpLoss += Hurt(EventV1.Segment,hit,a,t,part,i+1,
+                    extra:new BattleEventV1 { Mitigated = i == 0 ? mitigated : 0 });
             }
             if (t.Alive)
             {

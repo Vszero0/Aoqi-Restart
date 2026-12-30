@@ -47,7 +47,8 @@ namespace Aoqi.Runtime
         internal int Shield => Mathf.Max(0, shield - previewAbsorbed);
         internal int Qi => qi;
         internal float BarOffsetY => barOffsetY;
-        // World-unit height of the rendered idle body; feedback rig offsets scale with this so 2.2x bosses get proportionate anchors.
+        internal readonly bool LargeBoss;
+        internal float MeleeReach => LargeBoss ? bodyHeightUnits * .37f : .375f;
         internal float BodyHeightUnits => bodyHeightUnits;
         internal bool Alive => hp > 0;
         internal bool CanInspect => Alive && root.gameObject.activeInHierarchy && root.localScale.x > 0 && blinkAlpha >= .95f;
@@ -68,7 +69,7 @@ namespace Aoqi.Runtime
         internal ActionClip Action(string action) => assets.Action(template, Team, action);
 
         internal UnitActorView(Transform board, BattleStageView stage, ExternalAssetProvider assets,
-            InitialUnit unit, Side side, UnitTemplate model, Vector2 feet, int row, bool isCultivation)
+            InitialUnit unit, Side side, UnitTemplate model, Vector2 feet, int row, bool isCultivation, bool largeBoss)
         {
             this.assets = assets;
             this.stage = stage;
@@ -88,16 +89,24 @@ namespace Aoqi.Runtime
             hp = unit.Hp;
             maxHp = unit.Panel[(int)Stat.Hp];
             qi = unit.Qi;
-            idle = Action("idle");
+            LargeBoss = largeBoss;
+            var standardIdle = Action("idle");
+            idle = largeBoss ? assets.BossIdle(template) ?? standardIdle : standardIdle;
             // 2x HD Flash sprites on 5.4-unit (540p, 100 PPU) camera: 0.50 is exact 1:1 native Flash pixel size.
             float visualScale = assets.VisualConfig(template).VisualScale;
             if (visualScale <= 0.01f) visualScale = 1f;
             float nativeScale = (row == 0 ? .48f : row == 1 ? .54f : .60f) * visualScale;
-            bodyHeightUnits = idle.RefHeight / 100f * nativeScale;
+            bodyHeightUnits = standardIdle.RefHeight / 100f * nativeScale;
+            if (largeBoss)
+            {
+                // Project framing for the existing clips, independent of row perspective or atlas resolution.
+                float widthRatio = idle.Frames.Max(f => f.rect.width) / Mathf.Max(1, idle.RefHeight);
+                bodyHeightUnits = Mathf.Min(3.05f, 3.65f / widthRatio);
+            }
             sizeRatio = Mathf.Clamp(bodyHeightUnits / 1.55f, .52f, 1.85f);
             root = BattleStageView.Node(board, Name, feet);
             var targetRing = assets.Hud("target_ring");
-            float ringMult = visualScale > 1.1f ? visualScale * 0.72f : 1f;
+            float ringMult = largeBoss ? sizeRatio : visualScale > 1.1f ? visualScale * 0.72f : 1f;
             var ringBaseScale = (targetRing ? new Vector3(.74f, .64f, 1) : new Vector3(.88f, .68f, 1)) * ringMult;
             ring = stage.Draw(root, "Highlight", targetRing ?? assets.Ring, 15, Vector2.zero, ringBaseScale, Color.white);
             ring.enabled = false;
@@ -114,6 +123,7 @@ namespace Aoqi.Runtime
             // Overhead HP + Qi capsule bars positioned cleanly ABOVE pet's actual head!
             barOffsetY = Mathf.Min(bodyHeightUnits + .10f, 2.28f - feet.y);
             panel = BattleStageView.Node(root, "OverheadBar", Vector2.up * barOffsetY);
+            if (largeBoss) panel.localScale = Vector3.one * 1.4f;
 
             var hpBgSpr = assets.Hud("flash_hp_bg");
             var hpFillSpr = assets.Hud("flash_hp_fill");

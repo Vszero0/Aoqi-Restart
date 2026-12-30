@@ -312,13 +312,24 @@ namespace Aoqi.Runtime.Flow
             return save;
         }
 
+        void TransitionToScene(string sceneName, Aoqi.Runtime.UI.LoadingTransitionKind kind, string statusText = null)
+        {
+            if (!Application.isPlaying)
+            {
+                SceneManager.LoadScene(sceneName);
+                return;
+            }
+            Aoqi.Runtime.UI.SceneLoadingOverlay.EnsureInstance().LoadSceneAsync(sceneName, kind, statusText);
+        }
+
         public void EnterWorldWithSlot(int slotIndex)
         {
+            if (Aoqi.Runtime.UI.SceneLoadingOverlay.IsLoading) return;
             var save = LoadSlot(slotIndex);
             if (save == null) return;
             ActiveSave = save;
             SaveActive();
-            SceneManager.LoadScene(WorldSceneName);
+            TransitionToScene(WorldSceneName, Aoqi.Runtime.UI.LoadingTransitionKind.World, "正在进入奥奇大陆……");
         }
 
         public PlayerSaveProfile CreatePrologueSlot(
@@ -359,14 +370,16 @@ namespace Aoqi.Runtime.Flow
             int gender = 0,
             int starterUnitId = ClassicStarterIds.XiaoBao)
         {
+            if (Aoqi.Runtime.UI.SceneLoadingOverlay.IsLoading) return;
             CreatePrologueSlot(slotIndex, playerName, gender, starterUnitId);
-            SceneManager.LoadScene(WorldSceneName);
+            TransitionToScene(WorldSceneName, Aoqi.Runtime.UI.LoadingTransitionKind.World, "正在开启新的奥奇冒险……");
         }
 
         public void ReturnToTitle()
         {
+            if (Aoqi.Runtime.UI.SceneLoadingOverlay.IsLoading) return;
             SaveActive();
-            SceneManager.LoadScene(TitleSceneName);
+            TransitionToScene(TitleSceneName, Aoqi.Runtime.UI.LoadingTransitionKind.World, "正在返回冒险档案……");
         }
 
         public int GetLastPlayedSlotIndex()
@@ -558,17 +571,18 @@ namespace Aoqi.Runtime.Flow
         internal void LaunchTrial(PetTrialRequest request, PetCollectionPanelController.Bookmark bookmark,
             Vector2? worldPosition)
         {
-            if (ActiveTrial != null || PendingBattle != null) return;
+            if (ActiveTrial != null || PendingBattle != null || Aoqi.Runtime.UI.SceneLoadingOverlay.IsLoading) return;
             ActiveTrial = request;
             TrialBookmark = bookmark;
             TrialReturnPosition = worldPosition;
-            SceneManager.LoadScene(BattleSceneName);
+            TransitionToScene(BattleSceneName, Aoqi.Runtime.UI.LoadingTransitionKind.Battle, "精灵试用战斗准备中……");
         }
 
         internal void ReturnFromTrial(bool select)
         {
+            if (Aoqi.Runtime.UI.SceneLoadingOverlay.IsLoading) return;
             ReopenTrialSelector = select;
-            SceneManager.LoadScene(WorldSceneName);
+            TransitionToScene(WorldSceneName, Aoqi.Runtime.UI.LoadingTransitionKind.World, "正在返回奥奇世界……");
         }
 
         internal void ResumeCollection(PetCollectionPanelController panel)
@@ -590,8 +604,10 @@ namespace Aoqi.Runtime.Flow
 
         public void LaunchBattleScene(BattleTransitionRequest request)
         {
+            if (Aoqi.Runtime.UI.SceneLoadingOverlay.IsLoading) return;
             RequestBattleTransition(request);
-            SceneManager.LoadScene(BattleSceneName);
+            string label = !string.IsNullOrWhiteSpace(request?.Title) ? request.Title : "战斗准备中……";
+            TransitionToScene(BattleSceneName, Aoqi.Runtime.UI.LoadingTransitionKind.Battle, label);
         }
 
         public BattleTransitionRequest PendingReturnRoute { get; private set; }
@@ -605,15 +621,16 @@ namespace Aoqi.Runtime.Flow
 
         public void ReturnToWorldMap(string mapId = null)
         {
+            if (Aoqi.Runtime.UI.SceneLoadingOverlay.IsLoading) return;
             if (PendingReturnRoute != null)
             {
                 SaveActive();
-                SceneManager.LoadScene(PendingReturnRoute.ReturnSceneName);
+                TransitionToScene(PendingReturnRoute.ReturnSceneName, Aoqi.Runtime.UI.LoadingTransitionKind.World, "正在返回奥奇世界……");
                 return;
             }
             if (ActiveSave != null && !string.IsNullOrEmpty(mapId)) ActiveSave.CurrentMapId = mapId;
             SaveActive();
-            SceneManager.LoadScene(WorldSceneName);
+            TransitionToScene(WorldSceneName, Aoqi.Runtime.UI.LoadingTransitionKind.World, "正在返回奥奇世界……");
         }
 
         public void RequestBattleTransition(BattleTransitionRequest request)

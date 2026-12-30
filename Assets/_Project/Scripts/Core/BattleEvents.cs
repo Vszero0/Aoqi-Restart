@@ -29,11 +29,13 @@ namespace Aoqi.Core
         public readonly string Id;
         public readonly int TemplateId, Cell, Hp, Qi;
         public readonly Snapshot<int> Panel;
+        public readonly bool IsBossEncounter;
         internal InitialUnit(UnitState unit)
             : this(unit.Id, unit.Template.Id, unit.Cell, unit.Hp, unit.Qi,
-                new Snapshot<int>(Enum.GetValues(typeof(Stat)).Cast<Stat>().Select(unit.Get))) { }
-        internal InitialUnit(string id, int templateId, int cell, int hp, int qi, Snapshot<int> panel)
+                new Snapshot<int>(Enum.GetValues(typeof(Stat)).Cast<Stat>().Select(unit.Get)), unit.IsBossEncounter) { }
+        internal InitialUnit(string id, int templateId, int cell, int hp, int qi, Snapshot<int> panel, bool isBossEncounter)
         {
+            IsBossEncounter = isBossEncounter;
             Id = id;
             TemplateId = templateId;
             Cell = cell;

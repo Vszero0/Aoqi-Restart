@@ -55,9 +55,11 @@ namespace Aoqi.Runtime.Collection
             Label(board, unit.Name, 50, 362, 318, 54, 36, Ink);
             Label(board, $"Lv.{report.Level}    战力 {report.Power}", 50, 416, 318, 46, 28, Copper);
             Label(board, profile, 50, 465, 318, 43, 25, Ink);
+            if (report.BlockedByShield > 0)
+                Label(board, $"自身护盾抵伤 {report.BlockedByShield}", 50, 505, 318, 37, 23, Blue);
 
             int index = 0;
-            void Stat(string name, int value, int color = Ink)
+            void Stat(string name, long value, int color = Ink)
             {
                 int x = 382 + index % 4 * 218, y = 114 + index / 4 * 106;
                 Label(board, name, x, y, 210, 36, 25, 0x82501d, false);
@@ -67,14 +69,14 @@ namespace Aoqi.Runtime.Collection
             Stat("造成伤害", report.Damage, Copper);
             Stat("承受伤害", report.Taken);
             Stat("有效治疗", report.Healing, 0x18784d);
-            Stat("护盾吸收", report.ShieldAbsorbed, Blue);
+            Stat("授予护盾抵伤", report.ShieldAbsorbed, Blue);
             Stat("普攻次数", report.Normal);
             Stat("超杀次数", report.Super, Copper);
             Stat("暴击次数", report.Critical);
             Stat("击败敌人", report.Kills);
             Stat("反击次数", report.Counters);
             Stat("施加控制", report.Control);
-            Stat("获得保护", report.BlockedByShield);
+            Stat("格挡与减伤", report.Mitigated);
             Stat("存活回合", report.Rounds);
 
             var log = art.PlaceSlicedSpriteAt(board, "trial_slot", 383, 442, 865, 280).transform;

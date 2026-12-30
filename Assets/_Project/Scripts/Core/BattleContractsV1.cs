@@ -146,6 +146,8 @@ namespace Aoqi.Core
         public Snapshot<Snapshot<string>> TargetsByEffect;
         public Snapshot<int> UpdatedPanel;
         public long DrawCount, Amount;
+        // First segment only. Effective loss prevented by block and net reduction, before shield absorption.
+        public long Mitigated;
         public int HitRoll, CritRoll, BlockRoll, HitBp, CritBp, BlockBp;
         public bool Hit, Critical, Blocked;
         public int BuffId, PotentialId, Stacks, Turns, AppliedSeq, Value, Priority;

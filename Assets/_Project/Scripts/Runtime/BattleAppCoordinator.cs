@@ -385,6 +385,8 @@ namespace Aoqi.Runtime
 
         internal void Tick(float delta)
         {
+            // The async scene can be ready while the transition still covers the first action.
+            if (UI.SceneLoadingOverlay.IsLoading) return;
             if (trialReport != null)
             {
                 if (UnityEngine.Input.GetKeyDown(KeyCode.Escape)) { Back(); return; }
