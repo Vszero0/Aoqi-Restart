@@ -25,8 +25,8 @@
 2. **Unity Editor 进程与编译验证安全**：
    - **绝不**在 `Temp/UnityLockfile` 存在时强杀 Unity 进程或运行 `Unity.exe -batchmode`。
    - 任何 C# 改动后，必须通过无侵入 Roslyn + MonoRunner 脚本验证 **5 程序集 0 报错 + 全部 EditMode NUnit 单测通过**（Win / macOS 通用推荐 `verify_unity_build.py`，Windows 也可跑 `.ps1`）：
-     ```powershell
-     python "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-codex-and-verify/scripts/verify_unity_build.py"
+     ```bash
+     python "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-unity-verify/scripts/verify_unity_build.py"
      ```
    - `verify_unity_build.{py,ps1}` 以 C# 9.0（`-langversion:9.0`）编译并在无 Unity 原生绑定的独立 Mono 下执行单测；需要被单测调用的纯逻辑/读表方法必须隔离 `UnityEngine` 调用（必要时使用 `[MethodImpl(MethodImplOptions.NoInlining)]`）。
 3. **Unity 分辨率、UI 与生命周期避坑**：
@@ -52,12 +52,12 @@
 
 ---
 
-## 3. 多对话 / Git Worktree / Codex CLI 协作规范
+## 3. 多对话与 Git Worktree 协作规范
 
-- **分工原则（省 AGY 额度）**：坚持 **「AGY 负责设计拆解与独立验收 + Codex CLI 负责重度落地」**。凡涉及新功能/多文件改造、或**≥3 处视觉/功能返工**，优先打包派发给 `codex exec`（视觉返工附 `-i <红框截图>`）一次改完，避免高上下文的 AGY 亲自跑数十轮微调。
-- **分模块文件所有权与防过度工程**：并行开多个对话或派发 `codex exec` 时，必须在提示词中声明**允许修改的文件白名单**，不顺手“重构”白名单外的共享文件；同时明确约束 Codex **不要写过度防御代码和冗余测试**。
-- **Worktree 共享外部素材**：独立 git worktree（如 `Aoqi-Restart-quest-core`）通过在根目录放置被忽略的 `external_root.txt`（指向主仓 `ExternalData`）共享素材，由 `GameFlowManager.ResolveExternalBasePackDir()` 自动解析，切勿硬编码绝对路径。
-- **不轻信自报**：`codex exec` 完成后，协调者必须独立核验 `verify_unity_build.py`（Windows 亦可跑 `.ps1`）、`git diff --stat` 与（涉及视觉时）QA 截图，确认无误后再交付给用户。详见 `aoqi-codex-and-verify` Skill。
+- **端到端一致性与精简代码**：单个小/中功能由当前 Agent 从设计、素材准备、编码到验收一气呵成，减少跨上下文转述损耗；写精炼惯用的代码与高价值单测，**避免过度防御样板和冗余测试**。
+- **并行文件边界**：并行开多个对话或独立分支时，明确各自负责的文件范围，不顺手“重构”任务边界外的共享文件（如 `MainHudController.cs`、`GameFlowManager.cs`、`SaveProfileModels.cs`、`Aoqi.Core`）。
+- **Worktree 共享外部素材**：独立 git worktree 通过在根目录放置被忽略的 `external_root.txt`（指向主仓 `ExternalData`）共享素材，由 `GameFlowManager.ResolveExternalBasePackDir()` 自动解析，切勿硬编码绝对路径。
+- **交付前独立核验**：任何改动交付前必须实跑 `verify_unity_build.py`（全绿 `failed=0`）、核查 `git status --short` 与 `git diff --stat`，涉及视觉改动需经 QA 拼图检查。详见 `aoqi-unity-verify` Skill。
 
 ---
 
@@ -79,18 +79,17 @@
 - `docs/pipeline/asset-pipeline.md` — `ExternalData/packs/base` 目录协议、资产总控台（含 Syncthing 双机同步面板）、图集/帧事件与安全门
 
 ### 流程型 Skill (`.agents/skills/`)
-- `aoqi-codex-and-verify` — **唯一权威**的无侵入 Roslyn+MonoRunner 编译单测脚本（任何 C# 改动交付前必跑）、Worktree 校验与 `codex exec` 派单验收 SOP（**所有模块适用**）
-- `aoqi-world-scene` — 1:1 大世界场景 6 层建设规范：地形/碰撞/BGM、分层动态 FX、传送门/入场播报/区域小地图、统一 `WorldHoverSign` 交互物与 NPC 悬停招牌、1:1 官方野外刷怪生态与 `audit_world_scenes.py` 巡检（**大世界场景专项**）
+- `aoqi-unity-verify` — **唯一权威**的无侵入 Roslyn+MonoRunner 编译单测脚本（任何 C# 改动交付前必跑）与 Worktree 卫生规范（**所有模块适用**）
+- `aoqi-world-scene` — 1:1 大世界场景 6 层建设规范：地形/碰撞/平滑寻路/BGM、分层动态 FX 与 `WorldDepthSort` 四层遮挡、传送门/入场播报/区域小地图、统一 `WorldHoverSign` 悬浮招牌、1:1 官方野外刷怪生态与 `audit_world_scenes.py` 巡检（**大世界场景专项**）
 - `aoqi-flash-ui-panel` — 官方 Flash SWF → 1:1 Stage-Space 0px 导出 → 视觉 QA → 三层减法 Prefab uGUI 面板重建 SOP（**UI 面板专项**）
-- `aoqi-pet-battle-content` — 新增/修改精灵、进化链、阵型、英雄技/被动/DOT 时的 6 表 + 打包 + 单测同步清单与官方枚举速查（**战斗与数值内容专项**）
-- `aoqi-asset-pipeline` — 四层实时查库（`audit_local_assets.py`）、Flash/H5 官方 CDN 拉取、FFDec 2× MSAA 通用打包（`pack_units.py`）与 `ExternalData/packs/base/` 管理 SOP（**外部资源管理专项**）
-- `aoqi-session-handoff` — 一键生成动态交接单（`LocalAssets/work/handoffs/`）并自动拉起干净新短对话（**防长对话膨胀与 `/compact` 失忆**）
+- `aoqi-pet-battle-content` — 新增/修改精灵、进化链、阵型、英雄技/被动/DOT 时的 25 属性、双表（overlay + `cultivation-v1`）+ `ClassicSkillBook` + 打包 + 单测同步清单（**战斗与数值内容专项**）
+- `aoqi-asset-pipeline` — 四层实时查库（`audit_local_assets.py`）、Flash/H5 官方 CDN 拉取、FFDec 2× MSAA 通用打包（`pack_units.py`）、资产总控台与 Win ↔ macOS 双机 Syncthing 管理 SOP（**外部资源管理专项**）
 
 ---
 
 ## 5. 文档与 Skill 更新纪律
 
 1. **踩坑即沉淀**：同类错犯第 2 次、或排查超过 10 分钟的隐蔽坑，立刻追加 1–3 行到本文件或对应 `SKILL.md`。
-2. **大阶段收尾或上下文偏重（>150K）**：先把新确立的契约/踩坑写回 `docs/` 或 `SKILL.md`，并主动提示用户是否执行 `aoqi-session-handoff` **一键换新短对话**（优先于在巨型老对话里反复 `/compact`）。
+2. **大阶段收尾或上下文偏重（>150K）**：先把新确立的契约/踩坑写回 `docs/` 或 `SKILL.md`，再按需 `/compact` 或开启干净新对话继续推进。
 3. **分支合并收口**：功能分支（如 `feat/quest-core`）合回 `master` 时，同步更新 `system-map.md` / 契约文档中变动的配置文件与模块入口。
 4. **保持精简**：本文件超过 150 行时将细节下沉至 `docs/` 对应模块目录或具体 `SKILL.md`。

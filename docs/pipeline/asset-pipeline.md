@@ -26,7 +26,7 @@ LocalAssets/                              # [Git 忽略] 原始冷库、加工�
     aoqi-h5/                              # 结构化静态表与静态头像补充源（严禁拿 H5 UI 替代 Flash）
       petdictionarydata.json, petdata.json, skill_desc_config.json, config/*.json, m1/
       pets/<id>/{static,fang,large}_<id>.png
-  work/                                   # FFDec 中间帧、反编译 AS3、QA 拼图、交接单（handoffs/）与离线脚本
+  work/                                   # FFDec 中间帧、反编译 AS3、QA 拼图与离线脚本
   asset_hub/                              # 离线可视化资产总控台（index/battle_feedback/challenge_hub/paperdoll_hub/panel）
   id-map.json                             # 项目 unitId <-> 官方 officialPetId 映射
   OFFICIAL_RESOURCE_MAP.md                # 本地离线资源地图
@@ -93,7 +93,7 @@ ExternalData/packs/base/                  # [Git 忽略] Unity 运行时直接�
 ## 3. Windows ↔ macOS 双机素材同步协议
 
 - **代码与纯文本配置**：通过 GitHub 正常分支协作（根目录 `.gitattributes` 统一强制代码/配置/YAML 为 LF、`.ps1/.bat` 为 CRLF）。
-- **重型外部素材**：通过 **Syncthing** 同步 `ExternalData/` 与经 `.stignore` 过滤后的 `LocalAssets/`（仅同步 `raw/`、`tools/`、`screenshot/`、`work/*.py`、`work/handoffs/**`，排除 13 GB+ 的 `work/` 临时解包缓存）。
+- **重型外部素材**：通过 **Syncthing** 同步 `ExternalData/` 与经 `.stignore` 过滤后的 `LocalAssets/`（仅同步 `raw/`、`tools/`、`screenshot/` 与 `work/*.py`，排除 13 GB+ 的 `work/` 临时解包缓存）。
 - 完整配对步骤、Mac 端必贴 `.stignore` 模板与总控台同步面板用法见 [.agents/skills/aoqi-asset-pipeline/references/syncthing-setup.md](../../.agents/skills/aoqi-asset-pipeline/references/syncthing-setup.md)。
 
 ---

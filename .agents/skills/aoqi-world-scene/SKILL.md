@@ -117,5 +117,5 @@ Every interactive prop or NPC uses two runtime sprites loaded by `WorldLoopHost.
    ```
    Confirm `0` missing files, `0` unwalkable spawn/wild-pet points, `0` broken sign pairs, and `0` missing wild-pet unit packs.
 2. Visually inspect any new sign/NPC/wild-pet QA composite (via isolated `research` subagent in Antigravity to obey image context hygiene).
-3. If any C# or config was touched, run `python "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-codex-and-verify/scripts/verify_unity_build.py"` (cross-platform; Windows also supports `.ps1`) and confirm all 5 assemblies compile cleanly + `failed=0`.
+3. If any C# or config was touched, run `python "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-unity-verify/scripts/verify_unity_build.py"` (cross-platform; Windows also supports `.ps1`) and confirm all 5 assemblies compile cleanly + `failed=0`.
 4. Run `git status --short` and verify zero files under `LocalAssets/` or `ExternalData/` are tracked.

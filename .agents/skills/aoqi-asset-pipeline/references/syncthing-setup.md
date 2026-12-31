@@ -30,8 +30,6 @@
 (?d)*.tmp
 
 !/work/*.py
-!/work/handoffs
-!/work/handoffs/**
 
 /work/**
 ```
@@ -52,6 +50,6 @@
 2. `git clone` 仓库至本地目录（如 `~/Projects/Aoqi-Restart`），用 Syncthing 接收上面两个共享目录并填好 Ignore Patterns。
 3. 首次打开 Unity 编辑器让它生成本地 `Library/` 后，后续在 macOS 上校验 C# 5 程序集编译与全部 EditMode 单测，直接运行跨平台校验脚本：
    ```bash
-   python3 "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-codex-and-verify/scripts/verify_unity_build.py"
+   python3 "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-unity-verify/scripts/verify_unity_build.py"
    ```
    *(若使用额外 git worktree，同样可在 worktree 根目录放被忽略的 `external_root.txt` 指向 `../Aoqi-Restart/ExternalData`。)*

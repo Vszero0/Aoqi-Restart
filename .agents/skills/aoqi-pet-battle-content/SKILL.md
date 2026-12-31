@@ -108,6 +108,6 @@ Every formation code (10 classic: `P, M, G, C, E, H, D, S, W, Q`) MUST stay sync
 1. Update relevant NUnit tests under `Assets/_Project/Tests/EditMode/`.
 2. Run the cross-platform verifier (Win / macOS / Linux):
    ```bash
-   python "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-codex-and-verify/scripts/verify_unity_build.py"
+   python "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-unity-verify/scripts/verify_unity_build.py"
    ```
 3. Confirm all 5 assemblies compile cleanly (`0 errors`) and all 25 test fixtures pass (`failed=0`).

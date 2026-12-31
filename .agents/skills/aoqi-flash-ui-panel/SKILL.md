@@ -5,7 +5,7 @@ description: >-
   Use when building, rebuilding, or polishing any official Flash UI panel (Tactics, Pet Warehouse,
   Pet Bag, StarGod, Talent, Challenge panels, etc.) from official Baitian SWF + AS3 sources using
   0px Stage-Space Calibration Export, visual QA, 3-layer Hierarchy subtraction, and non-invasive
-  Roslyn + MonoRunner verification. Also defines the Codex CLI exec delegation contract.
+  Roslyn + MonoRunner verification.
 ---
 
 # Aoqi Official Flash UI Panel Reconstruction Skill (1:1 Stage-Space Pipeline)
@@ -24,8 +24,8 @@ This skill encodes the battle-tested workflow for reconstructing 《奥奇传说
      - [swf_stage_compiler.py](./scripts/swf_stage_compiler.py) now passes `-config useMsaaForExport=true,msaaGridForExport=4` by default. For ANY exported sprite that uses or contains a `DefineScalingGridTag`:
        - If exported unscaled (`1:1`) for Unity `Image.Type.Sliced` (like `Tips_res0` `Sprite 6`), call `strip_scaling_grids(root, {cid})`.
        - If placed with non-unit `(scaleX, scaleY)` inside a parent sprite (like `skillicon_res` `Sprite 6` inside `Sprite 44/88`), call `bake_scaling_grid_for_placement(root, parent_cid, child_cid)` to analytically bake exact Flash Scale-9 corner radii & stroke widths into a single seamless vector shape before export.
-   - **Coordinator Pre-Flight Icon & External Asset Staging (MANDATORY before `codex exec`)**:
-     - Because `codex exec` runs inside an offline sandbox with no network access, the Coordinator (on host) MUST download, export (with MSAA), and stage **100% of external official icon/panel assets** onto disk (`Assets/_Project/ArtUI/Icons/Items/`, `Assets/_Project/ArtUI/Icons/StarGods/`, `LocalAssets/raw/aoqi-flash/...`, etc.) AND visually inspect their contact sheet **BEFORE** invoking `codex exec`. Never ask offline Codex to fetch CDN assets or fall back to text/placeholder boxes when official icons exist on Baitian CDN!
+   - **Pre-Flight Icon & External Asset Staging (MANDATORY before C# UI coding)**:
+     - Before writing C# controller/builder code, download, export (with MSAA), and stage **100% of required external official icon/panel assets** onto disk (`Assets/_Project/ArtUI/...`, `ExternalData/packs/base/...`, `LocalAssets/raw/aoqi-flash/...`) AND visually inspect their contact sheet. Never fall back to text or placeholder boxes when official icons exist on Baitian CDN!
    - Official shared icons live in:
      - Elements (project supports 25 elements: 20 base `1..20` + 5 initial God `21..25`): built-in `Assets/_Project/ArtUI/Icons/Elements/elem_*.png` (legacy 11) + full V1 element/potential/stargod icons under `ExternalData/packs/base/ui/cultivation_v1/`
      - Classic Roles (6 active + 英雄/召唤师 reserved): `Assets/_Project/ArtUI/Icons/Roles/role_*.png` (`肉盾=06, 利爪=01, 平衡=05, 治疗=04, 魔法=02, 射击=03`)
@@ -58,8 +58,8 @@ This skill encodes the battle-tested workflow for reconstructing 《奥奇传说
    - Never attach cross-panel event subscriptions inside `Start()` of an initially-inactive GameObject; subscribe on active `MainHudController`.
 7. **Non-Invasive Verification & Git Hygiene**:
    - Never kill Unity Editor or run `Unity.exe -batchmode` while `Temp/UnityLockfile` exists.
-   - Always run the single authoritative cross-platform verification script in `aoqi-codex-and-verify`:
-     `python "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-codex-and-verify/scripts/verify_unity_build.py"` (Windows also supports `verify_unity_build.ps1`).
+   - Always run the single authoritative cross-platform verification script in `aoqi-unity-verify`:
+     `python "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-unity-verify/scripts/verify_unity_build.py"` (Windows also supports `verify_unity_build.ps1`).
    - Never commit `LocalAssets/*`, `ExternalData/*`, or `*.swf`.
 
 ---
@@ -83,7 +83,7 @@ This skill encodes the battle-tested workflow for reconstructing 《奥奇传说
    - Multi-tab / multi-state preview (every info tab, empty state, filter popup, selected item, bright & dark pet avatars).
 
 ### Phase 3: Mandatory Visual QA Audit (Before Writing Unity Code)
-- Visually inspect `*_qa.png` (in Antigravity: via isolated `research` subagent to obey `image-context-hygiene.md`; in Codex CLI: attach via `-i` or read image directly).
+- Visually inspect `*_qa.png` (use an isolated `research` subagent when inspecting multiple composites to obey `image-context-hygiene.md`).
 - Verify ALL 10 checklist items:
   1. Outer frame, close button, backdrop seams, zero clipping or fringe artifacts.
   2. Every tab ON/OFF alignment and seamless join into content card.
@@ -105,13 +105,12 @@ This skill encodes the battle-tested workflow for reconstructing 《奥奇传说
 2. For **brand-new** panels (or explicit bootstrap rebuilds): update `Phase2WorldPanelBuilder.cs` / `PanelPrefabWorkflow.cs` to configure sprites as `Sprite / Single / Uncompressed / maxTextureSize >= 2048`, build exact `01 / 02 / 03` hierarchy from `<panel>-layout.json`, and freeze into `Assets/_Project/Prefabs/UI/` via `Aoqi/Prefabs/`. For already-frozen prefabs, prefer runtime controller updates or targeted Prefab Mode edits over destructive builder overwrites.
 
 ### Phase 5: Automated Compile, Test & Asset Audit
-1. Run the shared cross-platform verifier from `aoqi-codex-and-verify`:
+1. Run the shared cross-platform verifier from `aoqi-unity-verify`:
    ```bash
-   python "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-codex-and-verify/scripts/verify_unity_build.py"
+   python "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-unity-verify/scripts/verify_unity_build.py"
    ```
    Must exit `0` with **0 errors, 0 warnings** across all 5 assemblies and **all EditMode NUnit tests passing**.
 2. Verify every PNG referenced in `<panel>-layout.json` exists on disk (**0 missing**).
 
 ### Phase 6: Final Review & User Handoff
 - Provide clickable `file:///` links to the QA image and modified files, list every verified change, and give the exact non-destructive Unity verification step (e.g. `Aoqi/Prefabs/Validate All UI Prefabs & WorldScene Bindings` or Play mode).
-- For Codex CLI delegation rules, pre-flight write whitelists, and independent post-run verification, follow `.agents/skills/aoqi-codex-and-verify/SKILL.md` (and always inspect Codex's `*_qa.png` via an isolated `research` subagent before handoff).
