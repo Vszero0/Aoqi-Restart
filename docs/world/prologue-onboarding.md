@@ -1,9 +1,9 @@
 # 序章新手引导与前期玩法闭环设计定稿 (`prologue-onboarding.md`)
 
-> **文档状态**：定稿（v1.0）  
+> **文档状态**：已实装验收态（v1.0，由 `PrologueDirector`、`PrologueStarterMeetup`、`prologue-script.json`、`prologue-vision-roster.json` 与 `PrologueInfrastructureTests` 覆盖）  
 > **目标体验时长**：5–10 分钟（强节奏序章垂直切片）  
-> **适用时代定位**：《奥奇传说》初代五王时代（2012–2013）单机同人重制  
-> **关联契约**：[system-map.md](../architecture/system-map.md) · [rules.md](../battle/rules.md) · [save-and-progression.md](../progression/save-and-progression.md) · [asset-pipeline.md](../pipeline/asset-pipeline.md)
+> **适用时代定位**：《奥奇传说》经典基础 + 初代神属性时代单机同人重制（开场剧情严格对齐 2012–2013 初代五王时间线）  
+> **关联契约**：[project-vision.md](../architecture/project-vision.md) · [system-map.md](../architecture/system-map.md) · [paperdoll-system.md](./paperdoll-system.md) · [save-and-progression.md](../progression/save-and-progression.md)
 
 ---
 
@@ -47,7 +47,7 @@
 | **Beat 1** | `PickStarter` | 0.5 min | `pet_center` 精灵中心 | **乐飞**（`npc4`）圆场幻象，弹出经典御三家三选一：**小爆（`1` 火·利爪）/ 小酷（`4` 草·平衡）/ 小蓝（`7` 水·射击）** | 获得所选主宠 **`Lv.10`**（自动入背包并上阵 `P` 阵 `slot 1 / cell 4`）；初始金币锁定 **`0`**；自动落盘 |
 | **Beat 2** | `FirstBattleWin` | 1.0 min | `pet_center` → `BattleSandbox` | **乐飞教学战 1（必赢）**：1v1 对阵被玩家克制的 `Lv.8` 练习宠（`G` 阵），固定种子确保 **R1 普攻蓄气（50→100）→ R2 超杀收尾** | 战后**发放 `0` 金币**（防绕开医院）；主宠回满血或保持高血进入次战；教学提示气势与超杀规则 |
 | **Beat 3** | `SecondBattleLose` | 1.0 min | `pet_center` → `BattleSandbox` | **乐飞教学战 2（必输）**：乐飞派出 `Lv.12` **属性克制**我方主宠的高攻单攻宠（`53` 弹仔 / `56` 阿问 / `34` 伊雷）；主宠既被克制又孤身在前排扛超杀，R2 倒下（**真实落盘 `HP = 0`**） | 战败不卡关，切回 `pet_center` 触发乐飞复盘对话（弹窗切换 **`npc4_2_0` 乐飞怀抱小土猪插画**）：点破“被克制时输出位不能孤身顶前排”，埋下**医院回血 + 抓肉盾小土猪**双钩子 |
-| **Beat 4** | `ReceiveQiqi` | 0.5 min | `pet_center` 精灵中心 | 乐飞赠与专属助手**奇奇**（`npc13`），交代先跟奇奇去**精灵医院找乐乐免费回血**，再去**道具店找林林奇领精灵球**并前往**清润森林抓小土猪** | 正式点亮左下角**奇奇助手**、底栏**背包**与**地图/场景传送**；此时点击背包一键回血因 `0` 金币触发提示：“金币不足，快去精灵医院找乐乐免费治疗吧！” |
+| **Beat 4** | `ReceiveQiqi` | 0.5 min | `pet_center` 精灵中心 | 乐飞赠与专属助手**奇奇**（`npc13`），交代先跟奇奇去**精灵医院找乐乐免费回血**，再去**道具店找林林奇领精灵球**并前往**清润森林抓小土猪** | 正式点亮左下角**奇奇助手**、底栏**背包**与**地图/场景传送**，并联动纸片人系统自动开启**大世界肩侧实景奇奇跟随**（`Paperdoll.QiqiFollowing = true`、`QiqiInitialized = true`，见 [paperdoll-system.md](./paperdoll-system.md)）；此时点击背包一键回血因 `0` 金币触发医院免费治疗引导 |
 | **Beat 5** | `HospitalHeal` | 1.0 min | `pet_hospital` 精灵医院 | 奇奇气泡 + 传送点高亮指引步入隔壁精灵医院 → 认识**乐乐**（`npc3`）→ 交互点击**魔术之泉**免费帮主宠恢复满血 | 真实调用 `HealAllBagPetsAndSave()`（免费路径）；主宠 `HP == MaxHp` 后奇奇立即推进下一步 |
 | **Beat 6** | `ItemshopClaimBalls` | 1.0 min | `commercial_street` → `itemshop` 道具店 | 奇奇指引前往商业街道具店 → 认识店主**林林奇**（`npc2`）→ 免费领取**新生礼：初级精灵球（`ball_1`）×5**（幂等 `claimFlagId = "prologue_novice_balls"`） | 林林奇顺带介绍商店今后可购买精灵球与养成道具；若玩家提前走错路，点奇奇随时播报当前步指引并可快捷跳转 |
 | **Beat 7** | `CatchPigAndArrange` | 2.5 min | `habitat_forest` 清润森林 → 阵型面板 | 奇奇引导进入**清润森林**（`habitat_forest`），刷出 **`Lv.10` 小土猪（`28` 土·肉盾）**；击败后进战后捕捉界面，触发**序章首抓 100% 必中保底**收服小土猪 → 奇奇弹出引导点亮底栏**【阵型】**，使用官方 `guide_frame` 高亮引导玩家将**小土猪拖至中前排（`cell 4`）**、**主宠放至后排（`cell 5/6`）** | 仅当 `prologue_step == CatchPigAndArrange` 且未持有小土猪时启用首抓必中（即使手滑没丢球退出，小土猪可无限重试，且背包球数 `<1` 时奇奇/林林奇可兜底补发，杜绝断球死锁）；完成布阵后放行回精灵中心 |
@@ -139,15 +139,6 @@
 
 ---
 
-## 7. 后续工程落地拆单与验收红线
+## 7. 工程落地与验收状态（已完成实装）
 
-实施序章编码时建议拆分为 2 个干净的交付包（可独立派发 `codex exec` 并由 `verify_unity_build.ps1` 验收）：
-
-1. **包 A（数据层 + 经济与捕捉底座）**：
-   - 将 `28/29/30`（小土猪线）与 `34/53/56`（伊雷/弹仔/阿问）写入 `world-roster-overlay.json`、`evolution-roster-overlay.json`、`pet-progression.json`、`pet-dictionary-bio.json`、`pet-collection-catalog.json`、`wild-encounters.json`；
-   - 实现背包收费回血 vs 医院免费回血、`PrologueStep` 存档字段、新档 `0` 金币 + `Lv.10` 主宠、`habitat_forest` 首抓小土猪 100% 必中；
-   - 补齐 EditMode 单测：验证 30 只名册完整加载、三线 Battle 1/2/8 确定性胜负断言（`seed = 20120427 / 20120428`）、0 金币背包回血拦截与医院免费回血恢复。
-2. **包 B（表现层与 9 拍序章导演）**：
-   - `WorldMapController` 挂载 `itemshop_linlinqi` 动画与名牌，并开放 `pet_center / pet_hospital / itemshop` 常驻 NPC 交互；
-   - 新增 `PrologueDirector`（挂于 `WorldScene` 常驻对象），串联 Beat 0–8 状态机、官方 `come_out_atlas` 光柱演出、`guide_frame` 阵型拖拽指引、以及 `QiqiAssistantController` 序章状态感知与毕业后“学业 × 户外实践”双线推荐；
-   - 实机回归验证：从新档 0→8 完整跑通（含中途强退重进断点恢复），确认无卡死、无泄露、无时间线穿帮。
+上述包 A（数据底座、经济规则、捕捉保底与 `PrologueInfrastructureTests`）与包 B（`PrologueDirector`、`PrologueStarterMeetup`、`prologue-script.json`、`prologue-vision-roster.json`、道具店林林奇与 Beat 4 实景奇奇联动）均已完成实装。序章 4 场教学战继续保持走兼容 `BattleEngine`（固定种子确定性不变），毕业进入大世界自由探索后全面无缝切入 `BattleEngineV1`、培养体系 v1、纸片人系统与挑战系统。

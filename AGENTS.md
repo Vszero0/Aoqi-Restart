@@ -57,24 +57,26 @@
 - **分工原则（省 AGY 额度）**：坚持 **「AGY 负责设计拆解与独立验收 + Codex CLI 负责重度落地」**。凡涉及新功能/多文件改造、或**≥3 处视觉/功能返工**，优先打包派发给 `codex exec`（视觉返工附 `-i <红框截图>`）一次改完，避免高上下文的 AGY 亲自跑数十轮微调。
 - **分模块文件所有权与防过度工程**：并行开多个对话或派发 `codex exec` 时，必须在提示词中声明**允许修改的文件白名单**，不顺手“重构”白名单外的共享文件；同时明确约束 Codex **不要写过度防御代码和冗余测试**。
 - **Worktree 共享外部素材**：独立 git worktree（如 `Aoqi-Restart-quest-core`）通过在根目录放置被忽略的 `external_root.txt`（指向主仓 `ExternalData`）共享素材，由 `GameFlowManager.ResolveExternalBasePackDir()` 自动解析，切勿硬编码绝对路径。
-- **不轻信自报**：`codex exec` 完成后，协调者必须独立核验 `verify_unity_build.ps1`、`git diff --stat` 与（涉及视觉时）QA 截图，确认无误后再交付给用户。详见 `aoqi-codex-and-verify` Skill。
+- **不轻信自报**：`codex exec` 完成后，协调者必须独立核验 `verify_unity_build.py`（Windows 亦可跑 `.ps1`）、`git diff --stat` 与（涉及视觉时）QA 截图，确认无误后再交付给用户。详见 `aoqi-codex-and-verify` Skill。
 
 ---
 
 ## 4. 项目文档与 Skill 索引（按需阅读，勿满仓盲搜）
 
 ### 设计与契约文档 (`docs/` — 总索引见 `docs/README.md`)
-- `docs/architecture/system-map.md` — 当前全项目模块地图、场景流转、`Assets/_Project/Configs/*.json` 总表与 Editor 菜单清单
-- `docs/battle/engine-architecture.md` — `Aoqi.Core` 纯战斗引擎类关系、xorshift32 RNG 约定、事件头与回放指纹规范
-- `docs/battle/rules.md` — 经典基础属性时代战斗规则与数值契约 v2（20 基础属性克制表、官方 `petdata` 面板公式、10 经典职业、Boss 覆写剥离与无学习力口径）
-- `docs/battle/visual-spec.md` — 官方 Flash 战斗演出规范、表现层 5 模块解耦与正式战场大瘦身架构
-- `docs/progression/roster-roadmap.md` — 经典基础属性时代精灵蓝图、1.0 精选 120 宠白名单、1.1–1.5 扩充路线与路线 B 实施总序
-- `docs/progression/save-and-progression.md` — 存档 Schema v2（`PlayerSaveProfile`）、背包/仓库/阵型不变量、经验进化、战斗桥接与通用奖励契约
-- `docs/progression/cultivation.md` — 精灵培养数值架构（等级/经验池、8 维天赋、经典星神、猎星与官方 `petdata` 接管规划）
-- `docs/progression/roster-contract.md` & `docs/design/mvp-roster.json` — 精灵名册合并架构、校验契约与 Boss 覆写规范
-- `docs/world/prologue-onboarding.md` — 5–10 分钟序章新手引导与前期玩法闭环定稿（9 拍状态机、三线教学战校验与素材清单）
-- `docs/world/kingroad-page1.md` — 序章后首个自由玩法「王者之路 · 第一页（经典 7 关纯 5v5 破阵）」设计定稿、官方 SWF 清单与 M1–M4 落地路线
-- `docs/pipeline/asset-pipeline.md` — 外部素材包（`ExternalData/packs/base`）目录结构、图集/帧事件/音频规范
+- `docs/architecture/project-vision.md` — **项目顶层定位与总纲（SSOT）**：时代边界、四项红线、核心玩法主循环与 M0–M5 里程碑
+- `docs/architecture/system-map.md` — 全项目模块地图、24 场景流转、脚本/测试与 `Assets/_Project/Configs/` 总表、Editor 菜单清单
+- `docs/progression/精灵培养体系v1.md` — **现役默认培养与战斗数值基线（已实装）**：四线养成（等级/天赋/星神/潜能）、25×25 克制矩阵与战力公式（历史对照见 `cultivation.md`）
+- `docs/battle/engine-architecture.md` — `Aoqi.Core` 双引擎架构（现役 `BattleEngineV1` + 兼容旧 `BattleEngine`）、xorshift32 RNG 与回放指纹规范
+- `docs/battle/rules.md` — 经典基础 + 初代神属性时代战斗规则 v2（25×25 克制表、官方 `petdata` 面板公式、Boss 覆写剥离与无学习力口径）
+- `docs/battle/classic-skills-v1.md` & `docs/battle/pet-trial.md` — `CultivationV1` 经典精灵普攻/超杀结算校准与图鉴精灵试用/战报规范
+- `docs/battle/visual-spec.md` — 官方 Flash 战斗演出规范（T1–T5 大招、连击、反馈布局调校工作台与表现层 5 模块解耦）
+- `docs/progression/roster-roadmap.md` & `roster-contract.md` — 时代精灵蓝图、120 宠基线与挑战驱动增量（当前 146 宠 / 149 条 V1 表）、25 属性 `CatalogReader` 校验契约
+- `docs/progression/save-and-progression.md` — 存档 Schema v2（`PlayerSaveProfile` 含培养 V1 / 纸片人 / 序章 / 挑战进度）、不变量、原子发奖与 `BattleV1Bridge` 往返契约
+- `docs/world/prologue-onboarding.md` — 5–10 分钟序章新手引导（9 拍状态机、三线教学战与 Beat 4 实景奇奇联动，已实装）
+- `docs/world/paperdoll-system.md` — 人物纸片人系统定稿（一代经典魔模、飞行/V1 坐骑/施法/表情、奇奇+跟随宠、人物卡 5 页签、平滑寻路与四层 Y-Sort，Phase 1 已实装）
+- `docs/world/challenge-system.md` & `docs/world/kingroad-page1.md` — `ChallengeCore` 通用挑战底座 + `PreBattlePrepModal`、修尔线与星树禁地小不/不死星实装契约、王者之路第一页（UI 已接，破阵战斗待接）
+- `docs/pipeline/asset-pipeline.md` — `ExternalData/packs/base` 目录协议、资产总控台（含 Syncthing 双机同步面板）、图集/帧事件与安全门
 
 ### 流程型 Skill (`.agents/skills/`)
 - `aoqi-codex-and-verify` — **唯一权威**的无侵入 Roslyn+MonoRunner 编译单测脚本（任何 C# 改动交付前必跑）、Worktree 校验与 `codex exec` 派单验收 SOP（**所有模块适用**）

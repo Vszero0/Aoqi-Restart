@@ -1,82 +1,79 @@
 # 存档、成长、奖励与战斗桥接契约 (`save-and-progression.md`)
 
-本层位于 `Aoqi.Data` + `GameFlowManager`，是**大世界、UI 面板（背包/仓库/阵型/奖励）、任务系统、战斗系统**四方共同依赖的共享数据契约。并行开发的各模块/对话修改或调用本层时必须严格遵守以下不变量。
+本层位于 `Aoqi.Data` + `GameFlowManager`，是**大世界、UI 面板（背包/仓库/阵型/人物/培养/奖励）、主线任务、挑战系统、纸片人系统与战斗系统**共同依赖的共享数据契约。并行开发的各模块修改或调用本层时必须严格遵守以下不变量。
 
 ---
 
-## 1. 存档存储与生命周期 (`PlayerSaveProfile` · Schema v2)
+## 1. 存档存储与生命周期 (`PlayerSaveProfile` · Schema v2 + `SaveMigrationV1`)
 
 - **文件路径**：`Application.persistentDataPath/saves/slot_{1..3}.json`（`GameFlowManager.MaxSaveSlots = 3`）。
-- **读写入口**：统一通过 `GameFlowManager.Instance`（`LoadSlot` / `CreateSlot` / `SaveActive` / `DeleteSlot`）。禁止业务面板绕过 `GameFlowManager` 直接读写磁盘 JSON。
-- **自动迁移与归一化**：`PlayerSaveProfile.FromJson()` 与 `ToJson()` 都会自动执行 `MigrateAndNormalize()`：
-  - 兼容读取旧版 v1 的顶级 `gold`、`questSummary` 字段，写出时统一升级为 Schema v2（`currencies["gold"]`、`mainQuest.summary`）。
-  - 自动修正越界等级（`1..100`）、血量（`0..MaxHp`）、背包容量（`1..84`，默认 `12`）、去重排序 `CollectedUnitIds` 等进度列表。
+- **读写入口**：统一通过 `GameFlowManager.Instance`（`LoadSlot` / `CreateSlot` / `SaveActive` / `DeleteSlot`）并经 `SaveMigrationV1.WriteAtomic` 原子落盘。禁止业务面板绕过 `GameFlowManager` 直接读写磁盘 JSON。
+- **自动迁移与归一化**：
+  1. `PlayerSaveProfile.FromJson()` / `ToJson()` 执行 `MigrateAndNormalize()`：兼容读取旧版 v1 顶级 `gold`、`questSummary`，写出统一升级为 Schema v2；修正越界等级（`1..100`）、血量（`0..MaxHp`）、背包容量（`1..84`，默认 `12`）、`Paperdoll.Normalize(this)`（新手装补发、Beat 4 奇奇自动开启、飞骑互斥与跟随宠有效性）及去重排序 `CollectedUnitIds`。
+  2. `SaveMigrationV1.LoadSlot` / `Migrate` 负责**培养体系 v1 迁移**（含原档备份、潜能模板合法性校验、超槽星神退库、非法旧条目隔离 `CultivationQuarantined` 与 `MigrationReportV1` 记录）。
+- **正式新档 vs 快速开发档**：
+  - 正式新档（TitleScene 新建）：进入 9 拍序章（`PrologueStep = IntroVision`，**初始金币 `0`**，Beat 1 获 `Lv.10` 御三家，详见 [prologue-onboarding.md](../world/prologue-onboarding.md)）。
+  - 开发默认档（任意场景直接 Play 自举）：`PrologueStep = Completed`，带初始调试资源便于直接验收大世界与战斗。
 
 ### 核心字段与常量速查
+
 | 结构 / 常量 | 关键字段与约定 |
 |---|---|
-| `CurrencyIds` | `"gold"`（默认初始 10000）、`"diamond"`、`"star_shard"` |
+| `CurrencyIds` | `"gold"`（正式新档序章初始 `0`，默认配置常量 `10000`）、`"diamond"`、`"star_shard"` |
 | `ClassicStarterIds` | `1`（小爆）、`4`（小酷）、`7`（小蓝） |
 | `PetStorageZone` | `Bag = 0`（背包）、`Warehouse = 1`（仓库）、`Released = 2`（放生回收区） |
-| `OwnedPetInstance` | `instanceId`（`pet_0001` 递增且永不复用）、`unitId`、`level`、`exp`、`currentHp`、`maxHp`、`storageZone`、`isElite`、`talentValues[8]`、`talentTier`、`talentBP`、`equippedStarGodIds`、`extensions`（模块扩展键值对） |
-| `FormationSaveData` | `activeFormationId`（默认 `"P"`）、`unlockedFormations`（10 阵型：`P, M, G, C, E, H, D, S, W, Q`）、`slotPetInstanceIds[5]`、`activeHeroPetInstanceId`、`extraTacticSlots` |
+| `OwnedPetInstance` | 基础：`instanceId`（`pet_0001` 递增永不复用）、`unitId`、`nickname`、`level`、`exp`、`currentHp`、`maxHp`、`storageZone`、`isElite`、`obtainedUtc`、`releasedUtc`、`extensions`；<br>**培养 V1 字段**：`talentValues[8]`、`talentTier`、`talentBP`、`cultivateCount`、`pendingRecompose`、`pendingTalentCandidate`、`boundPotentialId`、`potentialLevel`、`potentialSuspended`、`cultivationRandomCursor`、`cultivationRuleVersion`、`equippedStarGodIds` |
+| `StarGodInstance` | `instanceId`、`configId`、`level`、`exp`、`equippedPetInstanceId`、`locked`、`awaitingPickup`、`cultivationQuarantined` |
+| `FormationSaveData` | `activeFormationId`（默认 `"P"`）、`unlockedFormations`（10 阵：`P, M, G, C, E, H, D, S, W, Q`）、`slotPetInstanceIds[5]`、**`formationSlots`**（按阵型 ID 独立记忆各阵站位）、`activeHeroPetInstanceId`、`extraTacticSlots` |
+| `PaperdollSaveData` | `EquippedClothIds`、`UnlockedClothIds`、`UnlockedMountSkinIds`、`UnlockedQiqiIds`、`ActiveMountSkinId`、`IsFlying`、`FlyForm`、`ActiveQiqiId`、`QiqiFollowing`、`QiqiInitialized`、`FollowPetInstanceId`（完整契约见 [paperdoll-system.md](../world/paperdoll-system.md)） |
 | `MainQuestProgress` | `chapterId`、`questId`、`stepIndex`、`summary`、`completedQuestIds` |
-| `PlayerSaveProfile` 扩展位 | `sharedExpPool`、`starFragments`、`activeHuntMentor`、`itemInventory`（数字 ID 走 `Dictionary<int, int>`，命名道具走 GetItemCount / AddItem）、`ownedStarGods`、`claimedRewardFlags`、`clearedChallengeIds`、`extData`（`Dictionary<string, string>`，新系统在独立 schema 未定型前可安全挂载命名空间键） |
+| `PlayerSaveProfile` 其他顶层字段 | `prologue_step`（`PrologueStep`）、`sharedExpPool`、`cultivationRandomCursor`、`litMentorMask`、`activeHuntMentor`、`itemInventory`（数字键走 `Dictionary<int, int>`，命名道具走 `GetItemCount`/`AddItem`）、`ownedStarGods`、`claimedRewardFlags`、`clearedChallengeIds`、`extData`（`Dictionary<string, string>`，如挑战小游戏胜场计数） |
 
 ### 必须维持的数据不变量（Invariants）
-1. **背包与仓库同步**：`BagOrder` 严格与 `StorageZone == Bag` 的精灵一一对应；超出 `BagCapacity` 时 `AddPet()` 或 `MigrateAndNormalize()` 会将多余精灵自动转入 `Warehouse`。
-2. **出战阵型唯一性**：`Tactics.SlotPetInstanceIds[0..4]` 中**只能**存放当前处于 `Bag` 的 `instanceId`，且同一只精灵最多占 1 个槽位；`DeployPetToSlot` 自动处理换位，`MovePetToWarehouse` / `ReleasePet` 自动下阵。
-3. **图鉴永久保留**：`CollectedUnitIds` 只增不减；`ReleasePet()` 会把精灵移入 `Released`、取消精英与下阵，但**绝不**从 `CollectedUnitIds` 中移除，且可通过 `RestoreReleasedPet()` 恢复回仓库。
-4. **修改后持久化**：任何修改 `ActiveSave` 的 UI/任务逻辑，完成状态变更后必须调用 `GameFlowManager.Instance.SaveActive()` 落盘并广播 `OnSaveUpdated`。
+1. **背包与仓库同步**：`BagOrder` 严格与 `StorageZone == Bag` 的精灵一一对应；超出 `BagCapacity` 时 `AddPet()` 或 `MigrateAndNormalize()` 自动转入 `Warehouse`。
+2. **出战阵型唯一性**：`Tactics.SlotPetInstanceIds[0..4]`（以及 `FormationSlots[id]`）中**只能**存放当前处于 `Bag` 的 `instanceId`，且同一只精灵最多占 1 个槽位；`MovePetToWarehouse` / `ReleasePet` 自动下阵并清理跟随宠。
+3. **图鉴永久保留**：`CollectedUnitIds` 只增不减；`ReleasePet()` 移入 `Released`、取消精英/下阵/跟随，但**绝不**从 `CollectedUnitIds` 移除，且支持 `RestoreReleasedPet()` 恢复。
+4. **纸片人互斥与奇奇防覆盖**：`ActiveMountSkinId > 0` 时强制 `IsFlying = false`；`QiqiInitialized` 防止重复覆盖玩家手动关闭奇奇跟随。
+5. **修改后持久化**：任何修改 `ActiveSave` 的 UI/任务/挑战/纸片人逻辑，变更后必须调用 `GameFlowManager.Instance.SaveActive()` 落盘并广播 `OnSaveUpdated`。
 
 ---
 
 ## 2. 通用原子发奖契约 (`RewardService`)
 
-所有任务、挑战关卡、商店、新手礼包发奖均应通过 `GameFlowManager.Instance.GrantRewards(entries, claimFlagId)`（内部委托 `RewardService.GrantRewards`）：
+所有任务、挑战、小游戏、商店、新手礼包发奖均应通过 `GameFlowManager.Instance.GrantRewards(entries, claimFlagId)`（委托 `RewardService.GrantRewards`）：
 
-- **支持的 `RewardType`**：
-  - `Currency`（`AssetId` 为 `CurrencyIds.*`）
-  - `Item`（`AssetId` 为道具 ID）
-  - `Pet`（`AssetId` 为整型 `unitId` 字符串；支持 `Level`；`GameFlowManager` 会自动按 `ResolvePetMaxHp(unitId, level)` 回填满血上限）
-  - `StarGod`（`AssetId` 为整型 `configId` 字符串，自动分配 `sg_0001_<id>`）
-  - `Formation`（`AssetId` 为阵型代码如 `"D"`, `"S"`）
-- **幂等防重领**：传入非空 `claimFlagId` 后，若 `profile.HasClaimedReward(claimFlagId)` 已为 `true`，直接返回 `AlreadyClaimed = true` 且不做任何变更；首次发放成功自动记录到 `ClaimedRewardFlags`。
+- **支持的 `RewardType`**：`Currency`（`CurrencyIds.*`）、`Item`（数字 ID 或命名道具 ID 如 `"kingroad_medal"`）、`Pet`（整型 `unitId` 字符串 + `Level`，自动按培养快照回填满血上限）、`StarGod`（整型 `configId`）、`Formation`（阵型代码）。
+- **幂等防重领**：传入非空 `claimFlagId` 后，已领取直接返回 `AlreadyClaimed = true` 且零副作用；首次发放成功自动记录到 `ClaimedRewardFlags`。
 - **UI 弹窗联动**：发放成功且非重复领取时，`GameFlowManager` 自动落盘并触发 `OnRewardsGranted(RewardGrantResult)`，由 `MainHudController` 拉起 `RewardModalController`。
 
 ---
 
-## 3. 等级属性缩放与进化契约 (`PetProgressionService`)
+## 3. 等级、培养体系 v1 与无损进化契约
 
-配置来源：`Assets/_Project/Configs/pet-progression.json`。
-
-- **属性缩放（BP 基点，10000 = 1.0x）**：
-  - `Raw(lv) = baseOffsetBP + perLevelBP * lv`（当前为 `4500 + 110 * lv`）。
-  - `ComputeStatScaleBP(cfg, unitId, level)` 以该精灵的 `referenceLevel` 为基准计算比例并钳制在 `[1000, 50000]`。
-  - `ComputeMaxHp` 计算等级基础生命。实际存档与战斗使用 [培养快照](./cultivation.md) 的 `FinalStats[(int)Stat.Hp]`。
-- **战斗经验与自动进化**：
-  - `ComputeBattleExp` 按敌方各槽 `unitId` 与等级累加（BOSS 乘 `bossMultiplierBP = 25000`，战败乘 `defeatRatioBP = 2500`，非空敌方最低保底 10 经验）。
-  - `ApplyBattleExpAndEvolution` 仅对 `StorageZone == Bag` 的参战精灵生效：先加经验并循环升级至 `maxLevel`，再按 `cfg.Evolutions` 循环检查是否达到 `requiredLevel` 且目标 `ToUnitId` 已存在于 `UnitCatalog`，满足则原地切换 `pet.UnitId`、记录图鉴并按新形态重算 `MaxHp`（存活时同步增加上限差值）。
+- **现役权威数值管线**：自 Stage 5b 起，精灵面板计算、天赋洗练、星神吞噬/猎星与潜能激发全部由 **`PetStatCalculatorV1`** + **`PetCultivationServiceV1`**（读取 `Assets/_Project/Configs/cultivation-v1/*.json`）统一驱动，详见 [精灵培养体系v1.md](./精灵培养体系v1.md)；旧 `PetProgressionService` / `PetStatCalculator` 仅保留作经验曲线表、基础进化边与旧测试兼容。
+- **战斗经验与自动进化**：`ApplyBattleExpAndEvolution` 仅对 `StorageZone == Bag` 的参战精灵生效，按 `pet-progression.json` 累计升级并检查 20/50 级等常规进化；**挑战专属进化**（如 `阿修 511 → 修尔 1002`）由 `ChallengeCoreService` 在保留等级、天赋、星神、潜能与挂起兼容规则的前提下原地切换 `UnitId`、记录图鉴并重算 `MaxHp`。
+- **恢复规则**：精灵医院泉水走免费恢复（`HealAllBagPetsFreeAndSave`）；精灵背包一键回血走金币付费路径（`HealAllBagPetsPaidAndSave`），确保医院在全流程的长期价值。
 
 ---
 
-## 4. 大世界 ↔ 战斗完整往返契约 (`BattleSaveBridge` + `GameFlowManager`)
+## 4. 大世界 ↔ 战斗完整往返契约 (`BattleV1Bridge` + `BattleSaveBridge` + `GameFlowManager`)
 
-1. **发起战斗（大世界侧）**：
-   - 调用 `GameFlowManager.CreateBattleRequestFromSave(...)`：自动读取 `ActiveSave.Tactics.ActiveFormationId` 与当前已布阵存活精灵（若阵型全空但背包有宠，兜底取背包第 1 只；若全阵亡则抛 `InvalidOperationException` 提示先去精灵医院回血）。
-   - 调用 `GameFlowManager.LaunchBattleScene(request)`：设置 `PendingBattle`、落盘并切换至 `BattleSandbox`。
-2. **构建战斗输入（战斗侧）**：
-   - `BattleSession.StartCampaign(request)` 调用 `BattleSaveBridge.BuildCampaignInput(...)`，为我方每只精灵注入培养后属性、六项概率加成、初始气势加成与当前剩余 `initialHp`（残血带入），为敌方按 `TeamBLevels` 注入缩放。
+1. **发起战斗（大世界 / 挑战 / 任务 / 野外 / 图鉴试用）**：
+   - 常规/挑战/野外战通过 `GameFlowManager.CreateBattleRequestFromSave(...)`（或战前准备弹窗 `PreBattlePrepModal` / `PreBattleLoadoutService`）读取 `ActiveSave.Tactics` 出战阵容，调用 `LaunchBattleScene(request)` 切入 `BattleSandbox`（带 `SceneLoadingOverlay` 过场与自动停 BGM）。
+2. **构建战斗输入（默认走 V1 引擎）**：
+   - **默认正式链路（`BattleV1Bridge` / `BattleSaveBridge.BuildCampaignV1` → `BattleEngineV1`）**：基于 `CultivationV1Catalog`（149 宠 + 25×25 克制矩阵 + 36 潜能）与 `PetStatCalculatorV1` 冻结双方入场面板、先天概率、气势、英雄光环与当前残血 `initialHp`，经 `ClassicSkillBook` 绑定官方编号技能；支持挑战节点的精确 9 宫格敌阵与 `IsBoss` / `BossHpMultiplierBP` 覆写。
+   - **序章脚本教学战兼容链路**：`IntroVision` / `FirstBattleWin` / `SecondBattleLose` / `RematchAndGraduate` 仍走旧 `BattleEngine`（`ClassicBaseV2`）以保证既有固定种子教学脚本 100% 确定性不变。
+   - **图鉴精灵试用无副作用旁路（`PetTrial`）**：由 `PetTrialService.Plan` 经 `BattleSaveBridge.PrepareV1` 走正式 V1 引擎，但**完全跳过**生命回写、经验发放、捕捉、任务推进与存档落盘，战后仅生成 `PetTrialReport` 供查看（见 [pet-trial.md](../battle/pet-trial.md)）。
 3. **战后回写顺序（`GameFlowManager.CompleteBattleTransition(result)`）**：
-   1. 用 `BattleSaveBridge.ExtractRemainingHp(events, teamAInstanceIds)` 解析出的我方战后剩余血量（覆盖 `DamageResolved`、`DotDamageResolved`、`HealResolved`、`Revived`、`LethalPrevented`、`Died`），先刷新培养后 `MaxHp` 再调用 `ActiveSave.SyncPostBattleHp(...)`。
-   2. 计算并发放参战经验与进化（`ComputeBattleExp` → `ApplyBattleExpAndEvolution`），写入 `result.ExpChanges`。
-   3. 若 `result.Victory == true`：标记 `MarkChallengeCleared(challengeId)`，并按 `request.RewardClaimFlagId` 原子发放 `request.RewardsOnWin`。
-   4. 清空 `PendingBattle`，调用 `SaveActive()` 落盘并广播 `OnSaveUpdated`；若有新奖励则广播 `OnRewardsGranted`。
+   1. 按实例回写残血：幸存者按 `ceil(剩余生命 × 个人生命上限 / 入场生命上限)` 写回 `CurrentHp`，阵亡写 `0`（不因回放重复写入）。
+   2. 发放参战经验与自动进化，写入 `result.ExpChanges`。
+   3. 若 `result.Victory == true`：标记 `MarkChallengeCleared(challengeId)`（或回调挑战链/主线节点），并按 `request.RewardClaimFlagId` 原子发放 `request.RewardsOnWin`。
+   4. 清空 `PendingBattle`，调用 `SaveActive()` 落盘并广播 `OnSaveUpdated` / `OnRewardsGranted`。
 
 ---
 
 ## 5. 跨模块事件订阅约定
 
-- `GameFlowManager.OnSaveUpdated`：存档落盘后触发，常驻 HUD（`MainHudController` 等）用于刷新显示；默认隐藏的子面板在 `Open()` 时直接读取 `GameFlowManager.Instance.ActiveSave`，**不要**在 inactive 面板的 `Start()` 中注册订阅。
-- `GameFlowManager.OnRewardsGranted`：由常驻激活的 `MainHudController` 统一监听并弹出 `RewardModalController`。
-- `WorldBgmPlayer.OnMuteChanged`：静音状态切换时通知底栏音乐按钮刷新图标。
+- `GameFlowManager.OnSaveUpdated`：存档落盘后触发，仅常驻激活对象（`MainHudController`、`WorldLoopHost` 等）订阅；默认隐藏的子面板一律在 `Open()` 中读取最新 `ActiveSave`，**禁止**在 inactive 面板的 `Start()` 中订阅事件。
+- `GameFlowManager.OnRewardsGranted`：由 `MainHudController` 统一监听并拉起 `RewardModalController`。
+- `WorldBgmPlayer.OnMuteChanged`：静音状态切换时通知底栏音乐按钮刷新状态。

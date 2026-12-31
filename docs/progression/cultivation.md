@@ -1,8 +1,8 @@
-# 精灵培养数值架构 (`cultivation.md`)
+# 精灵培养数值架构（历史对照基线 · `cultivation.md`）
 
-范围为等级与进化、8 维天赋、经典星神。**本版本正式确定暂不实现学习力**（已与 [rules.md](../battle/rules.md) 统一为唯一口径）。培养操作由 Data 服务提供，所有培养结果取自 `PetStatCalculator.Compute`，Runtime 无独立公式。
-
-> **培养体系 v1 迁移基线（Stage 5b 起）**：本文描述的是路线 B 经典培养口径（`PetStatCalculator` / `PetCultivationService`）。自 Stage 5b 起，**精灵培养与默认战斗入口的权威基线切换为 [精灵培养体系v1.md](精灵培养体系v1.md)**：8 维天赋星级 + 6 档总评（封顶王者无敌）+ 有效/不计战力天赋区分、金币洗练（持久化待决候选）/ 同档重铸 / 王者定向打磨、10 经典阵型多维加成与英雄技战力增量、400 格矩阵 + 36 潜能的新引擎 `BattleEngineV1`（`PetStatCalculatorV1` / `PetCultivationServiceV1` / `BattleSaveBridge.BuildCampaignV1`）。旧 `ClassicBaseV2` / `CreateFiveKingsV1` 规则与旧回放保持兼容；序章教学战（`FirstBattleWin` / `SecondBattleLose` / `RematchAndGraduate`）仍走旧路径。本文公式作为 v1 校准的历史参照保留。
+> [!NOTE]
+> **历史参照说明（现役默认基线已切换至 v1）**：本文记录的是早期路线 B 经典培养实现（`PetStatCalculator` / `PetCultivationService`），**仅作历史数值校准与旧兼容测试对照保留**。  
+> **现役正式培养系统与战斗入口的唯一权威规范**已全面切换并实装为 **[精灵培养体系v1.md](./精灵培养体系v1.md)**（等级进化 / 8 维天赋封顶王者无敌 / 经典星神猎星与推荐吞噬 / 36 潜能 + 25×25 625 格属性矩阵，驱动 `PetStatCalculatorV1` / `PetCultivationServiceV1` / `BattleEngineV1` / `BattleV1Bridge`）。旧 `ClassicBaseV2` 路径仅保留给序章脚本教学战与既有回放兼容。**学习力永久不实现**。
 
 ## 路线 B 数值真源对齐（官方 `petdata.json` 接管规划）
 

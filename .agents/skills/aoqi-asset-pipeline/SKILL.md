@@ -24,7 +24,10 @@ LocalAssets/raw/          ──▶  LocalAssets/work/         ──▶  Extern
 - **`LocalAssets/raw/`** (`raw_only`): Untouched downloaded `.swf`, `.mix`, `.aqz`, official `.json`, raw sprites/audio. **Unity runtime NEVER reads this directory.**
 - **`LocalAssets/work/`** (`staged`): Intermediate FFDec XML/AS3/PNG exports, QA composites, and one-off build scripts. Freely regenerable.
 - **`ExternalData/packs/base/`** (`active`): Clean runtime-ready pack read by `ExternalAssetProvider` and `PetAssetCache` (honors `external_root.txt` for git worktrees; supersedes the older `Assets/StreamingAssets/External/base/` path).
-- **Local Inventory Doc**: `LocalAssets/OFFICIAL_RESOURCE_MAP.md` (gitignored high-level map + list of what official CDNs do **not** provide, such as 2012–2013 story scripts and server RNG formulas).
+- **Local Inventory & Asset Hub**:
+  - `LocalAssets/OFFICIAL_RESOURCE_MAP.md`: gitignored high-level map + list of what official CDNs do **not** provide.
+  - `LocalAssets/asset_hub/`: local offline visual Asset Hub (`index.html`, `battle_feedback.html`, `challenge_hub.html`, `paperdoll_hub.html`, `panel.html` Syncthing Sync Manager), generated via `scripts/build_asset_hub.py` & `scripts/build_challenge_hub.py`.
+- **Cross-Machine Sync (Win ↔ macOS)**: See [references/syncthing-setup.md](./references/syncthing-setup.md) (GitHub for code/configs; Syncthing for `ExternalData/` + `.stignore`-filtered `LocalAssets/`, manageable from `scripts/sync_panel/`).
 - **Unit ID Mapping**: `LocalAssets/id-map.json` maps project `unitId` (e.g., `1001` 诺亚) ↔ official `officialPetId` (e.g., `496`).
 
 ---
@@ -103,11 +106,12 @@ Always disable Windows system proxy in Python (`session.trust_env = False; sessi
   - Export 2× vector sprites: `java -jar LocalAssets/tools/ffdec/ffdec.jar -zoom 2 -export sprite <out_dir> <in.swf>`
 
 ### Target Active Pack Layout (`ExternalData/packs/base/`)
-- **Pet Unit (`units/{unitId}/`)** — Run the bundled parameterized 2× MSAA packer [scripts/pack_units.py](./scripts/pack_units.py) (e.g., `python .agents/skills/aoqi-asset-pipeline/scripts/pack_units.py --ids 10,11,12` or `1001:496`; automatically updates `LocalAssets/id-map.json` without touching other units). Every active unit MUST contain all 7 files:
+- **Pet Unit (`units/{unitId}/`)** — Run the bundled parameterized 2× MSAA packer [scripts/pack_units.py](./scripts/pack_units.py) (e.g., `python .agents/skills/aoqi-asset-pipeline/scripts/pack_units.py --ids 10,11,12` or `1001:496`; automatically updates `LocalAssets/id-map.json` without touching other units), then run [scripts/measure_battle_motion.py](./scripts/measure_battle_motion.py) to refresh `battle-visual-config.json` `motionHeights`. Every active unit MUST contain all 7 files:
   - `actions_atlas.png` + `actions_atlas.json`
   - `vfx_atlas.png` + `vfx_atlas.json`
   - `portrait.png`, `avatar.png`, `super_name.png`
   - Orientation rule: face **right** (Side B flips horizontally at runtime); bottom-center foot pivot `(0.5, 0)`.
+- **Cultivation V1 / Callouts / Asset Hub Scripts**: `scripts/pack_cultivation_v1.py`, `scripts/pack_genius_reform.py`, `scripts/pack_proficient_ui.py`, `scripts/pack_battle_callouts.py`, `scripts/build_challenge_hub.py`, `scripts/build_asset_hub.py` (`--skip-thumbs` for fast refresh), and `scripts/sync_panel/` (Syncthing dual-machine sync panel & cross-platform launchers).
 - **World Maps, FX, Hover Signs & Wild Pets**: See `aoqi-world-scene` skill (`maps/<id>.png`, `maps/<id>_obs.png`, `maps/fx/<id>/`, `maps/signs/sign_<key>_{label,icon}.png`, `ui/wildpet/`, `ui/minimaps/`, `ui/scene_name_movies/`).
 - **Audio (`audio/{bgm,sfx}/`)**: MP3/WAV referenced by `world-maps.json` / `BattleAudio`.
 - **Cutscene Movies (`quest/movies/*.mp4`) — Anti-Jitter & Anti-Stutter Iron Rules**:
