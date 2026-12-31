@@ -1,0 +1,48 @@
+# Cross-platform line-ending policy for Aoqi-Restart (Windows <-> macOS)
+* text=auto
+
+# Code, configs, docs & cross-platform scripts -> LF
+*.cs text eol=lf
+*.asmdef text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.py text eol=lf
+*.sh text eol=lf
+*.xml text eol=lf
+*.txt text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.shader text eol=lf
+*.hlsl text eol=lf
+*.cginc text eol=lf
+
+# Windows scripts -> CRLF
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Unity YAML assets -> LF (prevents spurious Win/Mac scene & prefab diffs)
+*.unity text eol=lf
+*.prefab text eol=lf
+*.asset text eol=lf
+*.mat text eol=lf
+*.meta text eol=lf
+*.controller text eol=lf
+*.anim text eol=lf
+*.scenetemplate text eol=lf
+
+# Binary assets (never perform EOL conversion)
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.psd binary
+*.ttf binary
+*.otf binary
+*.mp3 binary
+*.wav binary
+*.ogg binary
+*.mp4 binary
+*.dll binary
+*.exe binary
+*.jar binary

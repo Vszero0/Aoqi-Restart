@@ -26,7 +26,7 @@ namespace Aoqi.Tests.EditMode
             Assert.IsTrue(catalog.Balls.Any(b => b.OfficialItemId == 3 && b.Name == "100%精灵球" && b.Guaranteed));
             Assert.IsTrue(catalog.Balls.Any(b => b.OfficialItemId == 4 && b.Name == "VIP精灵球"));
 
-            Assert.AreEqual(144, catalog.Entries.Count);
+            Assert.AreEqual(146, catalog.Entries.Count);
             Assert.AreEqual(3, wild.Habitats.Count);
             CollectionAssert.AreEquivalent(
                 new[] { "habitat_forest", "habitat_shengshouforest", "habitat_fallingstargrass" },

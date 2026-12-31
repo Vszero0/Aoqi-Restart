@@ -141,6 +141,7 @@ namespace Aoqi.Runtime.UI
         {
             var skin = ui.Store.Skin(id);
             if (skin == null) return;
+            float invScale = 1f / Mathf.Max(1, skin.Scale);
             foreach (var part in skin.Parts)
             for (int side = 0; side < 2; side++)
             {
@@ -149,11 +150,13 @@ namespace Aoqi.Runtime.UI
                 foreach (var cell in part.Rows[row])
                 {
                     if (cell == null) continue;
-                    float halfWidth = Mathf.Max(-cell[4], cell[4] + cell[2]);
+                    float w1x = cell[2] * invScale;
+                    float h1x = cell[3] * invScale;
+                    float halfWidth = Mathf.Max(-cell[4], cell[4] + w1x);
                     float height = -cell[5] + (motion == Motion.Fly ? 27 : 0);
                     previewScale = Mathf.Min(previewScale, 415 / Mathf.Max(1, halfWidth));
                     previewScale = Mathf.Min(previewScale, 500 / Mathf.Max(1, height));
-                    previewScale = Mathf.Min(previewScale, 150 / Mathf.Max(1, cell[5] + cell[3]));
+                    previewScale = Mathf.Min(previewScale, 150 / Mathf.Max(1, cell[5] + h1x));
                 }
             }
         }
@@ -172,7 +175,7 @@ namespace Aoqi.Runtime.UI
             if (img.sprite != sprite)
             {
                 img.sprite = sprite;
-                img.rectTransform.sizeDelta = sprite.rect.size;
+                img.rectTransform.sizeDelta = sprite.rect.size * (100f / Mathf.Max(1f, sprite.pixelsPerUnit));
             }
             img.rectTransform.anchoredPosition = offset * 100;
         }

@@ -31,7 +31,7 @@ namespace Aoqi.Tests.EditMode
         [Test]
         public void EntireRosterUsesItsOwnTemplateAndCanEnterV1()
         {
-            Assert.AreEqual(144, catalog.Count);
+            Assert.AreEqual(146, catalog.Count);
             foreach (var unit in catalog.Values)
             {
                 var pet = data.Pets[unit.Id];

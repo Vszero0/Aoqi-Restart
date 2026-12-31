@@ -19,6 +19,112 @@ namespace Aoqi.Data
             return cfg;
         }
 
+        public static readonly int[] BusixingUnitIds = { 600, 1584, 1818, 1819 };
+        public const string LittleStrongWinPrefix = "littlestrong_win_";
+        public const int LittleStrongBasePetUnitId = 598;
+        public const int LittleStrongMidPetUnitId = 599;
+        public const int LittleStrongPetUnitId = 600;
+        public const int LittleStrongPetLevel = 10;
+        public const string LittleStrongBigExpFruitItemId = "6";
+        public const string LittleStrongSkillFlag = "littlestrong_star_skill_unlocked";
+        const string LittleStrongPetFlag = "littlestrong_claim_pet_598";
+
+        public static bool HasOwnedBusixing(PlayerSaveProfile save) =>
+            save.OwnedPets.Any(p => p.StorageZone != PetStorageZone.Released && BusixingUnitIds.Contains(p.UnitId));
+
+        public static bool TryCompleteAxiuPkComic(PlayerSaveProfile save, FiveKingChainConfig cfg, out string error)
+        {
+            if (!HasOwnedBusixing(save))
+            {
+                error = "需要背包或仓库中拥有星·不死星！";
+                return false;
+            }
+            save.MarkChallengeCleared(cfg.AxiuGet.NodeId);
+            error = null;
+            return true;
+        }
+
+        public static int GetLittleStrongWinCount(PlayerSaveProfile save) =>
+            Enumerable.Range(1, 5).Count(i => save.ClearedChallengeIds.Contains($"{LittleStrongWinPrefix}{i}"));
+
+        public static bool HasLittleStrongStarSkill(PlayerSaveProfile save) => save.HasClaimedReward(LittleStrongSkillFlag);
+
+        public struct LittleStrongWinReward
+        {
+            public int NewWinCount;
+            public bool GrantedPet;
+            public OwnedPetInstance Pet;
+            public int FruitCount;
+            public int GoldAmount;
+            public bool UnlockedStarSkill;
+        }
+
+        public static LittleStrongWinReward RecordLittleStrongWin(PlayerSaveProfile save, CultivationV1Catalog v1Data,
+            PetProgressionConfig progCfg, CultivationConfigs cultCfg)
+        {
+            var reward = new LittleStrongWinReward { NewWinCount = GetLittleStrongWinCount(save) };
+            if (reward.NewWinCount == 5) return reward;
+
+            int win = reward.NewWinCount + 1;
+            switch (win)
+            {
+                case 1:
+                case 2:
+                case 4:
+                    reward.FruitCount = win == 1 ? 1 : 2;
+                    save.AddItem(LittleStrongBigExpFruitItemId, reward.FruitCount);
+                    if (win == 4)
+                    {
+                        reward.GoldAmount = 100;
+                        save.AddCurrency(CurrencyIds.Gold, reward.GoldAmount);
+                    }
+                    break;
+                case 3 when !save.HasClaimedReward(LittleStrongPetFlag):
+                    reward.Pet = new PetCultivationServiceV1(save, v1Data, progCfg, cultCfg)
+                        .AcquirePet(LittleStrongBasePetUnitId, PetSourceV1.UniqueFirstClear, LittleStrongPetLevel);
+                    if (reward.Pet == null) return reward;
+                    save.RecordCollectedUnit(LittleStrongBasePetUnitId);
+                    save.ClaimedRewardFlags.Add(LittleStrongPetFlag);
+                    reward.GrantedPet = true;
+                    break;
+                case 5:
+                    reward.UnlockedStarSkill = !HasLittleStrongStarSkill(save);
+                    break;
+            }
+            save.MarkChallengeCleared($"{LittleStrongWinPrefix}{win}");
+            reward.NewWinCount = win;
+            return reward;
+        }
+
+        public static OwnedPetInstance FindLittleStrongPet(PlayerSaveProfile save, int unitId) =>
+            save.OwnedPets.Where(x => x.StorageZone != PetStorageZone.Released && x.UnitId == unitId)
+                .OrderByDescending(x => x.StorageZone == PetStorageZone.Bag).ThenByDescending(x => x.Level).FirstOrDefault();
+
+        public static bool TryUnlockLittleStrongStarSkill(PlayerSaveProfile save, CultivationV1Catalog v1Data,
+            PetProgressionConfig progCfg, CultivationConfigs cultCfg, out OwnedPetInstance evolved, out string error)
+        {
+            evolved = null;
+            if (HasLittleStrongStarSkill(save)) error = "已经解封过星·不死星的星力技能了。";
+            else if (GetLittleStrongWinCount(save) < 5) error = "需先累计试炼成功 5 次才能解封星力技能！";
+            else if (FindLittleStrongPet(save, LittleStrongMidPetUnitId) is not OwnedPetInstance pet)
+            {
+                error = FindLittleStrongPet(save, LittleStrongBasePetUnitId) != null
+                    ? "小不需先升至 30 级进化为【不死星】，再回来解封星力技能！"
+                    : "背包或仓库中没有【不死星】，请先将小不升至 30 级进化为不死星！";
+            }
+            else if (!new PetCultivationServiceV1(save, v1Data, progCfg, cultCfg).EvolveByChallenge(pet, LittleStrongPetUnitId))
+                error = "不死星当前无法解封进化。";
+            else
+            {
+                evolved = pet;
+                save.RecordCollectedUnit(LittleStrongPetUnitId);
+                save.ClaimedRewardFlags.Add(LittleStrongSkillFlag);
+                error = null;
+                return true;
+            }
+            return false;
+        }
+
         public static bool HasClearedAxiuPk(PlayerSaveProfile save, FiveKingChainConfig cfg) =>
             save.ClearedChallengeIds.Contains(cfg.AxiuGet.NodeId);
 
@@ -33,7 +139,7 @@ namespace Aoqi.Data
         {
             granted = null;
             if (HasClaimedAxiu(save, cfg)) error = "已经领取过阿修了。";
-            else if (!HasClearedAxiuPk(save, cfg)) error = "请先战胜星·不死星。";
+            else if (!HasClearedAxiuPk(save, cfg)) error = "让阿修与星·不死星PK过后，才可领取哦！";
             else
             {
                 var node = cfg.AxiuGet;

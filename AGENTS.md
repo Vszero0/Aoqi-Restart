@@ -24,11 +24,11 @@
    - 交付前必查 `git status --short` 与 `git diff --stat`，严禁带入与当前任务无关的改动。
 2. **Unity Editor 进程与编译验证安全**：
    - **绝不**在 `Temp/UnityLockfile` 存在时强杀 Unity 进程或运行 `Unity.exe -batchmode`。
-   - 任何 C# 改动后，必须通过无侵入 Roslyn + MonoRunner 脚本验证 **5 程序集 0 报错 + 全部 EditMode NUnit 单测通过**：
+   - 任何 C# 改动后，必须通过无侵入 Roslyn + MonoRunner 脚本验证 **5 程序集 0 报错 + 全部 EditMode NUnit 单测通过**（Win / macOS 通用推荐 `verify_unity_build.py`，Windows 也可跑 `.ps1`）：
      ```powershell
-     powershell -NoProfile -ExecutionPolicy Bypass -File "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-codex-and-verify/scripts/verify_unity_build.ps1"
+     python "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-codex-and-verify/scripts/verify_unity_build.py"
      ```
-   - `verify_unity_build.ps1` 以 C# 9.0（`-langversion:9.0`）编译并在无 Unity 原生绑定的独立 Mono 下执行单测；需要被单测调用的纯逻辑/读表方法必须隔离 `UnityEngine` 调用（必要时使用 `[MethodImpl(MethodImplOptions.NoInlining)]`）。
+   - `verify_unity_build.{py,ps1}` 以 C# 9.0（`-langversion:9.0`）编译并在无 Unity 原生绑定的独立 Mono 下执行单测；需要被单测调用的纯逻辑/读表方法必须隔离 `UnityEngine` 调用（必要时使用 `[MethodImpl(MethodImplOptions.NoInlining)]`）。
 3. **Unity 分辨率、UI 与生命周期避坑**：
    - **坚持现代 16:9 分辨率基准**：游戏窗口与目标画幅统一为 **16:9**（逻辑 `960×540` / 高清 `1920×1080`）；1:1 复刻的官方 Flash 舞台（`FlashStage_1920x1120` = 2× 官方 `960×560` 12:7 舞台）在 16:9 画面内**居中完整自适应**（左右自然留黑边或背景延伸铺满），**绝不**上下裁切官方 UI/播片，也不要把窗口比例改离 16:9。
    - **绝不**在面板自身的 `Start()` 中调用 `panelRoot.SetActive(false)`（会导致首次点击打开失效）；按钮事件使用幂等 `EnsureBound()` 并在 `Awake()` 和 `Open()` 中调用。

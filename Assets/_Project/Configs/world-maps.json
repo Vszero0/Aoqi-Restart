@@ -305,7 +305,25 @@
       "spawnX": -1.6,
       "spawnY": -2.4,
       "portals": [
-        { "targetMapId": "stargod_hall", "label": "返回星神馆", "x": -7.0, "y": -3.2, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 5.6, "targetSpawnY": 0.4 }
+        { "targetMapId": "stargod_hall", "label": "返回星神馆", "x": -7.0, "y": -3.2, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 5.6, "targetSpawnY": 0.4 },
+        { "targetMapId": "xingshenjiejindi", "label": "星树禁地", "x": 6.0, "y": -1.2, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": -4.4, "targetSpawnY": -2.4 }
+      ]
+    },
+    {
+      "id": "xingshenjiejindi",
+      "name": "星树禁地",
+      "region": "奥奇城",
+      "category": "city_sub",
+      "parentMapId": "stargod_hall",
+      "unlocked": true,
+      "bgAsset": "maps/xingshenjiejindi.png",
+      "obsAsset": "maps/xingshenjiejindi_obs.png",
+      "bgmAsset": "audio/bgm/bgm_home.mp3",
+      "description": "星神秘境深处的星树圣地，可在此参与经典「不死小强」试炼获得星·不死星。",
+      "spawnX": 0.0,
+      "spawnY": -2.2,
+      "portals": [
+        { "targetMapId": "mijing", "label": "返回星神秘境", "x": -6.4, "y": -2.4, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 4.6, "targetSpawnY": -1.6 }
       ]
     },
     {

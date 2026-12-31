@@ -17,7 +17,6 @@ namespace Aoqi.Runtime.UI
         readonly Dictionary<string, Sprite> sprites = new();
         RectTransform root, optional, popup;
         TMP_FontAsset font;
-        Sprite pill;
         TextMeshProUGUI toast;
         protected RectTransform core;
         protected PetAssetCache cache;
@@ -29,18 +28,18 @@ namespace Aoqi.Runtime.UI
         protected JToken Nodes => layout["nodes"];
         protected PlayerSaveProfile Save => flow.ActiveSave;
         protected abstract string PanelId { get; }
+        protected virtual string AssetFolder => "ui/challenges/" + PanelId;
         public bool IsOpen => root != null && root.gameObject.activeSelf;
         public event Action OnClosed;
 
         internal void Bind(PetAssetCache assets, TMP_FontAsset cnFont, MainHudController owner,
-            GameFlowManager session, FiveKingChainConfig config, Sprite button, OfficialClassicPopupController classicPopup)
+            GameFlowManager session, FiveKingChainConfig config, OfficialClassicPopupController classicPopup)
         {
             cache = assets;
             font = cnFont;
             hud = owner;
             flow = session;
             cfg = config;
-            pill = button;
             this.classicPopup = classicPopup;
         }
 
@@ -65,15 +64,14 @@ namespace Aoqi.Runtime.UI
         void EnsureBound()
         {
             if (root != null || cache == null) return;
-            layout = JObject.Parse(ReadConfig(PanelId + "-1to1-layout.json", "ui/challenges/" + PanelId));
+            layout = JObject.Parse(ReadConfig(PanelId + "-1to1-layout.json", AssetFolder));
             root = Full(transform, PanelId);
             root.gameObject.SetActive(false);
             var frame = Full(root, "01_Frame_Static");
             core = Full(root, "02_Core_Classic");
             optional = Full(root, "03_Modern_Optional");
             frame.gameObject.AddComponent<Image>().color = Color.black;
-            Art(frame, "bg_main");
-            Art(core, "btn_close", Close);
+            BuildFrame(frame);
             Build(optional);
             var notice = CollectionAssetStore.Node(core, "Notice", 350, 104, 1220, 72);
             notice.gameObject.AddComponent<Image>().color = new Color(.05f, .09f, .18f, .94f);
@@ -81,9 +79,15 @@ namespace Aoqi.Runtime.UI
             HideToast();
         }
 
+        protected virtual void BuildFrame(RectTransform frame)
+        {
+            Art(frame, "bg_main");
+            Art(core, "btn_close", Close);
+        }
+
         protected abstract void Build(RectTransform modern);
         protected abstract void Refresh();
-        internal void RefreshIfOpen() { if (IsOpen) Refresh(); }
+        public void RefreshIfOpen() { if (IsOpen) Refresh(); }
 
         public void Open()
         {
@@ -96,7 +100,7 @@ namespace Aoqi.Runtime.UI
             hud.RefreshMovementLock();
         }
 
-        public void Close()
+        public virtual void Close()
         {
             if (!IsOpen) return;
             Dismiss();
@@ -104,7 +108,7 @@ namespace Aoqi.Runtime.UI
             OnClosed?.Invoke();
         }
 
-        public bool TryHandleEscape()
+        public virtual bool TryHandleEscape()
         {
             if (!IsOpen) return false;
             if (popup != null) Dismiss();
@@ -139,8 +143,14 @@ namespace Aoqi.Runtime.UI
             return image;
         }
 
-        protected Image Art(Transform parent, string key, Action click = null) =>
-            Picture(Box(parent, key, Nodes[key]), SpriteFor((string)Nodes[key]["png"]), click);
+        protected Image Art(Transform parent, string key, Action click = null)
+        {
+            var image = Picture(Box(parent, key, Nodes[key]), SpriteFor((string)Nodes[key]["png"]), click);
+            if (click != null)
+                OfficialUiHoverManager.AttachJuicyButton(image.GetComponent<Button>(), 1.06f, .96f, 1.5f, null,
+                    centerPivot: true, brightOnHover: true, preserveAspect: false);
+            return image;
+        }
 
         protected TextMeshProUGUI Label(RectTransform rect, string value, float size, bool dark = false)
         {
@@ -156,15 +166,6 @@ namespace Aoqi.Runtime.UI
             label.raycastTarget = false;
             label.text = value;
             return label;
-        }
-
-        protected GameObject Pill(Transform parent, string caption, Action click,
-            int x = 28, int y = 24, int w = 320, int h = 54)
-        {
-            var rect = CollectionAssetStore.Node(parent, caption, x, y, w, h);
-            Picture(rect, pill, click).type = Image.Type.Sliced;
-            Label(rect, caption, 27, true);
-            return rect.gameObject;
         }
 
         protected void Notice(string message)
@@ -220,15 +221,19 @@ namespace Aoqi.Runtime.UI
     {
         protected override string PanelId => "axiuget";
         public event Action OnSwitchToXiuErTest;
+        public event Action OnGoToBusixing;
         Image pk, cleared, claim;
 
         protected override void Build(RectTransform modern)
         {
             Art(core, "btn_story", () => Art(Modal("bg_story_comic", true), "btn_story_close", Dismiss));
-            pk = Art(core, "btn_pk", Hint);
+            pk = Art(core, "btn_pk", () =>
+            {
+                if (HasOwnedBusixing(Save)) OpenComic2();
+                else OpenHintPanel();
+            });
             cleared = Art(core, "mc_has_pk");
             claim = Art(core, "btn_claim", Claim);
-            Pill(modern, "前往修尔的考验 →", Switch);
         }
 
         void Switch() => OnSwitchToXiuErTest?.Invoke();
@@ -241,36 +246,52 @@ namespace Aoqi.Runtime.UI
             claim.color = won ? Color.white : new Color(.55f, .55f, .55f, 1);
         }
 
-        void Hint()
+        void OpenHintPanel()
         {
             var hint = Modal("bg_hint");
             Art(hint, "btn_hint_close", Dismiss);
             Art(hint, "btn_hint_go", () =>
             {
-                var node = cfg.AxiuGet;
-                Launch(flow.CreateTrialDuelRequest(node.NodeId, node.Title, Save.CurrentMapId,
-                    node.FormationA, node.FormationB, Slots(node.TrialTeamA, x => x.UnitId),
-                    Slots(node.TrialTeamA, x => x.Level), Slots(node.EnemyTeamB, x => x.UnitId),
-                    Slots(node.EnemyTeamB, x => x.Level)));
+                Close();
+                OnGoToBusixing?.Invoke();
+            });
+        }
+
+        void OpenComic2(int page = 0)
+        {
+            var comic = Modal($"comic2_p{page + 1}", true);
+            comic.gameObject.AddComponent<RectMask2D>();
+            if (page > 0) Art(comic, "comic2_btn_prev", () => OpenComic2(page - 1));
+            if (page < 2) Art(comic, "comic2_btn_next", () => OpenComic2(page + 1));
+            else Art(comic, "comic2_btn_close", () =>
+            {
+                if (!TryCompleteAxiuPkComic(Save, cfg, out var error)) { Notice(error); return; }
+                flow.SaveActive();
+                Dismiss();
+                Refresh();
+                Notice("阿修已与星·不死星切磋完毕，现在可以领取阿修啦！");
             });
         }
 
         void Claim()
         {
-            if (HasClaimedAxiu(Save, cfg)) { Switch(); return; }
-            if (!HasClearedAxiuPk(Save, cfg)) { Hint(); return; }
+            if (HasClaimedAxiu(Save, cfg)) { Message("你已经获得阿修了哦！"); return; }
+            if (!HasClearedAxiuPk(Save, cfg))
+            {
+                if (!HasOwnedBusixing(Save)) OpenHintPanel();
+                Notice("让阿修与星·不死星PK过后，才可领取哦！");
+                return;
+            }
             if (!TryClaimAxiu(Save, cfg, flow.CultivationV1, flow.ProgressionConfig, flow.Cultivation,
                 out var pet, out var error)) { Notice(error); return; }
             flow.SaveActive();
             string storageText = pet.StorageZone == PetStorageZone.Warehouse ? "已放入你的精灵仓库！" : "已放入你的精灵背包！";
-            classicPopup.ShowGetPet(pet.UnitId, pet.Level, storageText, () =>
-                Message($"已获得小五王【阿修】！\n通过{cfg.RequiredTrialClears}个考验即可获得修尔之心，\n是否立刻前往【修尔的考验】？", Switch));
+            classicPopup.ShowGetPet(pet.UnitId, pet.Level, storageText, ShowNextTask);
         }
 
-        public void ResumeAfterBattle(bool victory)
+        void ShowNextTask()
         {
-            Open();
-            Notice(victory ? "战胜了星·不死星！现在可以点击【领取阿修】啦！" : "挑战未成功，点击右侧再次与星·不死星切磋！");
+            Art(Modal("bg_next_task"), "btn_next_task_ok", () => { Dismiss(); Switch(); });
         }
     }
 }

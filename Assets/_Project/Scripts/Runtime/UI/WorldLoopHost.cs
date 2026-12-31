@@ -35,7 +35,7 @@ namespace Aoqi.Runtime.UI
         PetAssetCache signCache;
         RectTransform hospital;
         RectTransform itemshop;
-        RectTransform wuwangLayer, axiuTowerLayer;
+        RectTransform wuwangLayer, axiuTowerLayer, xingTreeLayer;
         OfficialClassicPopupController classicPopup;
         float mapEnteredAt;
         bool questWasOpen;
@@ -45,6 +45,7 @@ namespace Aoqi.Runtime.UI
         ItemShopPanelController shopPanel;
         KingRoadPanelController kingRoadPanel;
         AxiuGetPanelController axiuGetPanel;
+        LittleStrongMinigameController littleStrongPanel;
         XiuErTestPanelController xiuErTestPanel;
         FiveKingChainConfig chain;
         PrologueDirector prologueDirector;
@@ -59,6 +60,7 @@ namespace Aoqi.Runtime.UI
             || (shopPanel != null && shopPanel.IsOpen)
             || (kingRoadPanel != null && kingRoadPanel.IsOpen)
             || (axiuGetPanel != null && axiuGetPanel.IsOpen)
+            || (littleStrongPanel != null && littleStrongPanel.IsOpen)
             || (xiuErTestPanel != null && xiuErTestPanel.IsOpen)
             || (prologueDirector != null && prologueDirector.HasBlockingOverlay);
         public bool SuppressSceneNameBroadcast => DictionaryOpen ||
@@ -147,11 +149,15 @@ namespace Aoqi.Runtime.UI
             chain = FiveKingPanel.LoadChain();
             axiuGetPanel = stageRoot.gameObject.AddComponent<AxiuGetPanelController>();
             xiuErTestPanel = stageRoot.gameObject.AddComponent<XiuErTestPanelController>();
-            axiuGetPanel.Bind(cache, cnFont, hud, flow, chain, creamPillSprite, classicPopup);
-            xiuErTestPanel.Bind(cache, cnFont, hud, flow, chain, creamPillSprite, classicPopup);
+            littleStrongPanel = stageRoot.gameObject.AddComponent<LittleStrongMinigameController>();
+            axiuGetPanel.Bind(cache, cnFont, hud, flow, chain, classicPopup);
+            xiuErTestPanel.Bind(cache, cnFont, hud, flow, chain, classicPopup);
+            littleStrongPanel.Bind(cache, cnFont, hud, flow, classicPopup);
+            littleStrongPanel.OnClosed += hud.RefreshMovementLock;
             axiuGetPanel.OnClosed += hud.RefreshMovementLock;
             xiuErTestPanel.OnClosed += hud.RefreshMovementLock;
             axiuGetPanel.OnSwitchToXiuErTest += () => OpenBossChallenge("xiuertest");
+            axiuGetPanel.OnGoToBusixing += () => TryNavigateToMap("xingshenjiejindi");
             xiuErTestPanel.OnSwitchToAxiuGet += () => OpenBossChallenge("axiuget");
             flow.OnSaveUpdated += HandleExternalSaveUpdated;
             BuildHud(stageRoot, cache);
@@ -177,8 +183,6 @@ namespace Aoqi.Runtime.UI
             }
             if (route == null || route.ReturnToPanel == "prologue") return;
             if (route.ReturnToPanel == "wild") OpenWildCapture(route.WildHabitatId);
-            else if (route.ReturnToPanel == "axiuget")
-                axiuGetPanel.ResumeAfterBattle(flow.LastBattleResult?.Victory == true);
             else if (route.ReturnToPanel == "xiuertest")
                 xiuErTestPanel.ResumeAfterBattle(route.ChallengeStageIndex, flow.LastBattleResult?.Victory == true);
             else if (route.ReturnToPanel == "challenge") OpenBossChallenge(route.ChallengeTopicId);
@@ -217,6 +221,7 @@ namespace Aoqi.Runtime.UI
             RefreshWorldNpcs();
             wuwangLayer.gameObject.SetActive(map.Id == "wuwangsquare");
             axiuTowerLayer.gameObject.SetActive(map.Id == "axiutower");
+            xingTreeLayer.gameObject.SetActive(map.Id == "xingshenjiejindi");
             hospital.gameObject.SetActive(map.Id == "pet_hospital");
             if (itemshop != null) itemshop.gameObject.SetActive(map.Id == "itemshop");
             OnMapEntered?.Invoke(map.Id);
@@ -275,6 +280,7 @@ namespace Aoqi.Runtime.UI
             wildPanel.UpdateSave(save);
             challengePanel.UpdateSave(save);
             axiuGetPanel?.RefreshIfOpen();
+            littleStrongPanel?.RefreshIfOpen();
             xiuErTestPanel?.RefreshIfOpen();
             shopPanel?.Refresh();
             hud.RefreshMovementLock();
@@ -301,6 +307,7 @@ namespace Aoqi.Runtime.UI
         public bool HandleEscape()
         {
             if (classicPopup != null && classicPopup.TryHandleEscape()) return true;
+            if (littleStrongPanel?.TryHandleEscape() == true) return true;
             if (axiuGetPanel?.TryHandleEscape() == true || xiuErTestPanel?.TryHandleEscape() == true) return true;
             if (kingRoadPanel != null && kingRoadPanel.TryHandleEscape()) return true;
             if (questPanel != null && questPanel.HandleEscape()) return true;
@@ -317,6 +324,7 @@ namespace Aoqi.Runtime.UI
             if (!HasAnyOpenOverlay) return false;
             classicPopup?.Close();
             axiuGetPanel?.Close();
+            littleStrongPanel?.Close();
             xiuErTestPanel?.Close();
             if (kingRoadPanel != null && kingRoadPanel.IsOpen) kingRoadPanel.Close();
             if (QuestOpen) questPanel.CloseAll();
@@ -498,6 +506,11 @@ namespace Aoqi.Runtime.UI
             axiuTowerLayer.gameObject.SetActive(CurrentMapId == "axiutower");
             Hotspot(axiuTowerLayer, "xiuer_test", 760, 180, 1160, 560, 1180, 230, () => OpenBossChallenge("xiuertest"));
             Hotspot(axiuTowerLayer, "axiu_get", 1320, 620, 1540, 820, 1290, 470, () => OpenBossChallenge("axiuget"));
+
+            xingTreeLayer = CollectionAssetStore.Node(stage, "XingShenJieJinDiHotspots", 0, 0, 1920, 1120);
+            xingTreeLayer.SetAsFirstSibling();
+            xingTreeLayer.gameObject.SetActive(CurrentMapId == "xingshenjiejindi");
+            Hotspot(xingTreeLayer, "littlestrong", 380, 110, 680, 410, 380, 408, littleStrongPanel.Open);
 
             hospital = CollectionAssetStore.Node(stage, "HospitalHotspots", 0, 0, 1920, 1120);
             hospital.SetAsFirstSibling();

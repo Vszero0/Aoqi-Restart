@@ -406,11 +406,13 @@ namespace Aoqi.Runtime.World
             shadowGo.transform.localScale = Vector3.one;
             var shadowSr = shadowGo.GetComponent<SpriteRenderer>();
             shadowSr.sprite = GetOrCreateShadowSprite();
+            shadowSr.sortingOrder = WorldDepthSort.EntityShadowOrder(spawnWorld.y);
 
             // Pet animated visual child
             var visGo = new GameObject("Visual", typeof(SpriteRenderer));
             visGo.transform.SetParent(rootGo.transform, false);
             var petSr = visGo.GetComponent<SpriteRenderer>();
+            petSr.sortingOrder = WorldDepthSort.EntityOrder(spawnWorld.y);
             float visualHeightUnits = 0.85f;
             if (officialSheet != null && officialSheet.Frames.Length >= 12)
             {
@@ -439,7 +441,7 @@ namespace Aoqi.Runtime.World
             plateBgGo.transform.SetParent(nameplateGo.transform, false);
             var plateBgSr = plateBgGo.GetComponent<SpriteRenderer>();
             plateBgSr.sprite = GetOrCreateNameplateBgSprite();
-            plateBgSr.sortingOrder = 44;
+            plateBgSr.sortingOrder = WorldDepthSort.TopLabelOrder;
             float plateW = Mathf.Max(1.65f, displayLabel.Length * 0.21f + 0.38f);
             plateBgGo.transform.localScale = new Vector3(plateW / 1.92f, 0.38f / 0.44f, 1f);
 
@@ -454,7 +456,7 @@ namespace Aoqi.Runtime.World
             labelTmp.color = new Color32(0xFF, 0xDF, 0x78, 0xFF); // exact CollectionPreview warm gold #FFDF78!
             labelTmp.outlineWidth = 0.16f;
             labelTmp.outlineColor = new Color32(10, 16, 28, 255);
-            labelTmp.sortingOrder = 45;
+            labelTmp.sortingOrder = WorldDepthSort.TopLabelOrder + 1;
             nameplateGo.SetActive(false);
 
             var actor = new WildPetActor
@@ -499,7 +501,7 @@ namespace Aoqi.Runtime.World
             vfxGo.transform.SetParent(actorsRoot, false);
             vfxGo.transform.position = new Vector3(actor.CurrentPos.x, actor.CurrentPos.y + 0.30f, 0f);
             var sr = vfxGo.GetComponent<SpriteRenderer>();
-            sr.sortingOrder = 40;
+            sr.sortingOrder = WorldDepthSort.EntityOrder(actor.CurrentPos.y) + 2;
 
             float frameDur = 1f / clip.Fps;
             for (int i = 0; i < clip.Frames.Length; i++)
@@ -720,11 +722,10 @@ namespace Aoqi.Runtime.World
                     }
                 }
 
-                // 2. Apply position + dynamic Y-depth sorting
+                // 2. Apply position + unified official Y-depth sorting (shared stride-80 bands with Player, FollowPet, NPCs, overlap props)
                 a.Root.position = new Vector3(a.CurrentPos.x, a.CurrentPos.y, 0f);
-                int sortOrder = Mathf.Clamp(Mathf.RoundToInt(22f - a.CurrentPos.y * 2f), 6, 38);
-                a.PetSr.sortingOrder = sortOrder;
-                a.ShadowSr.sortingOrder = sortOrder - 1;
+                a.PetSr.sortingOrder = WorldDepthSort.EntityOrder(a.CurrentPos.y);
+                a.ShadowSr.sortingOrder = WorldDepthSort.EntityShadowOrder(a.CurrentPos.y);
                 a.PetSr.flipX = a.FacingRight;
 
                 // 3. Animate official 12-frame 4-direction ScenePetAvatar (official 4f walk @ 8fps + official 2f standMovie idle @ 3fps + subtle breathing!)

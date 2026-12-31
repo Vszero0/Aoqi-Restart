@@ -15,7 +15,7 @@ namespace Aoqi.Runtime.World
         IEnumerator Play(PaperdollAssetStore.Strip beam, PaperdollAssetStore.Strip bump, Vector2 start, Vector2 target)
         {
             var sr = gameObject.AddComponent<SpriteRenderer>();
-            sr.sortingOrder = 29;
+            sr.sortingOrder = WorldDepthSort.TopMagicFxOrder;
             var dir = target - start;
             transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
             float duration = dir.magnitude / 12f;

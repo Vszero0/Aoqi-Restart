@@ -1,6 +1,5 @@
 using Aoqi.Data;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace Aoqi.Runtime.World
 {
@@ -50,40 +49,59 @@ namespace Aoqi.Runtime.World
         PaperdollAssetStore store;
         PaperdollSaveData data;
         Motion motion;
-        int baseOrder;
         float elapsed, moodTime;
+        int currentBaseOrder = int.MinValue;
+        SpriteRenderer footRing;
         SpriteRenderer mood;
         PaperdollAssetStore.Strip bubble;
-        public bool Back { get; private set; }
-        public bool Right { get; private set; }
+        bool back;
+        bool right;
 
-        public void Initialize(PaperdollAssetStore assets, int order)
+        public bool Back => back;
+        public bool Right => right;
+
+        public void Initialize(PaperdollAssetStore assets)
         {
             store = assets;
-            baseOrder = order;
-            // Keep the entire stack between the background and scene foreground.
-            gameObject.AddComponent<SortingGroup>().sortingOrder = order;
+            // Official light-blue 4-point compass foot ring (play_res.swf -> SelectedSymbol)
+            // Sits directly above Pos 61 shadow (+1) and below character shoes (Pos 35 -> +28).
+            var ringSprite = store.Slice("ui/world/selected_symbol.png", null, Vector2.one * 0.5f, 200f);
+            if (ringSprite != null)
+            {
+                footRing = CreateLayer("FootRing", WorldDepthSort.FootRingOffset);
+                footRing.sprite = ringSprite;
+                // Exact official Flash SelectedSymbolHelper.as offset (+2, +5) converted to Unity Y-up
+                footRing.transform.localPosition = new Vector3(0.02f, -0.05f, 0f);
+            }
         }
+
+        public void SetBaseOrder(int baseOrder)
+        {
+            if (currentBaseOrder == baseOrder) return;
+            currentBaseOrder = baseOrder;
+            if (footRing) footRing.sortingOrder = baseOrder + WorldDepthSort.FootRingOffset;
+            if (mood) mood.sortingOrder = baseOrder + WorldDepthSort.MoodOffset;
+            for (int pos = 0; pos < layers.Length; pos++)
+            {
+                if (layers[pos]) layers[pos].sortingOrder = baseOrder + LocalLayerOffset(pos);
+            }
+        }
+
+        static int LocalLayerOffset(int pos) => pos == 62 ? 0 : pos == 61 ? WorldDepthSort.ShadowOffset : (63 - pos);
 
         public void Apply(PaperdollSaveData appearance)
         {
             data = appearance;
             pose.Compose(store, data);
-            Tick(Vector2.zero, 0);
-        }
-
-        void Face(Vector2 dir)
-        {
-            if (Mathf.Abs(dir.x) > .0001f) Right = dir.x > 0;
-            if (Mathf.Abs(dir.y) > .0001f) Back = dir.y > 0;
+            Tick(false, Vector2.zero, 0f);
         }
 
         public void Shoot(Vector2 dir)
         {
-            Face(dir);
+            WorldGridPathfinder.ResolveFacing(dir.x, dir.y, ref right, ref back);
             motion = Motion.Shoot;
-            elapsed = 0;
-            Tick(Vector2.zero, 0);
+            elapsed = 0f;
+            Tick(false, Vector2.zero, 0f);
         }
 
         public void PlayMood(int id)
@@ -91,54 +109,62 @@ namespace Aoqi.Runtime.World
             var def = store.Catalog.Moods.Find(m => m.Id == id);
             if (def == null) return;
             bubble = store.Frames(def.Asset);
-            moodTime = 0;
-            if (!mood) mood = CreateLayer("Mood", 64);
+            moodTime = 0f;
+            if (!mood) mood = CreateLayer("Mood", WorldDepthSort.MoodOffset);
         }
 
-        SpriteRenderer CreateLayer(string label, int order)
+        SpriteRenderer CreateLayer(string label, int localOffset)
         {
             var sr = new GameObject(label).AddComponent<SpriteRenderer>();
             sr.transform.SetParent(transform, false);
-            sr.sortingOrder = baseOrder + order;
+            int baseOrd = currentBaseOrder == int.MinValue ? 0 : currentBaseOrder;
+            sr.sortingOrder = baseOrd + localOffset;
             return sr;
         }
 
-        public void Tick(Vector2 delta, float dt)
+        public void Tick(bool moving, Vector2 moveDir, float dt)
         {
             if (data == null) return;
             elapsed += dt;
-            if (motion != Motion.Shoot || elapsed >= .5f)
+            if (motion != Motion.Shoot || elapsed >= 0.5f)
             {
-                Face(delta);
+                if (moving && moveDir.sqrMagnitude > 1e-6f)
+                    WorldGridPathfinder.ResolveFacing(moveDir.x, moveDir.y, ref right, ref back);
                 var next = data.IsFlying ? Motion.Fly : data.ActiveMountSkinId > 0 ? Motion.Ride :
-                    delta.sqrMagnitude > .00000001f ? Motion.Walk : Motion.Stand;
-                if (next != motion) elapsed = 0;
+                    moving ? Motion.Walk : Motion.Stand;
+                if (next != motion) elapsed = 0f;
                 motion = next;
             }
 
-            float parentScale = Mathf.Max(.01f, transform.parent.lossyScale.x);
+            // WorldPlayer.transform.position IS the exact ground foot center (0, 0)!
+            float parentScale = Mathf.Max(0.01f, transform.parent.lossyScale.x);
             float comp = 2f / parentScale;
-            transform.localScale = new Vector3(Right ? -comp : comp, comp, 1);
-            transform.localPosition = Vector3.up * (.60f / parentScale);
-            float fps = motion switch { Motion.Stand => 6, Motion.Walk or Motion.Shoot => 10, _ => 8 };
+            transform.localScale = new Vector3(right ? -comp : comp, comp, 1f);
+            transform.localPosition = Vector3.zero;
+
+            float fps = motion switch { Motion.Stand => 6f, Motion.Walk or Motion.Shoot => 10f, _ => 8f };
             int frame = (int)(elapsed * fps);
-            float lift = data.IsFlying ? .22f + .045f * Mathf.Sin(Time.time * 4) : 0;
+            float lift = data.IsFlying ? 0.22f + 0.045f * Mathf.Sin(Time.time * 4f) : 0f;
+
             for (int pos = 0; pos < layers.Length; pos++)
             {
-                var sprite = pose.Sample(pos, motion, Back, frame, out var offset);
+                var sprite = pose.Sample(pos, motion, back, frame, out var offset);
                 var sr = layers[pos];
                 if (!sr && !sprite) continue;
-                if (!sr) layers[pos] = sr = CreateLayer($"Part_{pos:D2}", 62 - pos);
+                if (!sr) layers[pos] = sr = CreateLayer($"Part_{pos:D2}", LocalLayerOffset(pos));
                 sr.sprite = sprite;
                 if (!pose.IsShadow(pos)) offset.y += lift;
                 sr.transform.localPosition = offset;
             }
 
+            if (footRing)
+                footRing.transform.localScale = new Vector3(right ? -1f : 1f, 1f, 1f);
+
             if (bubble == null) return;
             moodTime += dt;
             mood.transform.localPosition = Vector3.up * (1.32f + lift);
-            mood.transform.localScale = new Vector3(Right ? -.5f : .5f, .5f, 1);
-            mood.color = new Color(1, 1, 1, Mathf.Clamp01((2.8f - moodTime) / .4f));
+            mood.transform.localScale = new Vector3(right ? -0.5f : 0.5f, 0.5f, 1f);
+            mood.color = new Color(1f, 1f, 1f, Mathf.Clamp01((2.8f - moodTime) / 0.4f));
             mood.sprite = bubble.At(moodTime);
             if (moodTime >= 2.8f)
             {

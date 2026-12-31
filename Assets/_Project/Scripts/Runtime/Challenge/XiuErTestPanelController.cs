@@ -4,6 +4,8 @@ using Aoqi.Data;
 using Aoqi.Runtime.Collection;
 using Aoqi.Runtime.Flow;
 using UnityEngine;
+using UnityEngine.UI;
+using static Aoqi.Runtime.Collection.CollectionAssetStore;
 using static Aoqi.Data.ChallengeCoreService;
 
 namespace Aoqi.Runtime.UI
@@ -14,6 +16,10 @@ namespace Aoqi.Runtime.UI
         public event Action OnSwitchToAxiuGet;
         int selectedTab;
         RectTransform board;
+        RectTransform prep, lineup;
+        BattleRuleSetV1 rules;
+        int rosterPage, targetSlot;
+        bool CanEvolve => HasEarnedXiuErHeart(Save, cfg) && !HasEvolvedXiuEr(Save, cfg);
         FormationTrialStageDef Stage => cfg.XiuErTest.Stages[selectedTab];
 
         protected override void Build(RectTransform modern)
@@ -25,8 +31,6 @@ namespace Aoqi.Runtime.UI
             Art(core, "btn_heal", () => Notice(flow.HealAllBagPetsFreeAndSave() > 0
                 ? "背包精灵已恢复全部体力！" : "背包精灵体力已满。"));
             Art(core, "btn_view_pet", Detail);
-            Art(modern, "btn_buy_opt").gameObject.SetActive(false);
-            Pill(modern, "← 追求更强的阿修", Switch);
         }
 
         void Switch() => OnSwitchToAxiuGet?.Invoke();
@@ -57,9 +61,21 @@ namespace Aoqi.Runtime.UI
             int count = GetClearedTrialCount(Save, cfg);
             Label(Box(board, "Count", layout["succCountTextRect"]), count.ToString(), 34);
             bool earned = HasEarnedXiuErHeart(Save, cfg), evolved = HasEvolvedXiuEr(Save, cfg);
-            Label(Box(board, "Hint", layout["hintTextRect"]), evolved ? "阿修已进化为修尔" :
-                earned ? "已获得修尔之心" : $"再通过{cfg.RequiredTrialClears - count}阵可获得修尔之心", 27);
-            if (earned && !evolved) Pill(board, "使用修尔之心 · 进化修尔", Evolve, 36, 388, 320, 48);
+            var hint = Box(board, "Hint", layout["hintTextRect"]);
+            if (earned && !evolved)
+                Link(hint, "点击此处使用【修尔之心】进化修尔", Evolve);
+            else Label(hint, evolved ? "阿修已进化为修尔" : $"再通过{cfg.RequiredTrialClears - count}阵可获得修尔之心", 27);
+            if (prep != null && prep.gameObject.activeSelf) RefreshLineup();
+        }
+
+        void Link(RectTransform rect, string text, Action click)
+        {
+            var label = Label(rect, text, 26);
+            label.color = new Color32(255, 214, 95, 255);
+            label.raycastTarget = true;
+            var button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = label;
+            button.onClick.AddListener(click.Invoke);
         }
 
         void Cell(int pos, ChallengeUnitSlotDef enemy)
@@ -119,27 +135,124 @@ namespace Aoqi.Runtime.UI
 
         void Fight()
         {
-            var stage = Stage;
-            string key = stage.FormationKey;
-            Save.UnlockFormation(key);
-            void SelectFormation()
+            if (CanEvolve)
+                classicPopup.ShowConfirm("已获得【修尔之心】！是否先让阿修进化为【修尔】？", Evolve, OpenFightPrepPanel);
+            else OpenFightPrepPanel();
+        }
+
+        void OpenFightPrepPanel()
+        {
+            Save.UnlockFormation(Stage.FormationKey);
+            prep = Modal("bg_fight_prep");
+            Art(prep, "btn_fight_prep_close", Dismiss);
+            Art(prep, "btn_fight_prep_back", Dismiss);
+            Art(prep, "btn_fight_prep_go", StartChallenge);
+            var emblem = layout["fightPrepFormations"][selectedTab];
+            Picture(Box(prep, "Formation", emblem), SpriteFor((string)emblem["png"]));
+            rules ??= RuleSetFactory.CreateCultivationV1(flow.CultivationV1);
+            var bonus = BattleSaveBridge.FormationBonusText(rules, Stage.FormationKey);
+            Label(Box(prep, "Bonus", layout["fightPrepDescRect"]), bonus, 26, true).color =
+                new Color32(153, 51, 0, 255);
+            rosterPage = 0;
+            targetSlot = -1;
+            RefreshLineup();
+        }
+
+        void RefreshLineup()
+        {
+            if (lineup != null)
+            {
+                lineup.gameObject.SetActive(false);
+                Destroy(lineup.gameObject);
+            }
+            lineup = Full(prep, "Lineup");
+            var grid = Box(lineup, "Board", layout["fightPrepBoardRect"]);
+            var roster = Box(lineup, "Roster", layout["fightPrepRosterRect"]);
+            string key = Stage.FormationKey;
+            var slots = Save.GetFormationSlots(key);
+            var cells = rules.Rules.Formations[key].Cells.ToList();
+            for (int i = 0; i < 9; i++)
+            {
+                // Player faces right, so the rightmost column is depth zero.
+                int slot = cells.IndexOf(Aoqi.Core.Grid.Cell(i / 3, 2 - i % 3));
+                var rect = Node(grid, "Cell" + i, i % 3 * 190 + 8, i / 3 * 190 + 8, 174, 174);
+                if (slot < 0)
+                {
+                    Picture(rect, SpriteFor("cell_empty.png"));
+                    continue;
+                }
+                var pet = Save.FindPet(slots[slot]);
+                Picture(rect, SpriteFor("cell_active.png"), () =>
+                {
+                    targetSlot = slot;
+                    if (Save.UndeploySlot(slot, key)) flow.SaveActive();
+                    else RefreshLineup();
+                });
+                if (pet != null) PetCard(rect, pet, false);
+                else Label(rect, targetSlot == slot ? "请选择精灵" : (slot + 1).ToString(), 26);
+            }
+
+            const int pageSize = 9;
+            var bag = Save.GetBagPets().Where(p => p.CurrentHp > 0).ToList();
+            int last = Mathf.Max(0, (bag.Count - 1) / pageSize);
+            rosterPage = Mathf.Min(rosterPage, last);
+            int index = 0;
+            foreach (var pet in bag.Skip(rosterPage * pageSize).Take(pageSize))
+            {
+                var rect = Node(roster, "Pet" + index, index % 3 * 166 + 5, index / 3 * 164 + 4, 156, 156);
+                int deployed = Save.GetDeployedSlotIndex(pet.InstanceId, key);
+                Picture(rect, SpriteFor("cell_active.png"), () =>
+                {
+                    if (targetSlot < 0 && deployed >= 0) Save.UndeploySlot(deployed, key);
+                    else
+                    {
+                        int slot = targetSlot >= 0 ? targetSlot : Array.FindIndex(slots, string.IsNullOrEmpty);
+                        if (slot < 0) { Notice("阵型已满，点击阵中精灵即可下阵并更换。"); return; }
+                        Save.DeployPetToSlot(pet.InstanceId, slot, key);
+                    }
+                    targetSlot = -1;
+                    flow.SaveActive();
+                });
+                PetCard(rect, pet, deployed >= 0);
+                index++;
+            }
+            if (rosterPage > 0)
+                Link(Node(roster, "Prev", 0, 500, 110, 48), "上一页", () => { rosterPage--; RefreshLineup(); });
+            if (rosterPage < last)
+                Link(Node(roster, "Next", 388, 500, 110, 48), "下一页", () => { rosterPage++; RefreshLineup(); });
+            Link(Node(roster, "Tactics", 120, 500, 258, 48), "打开战术面板", () =>
             {
                 Save.SetFormation(key);
                 flow.SaveActive();
-            }
-            if (stage.RequireMatchingPlayerFormation && Save.Tactics.ActiveFormationId != key)
+                Dismiss();
+                hud.OpenTactics();
+            });
+        }
+
+        void PetCard(RectTransform rect, OwnedPetInstance pet, bool deployed)
+        {
+            float w = rect.sizeDelta.x;
+            Picture(Node(rect, "Avatar", 6, 4, w - 12, w - 36), cache.GetAvatar(pet.UnitId)).preserveAspect = true;
+            Label(Node(rect, "Name", 4, w - 36, w - 8, 32), $"{PetAssetCache.GetPetName(pet)} Lv.{pet.Level}", 21);
+            if (deployed || pet.CurrentHp == 0)
+                Label(Node(rect, "Status", 0, 0, w, 34), deployed ? "已上阵" : "体力耗尽", 22).color = Color.yellow;
+        }
+
+        void StartChallenge()
+        {
+            var stage = Stage;
+            string key = stage.FormationKey;
+            Save.SetFormation(key);
+            flow.SaveActive();
+            if (!flow.TryValidateActiveFormationForBattle(out string message))
             {
-                if (!Save.GetDeployedPets(key).Any(x => x.Pet.CurrentHp > 0))
+                if (Save.GetDeployedPets(key).Count == 0)
                 {
                     var modal = FormationModal("noform");
                     Art(modal, "btn_noform_close", Dismiss);
-                    Art(modal, "btn_noform_go", () => { SelectFormation(); Dismiss(); hud.OpenTactics(); });
+                    Art(modal, "btn_noform_go", () => { Dismiss(); hud.OpenTactics(); });
                     return;
                 }
-                SelectFormation();
-            }
-            if (!flow.TryValidateActiveFormationForBattle(out string message))
-            {
                 GameFlowManager.NotifyQiqi(message);
                 Notice(message);
                 return;
@@ -178,7 +291,12 @@ namespace Aoqi.Runtime.UI
         {
             selectedTab = Mathf.Clamp(stageIndex, 0, cfg.XiuErTest.Stages.Length - 1);
             Open();
-            if (victory) Art(FormationModal("succ"), "btn_succ_ok", Dismiss);
+            if (victory) Art(FormationModal("succ"), "btn_succ_ok", () =>
+            {
+                Dismiss();
+                if (CanEvolve)
+                    classicPopup.ShowConfirm("恭喜集齐【修尔之心】！\n是否立刻让阿修进化为暗影之王【修尔】？", Evolve);
+            });
             else Art(Modal("bg_fail"), "btn_fail_ok", Dismiss);
         }
     }

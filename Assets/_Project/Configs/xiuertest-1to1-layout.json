@@ -162,6 +162,34 @@
       "y": 472,
       "w": 129,
       "h": 47
+    },
+    "bg_fight_prep": {
+      "png": "bg_fight_prep.png",
+      "x": 75,
+      "y": 11,
+      "w": 1783,
+      "h": 1100
+    },
+    "btn_fight_prep_go": {
+      "png": "btn_fight_prep_go.png",
+      "x": 812,
+      "y": 930,
+      "w": 308,
+      "h": 118
+    },
+    "btn_fight_prep_back": {
+      "png": "btn_fight_prep_back.png",
+      "x": 574,
+      "y": 954,
+      "w": 172,
+      "h": 70
+    },
+    "btn_fight_prep_close": {
+      "png": "btn_fight_prep_close.png",
+      "x": 1700,
+      "y": 22,
+      "w": 45,
+      "h": 45
     }
   },
   "gridCells": [
@@ -539,5 +567,81 @@
       "w": 298,
       "h": 112
     }
+  },
+  "fightPrepFormations": [
+    {
+      "index": 0,
+      "png": "fight_form_0.png",
+      "x": 234,
+      "y": 216,
+      "w": 287,
+      "h": 480
+    },
+    {
+      "index": 1,
+      "png": "fight_form_1.png",
+      "x": 234,
+      "y": 215,
+      "w": 287,
+      "h": 481
+    },
+    {
+      "index": 2,
+      "png": "fight_form_2.png",
+      "x": 234,
+      "y": 215,
+      "w": 287,
+      "h": 481
+    },
+    {
+      "index": 3,
+      "png": "fight_form_3.png",
+      "x": 234,
+      "y": 215,
+      "w": 287,
+      "h": 481
+    },
+    {
+      "index": 4,
+      "png": "fight_form_4.png",
+      "x": 234,
+      "y": 215,
+      "w": 287,
+      "h": 481
+    },
+    {
+      "index": 5,
+      "png": "fight_form_5.png",
+      "x": 234,
+      "y": 215,
+      "w": 287,
+      "h": 481
+    },
+    {
+      "index": 6,
+      "png": "fight_form_6.png",
+      "x": 234,
+      "y": 215,
+      "w": 287,
+      "h": 481
+    }
+  ],
+  "fightPrepDescRect": {
+    "x": 230,
+    "y": 340,
+    "w": 320,
+    "h": 44
+  },
+  "fightPrepBoardRect": {
+    "x": 614,
+    "y": 280,
+    "w": 570,
+    "h": 570
+  },
+  "fightPrepRosterRect": {
+    "x": 1216,
+    "y": 295,
+    "w": 498,
+    "h": 555
   }
 }

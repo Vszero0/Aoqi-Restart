@@ -1,0 +1,503 @@
+using System;
+using System.Collections.Generic;
+using Aoqi.Data;
+using Aoqi.Runtime.Flow;
+using Newtonsoft.Json.Linq;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using static Aoqi.Data.ChallengeCoreService;
+using static Aoqi.Runtime.Collection.CollectionAssetStore;
+
+namespace Aoqi.Runtime.UI
+{
+    public sealed class LittleStrongMinigameController : FiveKingPanel
+    {
+        protected override string PanelId => "littlestrong";
+        protected override string AssetFolder => "ui/minigames/littlestrong";
+        const float Center = 980;
+        static readonly string[] Tips =
+        {
+            "1胜：大经验果×1", "2胜：大经验果×2", "3胜：Lv.10 小不（30级进化不死星）",
+            "4胜：大经验果×2 + 金币100", "5胜：不死星解封星力技能→星·不死星"
+        };
+        static readonly (int speed, int hp, int power, int damage)[] Stats =
+        {
+            (300, 2, 8, 15), (150, 4, 4, 12), (250, 1, 5, 12)
+        };
+
+        readonly Dictionary<string, Dictionary<string, Clip>> animations = new();
+        readonly List<Actor> enemies = new();
+        readonly Sprite[] digits = new Sprite[10];
+        Sprite[] skillDemoFrames;
+        Image skillDemoView;
+        float skillDemoTime, skillDemoFps = 6;
+        Image progress, healthBar, powerBar, fullPower, banner, tens, ones;
+        RectTransform arena, heal;
+        Actor hero;
+        float remaining, spawnIn, healTime;
+        int blood, power, kills, quadrant, turns;
+        bool playing, queuedAttack;
+        int attackId;
+        Action resultAction;
+
+        internal void Bind(PetAssetCache cache, TMP_FontAsset font, MainHudController hud,
+            GameFlowManager flow, OfficialClassicPopupController classicPopup) =>
+            base.Bind(cache, font, hud, flow, null, classicPopup);
+
+        protected override void BuildFrame(RectTransform frame) => Art(frame, "main_bg");
+
+        protected override void Build(RectTransform modern)
+        {
+            Art(core, "main_btn_close", Close);
+            Art(core, "main_btn_what", OpenSkillInfo);
+            Art(core, "main_btn_enter", Enter);
+            Art(core, "main_times_9");
+            progress = Picture(Box(core, "Wins", layout["winProgress"][0]), null);
+            Art(core, "main_reward_label");
+            for (int i = 0; i < Tips.Length; i++)
+            {
+                int idx = i;
+                string tip = Tips[i];
+                var hit = Box(core, "Reward", layout["milestones"][i]);
+                Picture(hit, null, () =>
+                {
+                    if (idx == 4 && GetLittleStrongWinCount(Save) >= 5 && !HasLittleStrongStarSkill(Save)) OpenUnlockSkill();
+                    else Notice(tip);
+                }).color = Color.clear;
+                var hover = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+                hover.callback.AddListener(_ => Notice(tip));
+                hit.gameObject.AddComponent<EventTrigger>().triggers.Add(hover);
+            }
+        }
+
+        void OpenSkillInfo()
+        {
+            var skill = Modal("skill_bg");
+            Art(skill, "skill_btn_close", CloseSkillInfo);
+            Art(skill, "skill_btn_ok", CloseSkillInfo);
+            var left = Label(Box(skill, "LeftDesc", layout["skillLeftDescRect"]),
+                "星力指精灵装备的所有星神的能力的总值！", 24);
+            left.color = new Color32(255, 255, 153, 255);
+            left.alignment = TextAlignmentOptions.TopLeft;
+            left.enableWordWrapping = true;
+            var right = Label(Box(skill, "RightDesc", layout["skillRightDescRect"]),
+                "星力越高，增加的生命越多，附加星神、学习力、团队增益后，累计可增加5500生命值", 26);
+            right.color = new Color32(255, 255, 204, 255);
+            right.alignment = TextAlignmentOptions.Center;
+            right.enableWordWrapping = true;
+            var demo = layout["skillDemo"];
+            if (demo != null)
+            {
+                if (skillDemoFrames == null)
+                {
+                    var tex = SpriteFor((string)demo["atlas"]).texture;
+                    var arr = (JArray)demo["frames"];
+                    skillDemoFrames = new Sprite[arr.Count];
+                    skillDemoFps = (float)demo["fps"];
+                    for (int i = 0; i < arr.Count; i++)
+                    {
+                        var f = arr[i];
+                        var rect = new Rect((int)f["x"], tex.height - (int)f["y"] - (int)f["h"], (int)f["w"], (int)f["h"]);
+                        skillDemoFrames[i] = Sprite.Create(tex, rect, Vector2.one * .5f, 100, 0, SpriteMeshType.FullRect);
+                    }
+                }
+                skillDemoTime = 0;
+                skillDemoView = Picture(Box(skill, "Demo", demo["rect"]), skillDemoFrames[0]);
+                skillDemoView.preserveAspect = true;
+            }
+        }
+
+        void CloseSkillInfo()
+        {
+            skillDemoView = null;
+            Dismiss();
+        }
+
+        void OpenUnlockSkill()
+        {
+            var panel = Modal("unlock_bg");
+            Art(panel, "unlock_btn_close", ReturnToMain);
+            bool has599 = FindLittleStrongPet(Save, LittleStrongMidPetUnitId) != null;
+            bool has598 = FindLittleStrongPet(Save, LittleStrongBasePetUnitId) != null;
+            Art(panel, has599 ? "unlock_star_3" : has598 ? "unlock_star_2" : "unlock_star_1");
+            if (has599)
+            {
+                Art(panel, "unlock_btn_go", () =>
+                {
+                    var mid = FindLittleStrongPet(Save, LittleStrongMidPetUnitId);
+                    var before8 = PetStatCalculatorV1.ComputeFromSave(flow.CultivationV1, Save, mid.InstanceId).Final;
+                    if (!TryUnlockLittleStrongStarSkill(Save, flow.CultivationV1, flow.ProgressionConfig, flow.Cultivation,
+                        out var evolved, out var error)) { Notice(error); return; }
+                    flow.SaveActive();
+                    ReturnToMain();
+                    var after8 = PetStatCalculatorV1.ComputeFromSave(flow.CultivationV1, Save, evolved.InstanceId).Final;
+                    classicPopup.ShowPetEvolution(evolved.UnitId, evolved.Level, before8, after8, () =>
+                        Notice("已解封星力技能并进化为【星·不死星】！现在可回阿修塔与阿修PK了！"));
+                });
+            }
+            else
+            {
+                var tip = Label(Node(panel, "UnlockHint", 540, 795, 840, 68),
+                    has598 ? "背包/仓库中的【小不】需先升至 30 级进化为【不死星】，再回来解封！"
+                           : "请先将【小不】升至 30 级进化为【不死星】，再回来解封星力技能！", 26);
+                tip.color = new Color32(255, 240, 160, 255);
+            }
+        }
+
+        protected override void Refresh()
+        {
+            var bar = layout["winProgress"][GetLittleStrongWinCount(Save)];
+            progress.sprite = SpriteFor((string)bar["png"]);
+        }
+
+        public override void Close()
+        {
+            playing = false;
+            skillDemoView = null;
+            resultAction = null;
+            enemies.Clear();
+            arena = null;
+            base.Close();
+        }
+
+        public override bool TryHandleEscape()
+        {
+            if (resultAction != null) resultAction();
+            else if (arena != null) Leave();
+            else return base.TryHandleEscape();
+            return true;
+        }
+
+        void Enter()
+        {
+            var game = Modal("game_bg");
+            arena = Full(game, "Actors");
+            hero = CreateActor("littlestrong", Center, 648, 1);
+            hero.Play("idle");
+            Art(game, "game_btn_leave", Leave);
+            healthBar = Bar("game_blood_fill");
+            powerBar = Bar("game_power_fill");
+            fullPower = Art(game, "game_power_full");
+            banner = Art(game, "game_use_ult", Ultimate);
+            for (int i = 0; i < digits.Length; i++)
+                digits[i] = SpriteFor((string)layout["digits"][i.ToString()]["png"]);
+            tens = Picture(Box(game, "Tens", layout["timerSec1Rect"]), null);
+            ones = Picture(Box(game, "Ones", layout["timerSec0Rect"]), null);
+            tens.preserveAspect = ones.preserveAspect = true;
+            heal = Node(game, "Heal", 900, 490, 160, 72);
+            Label(heal, "+30", 56).color = new Color32(156, 255, 65, 255);
+            heal.gameObject.SetActive(false);
+            healTime = 0;
+            queuedAttack = false;
+            remaining = 60;
+            spawnIn = 0.4f;
+            blood = 100;
+            kills = power = 0;
+            UpdateHud();
+
+            var rules = Full(game, "Rules");
+            Art(rules, "game_start_bg");
+            Art(rules, "game_start_btn_ok", () =>
+            {
+                rules.gameObject.SetActive(false);
+                Resume();
+            });
+
+            Image Bar(string key)
+            {
+                var fill = Art(game, key);
+                fill.type = Image.Type.Filled;
+                fill.fillMethod = Image.FillMethod.Horizontal;
+                return fill;
+            }
+        }
+
+        void Resume()
+        {
+            quadrant = -1;
+            turns = 0;
+            playing = true;
+        }
+
+        void Leave()
+        {
+            bool running = playing;
+            playing = false;
+            classicPopup.ShowConfirm("确定要离开试炼吗？", ReturnToMain, () => { if (running) Resume(); });
+        }
+
+        void ReturnToMain()
+        {
+            playing = false;
+            resultAction = null;
+            enemies.Clear();
+            arena = null;
+            Dismiss();
+            Refresh();
+        }
+
+        void UpdateHud()
+        {
+            healthBar.fillAmount = blood / 100f;
+            powerBar.fillAmount = power / 100f;
+            powerBar.gameObject.SetActive(power < 100);
+            fullPower.gameObject.SetActive(power >= 100);
+            banner.gameObject.SetActive(power >= 100);
+            if (power >= 100) banner.color = new Color(1, 1, 1, .83f + .17f * Mathf.Sin(remaining * 7));
+            int seconds = Mathf.CeilToInt(remaining);
+            tens.sprite = digits[seconds / 10];
+            ones.sprite = digits[seconds % 10];
+        }
+
+        void Update()
+        {
+            if (skillDemoView != null && skillDemoFrames != null)
+            {
+                skillDemoTime += Time.unscaledDeltaTime;
+                skillDemoView.sprite = skillDemoFrames[(int)(skillDemoTime * skillDemoFps) % skillDemoFrames.Length];
+            }
+            if (!playing || !IsOpen || classicPopup.IsOpen) return;
+            float dt = Mathf.Min(.1f, Time.unscaledDeltaTime);
+            remaining = Mathf.Max(0, remaining - dt);
+            if (hero.Advance(dt))
+            {
+                if (queuedAttack) Attack();
+                else hero.Play("idle");
+            }
+            if ((spawnIn -= dt) <= 0)
+            {
+                spawnIn += 2;
+                int type = UnityEngine.Random.Range(0, Stats.Length);
+                int side = UnityEngine.Random.value < .5f ? 1 : -1;
+                var enemy = CreateActor("monster" + type, side == 1 ? -60 : 1980, 808, side);
+                enemy.Type = type;
+                enemy.Hp = Stats[type].hp;
+                enemy.Play("walk");
+                enemies.Add(enemy);
+            }
+            if (Input.GetKeyDown(KeyCode.Space)) Ultimate();
+            TrackCircle();
+            for (int i = enemies.Count - 1; i >= 0 && blood > 0; i--)
+                TickEnemy(i, dt);
+            if (healTime > 0)
+            {
+                healTime -= dt;
+                heal.anchoredPosition = new Vector2(900, -390 - 100 * healTime);
+                heal.gameObject.SetActive(healTime > 0);
+            }
+            UpdateHud();
+            if (blood <= 0 || remaining <= 0) Finish(blood > 0);
+        }
+
+        void TrackCircle()
+        {
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(arena, Input.mousePosition,
+                hero.View.canvas.worldCamera, out var point)) return;
+            int next = point.x >= Center ? (point.y >= -648 ? 0 : 3) : (point.y >= -648 ? 1 : 2);
+            if (next == quadrant) return;
+            int delta = quadrant < 0 ? 0 : (next - quadrant + 4) % 4;
+            quadrant = next;
+            int step = delta == 1 ? 1 : delta == 3 ? -1 : 0;
+            turns = turns * step > 0 ? turns + step : step;
+            if (Mathf.Abs(turns) != 4) return;
+            turns = 0;
+            if (hero.State == "attack") queuedAttack = true;
+            else if (hero.State != "ult") Attack();
+        }
+
+        void Attack()
+        {
+            queuedAttack = false;
+            attackId++;
+            hero.Play("attack");
+        }
+
+        void TickEnemy(int index, float dt)
+        {
+            var enemy = enemies[index];
+            bool finished = enemy.Advance(dt);
+            if (enemy.State == "dead")
+            {
+                if (finished)
+                {
+                    Destroy(enemy.View.gameObject);
+                    enemies.RemoveAt(index);
+                }
+                return;
+            }
+            var stats = Stats[enemy.Type];
+            if (hero.State == "ult") { Kill(enemy); return; }
+            if (Mathf.Abs(enemy.X - Center) > 200)
+            {
+                enemy.X = Mathf.MoveTowards(enemy.X, Center, stats.speed * dt);
+                return;
+            }
+            if (hero.State == "attack")
+            {
+                if (enemy.LastHit != attackId)
+                {
+                    enemy.LastHit = attackId;
+                    if (--enemy.Hp == 0) Kill(enemy);
+                    else enemy.Play("hurt");
+                }
+                return;
+            }
+            if (!finished && enemy.State != "walk") return;
+            if (enemy.State == "attack")
+            {
+                blood -= stats.damage;
+                power = Mathf.Min(100, power + stats.power);
+                hero.Play("hurt");
+            }
+            enemy.Play("attack");
+        }
+
+        void Ultimate()
+        {
+            if (!playing || power < 100) return;
+            power -= 100;
+            queuedAttack = false;
+            hero.Play("ult");
+            foreach (var enemy in enemies)
+                if (enemy.State != "dead") Kill(enemy);
+            UpdateHud();
+        }
+
+        void Kill(Actor enemy)
+        {
+            enemy.Play("dead");
+            power = Mathf.Min(100, power + Stats[enemy.Type].power);
+            if (++kills % 10 != 0) return;
+            blood = Mathf.Min(100, blood + 30);
+            healTime = 1;
+        }
+
+        void Finish(bool won)
+        {
+            playing = false;
+            enemies.Clear();
+            arena = null;
+            bool done = GetLittleStrongWinCount(Save) == 5 && HasLittleStrongStarSkill(Save);
+            var result = Modal(!won ? "res_lose_bg" : done ? "res_done_bg" : "res_win_bg");
+            resultAction = won && !done ? Claim : ReturnToMain;
+            Art(result, "res_btn_close", resultAction);
+            Art(result, "res_btn_ok", resultAction);
+        }
+
+        void Claim()
+        {
+            var reward = RecordLittleStrongWin(Save, flow.CultivationV1, flow.ProgressionConfig, flow.Cultivation);
+            flow.SaveActive();
+            ReturnToMain();
+            if (reward.GrantedPet)
+            {
+                var get = Modal("get_bg");
+                Art(get, "get_btn_close", ReturnToMain);
+                Art(get, "get_btn_ok", () =>
+                {
+                    Dismiss();
+                    string storage = reward.Pet.StorageZone == PetStorageZone.Warehouse
+                        ? "已放入你的精灵仓库！" : "已放入你的精灵背包！";
+                    classicPopup.ShowGetPet(LittleStrongBasePetUnitId, LittleStrongPetLevel, storage, () =>
+                    {
+                        ReturnToMain();
+                        Notice("获得 Lv.10 小不！升至 30 级进化为不死星，再通关至 5 胜即可解封星力进化为星·不死星！");
+                    });
+                });
+                return;
+            }
+            if (reward.NewWinCount == 5 && !HasLittleStrongStarSkill(Save))
+            {
+                OpenUnlockSkill();
+                return;
+            }
+            Notice(reward.NewWinCount == 3 ? "小不已领取！" : Tips[reward.NewWinCount - 1]);
+        }
+
+        sealed class Clip
+        {
+            public Sprite[] Frames;
+            public float Fps;
+            public Vector2 Pivot;
+        }
+
+        sealed class Actor
+        {
+            public Image View;
+            public Dictionary<string, Clip> Clips;
+            public string State;
+            public int Type, Hp, LastHit;
+            float elapsed;
+            Clip clip;
+
+            public float X
+            {
+                get => View.rectTransform.anchoredPosition.x;
+                set => View.rectTransform.anchoredPosition = new Vector2(value, -808);
+            }
+
+            public void Play(string state)
+            {
+                State = state;
+                clip = Clips[state];
+                elapsed = 0;
+                View.rectTransform.pivot = clip.Pivot;
+                View.sprite = clip.Frames[0];
+                View.rectTransform.sizeDelta = View.sprite.rect.size;
+            }
+
+            public bool Advance(float dt)
+            {
+                elapsed += dt;
+                int frame = (int)(elapsed * clip.Fps);
+                if (State == "walk" || State == "idle") frame %= clip.Frames.Length;
+                if (frame >= clip.Frames.Length) return true;
+                View.sprite = clip.Frames[frame];
+                return false;
+            }
+        }
+
+        Actor CreateActor(string key, float x, float y, int side)
+        {
+            if (!animations.TryGetValue(key, out var clips))
+            {
+                var actor = layout["actors"][key];
+                var texture = SpriteFor((string)actor["atlas"]).texture;
+                animations[key] = clips = new Dictionary<string, Clip>();
+                foreach (var entry in (JObject)actor["clips"])
+                {
+                    var data = entry.Value;
+                    var frames = (JArray)data["frames"];
+                    var sprites = new Sprite[frames.Count];
+                    for (int i = 0; i < frames.Count; i++)
+                    {
+                        var f = frames[i];
+                        var rect = new Rect((int)f["x"], texture.height - (int)f["y"] - (int)f["h"],
+                            (int)f["w"], (int)f["h"]);
+                        sprites[i] = Sprite.Create(texture, rect, Vector2.one * .5f, 100, 0, SpriteMeshType.FullRect);
+                    }
+                    var size = sprites[0].rect.size;
+                    clips[entry.Key] = new Clip
+                    {
+                        Fps = (float)data["fps"], Frames = sprites,
+                        Pivot = new Vector2((float)data["pivotX"] / size.x, 1 - (float)data["pivotY"] / size.y)
+                    };
+                }
+            }
+            var node = Node(arena, key, x, y, 0, 0);
+            node.localScale = new Vector3(side, 1, 1);
+            return new Actor { View = Picture(node, null), Clips = clips };
+        }
+
+        void OnDestroy()
+        {
+            if (skillDemoFrames != null)
+                foreach (var sprite in skillDemoFrames) Destroy(sprite);
+            foreach (var clips in animations.Values)
+                foreach (var clip in clips.Values)
+                    foreach (var sprite in clip.Frames) Destroy(sprite);
+        }
+    }
+}

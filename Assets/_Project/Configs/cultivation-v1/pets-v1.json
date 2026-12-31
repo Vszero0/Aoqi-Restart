@@ -4026,6 +4026,88 @@
   {
     "attackChannel": "physical",
     "baseStats8": [
+      231,
+      383,
+      0,
+      144,
+      324,
+      367,
+      718,
+      188
+    ],
+    "basicPower": 3830,
+    "element": "火",
+    "expType": 1,
+    "growthValue": 1,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 300,
+      "break": 0,
+      "crit": 0,
+      "dodge": 0,
+      "hit": 0
+    },
+    "job": 6,
+    "maxLevel": 100,
+    "name": "小不",
+    "officialPetId": 598,
+    "potentialPoolSource": "official_pet",
+    "recPotential": 9,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      9,
+      16
+    ]
+  },
+  {
+    "attackChannel": "physical",
+    "baseStats8": [
+      340,
+      563,
+      0,
+      211,
+      476,
+      539,
+      1055,
+      300
+    ],
+    "basicPower": 5630,
+    "element": "火",
+    "expType": 1,
+    "growthValue": 1,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 800,
+      "break": 0,
+      "crit": 0,
+      "dodge": 0,
+      "hit": 0
+    },
+    "job": 6,
+    "maxLevel": 100,
+    "name": "不死星",
+    "officialPetId": 599,
+    "potentialPoolSource": "official_pet",
+    "recPotential": 9,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      9,
+      16
+    ]
+  },
+  {
+    "attackChannel": "physical",
+    "baseStats8": [
       337,
       558,
       0,

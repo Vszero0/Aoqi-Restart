@@ -46,6 +46,106 @@ namespace Aoqi.Tests.EditMode
             Check("axiutower", "wuwangsquare");
         }
 
+        [Test]
+        public void OfficialLoopAssets_XingShenJieJinDiAndAllNewLayoutsAreValid()
+        {
+            var maps = JObject.Parse(Config("world-maps"))["maps"].ToDictionary(m => (string)m["id"]);
+            const string tree = "xingshenjiejindi";
+            Assert.True(maps["mijing"]["portals"].Any(p => (string)p["targetMapId"] == tree));
+            Assert.True(maps[tree]["portals"].Any(p => (string)p["targetMapId"] == "mijing"));
+
+            static JObject Layout(string name, params string[] nodes)
+            {
+                var layout = JObject.Parse(Config(name + "-1to1-layout"));
+                foreach (string key in nodes)
+                    Assert.AreEqual(key + ".png", (string)layout["nodes"][key]?["png"], key);
+                return layout;
+            }
+            Layout("axiuget", "comic2_p1", "comic2_p2", "comic2_p3", "comic2_btn_next", "comic2_btn_prev",
+                "comic2_btn_close", "bg_next_task", "btn_next_task_ok");
+            var fight = Layout("xiuertest", "bg_fight_prep", "btn_fight_prep_go", "btn_fight_prep_back", "btn_fight_prep_close");
+            CollectionAssert.AreEqual(Enumerable.Range(0, 7).Select(i => $"fight_form_{i}.png"),
+                fight["fightPrepFormations"].Select(f => (string)f["png"]));
+            foreach (string rect in new[] { "fightPrepDescRect", "fightPrepBoardRect", "fightPrepRosterRect" })
+                Assert.True((int)fight[rect]["w"] > 0 && (int)fight[rect]["h"] > 0, rect);
+
+            var game = Layout("littlestrong", "main_bg", "main_btn_enter", "get_bg", "skill_bg", "game_bg",
+                "game_start_bg", "game_start_btn_ok", "game_blood_fill", "game_power_fill", "game_power_full",
+                "game_use_ult", "res_win_bg", "res_lose_bg", "res_done_bg");
+            Assert.AreEqual(6, game["winProgress"].Count());
+            Assert.AreEqual(5, game["milestones"].Count());
+            for (int i = 0; i < 10; i++)
+                Assert.AreEqual($"digit_{i}.png", (string)game["digits"][i.ToString()]["png"]);
+            foreach (string actor in new[] { "littlestrong", "monster0", "monster1", "monster2" })
+            {
+                var clips = game["actors"][actor]["clips"];
+                foreach (string key in actor == "littlestrong" ? new[] { "idle", "attack", "hurt", "ult" }
+                    : new[] { "walk", "attack", "hurt", "dead" })
+                    Assert.True(clips[key]["frames"].Any(), actor + "/" + key);
+            }
+        }
+
+        [Test]
+        public void AxiuGet_OfficialFlow_RequiresOwnedBusixingAndUnlocksViaComic()
+        {
+            var save = new PlayerSaveProfile { Schema = 2 };
+            var pet = save.AddPet(600, 10);
+            Assert.True(ChallengeCoreService.HasOwnedBusixing(save));
+            save.ReleasePet(pet.InstanceId);
+            Assert.False(ChallengeCoreService.TryCompleteAxiuPkComic(save, cfg, out var error));
+            Assert.AreEqual("需要背包或仓库中拥有星·不死星！", error);
+            Assert.False(ChallengeCoreService.HasClearedAxiuPk(save, cfg));
+            pet = save.AddPet(1584, 10);
+            save.MovePetToWarehouse(pet.InstanceId);
+            foreach (int id in new[] { 1584, 1818, 1819 })
+            {
+                pet.UnitId = id;
+                Assert.True(ChallengeCoreService.HasOwnedBusixing(save));
+            }
+            Assert.False(ChallengeCoreService.CanClaimAxiu(save, cfg));
+            Assert.True(ChallengeCoreService.TryCompleteAxiuPkComic(save, cfg, out error), error);
+            Assert.True(ChallengeCoreService.CanClaimAxiu(save, cfg));
+        }
+
+        [Test]
+        public void LittleStrong_OfficialMilestones_GrantBusixingOnThirdWin()
+        {
+            var save = new PlayerSaveProfile { Schema = 2 };
+            long gold = save.Gold;
+            ChallengeCoreService.LittleStrongWinReward Win() =>
+                ChallengeCoreService.RecordLittleStrongWin(save, data, levels, items);
+            Assert.AreEqual(1, Win().FruitCount);
+            Assert.AreEqual(2, Win().FruitCount);
+            Assert.False(ChallengeCoreService.HasOwnedBusixing(save));
+            var third = Win();
+            Assert.True(third.GrantedPet);
+            Assert.AreEqual((3, 598, 10), (third.NewWinCount, third.Pet.UnitId, third.Pet.Level));
+            CollectionAssert.Contains(save.CollectedUnitIds, 598);
+            CollectionAssert.Contains(save.ClaimedRewardFlags, "littlestrong_claim_pet_598");
+            Assert.False(ChallengeCoreService.HasOwnedBusixing(save));
+            var fourth = Win();
+            Assert.AreEqual((2, 100), (fourth.FruitCount, fourth.GoldAmount));
+            Assert.False(ChallengeCoreService.HasLittleStrongStarSkill(save));
+            Assert.True(Win().UnlockedStarSkill);
+            // Still #598 XiaoBu -> cannot unlock star skill until evolved to #599 BuSiXing at Lv.30!
+            Assert.False(ChallengeCoreService.TryUnlockLittleStrongStarSkill(save, data, levels, items, out _, out var err598));
+            StringAssert.Contains("30", err598);
+            save.SharedExpPool = 10000000;
+            var svc = new PetCultivationServiceV1(save, data, levels, items);
+            Assert.True(svc.SpendSharedExp(third.Pet, 30));
+            Assert.AreEqual(599, third.Pet.UnitId);
+            Assert.True(ChallengeCoreService.TryUnlockLittleStrongStarSkill(save, data, levels, items, out var starPet, out var err599), err599);
+            Assert.AreEqual(600, starPet.UnitId);
+            Assert.True(ChallengeCoreService.HasLittleStrongStarSkill(save));
+            Assert.True(ChallengeCoreService.HasOwnedBusixing(save));
+            var replay = Win();
+            Assert.AreEqual(5, replay.NewWinCount);
+            Assert.False(replay.UnlockedStarSkill);
+            Assert.AreEqual(1, save.OwnedPets.Count);
+            Assert.AreEqual(5, save.GetItemCount(ChallengeCoreService.LittleStrongBigExpFruitItemId));
+            Assert.AreEqual(gold + 100, save.Gold);
+        }
+
         [OneTimeSetUp]
         public void Load()
         {

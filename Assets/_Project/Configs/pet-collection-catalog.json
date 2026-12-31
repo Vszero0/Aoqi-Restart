@@ -2062,6 +2062,34 @@
       "targetId": "",
       "recommendedPower": 6330,
       "lore": "刺客出身的影神兵，来去无影，当对手发现它的时候，它的暗刃可能早已架在对手的脖子上了。"
+    },
+    {
+      "unitId": 598,
+      "officialPetId": 600,
+      "name": "小不",
+      "element": "火",
+      "role": "肉盾",
+      "category": "经典挑战精灵",
+      "isBossKiller": false,
+      "acquireMode": "BossChallenge",
+      "acquireLabel": "修尔的考验·暴击/闪避阵守关精灵",
+      "targetId": "",
+      "recommendedPower": 5930,
+      "lore": "不死星身上的不死星文感应到了它坚强的战斗意志，解封了体内的星力技能，进化为不死小强的星·不死星，传闻它可以被怪物轮番攻击而不死。"
+    },
+    {
+      "unitId": 599,
+      "officialPetId": 600,
+      "name": "不死星",
+      "element": "火",
+      "role": "肉盾",
+      "category": "经典挑战精灵",
+      "isBossKiller": false,
+      "acquireMode": "Evolution",
+      "acquireLabel": "修尔的考验·暴击/闪避阵守关精灵",
+      "targetId": "",
+      "recommendedPower": 5930,
+      "lore": "不死星身上的不死星文感应到了它坚强的战斗意志，解封了体内的星力技能，进化为不死小强的星·不死星，传闻它可以被怪物轮番攻击而不死。"
     }
   ]
 }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Aoqi.Data;
@@ -115,6 +116,9 @@ namespace Aoqi.Tests.EditMode
                 Assert.AreEqual(10, source.QiqiForms.Count);
                 var skin = PaperdollCatalogReader.ParseSkinMeta(File.ReadAllText(root + "skins/a100551.json"));
                 CollectionAssert.AreEquivalent(new[] { 10, 58 }, skin.Parts.Select(p => p.Pos));
+                Assert.AreEqual(2, skin.Scale);
+                var qiqiSkin = PaperdollCatalogReader.ParseSkinMeta(File.ReadAllText(root + "skins/a030001.json"));
+                Assert.AreEqual(2, qiqiSkin.Scale);
             }
             PaperdollService.UnlockAllDemoShowcase(save, source);
             PaperdollService.UnlockAllDemoShowcase(save, source);
@@ -122,6 +126,71 @@ namespace Aoqi.Tests.EditMode
                 save.Paperdoll.UnlockedClothIds);
             CollectionAssert.AreEquivalent(source.V1Mounts.Select(m => m.SkinId), save.Paperdoll.UnlockedMountSkinIds);
             CollectionAssert.AreEquivalent(source.QiqiForms.Select(q => q.Id), save.Paperdoll.UnlockedQiqiIds);
+        }
+
+        [Test]
+        public void WorldPathfinderStraightensOpenLinesPullsCornersAndStabilizesFacing()
+        {
+            var grid = new bool[WorldGridPathfinder.GridW, WorldGridPathfinder.GridH];
+            for (int x = 0; x < WorldGridPathfinder.GridW; x++)
+                for (int y = 0; y < WorldGridPathfinder.GridH; y++)
+                    grid[x, y] = true;
+
+            // 1. Open diagonal click must return a single straight segment (zero grid stair-step)
+            var waypoints = new List<WorldPoint>();
+            var start = new WorldPoint(-2.0f, 1.5f);
+            var goal = new WorldPoint(3.2f, -1.8f);
+            WorldGridPathfinder.FindPath(grid, start, goal, waypoints);
+            Assert.AreEqual(1, waypoints.Count);
+            Assert.Less(WorldPoint.Distance(waypoints[0], goal), 0.001f);
+
+            // 2. Vertical obstacle wall at x=0 forces detour, string-pulled to minimal turns
+            int wallX = WorldGridPathfinder.WorldToCell(new WorldPoint(0f, 0f)).X;
+            for (int y = 10; y < 50; y++) grid[wallX, y] = false;
+            var detourGoal = new WorldPoint(2.5f, 0f);
+            WorldGridPathfinder.FindPath(grid, new WorldPoint(-2.5f, 0f), detourGoal, waypoints);
+            Assert.GreaterOrEqual(waypoints.Count, 2);
+            Assert.LessOrEqual(waypoints.Count, 5);
+            Assert.Less(WorldPoint.Distance(waypoints[waypoints.Count - 1], detourGoal), 0.001f);
+
+            // 3. Facing hysteresis: clear down-right locks rd; near-horizontal nudge does not flip Back
+            bool right = false, back = true;
+            WorldGridPathfinder.ResolveFacing(3.0f, -1.2f, ref right, ref back);
+            Assert.IsTrue(right && !back);
+            WorldGridPathfinder.ResolveFacing(3.0f, 0.10f, ref right, ref back);
+            Assert.IsTrue(right && !back, "Near-horizontal jitter should not flip Back");
+            WorldGridPathfinder.ResolveFacing(2.0f, 1.0f, ref right, ref back);
+            Assert.IsTrue(right && back);
+        }
+
+        [Test]
+        public void WorldDepthSortEnforcesOfficialFourLayerBandsAndFollowPetOrdering()
+        {
+            Assert.Less(WorldDepthSort.BackgroundOrder, WorldDepthSort.BackgroundFxBase);
+            Assert.Less(WorldDepthSort.BackgroundFxBase, WorldDepthSort.GroundMarkerOrder);
+            Assert.Less(WorldDepthSort.GroundMarkerOrder, WorldDepthSort.EntityMinOrder);
+            Assert.Less(WorldDepthSort.EntityMaxOrder, WorldDepthSort.ForegroundOrder);
+            Assert.Less(WorldDepthSort.ForegroundOrder, WorldDepthSort.TopMagicFxOrder);
+            Assert.Less(WorldDepthSort.TopMagicFxOrder, WorldDepthSort.TopLabelOrder);
+            Assert.Less(WorldDepthSort.TopLabelOrder + 10, short.MaxValue);
+
+            // Player at y=-2.2 (below) vs WildPet at y=-1.6 (above):
+            // EVERY player layer (+0..+65) must strictly exceed WildPet visual (+20)!
+            int playerBase = WorldDepthSort.EntityBaseOrder(-2.2f);
+            int wildPetVisual = WorldDepthSort.EntityOrder(-1.6f);
+            Assert.Greater(playerBase + WorldDepthSort.ShadowOffset, wildPetVisual);
+            Assert.Greater(playerBase + WorldDepthSort.FootRingOffset, wildPetVisual);
+            Assert.Greater(playerBase + WorldDepthSort.NameLabelOffset, wildPetVisual);
+
+            // FollowPet above player (higher Y) sorts behind player's lowest layer;
+            // FollowPet below player (lower Y) sorts in front of player's shoes AND name!
+            int centerBase = WorldDepthSort.EntityBaseOrder(0.0f);
+            Assert.Less(WorldDepthSort.EntityOrder(0.8f), centerBase);
+            Assert.Greater(WorldDepthSort.EntityOrder(-0.8f), centerBase + WorldDepthSort.NameLabelOffset);
+
+            Assert.AreEqual(0f, WorldDepthSort.StageYToWorldY(560f), 0.001f);
+            Assert.AreEqual(5.6f, WorldDepthSort.StageYToWorldY(0f), 0.001f);
+            Assert.AreEqual(-5.6f, WorldDepthSort.StageYToWorldY(1120f), 0.001f);
         }
     }
 }

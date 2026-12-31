@@ -70,6 +70,7 @@ namespace Aoqi.Data
     public sealed class PaperdollSkinMeta
     {
         public int Id, SheetWidth, SheetHeight;
+        public int Scale = 1;
         public string Image;
         public PaperdollSkinPart[] Parts;
     }
@@ -97,6 +98,7 @@ namespace Aoqi.Data
             if (skin?.Parts == null || skin.Parts.Any(p => p.Pos < 0 || p.Pos > 62 ||
                 p.Rows == null || p.Rows.Any(row => row == null || row.Any(cell => cell != null && cell.Length != 6))))
                 throw new FormatException("无效的纸片人图层");
+            if (skin.Scale < 1) skin.Scale = 1;
             return skin;
         }
     }

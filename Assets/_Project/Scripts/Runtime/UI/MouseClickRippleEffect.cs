@@ -4,36 +4,23 @@ using UnityEngine.UI;
 namespace Aoqi.Runtime.UI
 {
     /// <summary>
-    /// Global screen-space water-ripple click feedback overlay.
-    /// Auto-bootstraps across all scenes with zero scene modifications and zero raycast blocking.
+    /// High-contrast, snappy screen-space click feedback overlay for UI &amp; general clicks:
+    ///   - Crisp glossy aqua-white ring with subtle cerulean contrast rim (reads clearly on white, yellow, and dark UI!)
+    ///   - Staggered bright inner echo ring
+    ///   - 6 crisp sparkling water/starlight droplets bursting radially outward and shrinking cleanly
+    /// Suppressed automatically on frames where WorldPlayerController spawns WorldGroundMoveMarker.
     /// </summary>
     public sealed class MouseClickRippleEffect : MonoBehaviour
     {
-        const int PoolCapacity = 24;
+        const int PoolCapacity = 64;
         const int RingTextureSize = 128;
-        const int GlowTextureSize = 64;
+        const int SparkTextureSize = 48;
         const int OverlaySortingOrder = 32000;
 
         static MouseClickRippleEffect instance;
+        static int suppressedFrame = -1;
 
-        [Header("Primary Ring")]
-        [SerializeField] Color primaryColor = new Color(0.44f, 0.91f, 1.00f, 0.90f);
-        [SerializeField] float primaryStartSize = 18f;
-        [SerializeField] float primaryEndSize = 108f;
-        [SerializeField] float primaryDuration = 0.46f;
-
-        [Header("Secondary Ring")]
-        [SerializeField] Color secondaryColor = new Color(0.92f, 0.98f, 1.00f, 0.72f);
-        [SerializeField] float secondaryStartSize = 12f;
-        [SerializeField] float secondaryEndSize = 86f;
-        [SerializeField] float secondaryDuration = 0.54f;
-        [SerializeField] float secondaryDelay = 0.075f;
-
-        [Header("Center Droplet Flash")]
-        [SerializeField] Color dropletColor = new Color(0.84f, 0.97f, 1.00f, 0.62f);
-        [SerializeField] float dropletStartSize = 12f;
-        [SerializeField] float dropletEndSize = 42f;
-        [SerializeField] float dropletDuration = 0.18f;
+        enum SlotKind { Ring, Spark }
 
         struct RippleSlot
         {
@@ -46,16 +33,23 @@ namespace Aoqi.Runtime.UI
             public float StartSize;
             public float EndSize;
             public Color BaseColor;
-            public bool IsDroplet;
+            public SlotKind Kind;
+            public Vector2 Origin;
+            public Vector2 VelocityDir;
+            public float TravelStart;
+            public float TravelEnd;
         }
 
         RectTransform canvasRect;
-        Texture2D ringTexture;
-        Sprite ringSprite;
-        Texture2D glowTexture;
-        Sprite glowSprite;
+        Texture2D ringTexture, sparkTexture;
+        Sprite ringSprite, sparkSprite;
         RippleSlot[] pool;
         int nextPoolIndex;
+        bool pendingMouseDown;
+        Vector3 pendingMousePos;
+        int burstCounter;
+
+        public static void SuppressFrame(int frameCount) => suppressedFrame = frameCount;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Bootstrap()
@@ -83,19 +77,20 @@ namespace Aoqi.Runtime.UI
 
         void OnDestroy()
         {
-            if (instance == this)
-                instance = null;
-
+            if (instance == this) instance = null;
             if (ringSprite != null) Destroy(ringSprite);
             if (ringTexture != null) Destroy(ringTexture);
-            if (glowSprite != null) Destroy(glowSprite);
-            if (glowTexture != null) Destroy(glowTexture);
+            if (sparkSprite != null) Destroy(sparkSprite);
+            if (sparkTexture != null) Destroy(sparkTexture);
         }
 
         void Update()
         {
             if (Input.GetMouseButtonDown(0))
-                SpawnClickRipple(Input.mousePosition);
+            {
+                pendingMouseDown = true;
+                pendingMousePos = Input.mousePosition;
+            }
 
             float dt = Time.unscaledDeltaTime;
             if (dt <= 0f || pool == null) return;
@@ -114,7 +109,6 @@ namespace Aoqi.Runtime.UI
 
                 slot.Elapsed += dt;
                 float t = slot.Duration > 0.001f ? Mathf.Clamp01(slot.Elapsed / slot.Duration) : 1f;
-
                 if (t >= 1f)
                 {
                     slot.Active = false;
@@ -122,51 +116,72 @@ namespace Aoqi.Runtime.UI
                     continue;
                 }
 
-                // EaseOutCubic for natural water-ripple deceleration
                 float inv = 1f - t;
                 float ease = 1f - inv * inv * inv;
-                float size = Mathf.Lerp(slot.StartSize, slot.EndSize, ease);
-                slot.Rect.sizeDelta = new Vector2(size, size);
 
-                // Smooth fade-out (slight initial pop-in on rings, rapid fade on center droplet)
-                float alpha;
-                if (slot.IsDroplet)
+                if (slot.Kind == SlotKind.Ring)
                 {
-                    alpha = slot.BaseColor.a * inv * inv;
+                    float size = Mathf.Lerp(slot.StartSize, slot.EndSize, ease);
+                    slot.Rect.sizeDelta = new Vector2(size, size);
+                    float fadeIn = t < 0.09f ? (t / 0.09f) : 1f;
+                    // Hold crisp visibility across the first half, then dissolve smoothly
+                    float fadeOut = inv * inv;
+                    Color c = slot.BaseColor;
+                    c.a = slot.BaseColor.a * fadeIn * fadeOut;
+                    slot.Image.color = c;
                 }
                 else
                 {
-                    float fadeIn = t < 0.12f ? (t / 0.12f) : 1f;
-                    float fadeOut = inv * inv;
-                    alpha = slot.BaseColor.a * fadeIn * fadeOut;
+                    // Snappy radial burst droplet shrinking smoothly to a pinpoint
+                    float dist = Mathf.Lerp(slot.TravelStart, slot.TravelEnd, ease);
+                    slot.Rect.anchoredPosition = slot.Origin + slot.VelocityDir * dist;
+                    float size = Mathf.Lerp(slot.StartSize, slot.EndSize, t * t);
+                    slot.Rect.sizeDelta = new Vector2(size, size);
+                    Color c = slot.BaseColor;
+                    c.a = slot.BaseColor.a * Mathf.Clamp01(inv * 1.4f);
+                    slot.Image.color = c;
                 }
-
-                Color c = slot.BaseColor;
-                c.a = alpha;
-                slot.Image.color = c;
             }
         }
 
-        void SpawnClickRipple(Vector3 screenPosition)
+        void LateUpdate()
+        {
+            if (!pendingMouseDown) return;
+            pendingMouseDown = false;
+            if (suppressedFrame == Time.frameCount) return;
+            SpawnClickFeedback(pendingMousePos);
+        }
+
+        void SpawnClickFeedback(Vector3 screenPosition)
         {
             if (canvasRect == null) return;
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screenPosition, null, out Vector2 localPos))
                 return;
 
-            // 1. Center water droplet flash
-            Emit(localPos, glowSprite, dropletColor, dropletStartSize, dropletEndSize, dropletDuration, 0f, isDroplet: true);
-            // 2. Primary expanding ring
-            Emit(localPos, ringSprite, primaryColor, primaryStartSize, primaryEndSize, primaryDuration, 0f, isDroplet: false);
-            // 3. Secondary staggered trailing ring
-            Emit(localPos, ringSprite, secondaryColor, secondaryStartSize, secondaryEndSize, secondaryDuration, secondaryDelay, isDroplet: false);
+            // 1. Primary vivid crystal-blue shaded ring (high contrast on both bright & dark UI)
+            EmitRing(localPos, Color.white, 20f, 88f, 0.34f, 0f);
+            // 2. Crisp inner echo ring
+            EmitRing(localPos, new Color(0.95f, 0.99f, 1.00f, 0.88f), 12f, 64f, 0.36f, 0.05f);
+
+            // 3. 6 crisp luminous starlight droplets bursting radially outward
+            float baseAngle = (++burstCounter * 23f) * Mathf.Deg2Rad;
+            for (int k = 0; k < 6; k++)
+            {
+                float ang = baseAngle + k * (Mathf.PI * 2f / 6f) + ((k & 1) == 0 ? 0.09f : -0.07f);
+                Vector2 dir = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang));
+                bool big = (k & 1) == 0;
+                Color tint = big
+                    ? new Color(1.00f, 1.00f, 1.00f, 1.00f)
+                    : new Color(0.84f, 0.97f, 1.00f, 0.96f);
+                EmitSpark(localPos, dir, tint, big ? 16f : 12f, 2.5f, 8f, big ? 54f : 42f, big ? 0.30f : 0.25f);
+            }
         }
 
-        void Emit(Vector2 localPos, Sprite sprite, Color color, float startSize, float endSize, float duration, float delay, bool isDroplet)
+        void EmitRing(Vector2 localPos, Color color, float startSize, float endSize, float duration, float delay)
         {
-            if (pool == null || sprite == null) return;
-
-            int index = AcquireSlotIndex();
-            ref var slot = ref pool[index];
+            if (pool == null || ringSprite == null) return;
+            int idx = AcquireSlotIndex();
+            ref var slot = ref pool[idx];
             slot.Active = true;
             slot.Elapsed = 0f;
             slot.Delay = delay;
@@ -174,16 +189,42 @@ namespace Aoqi.Runtime.UI
             slot.StartSize = startSize;
             slot.EndSize = endSize;
             slot.BaseColor = color;
-            slot.IsDroplet = isDroplet;
-
+            slot.Kind = SlotKind.Ring;
+            slot.Origin = localPos;
             slot.Rect.anchoredPosition = localPos;
             slot.Rect.sizeDelta = new Vector2(startSize, startSize);
-            slot.Image.sprite = sprite;
-
-            Color initial = color;
-            initial.a = isDroplet ? color.a : 0f;
-            slot.Image.color = initial;
+            slot.Rect.localRotation = Quaternion.identity;
+            slot.Image.sprite = ringSprite;
+            Color init = color;
+            init.a = 0f;
+            slot.Image.color = init;
             slot.Image.enabled = delay <= 0f;
+        }
+
+        void EmitSpark(Vector2 origin, Vector2 dir, Color color, float startSize, float endSize,
+            float travelStart, float travelEnd, float duration)
+        {
+            if (pool == null || sparkSprite == null) return;
+            int idx = AcquireSlotIndex();
+            ref var slot = ref pool[idx];
+            slot.Active = true;
+            slot.Elapsed = 0f;
+            slot.Delay = 0f;
+            slot.Duration = duration;
+            slot.StartSize = startSize;
+            slot.EndSize = endSize;
+            slot.BaseColor = color;
+            slot.Kind = SlotKind.Spark;
+            slot.Origin = origin;
+            slot.VelocityDir = dir;
+            slot.TravelStart = travelStart;
+            slot.TravelEnd = travelEnd;
+            slot.Rect.anchoredPosition = origin + dir * travelStart;
+            slot.Rect.sizeDelta = new Vector2(startSize, startSize);
+            slot.Rect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+            slot.Image.sprite = sparkSprite;
+            slot.Image.color = color;
+            slot.Image.enabled = true;
         }
 
         int AcquireSlotIndex()
@@ -197,7 +238,6 @@ namespace Aoqi.Runtime.UI
                     return idx;
                 }
             }
-
             int fallback = nextPoolIndex;
             nextPoolIndex = (nextPoolIndex + 1) % pool.Length;
             return fallback;
@@ -228,54 +268,43 @@ namespace Aoqi.Runtime.UI
                 item.transform.SetParent(transform, false);
 
                 var rect = item.GetComponent<RectTransform>();
-                rect.anchorMin = new Vector2(0.5f, 0.5f);
-                rect.anchorMax = new Vector2(0.5f, 0.5f);
-                rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
 
                 var img = item.GetComponent<Image>();
                 img.raycastTarget = false;
                 img.preserveAspect = true;
                 img.enabled = false;
 
-                pool[i] = new RippleSlot
-                {
-                    Image = img,
-                    Rect = rect,
-                    Active = false
-                };
+                pool[i] = new RippleSlot { Image = img, Rect = rect, Active = false };
             }
         }
 
         void CreateProceduralSprites()
         {
-            ringTexture = GenerateRingTexture(RingTextureSize);
-            ringSprite = Sprite.Create(
-                ringTexture,
-                new Rect(0, 0, RingTextureSize, RingTextureSize),
-                new Vector2(0.5f, 0.5f),
-                100f);
+            ringTexture = GenerateContrastRingTexture(RingTextureSize);
+            ringSprite = Sprite.Create(ringTexture, new Rect(0, 0, RingTextureSize, RingTextureSize), Vector2.one * 0.5f, 100f);
 
-            glowTexture = GenerateGlowTexture(GlowTextureSize);
-            glowSprite = Sprite.Create(
-                glowTexture,
-                new Rect(0, 0, GlowTextureSize, GlowTextureSize),
-                new Vector2(0.5f, 0.5f),
-                100f);
+            sparkTexture = GenerateSparkDropletTexture(SparkTextureSize);
+            sparkSprite = Sprite.Create(sparkTexture, new Rect(0, 0, SparkTextureSize, SparkTextureSize), Vector2.one * 0.5f, 100f);
         }
 
-        static Texture2D GenerateRingTexture(int size)
+        /// <summary>
+        /// High-contrast shaded crystal-blue ring: bright white-aqua crest hugged by a vivid sky-blue
+        /// body and crisp deep cerulean outer edge so it pops cleanly on light AND dark surfaces.
+        /// </summary>
+        static Texture2D GenerateContrastRingTexture(int size)
         {
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
                 filterMode = FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp
             };
-
-            var pixels = new Color32[size * size];
+            var px = new Color32[size * size];
             float half = (size - 1) * 0.5f;
-            const float ringRadius = 0.80f;
-            const float outerWidth = 0.10f;
-            const float innerTail = 0.26f;
+
+            Color deepRim = new Color(0.04f, 0.34f, 0.68f, 1f);
+            Color vividAqua = new Color(0.20f, 0.78f, 1.00f, 1f);
+            Color brightCrest = new Color(0.95f, 0.99f, 1.00f, 1f);
 
             for (int y = 0; y < size; y++)
             {
@@ -284,42 +313,47 @@ namespace Aoqi.Runtime.UI
                 for (int x = 0; x < size; x++)
                 {
                     float dx = (x - half) / half;
-                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float d = Mathf.Abs(r - 0.78f);
 
-                    float alpha;
-                    if (dist >= ringRadius)
+                    if (d > 0.22f)
                     {
-                        // Crisp anti-aliased outer edge of the wave crest
-                        float d = (dist - ringRadius) / outerWidth;
-                        alpha = d >= 1f ? 0f : Mathf.SmoothStep(1f, 0f, d);
-                    }
-                    else
-                    {
-                        // Softer trailing inner gradient like a real water wave
-                        float d = (ringRadius - dist) / innerTail;
-                        alpha = d >= 1f ? 0f : Mathf.Pow(1f - d, 2.2f);
+                        px[row + x] = new Color32(0, 0, 0, 0);
+                        continue;
                     }
 
-                    byte a = (byte)Mathf.Clamp(Mathf.RoundToInt(alpha * 255f), 0, 255);
-                    pixels[row + x] = new Color32(255, 255, 255, a);
+                    // Crisp inner highlight crest (width 0.045), rich sky-blue body (0.11), deep contrast rim (0.17)
+                    float crest = Mathf.Clamp01(1f - d / 0.048f);
+                    float body = Mathf.Clamp01(1f - d / 0.115f);
+                    float rim = Mathf.Clamp01(1f - d / 0.185f);
+                    float alpha = Mathf.SmoothStep(0f, 1f, rim) * 0.96f;
+
+                    Color col = Color.Lerp(deepRim, vividAqua, Mathf.SmoothStep(0f, 1f, body));
+                    col = Color.Lerp(col, brightCrest, crest * crest);
+                    col.a = alpha;
+                    px[row + x] = (Color32)col;
                 }
             }
-
-            tex.SetPixels32(pixels);
+            tex.SetPixels32(px);
             tex.Apply(false, true);
             return tex;
         }
 
-        static Texture2D GenerateGlowTexture(int size)
+        /// <summary>
+        /// Crisp luminous crystal-star droplet with bright white core and cerulean contrast edge.
+        /// </summary>
+        static Texture2D GenerateSparkDropletTexture(int size)
         {
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
                 filterMode = FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp
             };
-
-            var pixels = new Color32[size * size];
+            var px = new Color32[size * size];
             float half = (size - 1) * 0.5f;
+
+            Color edgeCol = new Color(0.08f, 0.45f, 0.85f, 1f);
+            Color midCol = new Color(0.45f, 0.88f, 1.00f, 1f);
 
             for (int y = 0; y < size; y++)
             {
@@ -328,14 +362,24 @@ namespace Aoqi.Runtime.UI
                 for (int x = 0; x < size; x++)
                 {
                     float dx = (x - half) / half;
-                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
-                    float alpha = dist >= 1f ? 0f : Mathf.Pow(1f - dist, 2.4f);
-                    byte a = (byte)Mathf.Clamp(Mathf.RoundToInt(alpha * 255f), 0, 255);
-                    pixels[row + x] = new Color32(255, 255, 255, a);
+                    // Sleek stretched teardrop/diamond spark pointing along +X
+                    float rx = dx * 0.85f;
+                    float ry = dy * 1.25f;
+                    float dist = Mathf.Sqrt(rx * rx + ry * ry);
+                    if (dist >= 0.92f)
+                    {
+                        px[row + x] = new Color32(0, 0, 0, 0);
+                        continue;
+                    }
+                    float alpha = Mathf.SmoothStep(0.92f, 0.45f, dist);
+                    float core = Mathf.Clamp01(1f - dist / 0.52f);
+                    Color col = Color.Lerp(edgeCol, midCol, Mathf.Clamp01(1f - dist / 0.85f));
+                    col = Color.Lerp(col, Color.white, core * core);
+                    col.a = alpha;
+                    px[row + x] = (Color32)col;
                 }
             }
-
-            tex.SetPixels32(pixels);
+            tex.SetPixels32(px);
             tex.Apply(false, true);
             return tex;
         }

@@ -669,6 +669,18 @@
       "toUnitId": 1002,
       "requiredLevel": 1,
       "method": "challenge"
+    },
+    {
+      "fromUnitId": 598,
+      "toUnitId": 599,
+      "requiredLevel": 30,
+      "method": "level"
+    },
+    {
+      "fromUnitId": 599,
+      "toUnitId": 600,
+      "requiredLevel": 1,
+      "method": "challenge"
     }
   ],
   "units": {
@@ -1395,6 +1407,16 @@
     },
     "1315": {
       "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "598": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "599": {
+      "expType": 1,
       "basicExp": 20,
       "referenceLevel": 100
     }

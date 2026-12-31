@@ -5206,5 +5206,127 @@
       ]
     },
     "passive": []
+  },
+  {
+    "id": 598,
+    "officialPetId": 598,
+    "name": "小不",
+    "era": "经典星神战队 (2013)",
+    "element": "火",
+    "role": "肉盾",
+    "isBoss": false,
+    "basicPower": 3830,
+    "loreSummary": "据说天生就拥有一种奇妙的霉运，在它身边的小精灵都会莫名其妙的倒霉，因此精灵们见到小不都会远远的躲开，小不也因此很烦恼。",
+    "baseStats": {
+      "hp": 5700,
+      "pAtk": 2300,
+      "mAtk": 1400,
+      "pDef": 1532,
+      "mDef": 792,
+      "sAtk": 5900,
+      "sDef": 4404,
+      "speed": 140
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 300,
+      "crit": 0,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "火球冲撞",
+      "loreDescription": "小不鼓起勇气向前冲撞攻击对手",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "不屈火盾",
+      "loreDescription": "攻击对手并提升自身格挡与减伤",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 12000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "damageReduce",
+          "amountBP": 1500,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 599,
+    "officialPetId": 599,
+    "name": "不死星",
+    "era": "经典星神战队 (2013)",
+    "element": "火",
+    "role": "肉盾",
+    "isBoss": false,
+    "basicPower": 5630,
+    "loreSummary": "不死星拥有强大生命力，而且坚忍不拔，从不放弃，虽然霉运还是一直跟随着它，但是为朋友勇于奉献自己的精神让它深受新伙伴的认可。",
+    "baseStats": {
+      "hp": 8350,
+      "pAtk": 3380,
+      "mAtk": 2000,
+      "pDef": 2252,
+      "mDef": 1160,
+      "sAtk": 8720,
+      "sDef": 6468,
+      "speed": 190
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 800,
+      "crit": 0,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "火海",
+      "loreDescription": "坚忍不拔地向对手发起猛攻",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "火海风暴",
+      "loreDescription": "爆发炽热火海并提升自身减伤",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 13000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "damageReduce",
+          "amountBP": 2000,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
   }
 ]

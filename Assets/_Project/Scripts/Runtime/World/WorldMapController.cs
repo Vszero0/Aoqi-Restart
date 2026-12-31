@@ -125,9 +125,22 @@ namespace Aoqi.Runtime.World
             public float hoverFrame;
         }
 
+        sealed class StaticOverlapManifest
+        {
+            [JsonProperty("props")] public StaticOverlapProp[] Props { get; set; }
+        }
+
+        sealed class StaticOverlapProp
+        {
+            [JsonProperty("id")] public string Id { get; set; }
+            [JsonProperty("image")] public string Image { get; set; }
+            [JsonProperty("stage")] public float[] Stage { get; set; }
+            [JsonProperty("anchorY")] public float AnchorY { get; set; }
+        }
+
         // 官方场景由 sceneservice(DocClass) 以 25fps 宿主舞台播放，子 MC 不按各自 SWF 头帧率走。
         const float SceneFxHostFps = 25f;
-        const int ForegroundSortingOrder = 30;
+        const int ForegroundSortingOrder = WorldDepthSort.ForegroundOrder;
 
         readonly List<UnityEngine.Object> runtimeOwned = new();
         readonly List<SceneFxAnim> sceneFxAnims = new();
@@ -336,6 +349,7 @@ namespace Aoqi.Runtime.World
                 runtimeOwned.Add(sp);
                 backgroundRenderer.sprite = sp;
                 backgroundRenderer.color = Color.white;
+                backgroundRenderer.sortingOrder = WorldDepthSort.BackgroundOrder;
                 // Exact 1920x1120 at PPU 100 -> 19.2 x 11.2 world units matching camera orthoSize=5.6
                 backgroundRenderer.transform.localScale = Vector3.one;
                 if (map.Id == "stargod_hall")
@@ -367,6 +381,7 @@ namespace Aoqi.Runtime.World
                 {
                     StartSceneEffects(map.Id);
                 }
+                TryMountStaticOverlaps(map.Id);
                 TryMountForeground(map.Id);
             }
 
@@ -396,6 +411,7 @@ namespace Aoqi.Runtime.World
                 runtimeOwned.Add(sp);
                 backgroundRenderer.sprite = sp;
                 backgroundRenderer.color = Color.white;
+                backgroundRenderer.sortingOrder = WorldDepthSort.BackgroundOrder;
                 backgroundRenderer.transform.localScale = Vector3.one;
             }
             if (lastLoadDecodedNewTexture) yield return null;
@@ -444,6 +460,7 @@ namespace Aoqi.Runtime.World
                 {
                     yield return StartCoroutine(StartSceneEffectsSliced(map.Id));
                 }
+                TryMountStaticOverlaps(map.Id);
                 TryMountForeground(map.Id);
             }
 
@@ -471,6 +488,19 @@ namespace Aoqi.Runtime.World
             string fgRel = $"maps/fx/{map.Id}/foreground.png";
             if (File.Exists(Path.Combine(basePackDir, fgRel.Replace('/', Path.DirectorySeparatorChar))))
                 Queue(fgRel, false);
+            string ovManifestPath = Path.Combine(basePackDir, "maps", "fx", map.Id, "overlap_props.json");
+            if (File.Exists(ovManifestPath))
+            {
+                try
+                {
+                    var ovMan = JsonConvert.DeserializeObject<StaticOverlapManifest>(File.ReadAllText(ovManifestPath));
+                    if (ovMan?.Props != null)
+                        foreach (var prop in ovMan.Props)
+                            if (prop != null && !string.IsNullOrEmpty(prop.Image))
+                                Queue($"maps/fx/{map.Id}/{prop.Image}", false);
+                }
+                catch { }
+            }
             if (map.Id == "stargod_hall")
             {
                 Queue("maps/stargod_star.png", false);
@@ -558,6 +588,49 @@ namespace Aoqi.Runtime.World
             fgSr.sprite = fgSp;
         }
 
+        void TryMountStaticOverlaps(string mapId)
+        {
+            if (backgroundRenderer == null || string.IsNullOrWhiteSpace(mapId)) return;
+            string manifestPath = Path.Combine(
+                GameFlowManager.ResolveExternalBasePackDir(),
+                "maps", "fx", mapId, "overlap_props.json");
+            if (!File.Exists(manifestPath)) return;
+
+            StaticOverlapManifest manifest;
+            try
+            {
+                manifest = JsonConvert.DeserializeObject<StaticOverlapManifest>(File.ReadAllText(manifestPath));
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[WorldMap] Failed reading overlap_props.json ({mapId}): {e.Message}");
+                return;
+            }
+            if (manifest?.Props == null) return;
+
+            for (int i = 0; i < manifest.Props.Length; i++)
+            {
+                var prop = manifest.Props[i];
+                if (prop == null || string.IsNullOrEmpty(prop.Image) || prop.Stage == null || prop.Stage.Length < 4)
+                    continue;
+                var tex = TryLoadExternalTexture($"maps/fx/{mapId}/{prop.Image}", false);
+                if (tex == null) continue;
+                var sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+                runtimeOwned.Add(sp);
+                var sr = new GameObject($"OverlapProp_{prop.Id}_{i}").AddComponent<SpriteRenderer>();
+                runtimeOwned.Add(sr.gameObject);
+                sr.transform.SetParent(backgroundRenderer.transform, false);
+                sr.transform.localPosition = new Vector3(
+                    (prop.Stage[0] + prop.Stage[2] * 0.5f - 960f) * 0.01f,
+                    (560f - prop.Stage[1] - prop.Stage[3] * 0.5f) * 0.01f,
+                    0f);
+                sr.transform.localScale = Vector3.one;
+                sr.sortingLayerID = backgroundRenderer.sortingLayerID;
+                sr.sortingOrder = WorldDepthSort.EntityOrder(WorldDepthSort.StageYToWorldY(prop.AnchorY));
+                sr.sprite = sp;
+            }
+        }
+
         void StartHallStar()
         {
             // The atlas contains the clean scenery under the moving stone. The original
@@ -576,7 +649,7 @@ namespace Aoqi.Runtime.World
             hallStar.transform.SetParent(backgroundRenderer.transform, false);
             hallStar.transform.localPosition = new Vector3((793f - 960f) / 100f, (560f - 435.5f) / 100f);
             hallStar.sortingLayerID = backgroundRenderer.sortingLayerID;
-            hallStar.sortingOrder = backgroundRenderer.sortingOrder + 1;
+            hallStar.sortingOrder = WorldDepthSort.BackgroundFxBase;
             hallStar.sprite = starFrames[0];
             starStart = Time.time;
         }
@@ -631,7 +704,10 @@ namespace Aoqi.Runtime.World
                 (atlas.StageCenterX - 960f) / 100f,
                 (560f - atlas.StageCenterY) / 100f);
             sr.sortingLayerID = backgroundRenderer.sortingLayerID;
-            sr.sortingOrder = backgroundRenderer.sortingOrder + sortingOffset;
+            float npcFootY = atlas.AnchorY > 0f
+                ? WorldDepthSort.StageYToWorldY(atlas.AnchorY)
+                : WorldDepthSort.StageYToWorldY(atlas.StageCenterY + atlas.CanvasHeight * 0.5f);
+            sr.sortingOrder = WorldDepthSort.EntityOrder(npcFootY);
             sr.sprite = frames[atlas.Sequence[0]];
             worldNpcAnims.Add(new WorldNpcAnim
             {
@@ -679,12 +755,11 @@ namespace Aoqi.Runtime.World
             var overlapEffects = effects.Where(e => e.Layer == "overlap").OrderBy(e => e.Depth).ToList();
 
             float fxStart = Time.time;
-            int bgBase = backgroundRenderer.sortingOrder + 1;
+            int bgBase = WorldDepthSort.BackgroundFxBase;
             for (int i = 0; i < bgEffects.Count; i++)
                 SpawnSceneFx(mapId, fxRoot, bgEffects[i], bgBase + i, fxStart);
-            int overlapBase = Mathf.Max(20, backgroundRenderer.sortingOrder) + 1;
             for (int i = 0; i < overlapEffects.Count; i++)
-                SpawnSceneFx(mapId, fxRoot, overlapEffects[i], overlapBase + i, fxStart);
+                SpawnSceneFx(mapId, fxRoot, overlapEffects[i], ResolveOverlapEffectOrder(overlapEffects[i]), fxStart);
         }
 
         IEnumerator StartSceneEffectsSliced(string mapId)
@@ -701,20 +776,38 @@ namespace Aoqi.Runtime.World
             var overlapEffects = effects.Where(e => e.Layer == "overlap").OrderBy(e => e.Depth).ToList();
 
             float fxStart = Time.time;
-            int bgBase = backgroundRenderer.sortingOrder + 1;
+            int bgBase = WorldDepthSort.BackgroundFxBase;
             for (int i = 0; i < bgEffects.Count; i++)
             {
                 lastLoadDecodedNewTexture = false;
                 SpawnSceneFx(mapId, fxRoot, bgEffects[i], bgBase + i, fxStart);
                 if (lastLoadDecodedNewTexture) yield return null;
             }
-            int overlapBase = Mathf.Max(20, backgroundRenderer.sortingOrder) + 1;
             for (int i = 0; i < overlapEffects.Count; i++)
             {
                 lastLoadDecodedNewTexture = false;
-                SpawnSceneFx(mapId, fxRoot, overlapEffects[i], overlapBase + i, fxStart);
+                SpawnSceneFx(mapId, fxRoot, overlapEffects[i], ResolveOverlapEffectOrder(overlapEffects[i]), fxStart);
                 if (lastLoadDecodedNewTexture) yield return null;
             }
+        }
+
+        static int ResolveOverlapEffectOrder(SceneFxEffectDef def)
+        {
+            if (def?.Frames != null)
+            {
+                float maxBottomY = -1f;
+                for (int i = 0; i < def.Frames.Length; i++)
+                {
+                    var f = def.Frames[i];
+                    if (f == null || f.Empty || f.Stage == null || f.Stage.Length < 2 || f.Rect == null || f.Rect.Length < 4)
+                        continue;
+                    float bottomY = f.Stage[1] + f.Rect[3] + def.OffsetY;
+                    if (bottomY > maxBottomY) maxBottomY = bottomY;
+                }
+                if (maxBottomY > 0f)
+                    return WorldDepthSort.EntityOrder(WorldDepthSort.StageYToWorldY(maxBottomY));
+            }
+            return WorldDepthSort.EntityOrder(0f);
         }
 
         void SpawnSceneFx(string mapId, string fxRoot, SceneFxEffectDef def, int sortingOrder, float startTime)

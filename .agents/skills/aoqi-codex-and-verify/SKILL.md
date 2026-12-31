@@ -17,9 +17,13 @@ Use this skill for **any** `Aoqi-Restart` module whenever you need to compile/te
 
 **NEVER** kill a running Unity Editor or invoke `Unity.exe -batchmode` while `Temp/UnityLockfile` exists.
 
-Instead, **after ANY C# or config change** (including quick solo AGY fixes, not just Codex runs), run this single authoritative Roslyn + MonoRunner script from the active repo/worktree root:
+Instead, **after ANY C# or config change** (including quick solo AGY fixes, not just Codex runs), run the single authoritative Roslyn + MonoRunner script from the active repo/worktree root:
 
 ```powershell
+# Cross-platform (Windows / macOS / Linux — recommended)
+python "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-codex-and-verify/scripts/verify_unity_build.py"
+
+# Windows PowerShell equivalent
 powershell -NoProfile -ExecutionPolicy Bypass -File "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-codex-and-verify/scripts/verify_unity_build.ps1"
 ```
 
