@@ -43,9 +43,13 @@
 5. **官方双数据源取舍红线（Flash 绝对优先，防止误用 H5 返工）**：
    - **`LocalAssets/raw/aoqi-flash/` 为视觉、UI、表现与经典交互的第一权威源**：所有 UI 面板/按钮/提示框/图标（`ui_core/`、`ui_panels/`）、场景与大地图（`scenes/`、`map_areas/`）、精灵战斗动作（`action/`）、普攻/超杀/Buff 特效（`effect_normal/`、`effect_super/`、`buffers/`、`common/`）、BGM（`music/`）及客户端交互逻辑（AS3 / `flash_version_manifest.xml` / `ui_core/config_config.swf`），**一律以 Flash 端为准，严禁偷懒用 H5 端的 `.fui` / `*_atlas0.png` / `.mix` 替代 UI、布局或动画**。
    - **`LocalAssets/raw/aoqi-h5/` 仅作为结构化静态表与静态头像补充源**：仅用于批量查询纯 JSON 静态数据（如 `petdictionarydata.json`、`petdata.json`、`petevoconfig.json`、`skill_config.json`、`heroskillconfig.json`、`buffer_config.json`、`ConfigureFormationDefines.json`、`itemdata.json`、`npcconfig.json`、`stargodconfig.json`）以及 `pets/{id}/` 静态图参考；**若 H5 现代改版配置与初代五王 Flash 端冲突，一律以 Flash 端与项目经典定位为准**。
-6. **视觉检查卫生**：
+6. **原版体验还原优先红线（Faithful-First，严禁擅自加戏与发散）**：
+   - **先复刻原版，后克制微调**：核心玩法循环（战斗/培养/挑战）成型前，交互、视听与流程一律以还原官方 Flash 原版为准；现阶段只允许做**单机化去糟粕与必要止痛**（去氪金、去每日体力/次数锁、降重复操作摩擦），禁止在原版复刻到位前自创子系统或大幅魔改体验。
+   - **零 AI 绘美术、零重绘特效、零无据增音效**：严禁引入 AI 绘制/重绘的 UI 图片或特效，严禁给原版无音效的战斗/UI 环节擅自填充非原版音效；单机必需的新增设置/提示控件，**只能复用官方 Flash 原包拆出的底框与按钮样式拼装**，守护怀旧记忆一致性。
+   - **玩法依赖树拉动扩张**：新增地图、精灵、小游戏或机制必须服务于打通当前目标玩法闭环的真实前置依赖（如“阿修挑战 → 补齐不死星玩法 → 回头闭环修尔”），严禁主闭环外横向发散。
+7. **视觉检查卫生**：
    - 批量检视导出图/QA 图时使用拼贴图或交由隔离的子代理查看，避免向主对话直接读入大量图片。
-7. **排查效率与大文件/脚本卫生（防多轮串行空耗）**：
+8. **排查效率与大文件/脚本卫生（防多轮串行空耗）**：
    - **复合取证，禁止挤牙膏**：排查问题时优先用 **1 条复合诊断脚本** 或 **单轮并行多次 `read_file`** 一次性取齐全部证据，禁止连续 10+ 轮单步串行试探。
    - **大文件区块索引**：超过 500 行的核心 C# 文件（如 `Phase2WorldPanelBuilder.cs`、`SaveProfileModels.cs`、`MainHudController.cs`）优先按模块拆分或在顶部维护极简 `// === SECTION MAP ===` 注释，减少分段盲读。
    - **脚本语义化命名**：`LocalAssets/work/` 下可复用的导出/打包脚本统一命名为 `compile_<module>_1to1.py` / `export_<module>.py` / `pack_<module>.py`，避免 `more.py`、`baseq.py` 等无语义临时名。
@@ -64,7 +68,7 @@
 ## 4. 项目文档与 Skill 索引（按需阅读，勿满仓盲搜）
 
 ### 设计与契约文档 (`docs/` — 总索引见 `docs/README.md`)
-- `docs/architecture/project-vision.md` — **项目顶层定位与总纲（SSOT）**：时代边界、四项红线、核心玩法主循环与 M0–M5 里程碑
+- `docs/architecture/project-vision.md` — **项目顶层定位与总纲（SSOT）**：时代边界、五项红线（含原版还原优先）、核心玩法主循环与 M0–M5 里程碑
 - `docs/architecture/system-map.md` — 全项目模块地图、24 场景流转、脚本/测试与 `Assets/_Project/Configs/` 总表、Editor 菜单清单
 - `docs/progression/精灵培养体系v1.md` — **现役默认培养与战斗数值基线（已实装）**：四线养成（等级/天赋/星神/潜能）、25×25 克制矩阵与战力公式（历史对照见 `cultivation.md`）
 - `docs/battle/engine-architecture.md` — `Aoqi.Core` 双引擎架构（现役 `BattleEngineV1` + 兼容旧 `BattleEngine`）、xorshift32 RNG 与回放指纹规范
