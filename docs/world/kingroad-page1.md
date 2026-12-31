@@ -4,9 +4,9 @@
 
 | 状态 | 范围 |
 |---|---|
-| **已确定** | 七关普通 5v5 破阵、自由调阵、概率掉蛋与精魄保底换蛋、不限次重复挑战、M1–M4 实测。战斗实验室延后。 |
-| **待实测** | 敌方阵容与等级、实际可用的解法、培养收益、首兑时点、勋章收支、新宠追赶成本。 |
-| **后续规划** | 精英与英雄难度、三星、战后统计、战斗实验室、宫殿残局。首版可独立完成。 |
+| **已实装（UI 预览壳）** | 官方 1:1 王者之路第一页主面板、守关预览与调阵跳转（`KingRoadPanelController.cs` + `kingroad-1to1-layout.json` + 7 枚守关者蛋导出）。点击挑战当前提示“破阵战斗接入中”。 |
+| **已确定 / 待接入战斗** | 七关普通 5v5 破阵配置（`kingroad-stages.json`）、5 只待打包守关宠（`61/64/67/70/322`）、**统一复用已建成的 `ChallengeCore` + `PreBattlePrepModal`**、概率掉蛋与精魄保底换蛋、不限次重复挑战。 |
+| **后续规划** | 精英与英雄难度、2/3 页（含初代神属阶段）、三星评价、战后统计、战斗实验室、宫殿残局。 |
 
 ## 1. 玩家目标与设计原则（已确定）
 
@@ -101,18 +101,15 @@
 | 是否只刷撒古特最划算？ | 同队计入重试、结算和重新开战时间，比较各关每分钟精魄。若首关长期占优，可试后关递增或整页通关奖励。 |
 | 是否被迫反复刷同一关？ | 记录首次兑换前必要的重复次数和卡关原因。先检查首通供给、兑换价格与培养消耗，保留玩家自愿复刷的空间。 |
 
-## 5. 首版数据与交互方案（待接入）
+## 5. 首版数据与交互方案（UI 外壳已接，战斗层待复用 `ChallengeCore` 接入）
 
-1. **新增纯数据配置**：`Assets/_Project/Configs/kingroad-stages.json`
+1. **已接入 UI 外壳**：`Runtime/KingRoad/KingRoadPanelController.cs`、`KingRoadLayoutModels.cs` 与 `Assets/_Project/Configs/kingroad-1to1-layout.json` 已接入 `WorldLoopHost`，支持 7 关节点预览、规则/兑换子页切换与快捷返回调阵。
+2. **待补齐纯数据配置**：`Assets/_Project/Configs/kingroad-stages.json`（格式与 `ChallengeCoreModels` 对齐）
    - 字段包含：`schema`、`medalItemId`（`"kingroad_medal"`）、`pages[]`（每页 7 关：`stageId`、`challengeId`、`page`、`index`、`guarderUnitId`、`placeName`、`recommendedPower`、`strategyTip`、`enemyFormation`、`enemyUnitIds[5]`、`enemyLevels[5]`、`firstClearRewards[]`、`victoryRewards[]`、`eggId`、`eggDropChance`）与 `exchangeShop[]`（`exchangeId`、`eggId`、`costMedals`）。
-2. **复用现有运行期链路（零 `Aoqi.Core` 架构改动）**：
-   - 发起挑战：`GameFlowManager.CreateBattleRequestFromSave(...)` + `LaunchBattleScene(...)`
-   - 通关记录：`ActiveSave.ClearedChallengeIds`（键名 `kingroad_p1_s1`..`kingroad_p1_s7`）
-   - 王者精魄使用命名道具 `kingroad_medal`，通过 `RewardEntry.Item` 和 `RewardService.GrantRewards` 发放，用 `ActiveSave.GetItemCount("kingroad_medal")` 查询。兑换时先校验余额与可领取条件，再用 `AddItem` 扣减，遵循[存档与奖励契约](../progression/save-and-progression.md)。
-   - 首通奖励使用独立的 `claimFlagId`（如 `kingroad_p1_s1_first`），读档后再次获胜仍发每胜资源并判定掉蛋，已领取的首通奖励不再发放。
-3. **战前交互体验要求**：
-   - 战前预览面板（`FightPanel_Res`）必须直观展示**敌方 9 宫格站位、头像、属性/职业与官方策略提示**；
-   - 提供**「调整阵型」**快捷按钮（直接唤起 `TacticsPanelController`，关掉后立刻回到战前预览继续开战），消除战败后反复切面板的摩擦。
+3. **统一复用现役挑战与战斗链路（禁止另造平行框架）**：
+   - 底层进度与结算：复用 [challenge-system.md](./challenge-system.md) 已建成的 `ChallengeCoreService` + `BattleV1Bridge`（走 `BattleEngineV1` 与培养体系 v1），通关记录写入 `ActiveSave.ClearedChallengeIds`（`kingroad_p1_s1`..`s7`）；
+   - 战前预览与调阵：直接复用已实装的 `PreBattlePrepModal` / `TacticsPanelController`，消除战败后反复切面板的摩擦；
+   - 王者精魄使用命名道具 `kingroad_medal`，通过 `RewardEntry.Item` 和 `RewardService.GrantRewards` 发放，首通奖励使用独立 `claimFlagId`（如 `kingroad_p1_s1_first`），遵循 [存档与奖励契约](../progression/save-and-progression.md)。
 
 ---
 

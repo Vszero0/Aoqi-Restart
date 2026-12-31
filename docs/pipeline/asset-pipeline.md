@@ -1,4 +1,4 @@
-# 本地美术与音频表现包协议 v2（ExternalData 三层素材管线）
+# 本地美术与音频表现包协议 v2（ExternalData 三层管线与资产总控台）
 
 本仓库严格遵循 **“源码与纯文本配置上 GitHub，官方美术与音频素材全留本地”** 的隔离原则：
 - `.gitignore` 彻底排除 `LocalAssets/*`、`ExternalData/*`、`Assets/StreamingAssets/External/*`、`external_root.txt` 及 `*.swf / *.mix / *.zip`。
@@ -14,42 +14,46 @@ LocalAssets/raw/          ──▶  LocalAssets/work/         ──▶  Extern
 ```
 
 ```text
-LocalAssets/                              # [Git 忽略] 原始冷库与离线下游加工区（运行时永不读取）
+LocalAssets/                              # [Git 忽略] 原始冷库、加工区与本地资产总控台（运行时永不读取）
   raw/
-    aoqi-flash/                           # 第一权威源：UI/场景/战斗动作/特效/BGM/客户端逻辑 SWF
-      action/                             # battleaction/action<id>.swf
-      effect_normal/, effect_super/       # battleeffect/effect{100,200}<id>.swf
-      peticon/, scene_pets/               # peticon<id>.swf；场景行走宠 skin/a{id+20000:06d}.swf
-      scenes/, map_areas/, scene_effects/ # 主城/外域场景、19 张区域小地图、autores 特效
-      ui_core/, ui_panels/, music/        # play_res.swf(Shadow)、官方系统面板、原版 BGM
+    aoqi-flash/                           # 第一权威源：UI/场景/战斗动作/特效/BGM/纸片人/挑战/逻辑 SWF
+      action/, effect_normal/, effect_super/, peticon/, scene_pets/
+      scenes/, map_areas/, scene_effects/, scene_name_movies/
+      ui_core/, ui_panels/, music/, common/, buffers/
+      challenges/{five_kings,boss_system,classic_pets,minigames}/
+      paperdoll_all_versions/, stargod_all_versions/
       client/                             # flash_version_manifest.xml、flash_main_config.xml
     aoqi-h5/                              # 结构化静态表与静态头像补充源（严禁拿 H5 UI 替代 Flash）
-      petdictionarydata.json, petdata.json, skill_desc_config.json, config/*.json
+      petdictionarydata.json, petdata.json, skill_desc_config.json, config/*.json, m1/
       pets/<id>/{static,fang,large}_<id>.png
-  work/                                   # FFDec 导出中间帧、QA 拼图、离线批处理脚本
+  work/                                   # FFDec 中间帧、反编译 AS3、QA 拼图、交接单（handoffs/）与离线脚本
+  asset_hub/                              # 离线可视化资产总控台（index/battle_feedback/challenge_hub/paperdoll_hub/panel）
   id-map.json                             # 项目 unitId <-> 官方 officialPetId 映射
   OFFICIAL_RESOURCE_MAP.md                # 本地离线资源地图
 
 ExternalData/packs/base/                  # [Git 忽略] Unity 运行时直接读取的标准表现包
   data/roster.json                        # 可选运行期名册叠加层
-  units/<unitId>/                         # 标准 7 件套（全名册 42/42 已覆盖）
-    actions_atlas.png + actions_atlas.json# 2× MSAA 动作图集（idle/hurt/normal/super + 帧事件）
-    vfx_atlas.png + vfx_atlas.json        # 普攻/超杀特效图集
-    pet_large.png + pet_large.json        # 背包/仓库 2× MSAA 官方 Flash LARGE 高清待机动画
+  units/<unitId>/                         # 标准 7 件套（当前现役 152 个单位目录）
+    actions_atlas.{png,json}              # 2× MSAA 动作图集（idle/hurt/normal/super + 帧事件）
+    vfx_atlas.{png,json}                  # 普攻/超杀特效图集
+    pet_large.{png,json}                  # 背包/仓库 2× MSAA 官方 Flash LARGE 高清待机动画
     portrait.png, avatar.png              # 静态立绘与官方 Flash 2× MSAA 矢量高清头像（peticon<id>_A）
     super_name.png                        # 官方超杀艺术字名牌
   maps/                                   # 1920×1120 场景底图、<id>_obs.png 碰撞遮罩、动态 NPC 图集
     fx/<mapId>/                           # plate.png + manifest.json + fx_*.png + 可选 foreground.png
     signs/sign_<key>_{label,icon}.png     # 统一 WorldHoverSign 悬浮招牌文字与六边形徽章
+  paperdoll/                              # 人物纸片人现役包（paperdoll_catalog.json、skins/、ui/、vfx/）
   ui/
-    world_hud/, hover/, minimaps/         # 主城底栏、官方悬停动效、18 区官方小地图与主城节点
+    world_hud/, hover/, world_minimap/    # 主城底栏、官方悬停动效、18 区官方小地图与主城节点
     scene_name_movies/<mapId>.{png,json}  # 场景入场名称横幅播报图集
-    wildpet/                              # 1:1 官方野怪刷新/消失/9 帧拳头、official_pet_shadow.png
-      scenepets_manifest.json             # 12 帧 4 向行走+静止表元信息（真实 Flash 注册点 pivot）
-      scene_pets/scenepet_<id>.png        # 12 帧行走+Idle 贴图条
+    wildpet/                              # 1:1 官方野怪刷新/消失/9 帧拳头、official_pet_shadow.png 与 12 帧行走表
+    cultivation_v1/                       # 培养体系 v1（潜能/星神/天赋/战力横幅）官方组件贴图
+    challenges/, minigames/, kingroad/    # 阿修/修尔/小不小游戏/王者之路 1:1 官方面板与蛋贴图
+    classic_popups/, buyball/, itemshop/  # 官方经典通用弹窗、精灵球商店与道具店素材
   quest/                                  # 主线对话立绘、海报与 H.264 MP4 原生播片（quest/movies/*.mp4）
   prologue/                               # 序章过场、引导与禁行素材
   collection/                             # 精灵图鉴、战后捕捉动画与 Boss 挑战面板素材
+  vfx/battlemovies/, vfx/common/          # T5 专属全屏大招播片与战斗公共特效
   audio/bgm/, audio/sfx/                  # 场景/战斗 BGM 与战斗音效（MP3 / WAV）
 ```
 
@@ -60,37 +64,41 @@ ExternalData/packs/base/                  # [Git 忽略] Unity 运行时直接�
 
 ---
 
-## 2. 自动化拉取、打包与校验工具链
+## 2. 自动化工具链与离线资产总控台 (`LocalAssets/asset_hub/`)
 
-本机标准工具链为 **Python 3.12（Pillow / numpy / requests）+ JPEXS FFDec CLI（`LocalAssets/tools/ffdec/ffdec.jar`）**，所有核心工序均已脚本化并收敛至 `.agents/skills/`：
+本机标准工具链为 **Python 3.12（Pillow / numpy / requests）+ JPEXS FFDec CLI（`LocalAssets/tools/ffdec/ffdec.jar`）**，所有核心脚本收敛至 `.agents/skills/`：
 
 1. **四层实时查库**（Active Pack → Local Raw → Flash Manifest → H5 Manifest）：
-   ```powershell
+   ```bash
    python .agents/skills/aoqi-asset-pipeline/scripts/audit_local_assets.py
    python .agents/skills/aoqi-asset-pipeline/scripts/audit_local_assets.py --pet 诺亚
    ```
-2. **精灵 7 件套一键打包**（2× MSAA `useMsaaForExport=true,msaaGridForExport=4`，自动更新 `id-map.json`）：
-   ```powershell
+2. **精灵 7 件套一键打包与战斗动作高度校准**：
+   ```bash
    python .agents/skills/aoqi-asset-pipeline/scripts/pack_units.py --ids 10,11,12
+   python .agents/skills/aoqi-asset-pipeline/scripts/measure_battle_motion.py
    ```
-3. **官方场景行走野怪 12 帧表 + 官方脚底阴影一键导出**：
-   ```powershell
-   python .agents/skills/aoqi-world-scene/scripts/export_scenepets_official.py --ids 10,25,28,119,137
-   ```
-4. **场景悬浮招牌（`WorldHoverSign`）一键烘焙**：
-   ```powershell
-   python .agents/skills/aoqi-world-scene/scripts/bake_world_hover_sign.py --key itemshop --title 精灵球商店 --icon <png>
-   ```
-5. **大世界场景完整性巡检**（底图/碰撞/BGM/传送门/FX/招牌/野怪全检）：
-   ```powershell
-   python .agents/skills/aoqi-world-scene/scripts/audit_world_scenes.py
-   ```
-
-> 详细拉取规则、Flash vs H5 边界与抗接缝/抗抖动规范见 `.agents/skills/aoqi-asset-pipeline/SKILL.md`、`.agents/skills/aoqi-flash-ui-panel/SKILL.md` 与 `.agents/skills/aoqi-world-scene/SKILL.md`。
+3. **离线可视化资产总控台（`LocalAssets/asset_hub/index.html`）**：
+   - 生成命令：`python .agents/skills/aoqi-asset-pipeline/scripts/build_asset_hub.py`（加 `--skip-thumbs` 秒级刷新）。
+   - 集成 5 大本地可视化工作台：
+     - **资源总览与缩略图浏览器**（`index.html`）
+     - **战斗表现调校与分层浏览**（`battle_feedback.html` — 拖拽调参直接写回 `Assets/_Project/Resources/BattleFeedbackLayout.json`）
+     - **挑战系统与官方 34 阵查阵工作台**（`challenge_hub.html` — 由 `build_challenge_hub.py` 生成）
+     - **人物纸片人试衣 / 飞骑 / 历代 UI 对比沙盒**（`paperdoll_hub.html`）
+     - **Syncthing 双机同步管理面板**（`panel.html` + `sync_hub.py` + 跨平台启动器 `open_sync.bat` / `open_sync.command`）
+4. **大世界场景工具**：`export_scenepets_official.py`（12 帧行走野怪）、`bake_world_hover_sign.py`（悬浮招牌）、`audit_world_scenes.py`（全量场景巡检）。
 
 ---
 
-## 3. 图集帧事件协议与安全门
+## 3. Windows ↔ macOS 双机素材同步协议
+
+- **代码与纯文本配置**：通过 GitHub 正常分支协作（根目录 `.gitattributes` 统一强制代码/配置/YAML 为 LF、`.ps1/.bat` 为 CRLF）。
+- **重型外部素材**：通过 **Syncthing** 同步 `ExternalData/` 与经 `.stignore` 过滤后的 `LocalAssets/`（仅同步 `raw/`、`tools/`、`screenshot/`、`work/*.py`、`work/handoffs/**`，排除 13 GB+ 的 `work/` 临时解包缓存）。
+- 完整配对步骤、Mac 端必贴 `.stignore` 模板与总控台同步面板用法见 [.agents/skills/aoqi-asset-pipeline/references/syncthing-setup.md](../../.agents/skills/aoqi-asset-pipeline/references/syncthing-setup.md)。
+
+---
+
+## 4. 图集帧事件协议与安全门
 
 ### `actions_atlas.json`（Schema v2）帧事件时钟
 战斗表现层通过图集内嵌的帧事件将动画时间轴与 `Aoqi.Core` 预先算好的 `BattleEvent` 对齐，**绝不反向驱动战斗结算**：
@@ -99,4 +107,4 @@ ExternalData/packs/base/                  # [Git 忽略] Unity 运行时直接�
 
 ### 优雅降级与防误传安全门
 1. **无素材可编译运行**：关键资产缺失时自动降级到占位或 `fallbackVisualUnitId`，不阻塞纯逻辑单测与开源仓库编译。
-2. **提交前检查**：任何时候执行 `git status --short`，确保 `LocalAssets/`、`ExternalData/`、`Assets/StreamingAssets/External/` 与 `external_root.txt` 零跟踪、零入库。
+2. **提交前检查**：执行 `git status --short`，确保 `LocalAssets/`、`ExternalData/`、`Assets/StreamingAssets/External/` 与 `external_root.txt` 零跟踪、零入库。

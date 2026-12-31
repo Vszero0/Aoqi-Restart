@@ -27,8 +27,8 @@ This skill encodes the battle-tested workflow for reconstructing 《奥奇传说
    - **Coordinator Pre-Flight Icon & External Asset Staging (MANDATORY before `codex exec`)**:
      - Because `codex exec` runs inside an offline sandbox with no network access, the Coordinator (on host) MUST download, export (with MSAA), and stage **100% of external official icon/panel assets** onto disk (`Assets/_Project/ArtUI/Icons/Items/`, `Assets/_Project/ArtUI/Icons/StarGods/`, `LocalAssets/raw/aoqi-flash/...`, etc.) AND visually inspect their contact sheet **BEFORE** invoking `codex exec`. Never ask offline Codex to fetch CDN assets or fall back to text/placeholder boxes when official icons exist on Baitian CDN!
    - Official shared icons live in:
-     - Elements (11 classic): `Assets/_Project/ArtUI/Icons/Elements/elem_*.png` (`水=03, 火=04, 草=02, 光=11, 暗=08, 武=14, 机械=13, 风=05, 电=06, 土=07, 龙=09`)
-     - Classic Roles (6): `Assets/_Project/ArtUI/Icons/Roles/role_*.png` (`肉盾=06, 利爪=01, 平衡=05, 治疗=04, 魔法=02, 射击=03`)
+     - Elements (project supports 25 elements: 20 base `1..20` + 5 initial God `21..25`): built-in `Assets/_Project/ArtUI/Icons/Elements/elem_*.png` (legacy 11) + full V1 element/potential/stargod icons under `ExternalData/packs/base/ui/cultivation_v1/`
+     - Classic Roles (6 active + 英雄/召唤师 reserved): `Assets/_Project/ArtUI/Icons/Roles/role_*.png` (`肉盾=06, 利爪=01, 平衡=05, 治疗=04, 魔法=02, 射击=03`)
      - Cultivation Items (13): `Assets/_Project/ArtUI/Icons/Items/item_<id>.png`
      - Classic StarGods & StarEssences (53): `Assets/_Project/ArtUI/Icons/StarGods/sg_<id>.png`
 2. **Always Preserve Parent Container Transforms**:
@@ -58,8 +58,8 @@ This skill encodes the battle-tested workflow for reconstructing 《奥奇传说
    - Never attach cross-panel event subscriptions inside `Start()` of an initially-inactive GameObject; subscribe on active `MainHudController`.
 7. **Non-Invasive Verification & Git Hygiene**:
    - Never kill Unity Editor or run `Unity.exe -batchmode` while `Temp/UnityLockfile` exists.
-   - Always run the single authoritative verification script in `aoqi-codex-and-verify`:
-     `powershell -NoProfile -ExecutionPolicy Bypass -File "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-codex-and-verify/scripts/verify_unity_build.ps1"`
+   - Always run the single authoritative cross-platform verification script in `aoqi-codex-and-verify`:
+     `python "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-codex-and-verify/scripts/verify_unity_build.py"` (Windows also supports `verify_unity_build.ps1`).
    - Never commit `LocalAssets/*`, `ExternalData/*`, or `*.swf`.
 
 ---
@@ -105,9 +105,9 @@ This skill encodes the battle-tested workflow for reconstructing 《奥奇传说
 2. For **brand-new** panels (or explicit bootstrap rebuilds): update `Phase2WorldPanelBuilder.cs` / `PanelPrefabWorkflow.cs` to configure sprites as `Sprite / Single / Uncompressed / maxTextureSize >= 2048`, build exact `01 / 02 / 03` hierarchy from `<panel>-layout.json`, and freeze into `Assets/_Project/Prefabs/UI/` via `Aoqi/Prefabs/`. For already-frozen prefabs, prefer runtime controller updates or targeted Prefab Mode edits over destructive builder overwrites.
 
 ### Phase 5: Automated Compile, Test & Asset Audit
-1. Run the shared verifier from `aoqi-codex-and-verify`:
-   ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-codex-and-verify/scripts/verify_unity_build.ps1"
+1. Run the shared cross-platform verifier from `aoqi-codex-and-verify`:
+   ```bash
+   python "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-codex-and-verify/scripts/verify_unity_build.py"
    ```
    Must exit `0` with **0 errors, 0 warnings** across all 5 assemblies and **all EditMode NUnit tests passing**.
 2. Verify every PNG referenced in `<panel>-layout.json` exists on disk (**0 missing**).

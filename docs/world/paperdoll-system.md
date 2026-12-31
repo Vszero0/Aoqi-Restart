@@ -1,6 +1,7 @@
 # 人物纸片人系统设计定稿 (`paperdoll-system.md`)
 
-本页记录 `Aoqi-Restart` **人物纸片人、大世界移动/飞行/坐骑 V1/施法与表情、身边奇奇与跟随精灵、人物面板（方案 A）**的已定稿设计与数据契约。
+> **文档状态**：Phase 1 已实装验收（通过 `PaperdollSystemTests` 7 项单测）；Phase 2（2012 服装店购买与成就/挑战解锁途径）待后续接入。  
+> 本页记录 `Aoqi-Restart` **人物纸片人、大世界移动/飞行/坐骑 V1/施法与表情、身边奇奇与跟随精灵、人物面板（方案 A）**的设计口径、数据契约与现役模块落点。
 
 ---
 
@@ -78,17 +79,16 @@ public sealed class PaperdollSaveData
 
 ---
 
-## 4. 模块与文件落点规划（Phase 1）
+## 4. 现役模块与文件落点（Phase 1 已实装）
 
-| 程序集 | 新增 / 修改文件 | 职责 |
+| 程序集 | 现役核心文件 | 职责 |
 |---|---|---|
-| `Aoqi.Data` | `SaveProfileModels.cs`、`PaperdollModels.cs`、`PaperdollService.cs` | 存档字段与迁移、目录加载、穿脱槽位冲突处理（按 `SkinPosInfo` 覆盖替换）、坐骑/飞行互斥规则、拥有精灵自动解锁 V1 坐骑、一键解锁演示包 |
+| `Aoqi.Data` | `SaveProfileModels.cs`、`PaperdollModels.cs`、`PaperdollService.cs`、`WorldGridPathfinder.cs`、`WorldDepthSort.cs` | 存档字段与迁移、目录加载、穿脱槽位冲突处理（按 `SkinPosInfo` 覆盖替换）、坐骑/飞行互斥、拥有精灵自动解锁 V1 坐骑、一键解锁演示包、`120×70` 直线/拐点拉直寻路与四层 Y-Sort 排序算法 |
 | `Aoqi.Runtime` | `Runtime/World/PaperdollAssetStore.cs` | 懒加载并缓存 `paperdoll_catalog.json`、`skins/aXXXXXX.{png,json}`、`ui/*`、`vfx/*`，`OnDestroy` 严格释放动态纹理与 Sprite |
 | `Aoqi.Runtime` | `Runtime/World/WorldPaperdollView.cs` | 多层 `SpriteRenderer` 纸片人渲染器（按 `SkinPosInfo 62→0` 排序、10 行动作表站/走/施法/骑/飞、4 向翻转、飞行浮空起伏与阴影分离、头顶 `mood` 气泡播放） |
 | `Aoqi.Runtime` | `Runtime/World/WorldCompanionLayer.cs` | 大世界双伙伴同屏跟随层（肩侧漂浮奇奇 + 身后慢速跟随精灵，自动随 `PrologueStep >= HospitalHeal` 刷出奇奇） |
-| `Aoqi.Runtime` | `Runtime/World/WorldMagicShootFx.cs` | 施法魔法弹道飞行与目标命中爆裂 VFX 播放 |
-| `Aoqi.Runtime` | `Runtime/World/WorldPlayerController.cs` | 接入 `WorldPaperdollView`（替换静态单图）、4 向行走、飞行直线穿障 + 禁飞场景降落、1.0/1.25/1.35 移速倍率、施法瞄准与触发 |
-| `Aoqi.Runtime` | `Runtime/UI/UserCardDockMenu.cs` + `WorldActionPopupController.cs` | 底栏「人物」悬停子菜单（「动作」「表情」）与 1:1 明黄 `ShootPanel`（`[1]` 飞行/形态 + `[2]–[5]` 施法）+ 7 格表情浮窗 |
-| `Aoqi.Runtime` | `Runtime/UI/UserCardPanelController.cs` | 方案 A「人物」面板（基于 `usercard_skin_1` 减法：左动态纸片人舞台 + 右 5 页签：档案 / 装扮 / 坐骑 / 伙伴 / 道具背包） |
+| `Aoqi.Runtime` | `Runtime/World/WorldMagicShootFx.cs`、`WorldGroundMoveMarker.cs`、`Runtime/UI/MouseClickRippleEffect.cs` | 4 系魔法弹道与命中爆裂 VFX、地面暖金双弧移动落点指针与通用 UI 点击晶蓝星尘反馈 |
+| `Aoqi.Runtime` | `Runtime/World/WorldPlayerController.cs` | 接入 `WorldPaperdollView`、平滑 4 向行走、飞行直线穿障 + 禁飞场景降落、1.0/1.25/1.35 移速倍率、施法瞄准与触发 |
+| `Aoqi.Runtime` | `Runtime/UI/UserCardDockMenu.cs`、`WorldActionPopupController.cs`、`UserCardPanelController.cs` | 底栏「人物」悬停子菜单（「动作」「表情」）、1:1 明黄 `ShootPanel`（`[1]` 飞行/形态 + `[2]–[5]` 施法）+ 7 格表情浮窗、方案 A「人物」面板（左动态纸片人舞台 + 右 5 页签：档案 / 装扮 / 坐骑 / 伙伴 / 道具背包） |
 | `Aoqi.Runtime` | `Runtime/UI/MainHudController.cs`、`PetBagPanelController.cs`、`WorldLoopHost.cs`、`PrologueDirector.cs` | 绑定底栏 `btn_usercard`、ESC 演示解锁按钮、V1 背包「跟随/骑乘」按钮、Beat 4 奇奇自动刷出与 ESC 层级关闭栈 |
-| `Aoqi.Tests.EditMode` | `Tests/EditMode/PaperdollSystemTests.cs` | 存档迁移、穿脱替换、飞行/坐骑互斥、禁飞检查、拥有精灵自动解锁 V1 坐骑、Beat 4 奇奇触发等纯逻辑单测 |
+| `Aoqi.Tests.EditMode` | `Tests/EditMode/PaperdollSystemTests.cs` | 7 项纯逻辑单测：存档迁移与 Beat 4 奇奇触发、穿脱槽位与脱翼降落、飞行/坐骑互斥与禁飞检查、拥有精灵解锁坐骑与放生清跟随、演示全解锁去重、`WorldGridPathfinder` 拉直寻路与 `WorldDepthSort` 四层排序 |

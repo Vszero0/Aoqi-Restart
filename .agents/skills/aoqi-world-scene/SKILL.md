@@ -18,12 +18,12 @@ Use this skill whenever building or upgrading a playable `WorldScene` map (Aoqi 
 
 | Layer | Mandatory? | Runtime Owner | Config / Active Pack Artifacts |
 |---|---|---|---|
-| **1. Base Terrain, Obs Mask & BGM** | Always | `WorldMapController`, `WorldPlayerController`, `WorldBgmPlayer` | `world-maps.json`, `maps/<id>.png` (or `maps/fx/<id>/plate.png`), `maps/<id>_obs.png`, `audio/bgm/*.mp3` |
-| **2. Dynamic Scene FX & Foreground** | When scene has animation/occlusion | `WorldMapController` (`StartSceneEffects`, `TryMountForeground`) | `maps/fx/<id>/plate.png`, `manifest.json`, `fx_*.png`, optional `foreground.png` |
+| **1. Base Terrain, Obs Mask, Pathfinder & BGM** | Always | `WorldMapController`, `WorldPlayerController`, `WorldGridPathfinder`, `WorldBgmPlayer` | `world-maps.json`, `maps/<id>.png` (or `maps/fx/<id>/plate.png`), `maps/<id>_obs.png`, `audio/bgm/*.mp3` |
+| **2. Dynamic Scene FX, Depth Sort & Foreground** | When scene has animation/occlusion | `WorldMapController`, `WorldDepthSort` (`StartSceneEffects`, `TryMountForeground`) | `maps/fx/<id>/plate.png`, `manifest.json`, `fx_*.png`, optional `foreground.png` |
 | **3. Portals, Broadcast & Region Minimap** | Always | `WorldPortalLayer`, `SceneNameBroadcastController`, `OfficialRegionMinimapController` | `world-maps.json` (`portals`, `parentMapId`), `ui/scene_name_movies/<id>.json`, `area-minimaps.json` |
 | **4. Interactive Props, NPCs & Hover Signs** | When map has facilities/NPCs | `WorldMapController` (`StartWorldNpcAtlas`), `WorldLoopHost`, `WorldHoverSignTrigger`, `WorldQuestNpcLayer` | `maps/<scene>_<npc>.{png,json}`, `maps/signs/sign_<key>_{label,icon}.png`, `world-quest-npcs.json` |
 | **5. Outdoor Wild Pet Ecology** | Outdoor capture maps only | `WorldWildPetManager` | `wild-encounters.json`, `ui/wildpet/scenepets_manifest.json`, `ui/wildpet/scene_pets/scenepet_<id>.png`, `ui/wildpet/official_pet_shadow.png`, `units/<id>/` |
-| **6. Automated Verification Gate** | Always | `audit_world_scenes.py` + `verify_unity_build.ps1` | Zero missing files, all spawns/portals/wild pets on `obs_alpha == 0`, 0 C# errors/failed tests |
+| **6. Automated Verification Gate** | Always | `audit_world_scenes.py` + `verify_unity_build.py` | Zero missing files, all spawns/portals/wild pets on `obs_alpha == 0`, 0 C# errors/failed tests |
 
 ---
 
@@ -32,10 +32,12 @@ Use this skill whenever building or upgrading a playable `WorldScene` map (Aoqi 
 ### Layer 1: Base Terrain, Collision Mask & BGM
 - **Authoritative Source**: Look up `scene/<name>` and `music/<bgm>` in `LocalAssets/raw/aoqi-flash/client/flash_main_config.xml` and versions in `flash_version_manifest.xml`. Never pull H5 backgrounds.
 - **Stage Geometry**: Exact `1920×1120` (2× official `960×560` stage) at `PPU = 100` (`[-9.6..9.6] × [-5.6..5.6]`). Stage-pixel `(sx, sy)` (top-left origin) maps to Unity world `((sx - 960) / 100, (560 - sy) / 100)`.
-- **Collision Mask (`<id>_obs.png`)**: Walkable pixels MUST have `alpha < 0.35` (`0` preferred). Verify `spawn`, every `portal` arrival coordinate, and every wild pet spawn point sits cleanly on `obs_alpha == 0` and stays above `MinFootY = -4.55` (clear of the bottom Flash ControlBar).
+- **Collision Mask (`<id>_obs.png`) & Smooth Pathfinding (`WorldGridPathfinder`)**: Walkable pixels MUST have `alpha < 0.35` (`0` preferred). Navigation runs on the official `120×70` (8px Flash cell) grid with `CanLine()` direct-line fast path + String-Pulling corner straightening. Verify `spawn`, every `portal` arrival coordinate, and every wild pet spawn point sits cleanly on `obs_alpha == 0` and stays above `MinFootY = -4.55` (clear of the bottom Flash ControlBar).
 - **BGM Discipline**: Every map sets `bgmAsset` in `world-maps.json`. `WorldBgmPlayer` automatically stops world BGM when `BattleSandbox` loads and resumes from cache when returning to `WorldScene`—never add separate rogue `AudioSource` BGM players.
 
-### Layer 2: Dynamic Scene FX & Foreground Occlusion
+### Layer 2: Dynamic Scene FX, Official 4-Layer Depth Sort (`WorldDepthSort`) & Foreground Occlusion
+- **Official 4-Layer Depth Banding (ZERO `SortingGroup` Mixing!)**: All world renderers MUST use pure `Renderer.sortingOrder` managed by `WorldDepthSort` (stride 80, **never** mix URP 2D `SortingGroup` with bare `SpriteRenderer`):
+  - `Background (-300..-61)` → `GroundMarker (-50)` → `Overlap Dynamic Y-Sort (0..25679)` (unifies player paperdoll, flying ground-projection point, follow pet, Qiqi, wild pets, NPCs, and map dynamic/static `overlap` props) → `Foreground (28000)` → `TopFX (29000+)`.
 - When a Flash scene SWF contains animated background/overlap props (doors, bells, water, lights, lanterns, shop machines), bake a clean static `maps/fx/<id>/plate.png` (without frame-1 FX ghosts) + trimmed 2× atlases (`fx_*.png`) + `manifest.json` (`25fps` or native stage fps, original Flash depth ordering, `blendMode=8` mapped to additive).
 - Point `world-maps.json` `bgAsset` to `maps/fx/<id>/plate.png` and register `<id>` in `WorldMapController.HasSceneFx(...)` / `LoadMap` / `LoadMapSliced`.
 - If foreground structures occlude walking characters, export a transparent 2× `maps/fx/<id>/foreground.png`; `WorldMapController.TryMountForeground` mounts it automatically above the player.
@@ -115,5 +117,5 @@ Every interactive prop or NPC uses two runtime sprites loaded by `WorldLoopHost.
    ```
    Confirm `0` missing files, `0` unwalkable spawn/wild-pet points, `0` broken sign pairs, and `0` missing wild-pet unit packs.
 2. Visually inspect any new sign/NPC/wild-pet QA composite (via isolated `research` subagent in Antigravity to obey image context hygiene).
-3. If any C# or config was touched, run `verify_unity_build.ps1` (from `aoqi-codex-and-verify`) and confirm 5 assemblies compile cleanly + `failed=0`.
+3. If any C# or config was touched, run `python "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-codex-and-verify/scripts/verify_unity_build.py"` (cross-platform; Windows also supports `.ps1`) and confirm all 5 assemblies compile cleanly + `failed=0`.
 4. Run `git status --short` and verify zero files under `LocalAssets/` or `ExternalData/` are tracked.

@@ -115,11 +115,13 @@
 
 ---
 
-## 7. 实施进度与路线 B 衔接
+## 7. 实施进度与剩余打磨项
 
 1. **P0（已完成）**：对齐 `SingalLocator_default` 九宫格坐标与透视缩放 + 移除战斗中脚下脉冲发光圆环 + 近战 `jumpTo` 疾闪 + 闪避 `slideBackward` 后撤 + 飘字血条避让 + `NumberGray` 弱效灰字 + `DeathWing` + 官方 `pos` 锚点。
-2. **P1（已完成并完成 4× MSAA 高清字样与 960×560 舞台锁定播片修复）**：废除全员立绘条幅，落地官方 **T1–T5 五级大招演出**（头顶 `EffectName` + `Effect10002/10003` 蓄力 + 按表黑屏/清场 + 诺亚/洛萨/帝释天/龙炎/黄金圣龙/碎空终结者/星格 7 套原版专属 `battlemovie`）+ 暴击/连击 `RedScreenRes` 红边闪屏与随机角震屏 + `bubble` 多段拆伤与 `MultiHitEffectUI` 连击播报。
-3. **路线 B · Stage 3（表现层 5 模块重构 + 正式战场大瘦身 + P2 `RoundRes` 顶栏）**：在路线 B 数值底座（Stage 1–2）落地之后，先完成下方第 8 节的架构解耦与画面瘦身，再接入官方 `RoundRes` 顶栏出手顺序 UI。
+2. **P1（已完成）**：废除全员立绘条幅，落地官方 **T1–T5 五级大招演出**（头顶 `EffectName` + `Effect10002/10003` 蓄力 + 按表黑屏/清场 + 诺亚/洛萨/帝释天/龙炎/黄金圣龙/碎空终结者/星格 7 套原版专属 `battlemovie`）+ 暴击/连击 `RedScreenRes` 红边闪屏与随机角震屏 + `bubble` 多段拆伤与 `MultiHitEffectUI` 连击播报。
+3. **Stage 3 表现层解耦与体验抛光（大部已完成）**：
+   - **已落地**：显式分层 `BattleStageLayers`、按事件组织演出的 `BattleCastPlan`、独立浮动反馈通道 `BattleFeedbackPresenter` + `BattleFeedbackLayout`（配套资产总控台「战斗表现调校」实时拖拽写回 `Resources/BattleFeedbackLayout.json`）、动作高度自适应校准（`measure_battle_motion.py`）、战斗加载样式切换模态窗口（`SceneLoadingOverlay`）、画面设置模态窗口（`DisplaySettingsModal`）与单体首领中央偏下构图（`IsBossEncounter`）。
+   - **剩余待做**：官方 `RoundRes` 顶栏出手顺序队列动画完善与正式战斗中进一步收口调试入口。
 
 ---
 
