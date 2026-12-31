@@ -24,7 +24,7 @@ namespace Aoqi.Runtime.World
         readonly Dictionary<int, PaperdollSkinMeta> skins = new();
         readonly Dictionary<float[], Sprite> cells = new();
         readonly Dictionary<string, Texture2D> textures = new();
-        readonly Dictionary<(Texture2D, Rect, Vector2, float), Sprite> sprites = new();
+        readonly Dictionary<(Texture2D, Rect, Vector2, float, Vector4), Sprite> sprites = new();
         readonly Dictionary<string, Strip> strips = new();
         string root;
         PaperdollCatalog catalog;
@@ -39,6 +39,13 @@ namespace Aoqi.Runtime.World
                 if (File.Exists(path)) catalog = PaperdollCatalogReader.Parse(File.ReadAllText(path));
                 return catalog;
             }
+        }
+
+        public string ReadText(string relativePath)
+        {
+            if (Catalog == null || string.IsNullOrEmpty(relativePath)) return null;
+            string full = Path.Combine(root, relativePath);
+            return File.Exists(full) ? File.ReadAllText(full) : null;
         }
 
         public PaperdollSkinMeta Skin(int id)
@@ -60,16 +67,17 @@ namespace Aoqi.Runtime.World
         }
 
         // Rect uses top-left PNG coordinates. Pivot uses Unity normalized coordinates.
-        public Sprite Slice(string path, Rect? rect = null, Vector2? pivot = null, float ppu = 100f)
+        public Sprite Slice(string path, Rect? rect = null, Vector2? pivot = null, float ppu = 100f, Vector4? border = null)
         {
             var tex = Texture(path);
             if (!tex) return null;
             Rect r = rect ?? new Rect(0, 0, tex.width, tex.height);
             r.y = tex.height - r.y - r.height;
             var anchor = pivot ?? Vector2.one * .5f;
-            var key = (tex, r, anchor, ppu);
+            var pad = border ?? Vector4.zero;
+            var key = (tex, r, anchor, ppu, pad);
             if (!sprites.TryGetValue(key, out var sprite))
-                sprites[key] = sprite = Sprite.Create(tex, r, anchor, ppu, 0, SpriteMeshType.FullRect);
+                sprites[key] = sprite = Sprite.Create(tex, r, anchor, ppu, 0, SpriteMeshType.FullRect, pad);
             return sprite;
         }
 

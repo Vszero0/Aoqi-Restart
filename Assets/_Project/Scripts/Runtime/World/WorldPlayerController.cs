@@ -209,11 +209,6 @@ namespace Aoqi.Runtime.World
             WorldMagicShootFx.Launch(assets, card, origin, worldTarget);
         }
 
-        public void PlayMood(int moodId)
-        {
-            if (view) view.PlayMood(moodId);
-        }
-
         public bool TryToggleFlying(out string msg)
         {
             msg = "纸片人资源未就绪。";

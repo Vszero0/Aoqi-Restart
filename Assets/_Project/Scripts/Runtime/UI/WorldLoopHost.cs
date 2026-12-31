@@ -168,7 +168,7 @@ namespace Aoqi.Runtime.UI
                 actions.Bind(stageRoot, dock, playerCtrl, cnFont);
                 var card = stageRoot.gameObject.AddComponent<UserCardPanelController>();
                 card.Bind(actions, playerCtrl, maps, cache);
-                dock.gameObject.AddComponent<UserCardDockMenu>().Bind(dock, cache, actions);
+                dock.gameObject.AddComponent<UserCardDockMenu>().Bind(dock, cache, cnFont, actions, hud);
                 hud.BindUserCard(card, actions);
             }
 

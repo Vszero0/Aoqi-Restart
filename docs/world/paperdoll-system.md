@@ -1,7 +1,7 @@
 # 人物纸片人系统设计定稿 (`paperdoll-system.md`)
 
 > **文档状态**：Phase 1 已实装验收（通过 `PaperdollSystemTests` 7 项单测）；Phase 2（2012 服装店购买与成就/挑战解锁途径）待后续接入。  
-> 本页记录 `Aoqi-Restart` **人物纸片人、大世界移动/飞行/坐骑 V1/施法与表情、身边奇奇与跟随精灵、人物面板（方案 A）**的设计口径、数据契约与现役模块落点。
+> 本页记录 `Aoqi-Restart` **人物纸片人、大世界移动/飞行/坐骑 V1/施法动作、身边奇奇与跟随精灵、人物面板（方案 A）**的设计口径、数据契约与现役模块落点。
 
 ---
 
@@ -9,13 +9,14 @@
 
 1. **魔模口径**：**始终采用初代经典魔模（`ClothesModelType.CLASSICAL_MODEL = 0`）**，素体为 `a000002`（官方阴影）、`a000005`（打底衫）、`a000006`（头）、`a000007`（身体与双臂）。不引入二代潮流魔模。
 2. **坐骑口径**：**始终采用初代坐骑 V1（`skin/a10xxxx.swf`，27 只经典可骑乘精灵）**，直接复用纸片人 63 层渲染管线的 `QI_CHONG__QIAN (10)` 与 `QI_CHONG__HOU (58)` 前后双层夹住人物骑乘动作（Row 6/7）。
-3. **人物面板选型**：**方案 A — 官方 `usercard_skin_1.swf`（「经典形象」）三层减法改造**，挂载在主城底栏 **「人物」(`btn_usercard`)**。
-   - **左侧舞台**：使用与大世界完全同源的 **实时动态纸片人**（支持切换方向、站/走/飞/骑/施法预览，并可同屏预览身边奇奇与跟随精灵）。
-   - **右侧页签**：收口为单机 5 大页签：**① 档案 ② 装扮 ③ 坐骑 ④ 伙伴（奇奇+跟随宠） ⑤ 背包（道具）**。
-4. **飞行、施法与表情（官方「人物」悬停子菜单 + 动作面板）**：
-   - 悬停底栏「人物」(`btn_usercard`) 弹出官方样式竖排子菜单 `UserCardDockMenu`（对齐 `PetDockMenu`）：
-     - **「动作」**（官方 `shoot_res.swf` 白色手套图标）：打开 1:1 官方明黄 **动作面板 (`ShootPanel`)**，含 **`[1] 飞行`**（及双形态翅膀的 **`形态1` / `形态2`** 切换）+ **`[2]–[5]` 施展魔法**（火球/冰晶/水弹/金羽飞箭，点击进入瞄准光标，点击场景触发人物 Row 4/5 施法动作并发射官方 `shooteffectservice_res.swf` 弹道与命中特效）。
-     - **「表情」**：打开 7 格官方大世界头顶表情栏（`moodview/view1..7`），在人物头顶播放气泡动画。
+3. **人物面板选型**：**方案 A — 官方 `usercard_skin_1.swf`（「经典形象」）1:1 Stage-Space (`1920×1120`) 三层减法改造**，挂载在主城底栏 **「人物」(`btn_usercard`)**。
+   - **官方美术还原**：全套采用 `usercard_skin_1.swf` 2× MSAA 切图（`Avatar_1` 环形舞台、`AvatarView_1` 底部昵称胶囊、`ChangeNamePen_1` 金币/钻石栏、`spSkin` 磨砂抽屉、右侧 5 枚官方竖排页签 `53×128`、官方 `slot_off/on` 电光蓝高亮格、官方关闭/翻页箭头/复选框/下拉筛选条与「一键脱下」按钮，彻底去除自制扁平色块面板）。
+   - **左侧舞台**：使用与大世界完全同源的 **实时动态纸片人**（锚定官方 `avatarContainer (634, 756)`，支持官方箭头四向旋转、底部紧凑暗色玻璃条切换站/走/飞/骑/施法与伙伴同屏预览）。
+   - **右侧页签**：收口为单机 5 大页签：**① 信息 ② 服装（含套装/单件复选框、真实下拉筛选与一键脱下） ③ 坐骑 ④ 伙伴（奇奇+跟随宠） ⑤ 背包（道具）**。
+4. **飞行与施法动作（官方「人物」悬停子菜单 + 动作面板，已移除大世界表情栏）**：
+   - 悬停底栏「人物」(`btn_usercard`) 弹出与 `PetDockMenu` / `TacticsDockMenu` 完全一致的竖排子菜单 `UserCardDockMenu`（`Width=124, Height=216, Upper=114`，`139×112` 官方白色手套 + 微软雅黑粗体「动作」+ 青色光晕 Hover 与 `1.0↔1.1×` 平滑缩放）：
+     - **「动作」**：打开 1:1 官方 `shoot_res.swf` 明黄 **动作面板 (`ShootPanel`, `385×281`)**（已剥离 `ScalingGrid` 消除九宫格接缝，保留 10 格白底圆角槽与底部 `< 1/1 >` 翻页条），含 **`[1] 飞行`**（及双形态翅膀的 **`形态1` / `形态2`** 切换）+ **`[2]–[5]` 施展魔法**（官方首发 4 卡：`card1` 火球 / `card2` 冰晶 / `card6` 水弹 / `card9` 金羽飞箭 + 官方 `mcQuickKey` 数字徽章 `2..5`，点击进入瞄准光标，点击场景触发人物 Row 4/5 施法动作并发射官方 `shooteffectservice_res.swf` 弹道与命中特效）。
+     - 已按评审口径**移除「表情」子菜单与头顶表情栏**。
    - **飞行规则**：穿戴任意可飞行装扮（`canFly == true`）后可通过动作面板 `[1]` 或快捷键 `1`/`F` 起飞/降落；**飞行态可直线飞越地面地形障碍**（跳过 A* 障碍判定），在室内禁飞场景（`pet_hospital`、`stargod_hall`、`pet_center`、`itemshop` 等 `noFlyMaps`）自动降落并禁止起飞。
    - **速度与互斥**：步行基础速度 `4.0`（`1.0×`）/ 飞行 `1.25×`（`5.0`）/ V1 坐骑 `1.35×`（`5.4`）；飞行与骑乘互斥（上马自动降落，起飞自动下马）。不实现原地坐下。
    - **清晰度、脚部锚点与官方名牌**：全部 356 套 1× 皮肤已离线 2× xBR 边缘保持高清化（`scale = 2`，`ppu = 200` 匹配 1920×1120 舞台 1:1 像素密度）；主角坐标原点严格对齐双脚落地中心 `(0, 0)`，挂接官服 `play_res.swf` 蓝星脚底光圈 `SelectedSymbol` 与双脚正下方黑字白描边昵称。
@@ -72,10 +73,9 @@ public sealed class PaperdollSaveData
 |---|---|
 | `paperdoll/paperdoll_catalog.json` | 全量 Phase 1 精选包元数据（33 经典套装、18 翅膀/飞行器、5 豪车、27 只 V1 坐骑含 `linkedUnitId`/`officialPetId`、10 套奇奇、143 只名册跟随宠、4 魔法卡、7 表情、禁飞地图与移速倍率） |
 | `paperdoll/skins/aXXXXXX.{png,json}` | 单个官方 Flash 皮肤的紧凑图集与精确 `parts[{no, pos(0..62), rows[row][col]=[sx,sy,sw,sh,ox,oy]}]`（遵循官方 `ClothPartBitmap` 10 行动作表与 63 层 `SkinPosInfo`） |
-| `paperdoll/ui/usercard/*.png` | 2× MSAA 官方 `usercard_skin_1` 方案 A 面板切图 |
-| `paperdoll/ui/action/*.png` | 2× MSAA 底栏人物悬停菜单、`ShootPanel`、飞行/形态按钮、`card_1..4` 魔法图标与瞄准光标 |
+| `paperdoll/ui/usercard/*.{png,json}` | 2× MSAA 官方 `usercard_skin_1` 1:1 Stage-Space 切图与 `usercard_layout.json` 精确坐标 |
+| `paperdoll/ui/action/*.{png,json}` | 2× MSAA 底栏「动作」悬停图（139×112 正常/悬停）、1:1 `ShootPanel` 切图、`shoot_layout.json`、`qkey_2..5`、`card_1..4`（官服 1/2/6/9 卡）与瞄准光标 |
 | `paperdoll/vfx/shoot/*.{png,json}` | 2× MSAA 官方 4 系魔法弹道与命中爆裂帧带 |
-| `paperdoll/vfx/mood/*.{png,json}` | 2× MSAA 官方 7 款头顶表情帧带 |
 
 ---
 
@@ -85,10 +85,10 @@ public sealed class PaperdollSaveData
 |---|---|---|
 | `Aoqi.Data` | `SaveProfileModels.cs`、`PaperdollModels.cs`、`PaperdollService.cs`、`WorldGridPathfinder.cs`、`WorldDepthSort.cs` | 存档字段与迁移、目录加载、穿脱槽位冲突处理（按 `SkinPosInfo` 覆盖替换）、坐骑/飞行互斥、拥有精灵自动解锁 V1 坐骑、一键解锁演示包、`120×70` 直线/拐点拉直寻路与四层 Y-Sort 排序算法 |
 | `Aoqi.Runtime` | `Runtime/World/PaperdollAssetStore.cs` | 懒加载并缓存 `paperdoll_catalog.json`、`skins/aXXXXXX.{png,json}`、`ui/*`、`vfx/*`，`OnDestroy` 严格释放动态纹理与 Sprite |
-| `Aoqi.Runtime` | `Runtime/World/WorldPaperdollView.cs` | 多层 `SpriteRenderer` 纸片人渲染器（按 `SkinPosInfo 62→0` 排序、10 行动作表站/走/施法/骑/飞、4 向翻转、飞行浮空起伏与阴影分离、头顶 `mood` 气泡播放） |
+| `Aoqi.Runtime` | `Runtime/World/WorldPaperdollView.cs` | 多层 `SpriteRenderer` 纸片人渲染器（按 `SkinPosInfo 62→0` 排序、10 行动作表站/走/施法/骑/飞、4 向翻转、飞行浮空起伏与阴影分离） |
 | `Aoqi.Runtime` | `Runtime/World/WorldCompanionLayer.cs` | 大世界双伙伴同屏跟随层（肩侧漂浮奇奇 + 身后慢速跟随精灵，自动随 `PrologueStep >= HospitalHeal` 刷出奇奇） |
 | `Aoqi.Runtime` | `Runtime/World/WorldMagicShootFx.cs`、`WorldGroundMoveMarker.cs`、`Runtime/UI/MouseClickRippleEffect.cs` | 4 系魔法弹道与命中爆裂 VFX、地面暖金双弧移动落点指针与通用 UI 点击晶蓝星尘反馈 |
 | `Aoqi.Runtime` | `Runtime/World/WorldPlayerController.cs` | 接入 `WorldPaperdollView`、平滑 4 向行走、飞行直线穿障 + 禁飞场景降落、1.0/1.25/1.35 移速倍率、施法瞄准与触发 |
-| `Aoqi.Runtime` | `Runtime/UI/UserCardDockMenu.cs`、`WorldActionPopupController.cs`、`UserCardPanelController.cs` | 底栏「人物」悬停子菜单（「动作」「表情」）、1:1 明黄 `ShootPanel`（`[1]` 飞行/形态 + `[2]–[5]` 施法）+ 7 格表情浮窗、方案 A「人物」面板（左动态纸片人舞台 + 右 5 页签：档案 / 装扮 / 坐骑 / 伙伴 / 道具背包） |
+| `Aoqi.Runtime` | `Runtime/UI/UserCardDockMenu.cs`、`WorldActionPopupController.cs`、`UserCardPanelController.cs` | 底栏「人物」悬停子菜单（仅保留「动作」，风格与 `PetDockMenu` 1:1 一致）、1:1 官方明黄 `ShootPanel`（`[1]` 飞行/形态 + `[2]–[5]` 施法）、1:1 官方 `usercard_skin_1` 人物面板（左动态纸片人舞台 + 右 5 页签：信息 / 服装 / 坐骑 / 伙伴 / 背包） |
 | `Aoqi.Runtime` | `Runtime/UI/MainHudController.cs`、`PetBagPanelController.cs`、`WorldLoopHost.cs`、`PrologueDirector.cs` | 绑定底栏 `btn_usercard`、ESC 演示解锁按钮、V1 背包「跟随/骑乘」按钮、Beat 4 奇奇自动刷出与 ESC 层级关闭栈 |
 | `Aoqi.Tests.EditMode` | `Tests/EditMode/PaperdollSystemTests.cs` | 7 项纯逻辑单测：存档迁移与 Beat 4 奇奇触发、穿脱槽位与脱翼降落、飞行/坐骑互斥与禁飞检查、拥有精灵解锁坐骑与放生清跟随、演示全解锁去重、`WorldGridPathfinder` 拉直寻路与 `WorldDepthSort` 四层排序 |

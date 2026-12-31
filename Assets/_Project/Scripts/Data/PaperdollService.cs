@@ -47,6 +47,15 @@ namespace Aoqi.Data
             return changed;
         }
 
+        public static bool UnequipAllClothes(PlayerSaveProfile save)
+        {
+            var data = save.Paperdoll;
+            if (data.EquippedClothIds.Count == 0 && !data.IsFlying) return false;
+            data.EquippedClothIds.Clear();
+            data.IsFlying = false;
+            return true;
+        }
+
         public static bool HasFlyingGear(PlayerSaveProfile save, PaperdollCatalog catalog) =>
             catalog.Items.Exists(i => i.CanFly && save.Paperdoll.EquippedClothIds.Contains(i.Id));
 

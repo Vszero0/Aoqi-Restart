@@ -49,11 +49,9 @@ namespace Aoqi.Runtime.World
         PaperdollAssetStore store;
         PaperdollSaveData data;
         Motion motion;
-        float elapsed, moodTime;
+        float elapsed;
         int currentBaseOrder = int.MinValue;
         SpriteRenderer footRing;
-        SpriteRenderer mood;
-        PaperdollAssetStore.Strip bubble;
         bool back;
         bool right;
 
@@ -80,7 +78,6 @@ namespace Aoqi.Runtime.World
             if (currentBaseOrder == baseOrder) return;
             currentBaseOrder = baseOrder;
             if (footRing) footRing.sortingOrder = baseOrder + WorldDepthSort.FootRingOffset;
-            if (mood) mood.sortingOrder = baseOrder + WorldDepthSort.MoodOffset;
             for (int pos = 0; pos < layers.Length; pos++)
             {
                 if (layers[pos]) layers[pos].sortingOrder = baseOrder + LocalLayerOffset(pos);
@@ -102,15 +99,6 @@ namespace Aoqi.Runtime.World
             motion = Motion.Shoot;
             elapsed = 0f;
             Tick(false, Vector2.zero, 0f);
-        }
-
-        public void PlayMood(int id)
-        {
-            var def = store.Catalog.Moods.Find(m => m.Id == id);
-            if (def == null) return;
-            bubble = store.Frames(def.Asset);
-            moodTime = 0f;
-            if (!mood) mood = CreateLayer("Mood", WorldDepthSort.MoodOffset);
         }
 
         SpriteRenderer CreateLayer(string label, int localOffset)
@@ -159,18 +147,6 @@ namespace Aoqi.Runtime.World
 
             if (footRing)
                 footRing.transform.localScale = new Vector3(right ? -1f : 1f, 1f, 1f);
-
-            if (bubble == null) return;
-            moodTime += dt;
-            mood.transform.localPosition = Vector3.up * (1.32f + lift);
-            mood.transform.localScale = new Vector3(right ? -0.5f : 0.5f, 0.5f, 1f);
-            mood.color = new Color(1f, 1f, 1f, Mathf.Clamp01((2.8f - moodTime) / 0.4f));
-            mood.sprite = bubble.At(moodTime);
-            if (moodTime >= 2.8f)
-            {
-                mood.sprite = null;
-                bubble = null;
-            }
         }
     }
 }
