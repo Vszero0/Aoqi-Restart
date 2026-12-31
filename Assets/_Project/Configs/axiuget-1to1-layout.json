@@ -1,0 +1,84 @@
+{
+  "stageWidth": 1920,
+  "stageHeight": 1120,
+  "assetPrefix": "ui/challenges/axiuget/",
+  "nodes": {
+    "bg_main": {
+      "png": "bg_main.png",
+      "x": -17,
+      "y": -48,
+      "w": 1939,
+      "h": 1199
+    },
+    "btn_close": {
+      "png": "btn_close.png",
+      "x": 1838,
+      "y": 45,
+      "w": 53,
+      "h": 51
+    },
+    "btn_pk": {
+      "png": "btn_pk.png",
+      "x": 1297,
+      "y": 601,
+      "w": 203,
+      "h": 68
+    },
+    "mc_has_pk": {
+      "png": "mc_has_pk.png",
+      "x": 1315,
+      "y": 382,
+      "w": 430,
+      "h": 299
+    },
+    "btn_claim": {
+      "png": "btn_claim.png",
+      "x": 761,
+      "y": 863,
+      "w": 394,
+      "h": 143
+    },
+    "btn_story": {
+      "png": "btn_story.png",
+      "x": 420,
+      "y": 356,
+      "w": 306,
+      "h": 289
+    },
+    "bg_hint": {
+      "png": "bg_hint.png",
+      "x": 305,
+      "y": 225,
+      "w": 1259,
+      "h": 681
+    },
+    "btn_hint_close": {
+      "png": "btn_hint_close.png",
+      "x": 1431,
+      "y": 262,
+      "w": 45,
+      "h": 45
+    },
+    "btn_hint_go": {
+      "png": "btn_hint_go.png",
+      "x": 1037,
+      "y": 727,
+      "w": 274,
+      "h": 86
+    },
+    "bg_story_comic": {
+      "png": "bg_story_comic.png",
+      "x": -55,
+      "y": -2,
+      "w": 2022,
+      "h": 1127
+    },
+    "btn_story_close": {
+      "png": "btn_story_close.png",
+      "x": 1797,
+      "y": 0,
+      "w": 98,
+      "h": 73
+    }
+  }
+}

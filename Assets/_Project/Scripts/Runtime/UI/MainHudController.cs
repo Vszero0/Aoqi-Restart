@@ -79,8 +79,7 @@ namespace Aoqi.Runtime.UI
         [SerializeField] Button sysSwitchSaveButton;
         [SerializeField] Button sysDemoGrantButton;
         DisplaySettingsModal displaySettingsModal;
-        BattleLoadingStyleModal battleLoadingStyleModal;
-        TMP_Text sysBattleStyleBtnLabel;
+        PreBattlePrepModal preBattlePrepModal;
         RectTransform cachedStageRt;
 
         internal bool IsTacticsOpen => tacticsPanel != null && tacticsPanel.IsOpen;
@@ -357,7 +356,7 @@ namespace Aoqi.Runtime.UI
             {
                 if (worldLoopHost == null || (systemMenuRoot != null && systemMenuRoot.activeSelf)
                     || (displaySettingsModal != null && displaySettingsModal.IsOpen)
-                    || (battleLoadingStyleModal != null && battleLoadingStyleModal.IsOpen)
+                    || (preBattlePrepModal != null && preBattlePrepModal.IsOpen)
                     || (modalRoot != null && modalRoot.activeSelf) || (rewardModal != null && rewardModal.IsOpen)) return;
                 bool quest = Input.GetKeyDown(KeyCode.J);
                 if (!quest && !Input.GetKeyDown(KeyCode.P)) return;
@@ -374,9 +373,9 @@ namespace Aoqi.Runtime.UI
                 return;
             }
 
-            if (battleLoadingStyleModal != null && battleLoadingStyleModal.IsOpen)
+            if (preBattlePrepModal != null && preBattlePrepModal.IsOpen)
             {
-                battleLoadingStyleModal.Close();
+                preBattlePrepModal.Close();
             }
             else if (displaySettingsModal != null && displaySettingsModal.IsOpen)
             {
@@ -453,7 +452,6 @@ namespace Aoqi.Runtime.UI
         void OnDestroy()
         {
             StageAspectLock.OnViewportChanged -= SyncWorldHotspotProjection;
-            SceneLoadingOverlay.OnBattleStyleChanged -= RefreshSysBattleStyleButtonLabel;
             if (mapNameBadgeMaterial != null)
             {
                 Destroy(mapNameBadgeMaterial);
@@ -569,13 +567,21 @@ namespace Aoqi.Runtime.UI
             RefreshMovementLock();
         }
 
+        public void OpenPreBattlePrep()
+        {
+            if (preBattlePrepModal == null) return;
+            CloseAuxiliaryOverlays();
+            preBattlePrepModal.Open();
+            RefreshMovementLock();
+        }
+
         void CloseAuxiliaryOverlays()
         {
             SetSystemMenuOpen(false);
             if (displaySettingsModal != null && displaySettingsModal.IsOpen)
                 displaySettingsModal.Close();
-            if (battleLoadingStyleModal != null && battleLoadingStyleModal.IsOpen)
-                battleLoadingStyleModal.Close();
+            if (preBattlePrepModal != null && preBattlePrepModal.IsOpen)
+                preBattlePrepModal.Close();
             if (mapOverlayController != null && mapOverlayController.IsOpen)
                 mapOverlayController.SetOpen(false);
             CloseActivePhase2Panels();
@@ -712,7 +718,7 @@ namespace Aoqi.Runtime.UI
                 font,
                 RefreshMovementLock);
 
-            battleLoadingStyleModal = BattleLoadingStyleModal.Create(
+            preBattlePrepModal = PreBattlePrepModal.Create(
                 stageRt,
                 panelImg != null ? panelImg.sprite : null,
                 panelImg != null ? panelImg.pixelsPerUnitMultiplier : 1.35f,
@@ -736,6 +742,10 @@ namespace Aoqi.Runtime.UI
                 return btn;
             }
 
+            // Clean up legacy ESC battle-loading button if serialized or cached; entry now lives in Tactics hover submenu!
+            var legacyBattleBtn = sysPanel.Find("BtnSysBattleLoadingStyle");
+            if (legacyBattleBtn != null) Destroy(legacyBattleBtn.gameObject);
+
             var displayBtn = CloneSysButton("BtnSysDisplaySettings", "画面设置", () =>
             {
                 SetSystemMenuOpen(false);
@@ -743,53 +753,25 @@ namespace Aoqi.Runtime.UI
                 RefreshMovementLock();
             });
 
-            var battleStyleBtn = CloneSysButton("BtnSysBattleLoadingStyle", BuildBattleStyleButtonCaption(), () =>
-            {
-                SetSystemMenuOpen(false);
-                battleLoadingStyleModal?.Open();
-                RefreshMovementLock();
-            });
-            sysBattleStyleBtnLabel = battleStyleBtn != null ? battleStyleBtn.GetComponentInChildren<TMP_Text>(true) : null;
-            if (sysBattleStyleBtnLabel != null)
-            {
-                sysBattleStyleBtnLabel.enableAutoSizing = true;
-                sysBattleStyleBtnLabel.fontSizeMin = 17f;
-                sysBattleStyleBtnLabel.fontSizeMax = 24f;
-            }
-            SceneLoadingOverlay.OnBattleStyleChanged -= RefreshSysBattleStyleButtonLabel;
-            SceneLoadingOverlay.OnBattleStyleChanged += RefreshSysBattleStyleButtonLabel;
-
             var quitBtn = CloneSysButton("BtnSysQuitGame", "退出游戏", () => Application.Quit());
 
-            var ordered = new List<Button> { sysResumeButton, displayBtn, battleStyleBtn, sysSaveButton };
+            var ordered = new List<Button> { sysResumeButton, displayBtn, sysSaveButton };
             if (sysDemoGrantButton != null) ordered.Add(sysDemoGrantButton);
             if (sysSwitchSaveButton != null) ordered.Add(sysSwitchSaveButton);
             ordered.Add(quitBtn);
 
-            float step = ordered.Count >= 7 ? 68f : 76f;
-            float btnH = ordered.Count >= 7 ? 58f : 64f;
-            float panelH = 186f + ordered.Count * step;
+            float step = 76f;
+            float panelH = 192f + ordered.Count * step;
             sysPanel.sizeDelta = new Vector2(560f, panelH);
             float startY = (ordered.Count - 1) * step * 0.5f - 22f;
             for (int i = 0; i < ordered.Count; i++)
             {
                 if (ordered[i] != null && ordered[i].transform is RectTransform rt)
                 {
-                    rt.sizeDelta = new Vector2(416f, btnH);
+                    rt.sizeDelta = new Vector2(400f, 64f);
                     rt.anchoredPosition = new Vector2(0f, startY - i * step);
                 }
             }
-        }
-
-        static string BuildBattleStyleButtonCaption()
-        {
-            return $"战斗加载：{SceneLoadingOverlay.GetActiveBattleStyleDisplayName()}";
-        }
-
-        void RefreshSysBattleStyleButtonLabel(string _)
-        {
-            if (sysBattleStyleBtnLabel != null)
-                sysBattleStyleBtnLabel.text = BuildBattleStyleButtonCaption();
         }
 
         void HandleMapChanged(WorldMapDef map)
@@ -847,7 +829,7 @@ namespace Aoqi.Runtime.UI
             if (playerController == null) return;
             bool blocked = (worldLoopHost != null && worldLoopHost.HasAnyOpenOverlay)
                         || (displaySettingsModal != null && displaySettingsModal.IsOpen)
-                        || (battleLoadingStyleModal != null && battleLoadingStyleModal.IsOpen)
+                        || (preBattlePrepModal != null && preBattlePrepModal.IsOpen)
                         || (modalRoot != null && modalRoot.activeSelf)
                         || (systemMenuRoot != null && systemMenuRoot.activeSelf)
                         || (mapOverlayController != null && mapOverlayController.IsOpen)

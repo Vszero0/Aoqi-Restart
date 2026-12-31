@@ -24,13 +24,14 @@ namespace Aoqi.Data
 
     public static partial class BattleSaveBridge
     {
-        // Default campaign entry: build both teams from the v1 snapshot, run the 400-cell matrix
+        // Default campaign entry: build both teams from the v1 snapshot, run the 625-cell matrix
         // engine with all 36 potentials, then adapt the result into the legacy presentation stream.
         public static PreparedBattleV1 BuildCampaignV1(PlayerSaveProfile save, UnitCatalog catalog,
             BattleRuleSetV1 v1, PetProgressionConfig cfg, string formationA, string formationB,
             IReadOnlyList<string> teamAPetInstanceIds, IReadOnlyList<int> teamAUnitIds,
             IReadOnlyList<int> teamBUnitIds, IReadOnlyList<int> teamBLevels, uint seed,
-            IReadOnlyList<bool> teamBIsBoss = null, IReadOnlyList<int> teamBBossHpMultiplierBP = null)
+            IReadOnlyList<bool> teamBIsBoss = null, IReadOnlyList<int> teamBBossHpMultiplierBP = null,
+            IReadOnlyList<int> teamALevels = null, bool isTrialDuel = false)
         {
             var data = v1.Data;
             var cellsA = data.FormationCells[formationA];
@@ -39,6 +40,16 @@ namespace Aoqi.Data
             var carrierA = new List<UnitSpec>();
             for (int i = 0; i < teamAUnitIds.Count; i++)
             {
+                if (isTrialDuel)
+                {
+                    int unit = teamAUnitIds[i];
+                    if (unit == 0) continue;
+                    int levelA = teamALevels[i];
+                    var allySpec = new UnitSpec(i + 1, unit);
+                    carrierA.Add(allySpec);
+                    deployA.Add(Synthetic(data, catalog, allySpec, cellsA[i], levelA, "a"));
+                    continue;
+                }
                 var pet = save.FindPet(teamAPetInstanceIds[i]);
                 int id = pet?.UnitId ?? teamAUnitIds[i];
                 if (id == 0 || pet == null || pet.CurrentHp == 0) continue;

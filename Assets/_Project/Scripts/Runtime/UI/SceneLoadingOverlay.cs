@@ -8,6 +8,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using UnityEngine.Video;
 
 namespace Aoqi.Runtime.UI
 {
@@ -26,36 +27,26 @@ namespace Aoqi.Runtime.UI
         public int PlayerGenderOverride;
     }
 
-    public sealed class BattleLoadingStyleInfo
-    {
-        public string StyleId;
-        public int Order;
-        public string DisplayName;
-        public string Subtitle;
-        public string ThumbFullPath;
-    }
-
     /// <summary>
     /// Persistent full-screen async scene & battle preload overlay (DontDestroyOnLoad):
     ///   - World Mode (Title <-> World, Intra-World Map Switch, Battle -> World):
     ///       4K P001 Floating Aoqi Sky-City backdrop + Official LoadingSpriteWithoutCancle_Res progress bar
-    ///       + 2x MSAA animated Pet XiaoNuo chasing the rolling red apple (18-frame loop gliding 0%->100%).
-    ///   - Battle Mode (World -> Battle, In-Sandbox Preload, and ESC-Menu Live Preview):
-    ///       100% authentic Official Flash BattleLoadingStyle 4-layer 960x560 stage architecture:
-    ///         Layer 1 (depth=1):   mcBackground clean full-stage arena backdrop (zero placeholder text)
-    ///         Layer 2 (depth=9/11): spLAvatar (170,395) Player Boy/Girl Aoqi sprite vs spRAvatar (790,395) Enemy/Boss
-    ///         Layer 3 (depth=17):  mcVs transparent multi-frame foreground VS explosion animation ON TOP of avatars
-    ///         Layer 4 (depth=76+): Style-specific official mcprogress bar + crisp Chinese progress & classic tips
-    ///       * Default style: "style_01" (最初的战斗), with all 15 official Flash styles one-click swappable in ESC menu.
+    ///       + 2x MSAA animated runner (default: Pet XiaoNuo chasing rolling red apple 0%->100%).
+    ///   - Battle Mode (World -> Battle, In-Sandbox Preload, and Pre-Battle Prep Live Preview):
+    ///       Powered by the unified 5-slot PreBattleLoadoutService:
+    ///         1. Dynamic Battle Loading Poster (ALL 15 official styles as native hardware-decoded 25fps H.264 MP4!
+    ///            All nested Flash animations alive & smooth, crisp fallback frame eliminates black flash.)
+    ///         2. Pre-Battle CardFace slot (currently active: current Boy/Girl Aoqi sprite at official spLAvatar (170,395);
+    ///            right pedestal spRAvatar (790,395) displays enemy/boss lead unit; extensible to custom official cardfaces.)
+    ///         3. Unified decoupled Progress Bar & Runner slot (reuses the polished world loading progress bar +
+    ///            active ProgressRunnerId — currently 2x MSAA XiaoNuo chasing apple — gliding cleanly 0%->100%!)
     ///       * True single-pass relay: 0%->25% SceneManager.LoadSceneAsync + 25%->100% REAL ExternalAssetProvider.PreloadBattle.
-    /// All dynamically created Texture2D/Sprite assets are explicitly tracked and destroyed on reload / OnDestroy().
+    /// All dynamically created RenderTexture / Texture2D / Sprite assets are explicitly released in OnDestroy().
     /// </summary>
     public sealed class SceneLoadingOverlay : MonoBehaviour
     {
-        public const string DefaultBattleStyleId = "style_01";
-        const string BattleStylePrefKey = "Aoqi_BattleLoadingStyleId";
+        public const string DefaultBattleStyleId = PreBattleLoadoutService.DefaultPosterId;
         const string WorldPackRelDir = "ui/loading/world_default";
-        const string BattlePacksRelRoot = "ui/loading/battle";
         const float FlashStageAspect = 960f / 560f;
 
         static readonly string[] WorldLoadingTips =
@@ -64,10 +55,9 @@ namespace Aoqi.Runtime.UI
             "小提示：精灵体力耗尽时，去【精灵医院】即可免费为背包里的全部精灵恢复满体力～",
             "小提示：点击右上角大地图可快速穿梭奥奇城各大主城与野外栖息地！",
             "小提示：不同属性间存在克制关系，针对对手属性调整出战精灵会事半功倍哦～",
-            "小提示：收集更多野生精灵不仅能点亮图鉴，还能解锁丰富的冒险奖励！"
+            "小提示：悬停右下角【战术】按钮打开【战前准备】，可以自由切换 15 套动态海报与 27 套战斗场地！"
         };
 
-        // Classic-era curated official strategy tips from BattleLoadingSprite.as
         static readonly string[] BattleStrategyTips =
         {
             "战斗小贴士：提升精灵等级是提升战斗力最快的方法！",
@@ -78,14 +68,13 @@ namespace Aoqi.Runtime.UI
             "战斗小贴士：阵型总速度决定了敌我双方哪一方抢先出手。",
             "战斗小贴士：巧妙利用属性克制关系，能对对手造成更高伤害哦！",
             "战斗小贴士：在战术面板中升级阵型等级，可以为全队带来可观的属性加成！",
-            "战斗小贴士：优先击破对手阵中攻击力最高的精灵，往往是取胜的关键。"
+            "战斗小贴士：悬停底栏【战术】进入【战前准备】，可随心更换动态战前海报与战斗场地背景！"
         };
 
         [Serializable]
         sealed class WorldLoadingManifest
         {
             public string styleId = "world_default";
-            public string displayName = "浮空奥奇城 · 小诺追苹果";
             public string bgImage = "bg_p001.jpg";
             public string barFrame = "bar_frame.png";
             public string barFill = "bar_fill.png";
@@ -98,129 +87,14 @@ namespace Aoqi.Runtime.UI
             public int runnerCellH = 140;
         }
 
-        [Serializable]
-        public sealed class VsFrameEntry
-        {
-            public string file = "";
-            public float[] rectNorm = { 0f, 0f, 1f, 1f };
-        }
-
-        [Serializable]
-        public sealed class BattleLoadingStyleManifest
-        {
-            public string styleId = DefaultBattleStyleId;
-            public int order = 1;
-            public string displayName = "最初的战斗";
-            public string subtitle = "官方默认经典 · 蓝耀星阵与闪电VS";
-            public string kind = "flash_hd_frames_v3"; // "flash_hd_frames_v3" | "flash_layered_v2"
-            public string bgImage = "bg.jpg";
-            public VsFrameEntry[] vsFrameList;
-            public string vsAtlas = "";
-            public int vsCols = 4;
-            public int vsRows = 3;
-            public int vsFrames = 12;
-            public int vsLoopStartFrame = 6;
-            public float vsFps = 14f;
-            public bool vsLoop = false;
-            public float[] vsRectNorm = { 0f, 0f, 1f, 1f }; // legacy atlas rect
-            public string barFrame = "bar_frame.png";
-            public string barFill = "bar_fill.png";
-            public float[] barRectNorm = { 0.25f, 0.79f, 0.50f, 0.045f }; // [x0, y0, w, h] top-left normalized
-            public float[] leftAvatarNorm = { 170f / 960f, 395f / 560f };
-            public float[] rightAvatarNorm = { 790f / 960f, 395f / 560f };
-            public string thumb = "thumb.jpg";
-            public bool showAvatars = true;
-            public bool showTips = true;
-            public bool showProgressText = true;
-        }
-
         static SceneLoadingOverlay instance;
         public static SceneLoadingOverlay Instance => instance;
         public static bool IsLoading => instance != null && instance.isTransitioning;
         public static bool IsAwaitingBattleRelay => instance != null && instance.isTransitioning && instance.awaitingBattleRelay;
-        public static event Action<string> OnBattleStyleChanged;
 
-        public static string ActiveBattleStyleId
-        {
-            get
-            {
-                string saved = PlayerPrefs.GetString(BattleStylePrefKey, DefaultBattleStyleId);
-                if (string.IsNullOrWhiteSpace(saved) || string.Equals(saved.Trim(), "classic_default", StringComparison.OrdinalIgnoreCase))
-                    return DefaultBattleStyleId;
-                return saved.Trim();
-            }
-        }
-
-        /// <summary>
-        /// One-click swap hook for official Flash Battle Loading Styles (e.g. "style_01" .. "style_15").
-        /// Persists across sessions and hot-reloads cleanly on the next battle transition or preview.
-        /// </summary>
-        public static void SetBattleLoadingStyleId(string styleId)
-        {
-            string normalized = string.IsNullOrWhiteSpace(styleId) ? DefaultBattleStyleId : styleId.Trim();
-            PlayerPrefs.SetString(BattleStylePrefKey, normalized);
-            PlayerPrefs.Save();
-            if (instance != null)
-                instance.InvalidateBattleStyleCache();
-            OnBattleStyleChanged?.Invoke(normalized);
-        }
-
-        /// <summary>
-        /// Enumerates all installed battle loading styles sorted by official order (style_01 .. style_15).
-        /// </summary>
-        public static BattleLoadingStyleInfo[] GetInstalledBattleStyles()
-        {
-            string root = Path.Combine(
-                GameFlowManager.ResolveExternalBasePackDir(),
-                BattlePacksRelRoot.Replace('/', Path.DirectorySeparatorChar));
-            var list = new List<BattleLoadingStyleInfo>();
-            if (Directory.Exists(root))
-            {
-                foreach (string dir in Directory.GetDirectories(root))
-                {
-                    string mPath = Path.Combine(dir, "manifest.json");
-                    if (!File.Exists(mPath)) continue;
-                    var m = LoadJsonOrDefault<BattleLoadingStyleManifest>(mPath);
-                    string sid = !string.IsNullOrWhiteSpace(m.styleId) ? m.styleId : Path.GetFileName(dir);
-                    string thumbName = !string.IsNullOrWhiteSpace(m.thumb) ? m.thumb : m.bgImage;
-                    string thumbFull = !string.IsNullOrWhiteSpace(thumbName) ? Path.Combine(dir, thumbName) : string.Empty;
-                    list.Add(new BattleLoadingStyleInfo
-                    {
-                        StyleId = sid,
-                        Order = m.order > 0 ? m.order : 999,
-                        DisplayName = !string.IsNullOrWhiteSpace(m.displayName) ? m.displayName : sid,
-                        Subtitle = m.subtitle ?? string.Empty,
-                        ThumbFullPath = thumbFull
-                    });
-                }
-            }
-            list.Sort((a, b) =>
-            {
-                int cmp = a.Order.CompareTo(b.Order);
-                return cmp != 0 ? cmp : string.Compare(a.StyleId, b.StyleId, StringComparison.OrdinalIgnoreCase);
-            });
-            return list.ToArray();
-        }
-
-        public static string[] GetInstalledBattleStyleIds()
-        {
-            var all = GetInstalledBattleStyles();
-            var ids = new string[all.Length];
-            for (int i = 0; i < all.Length; i++) ids[i] = all[i].StyleId;
-            return ids;
-        }
-
-        public static string GetActiveBattleStyleDisplayName()
-        {
-            string active = ActiveBattleStyleId;
-            var all = GetInstalledBattleStyles();
-            for (int i = 0; i < all.Length; i++)
-            {
-                if (string.Equals(all[i].StyleId, active, StringComparison.OrdinalIgnoreCase))
-                    return all[i].DisplayName;
-            }
-            return "最初的战斗";
-        }
+        // Backward-compatible forwarding helpers
+        public static string ActiveBattleStyleId => PreBattleLoadoutService.Current.LoadingPosterId;
+        public static void SetBattleLoadingStyleId(string styleId) => PreBattleLoadoutService.SetLoadingPoster(styleId);
 
         public static SceneLoadingOverlay EnsureInstance()
         {
@@ -239,8 +113,6 @@ namespace Aoqi.Runtime.UI
 
         // World Mode UI
         GameObject worldGroupGo;
-        GameObject worldBgClipGo;
-        GameObject worldBottomMistGo;
         Image worldBgImg;
         RectTransform worldBgRt;
         Image worldBarFrameImg;
@@ -252,11 +124,15 @@ namespace Aoqi.Runtime.UI
         TextMeshProUGUI worldPctTxt;
         TextMeshProUGUI worldTipTxt;
 
-        // Battle Mode UI (100% Authentic Official Flash 960x560 4-Layer Stage)
+        // Battle Mode UI (Hardware-Decoded Dynamic Poster + L/R CardFace/Aoqi + Decoupled Shared Progress Bar & Runner)
         GameObject battleGroupGo;
         RectTransform battleStageRt;
-        Image battleBgImg;
-        RectTransform battleBgRt;
+        Image battlePosterFallbackImg;
+        RawImage battlePosterVideoImg;
+        VideoPlayer battleVideoPlayer;
+        RenderTexture battleVideoRt;
+        int battleVideoRtW, battleVideoRtH;
+
         Image battleLeftShadowImg;
         RectTransform battleLeftShadowRt;
         Image battleRightShadowImg;
@@ -265,34 +141,39 @@ namespace Aoqi.Runtime.UI
         RectTransform battleLeftAvatarRt;
         Image battleRightAvatarImg;
         RectTransform battleRightAvatarRt;
-        Image battleVsFrameImg;
-        RectTransform battleVsFrameRt;
-        RawImage battleVsSeqImg;
-        RectTransform battleVsSeqRt;
+
+        // Decoupled unified progress bar + runner (reuses polished world loading bar & XiaoNuo runner!)
         RectTransform battleBarTrackRt;
         Image battleBarFrameImg;
         Image battleBarFillImg;
+        RawImage battleRunnerImg;
+        RectTransform battleRunnerRt;
         TextMeshProUGUI battleTitleTxt;
         TextMeshProUGUI battlePctTxt;
         TextMeshProUGUI battleTipTxt;
         TextMeshProUGUI battlePreviewHintTxt;
 
-        // Loaded asset caches (explicitly destroyed on reload / OnDestroy)
+        // Owned asset tracking (strictly destroyed on reload / OnDestroy)
         readonly List<UnityEngine.Object> worldOwnedAssets = new List<UnityEngine.Object>();
-        readonly List<UnityEngine.Object> battleOwnedAssets = new List<UnityEngine.Object>();
+        readonly List<UnityEngine.Object> battlePosterOwnedAssets = new List<UnityEngine.Object>();
         readonly List<UnityEngine.Object> battleAvatarOwnedAssets = new List<UnityEngine.Object>();
+        readonly List<UnityEngine.Object> runnerOwnedAssets = new List<UnityEngine.Object>();
         readonly List<UnityEngine.Object> commonOwnedAssets = new List<UnityEngine.Object>();
 
         bool worldPackLoaded;
         WorldLoadingManifest worldManifest;
-        Texture2D worldRunnerTex;
+        Sprite sharedBarFrameSp;
+        Sprite sharedBarFillSp;
 
-        string loadedBattleStyleId;
-        BattleLoadingStyleManifest battleManifest;
-        Texture2D battleVsAtlasTex;
-        readonly List<Sprite> battleVsFrameSprites = new List<Sprite>();
-        readonly List<Vector4> battleVsFrameAnchors = new List<Vector4>(); // (minX, minY, maxX, maxY)
-        int lastAppliedVsFrame = -1;
+        string loadedRunnerId;
+        PreBattleRunnerManifest activeRunner;
+        Texture2D activeRunnerTex;
+
+        string loadedPosterId;
+        PreBattlePosterManifest activePoster;
+        bool battleVideoShowing;
+        float battleVideoElapsed;
+        bool battleVideoCycleCompleted;
 
         bool isTransitioning;
         bool awaitingBattleRelay;
@@ -324,35 +205,25 @@ namespace Aoqi.Runtime.UI
 
         void OnDestroy()
         {
+            StopAndClearBattleVideo();
+            if (battleVideoRt != null)
+            {
+                battleVideoRt.Release();
+                Destroy(battleVideoRt);
+                battleVideoRt = null;
+            }
             ReleaseAssetList(worldOwnedAssets);
-            ReleaseAssetList(battleOwnedAssets);
+            ReleaseAssetList(battlePosterOwnedAssets);
             ReleaseAssetList(battleAvatarOwnedAssets);
+            ReleaseAssetList(runnerOwnedAssets);
             ReleaseAssetList(commonOwnedAssets);
             if (instance == this) instance = null;
-        }
-
-        void InvalidateBattleStyleCache()
-        {
-            loadedBattleStyleId = null;
-            battleManifest = null;
-            battleVsAtlasTex = null;
-            battleVsFrameSprites.Clear();
-            battleVsFrameAnchors.Clear();
-            lastAppliedVsFrame = -1;
-            if (battleVsFrameImg != null) battleVsFrameImg.sprite = null;
-            if (battleVsSeqImg != null) battleVsSeqImg.texture = null;
-            if (battleBgImg != null) battleBgImg.sprite = null;
-            if (battleBarFrameImg != null) battleBarFrameImg.sprite = null;
-            if (battleBarFillImg != null) battleBarFillImg.sprite = null;
-            ReleaseAssetList(battleOwnedAssets);
         }
 
         static void ReleaseAssetList(List<UnityEngine.Object> list)
         {
             for (int i = 0; i < list.Count; i++)
-            {
                 if (list[i] != null) Destroy(list[i]);
-            }
             list.Clear();
         }
 
@@ -381,11 +252,6 @@ namespace Aoqi.Runtime.UI
             activeRoutine = StartCoroutine(LoadWorldSceneRoutine(targetSceneName, statusText));
         }
 
-        /// <summary>
-        /// Single-pass Battle Scene transition + Unit Atlas Preload relay:
-        /// 0%->25% loads BattleSandbox scene, then stays seamlessly open while BattleAppCoordinator
-        /// feeds 25%->100% REAL ExternalAssetProvider.PreloadBattle progress, then fades out once!
-        /// </summary>
         public void LoadBattleSceneWithRelay(string battleSceneName, BattleLoadingContext ctx)
         {
             if (string.IsNullOrEmpty(battleSceneName)) return;
@@ -401,9 +267,6 @@ namespace Aoqi.Runtime.UI
             activeRoutine = StartCoroutine(LoadBattleRelayRoutine(battleSceneName, ctx, standalone: false));
         }
 
-        /// <summary>
-        /// Opens the official Flash Battle Loading screen for an in-scene unit atlas preload.
-        /// </summary>
         public void BeginStandaloneBattleLoad(BattleLoadingContext ctx)
         {
             if (!Application.isPlaying) return;
@@ -419,15 +282,15 @@ namespace Aoqi.Runtime.UI
         }
 
         /// <summary>
-        /// Live 2.2s full-screen preview invoked from ESC Menu Battle Loading Style selector!
-        /// Uses the player's actual Boy/Girl Aoqi character vs classic boss Noah (1001).
-        /// Click anywhere or press ESC/Space to dismiss early.
+        /// Live 3.8s full-screen dynamic preview invoked from the official "战前准备" panel!
+        /// Plays the hardware-decoded 25fps MP4 poster + player's Boy/Girl Aoqi + XiaoNuo progress bar.
+        /// Click anywhere or press ESC / Space to exit preview immediately.
         /// </summary>
-        public void PreviewBattleStyle(string styleId, int previewEnemyUnitId = 1001)
+        public void PreviewPreBattleLoadout(string posterIdOverride = null, int previewEnemyUnitId = 1001)
         {
             if (!Application.isPlaying || isTransitioning) return;
             gameObject.SetActive(true);
-            activeRoutine = StartCoroutine(PreviewBattleStyleRoutine(styleId, previewEnemyUnitId));
+            activeRoutine = StartCoroutine(PreviewPreBattleRoutine(posterIdOverride, previewEnemyUnitId));
         }
 
         public void UpdateBattleContextIfMissing(BattleLoadingContext ctx)
@@ -447,9 +310,6 @@ namespace Aoqi.Runtime.UI
             if (changed) ApplyBattleShowdownAvatars(activeBattleCtx);
         }
 
-        /// <summary>
-        /// Feeds real ExternalAssetProvider.PreloadBattle progress [0..1] into the active Battle Loading bar.
-        /// </summary>
         public void ReportBattleRelayProgress(float unitLoadFraction)
         {
             if (!isTransitioning || !awaitingBattleRelay) return;
@@ -476,6 +336,7 @@ namespace Aoqi.Runtime.UI
                 StopCoroutine(activeRoutine);
                 activeRoutine = null;
             }
+            StopAndClearBattleVideo();
             awaitingBattleRelay = false;
             battleRelayCompleted = false;
             isTransitioning = false;
@@ -485,10 +346,6 @@ namespace Aoqi.Runtime.UI
             gameObject.SetActive(false);
         }
 
-        /// <summary>
-        /// Unified intra-world map-switch transition using the full-screen P001 + official XiaoNuo-chasing-apple
-        /// loading screen (same visual polish as Title <-> World, with brisk map-switch pacing).
-        /// </summary>
         public IEnumerator RunMapTransition(string mapDisplayName, IEnumerator mapLoadWork)
         {
             if (isTransitioning)
@@ -536,41 +393,12 @@ namespace Aoqi.Runtime.UI
                 }
             }
 
-            float finT = 0f;
-            float startP = visualProgress;
-            const float finDur = 0.16f;
-            while (finT < finDur)
-            {
-                float dt = Mathf.Min(Time.unscaledDeltaTime, 0.04f);
-                finT += dt;
-                visualProgress = Mathf.Lerp(startP, 1f, SmoothStep(finT / finDur));
-                UpdateLoadingVisuals(dt);
-                yield return null;
-            }
-            visualProgress = 1f;
-            UpdateLoadingVisuals(0.016f);
-
-            rootGroup.blocksRaycasts = false;
-            rootGroup.interactable = false;
-            const float fadeOutDur = 0.18f;
-            float fOut = 0f;
-            while (fOut < fadeOutDur)
-            {
-                float dt = Mathf.Min(Time.unscaledDeltaTime, 0.04f);
-                fOut += dt;
-                rootGroup.alpha = 1f - SmoothStep(fOut / fadeOutDur);
-                UpdateLoadingVisuals(dt);
-                yield return null;
-            }
-
-            rootGroup.alpha = 0f;
-            gameObject.SetActive(false);
-            isTransitioning = false;
+            yield return FinishAndFadeOutRoutine(0.16f, 0.06f, 0.18f);
         }
 
         // === Internal Async Coroutines ===
 
-        IEnumerator PreviewBattleStyleRoutine(string styleId, int previewEnemyUnitId)
+        IEnumerator PreviewPreBattleRoutine(string posterIdOverride, int previewEnemyUnitId)
         {
             isTransitioning = true;
             awaitingBattleRelay = false;
@@ -581,22 +409,24 @@ namespace Aoqi.Runtime.UI
             visualProgress = 0f;
             tipTimer = 0f;
 
-            string targetStyle = string.IsNullOrWhiteSpace(styleId) ? ActiveBattleStyleId : styleId.Trim();
+            var loadout = PreBattleLoadoutService.Current;
+            string posterId = string.IsNullOrWhiteSpace(posterIdOverride) ? loadout.LoadingPosterId : posterIdOverride.Trim();
+            var posterInfo = PreBattleLoadoutService.ResolvePoster(posterId);
             var ctx = new BattleLoadingContext
             {
-                Title = $"样式预览 · {ResolveDisplayName(targetStyle)}",
+                Title = $"战前准备预览 · {posterInfo.name}",
                 LeftLeadUnitId = 1,
                 RightLeadUnitId = previewEnemyUnitId > 0 ? previewEnemyUnitId : 1001,
                 PlayerGenderOverride = GameFlowManager.Instance?.ActiveSave?.Gender ?? 0
             };
             activeBattleCtx = ctx;
 
-            PrepareBattleVisual(ctx, targetStyle, showPreviewHint: true);
+            PrepareBattleVisual(ctx, posterId, showPreviewHint: true);
             gameObject.SetActive(true);
             rootGroup.blocksRaycasts = true;
             rootGroup.interactable = true;
 
-            const float fadeInDur = 0.15f;
+            const float fadeInDur = 0.16f;
             float t = 0f;
             while (t < fadeInDur)
             {
@@ -608,7 +438,7 @@ namespace Aoqi.Runtime.UI
             }
             rootGroup.alpha = 1f;
 
-            const float previewDur = 3.20f;
+            const float previewDur = 3.80f;
             float elapsed = 0f;
             while (elapsed < previewDur)
             {
@@ -616,24 +446,13 @@ namespace Aoqi.Runtime.UI
                     break;
                 float dt = Mathf.Min(Time.unscaledDeltaTime, 0.04f);
                 elapsed += dt;
-                visualProgress = Mathf.Clamp01(elapsed / (previewDur * 0.85f));
+                visualProgress = Mathf.Clamp01(elapsed / (previewDur * 0.86f));
                 UpdateLoadingVisuals(dt);
                 yield return null;
             }
 
-            yield return FinishAndFadeOutRoutine(0.10f, 0.12f, 0.22f);
+            yield return FinishAndFadeOutRoutine(0.10f, 0.10f, 0.22f);
             activeRoutine = null;
-        }
-
-        static string ResolveDisplayName(string styleId)
-        {
-            var all = GetInstalledBattleStyles();
-            for (int i = 0; i < all.Length; i++)
-            {
-                if (string.Equals(all[i].StyleId, styleId, StringComparison.OrdinalIgnoreCase))
-                    return all[i].DisplayName;
-            }
-            return styleId;
         }
 
         IEnumerator LoadWorldSceneRoutine(string targetSceneName, string statusText)
@@ -719,7 +538,7 @@ namespace Aoqi.Runtime.UI
             visualProgress = 0f;
             tipTimer = 0f;
 
-            PrepareBattleVisual(ctx, ActiveBattleStyleId, showPreviewHint: false);
+            PrepareBattleVisual(ctx, PreBattleLoadoutService.Current.LoadingPosterId, showPreviewHint: false);
             gameObject.SetActive(true);
             rootGroup.blocksRaycasts = true;
             rootGroup.interactable = true;
@@ -758,25 +577,47 @@ namespace Aoqi.Runtime.UI
                 battleRelayTargetProgress = Mathf.Max(battleRelayTargetProgress, 0.25f);
             }
 
-            // Phase B (25% -> 96%): Hold smoothly while BattleAppCoordinator runs REAL PreloadBattle!
-            float waitElapsed = 0f;
-            const float minBattleShowcase = 1.25f;
+            // Phase B (25% -> 96%): Hold cleanly until BOTH real PreloadBattle finishes AND the
+            // 25fps dynamic MP4 poster completes 1 full cycle (zero premature cutoff!).
+            float posterDur = (activePoster != null && activePoster.frames > 0 && activePoster.fps > 0)
+                ? Mathf.Clamp((float)activePoster.frames / activePoster.fps, 1.95f, 3.65f)
+                : 2.10f;
+            float maxFallbackShowcase = posterDur + 0.55f;
             const float maxSafetyTimeout = 18.0f;
+            float waitElapsed = 0f;
 
-            while ((!battleRelayCompleted || animElapsed < minBattleShowcase) && !battleRelayAborted && waitElapsed < maxSafetyTimeout)
+            while (!battleRelayAborted && waitElapsed < maxSafetyTimeout)
             {
+                bool posterReadyToExit = battleVideoShowing
+                    ? (battleVideoCycleCompleted || battleVideoElapsed >= posterDur)
+                    : (animElapsed >= maxFallbackShowcase);
+                if (battleRelayCompleted && posterReadyToExit)
+                    break;
+
                 float dt = Mathf.Min(Time.unscaledDeltaTime, 0.04f);
                 waitElapsed += dt;
-                float target = battleRelayCompleted ? 0.96f : battleRelayTargetProgress;
-                visualProgress = Mathf.MoveTowards(visualProgress, target, dt * 2.2f);
+
+                float timeRatio = battleVideoShowing
+                    ? Mathf.Clamp01(battleVideoElapsed / Mathf.Max(0.1f, posterDur))
+                    : Mathf.Clamp01(animElapsed / Mathf.Max(0.1f, maxFallbackShowcase));
+                float baseP = standalone ? 0f : 0.25f;
+                float assetCap = battleRelayCompleted ? 0.96f : Mathf.Max(battleRelayTargetProgress, baseP);
+                float pacedTarget = battleRelayCompleted
+                    ? Mathf.Lerp(baseP, 0.96f, timeRatio)
+                    : Mathf.Min(assetCap, Mathf.Lerp(baseP, 0.92f, timeRatio));
+                visualProgress = Mathf.MoveTowards(visualProgress, Mathf.Max(visualProgress, pacedTarget), dt * 1.45f);
                 UpdateLoadingVisuals(dt);
                 yield return null;
             }
 
             if (battleRelayAborted) yield break;
 
+            // Freeze on the poster's final climax frame during the brief fade-out so it never snaps back to frame 0 mid-fade!
+            if (battleVideoPlayer != null && battleVideoPlayer.isPlaying)
+                battleVideoPlayer.Pause();
+
             yield return null;
-            yield return FinishAndFadeOutRoutine(0.16f, 0.12f, 0.24f);
+            yield return FinishAndFadeOutRoutine(0.14f, 0.08f, 0.22f);
             awaitingBattleRelay = false;
             battleRelayCompleted = false;
             activeRoutine = null;
@@ -819,128 +660,166 @@ namespace Aoqi.Runtime.UI
             }
 
             rootGroup.alpha = 0f;
+            StopAndClearBattleVideo();
             gameObject.SetActive(false);
             isTransitioning = false;
         }
 
-        // === Visual Preparation & Frame Updates ===
+        // === Visual Preparation & Hardware Video Management ===
 
         void PrepareWorldVisual(string statusText)
         {
-            if (opaqueBackplateImg != null)
-                opaqueBackplateImg.color = new Color(0.02f, 0.05f, 0.13f, 1f);
-            EnsureWorldPackLoaded();
+            StopAndClearBattleVideo();
+            EnsureWorldPackAndSharedBarLoaded();
+            EnsureActiveRunnerLoaded();
+
             worldGroupGo.SetActive(true);
             battleGroupGo.SetActive(false);
 
-            if (worldBgClipGo != null) worldBgClipGo.SetActive(true);
-            if (worldBottomMistGo != null) worldBottomMistGo.SetActive(true);
             if (worldTipTxt != null)
             {
-                worldTipTxt.gameObject.SetActive(true);
                 tipIndex = UnityEngine.Random.Range(0, WorldLoadingTips.Length);
                 worldTipTxt.text = WorldLoadingTips[tipIndex];
             }
-
             worldStatusTxt.text = string.IsNullOrWhiteSpace(statusText) ? "正在进入奥奇大陆……" : statusText;
             worldPctTxt.text = "0%";
             if (worldBgRt != null) worldBgRt.localScale = Vector3.one;
-            ApplyWorldProgressVisual(0f);
+            ApplySharedRunnerTo(worldRunnerImg, worldRunnerRt);
+            ApplyProgressAndRunner(worldBarFillImg, worldPctTxt, worldRunnerRt, worldBarTrackRt, 0f, 62f);
         }
 
-        void PrepareBattleVisual(BattleLoadingContext ctx, string requestedStyleId, bool showPreviewHint)
+        void PrepareBattleVisual(BattleLoadingContext ctx, string requestedPosterId, bool showPreviewHint)
         {
-            if (opaqueBackplateImg != null)
-                opaqueBackplateImg.color = new Color(0.02f, 0.05f, 0.13f, 1f);
-            EnsureBattleStyleLoaded(requestedStyleId);
+            EnsureWorldPackAndSharedBarLoaded();
+            EnsureActiveRunnerLoaded();
+            EnsureBattlePosterLoaded(requestedPosterId);
+
             worldGroupGo.SetActive(false);
             battleGroupGo.SetActive(true);
 
-            ApplyBattleStageLayoutFromManifest();
+            ApplyBattleAvatarAnchorsFromPoster();
             ApplyBattleShowdownAvatars(ctx);
+            StartBattlePosterVideo();
 
-            battleTitleTxt.text = !string.IsNullOrWhiteSpace(ctx.Title) ? ctx.Title : "正在加载战斗资源……";
+            // Bind unified polished world bar + active runner (currently XiaoNuo chasing apple!)
+            if (sharedBarFrameSp != null && battleBarFrameImg != null)
+            {
+                battleBarFrameImg.sprite = sharedBarFrameSp;
+                battleBarFrameImg.color = Color.white;
+            }
+            if (sharedBarFillSp != null && battleBarFillImg != null)
+            {
+                battleBarFillImg.sprite = sharedBarFillSp;
+                battleBarFillImg.color = Color.white;
+            }
+            ApplySharedRunnerTo(battleRunnerImg, battleRunnerRt);
+
+            battleTitleTxt.text = !string.IsNullOrWhiteSpace(ctx.Title) ? ctx.Title : "正在进入战斗……";
             battlePctTxt.text = "0%";
             tipIndex = UnityEngine.Random.Range(0, BattleStrategyTips.Length);
-            battleTipTxt.text = (battleManifest == null || battleManifest.showTips) ? BattleStrategyTips[tipIndex] : string.Empty;
-            if (battlePctTxt != null)
-                battlePctTxt.gameObject.SetActive(battleManifest == null || battleManifest.showProgressText);
+            battleTipTxt.text = BattleStrategyTips[tipIndex];
             if (battlePreviewHintTxt != null)
                 battlePreviewHintTxt.gameObject.SetActive(showPreviewHint);
 
-            if (battleBgRt != null) battleBgRt.localScale = Vector3.one;
-            if (battleVsFrameRt != null) battleVsFrameRt.localScale = Vector3.one;
-            lastAppliedVsFrame = -1;
-            ApplyBattleProgressVisual(0f);
-            UpdateBattleLayeredAnimation(0f);
+            ApplyProgressAndRunner(battleBarFillImg, battlePctTxt, battleRunnerRt, battleBarTrackRt, 0f, 58f);
+            UpdateBattleAvatarsEntrance(0f);
         }
 
-        void ApplyBattleStageLayoutFromManifest()
+        void StartBattlePosterVideo()
         {
-            if (battleManifest == null) return;
+            StopAndClearBattleVideo();
+            battleVideoShowing = false;
+            battleVideoElapsed = 0f;
+            battleVideoCycleCompleted = false;
+            if (battlePosterVideoImg != null) battlePosterVideoImg.color = Color.clear;
 
-            // Layer 3: Foreground mcVs exact official 960x560 stage rect
-            if (battleVsSeqRt != null && battleManifest.vsRectNorm != null && battleManifest.vsRectNorm.Length == 4)
+            if (activePoster == null || battleVideoPlayer == null) return;
+            string videoPath = activePoster.VideoFullPath;
+            if (string.IsNullOrEmpty(videoPath) || !File.Exists(videoPath)) return;
+
+            int vw = Mathf.Clamp(activePoster.width > 0 ? activePoster.width : 1440, 640, 1920);
+            int vh = Mathf.Clamp(activePoster.height > 0 ? activePoster.height : 840, 360, 1120);
+            if (battleVideoRt == null || battleVideoRtW != vw || battleVideoRtH != vh)
             {
-                float x0 = Mathf.Clamp01(battleManifest.vsRectNorm[0]);
-                float y0 = Mathf.Clamp01(battleManifest.vsRectNorm[1]);
-                float w = Mathf.Clamp01(battleManifest.vsRectNorm[2]);
-                float h = Mathf.Clamp01(battleManifest.vsRectNorm[3]);
-                battleVsSeqRt.anchorMin = new Vector2(x0, 1f - y0 - h);
-                battleVsSeqRt.anchorMax = new Vector2(x0 + w, 1f - y0);
-                battleVsSeqRt.offsetMin = Vector2.zero;
-                battleVsSeqRt.offsetMax = Vector2.zero;
+                if (battleVideoRt != null)
+                {
+                    battleVideoRt.Release();
+                    Destroy(battleVideoRt);
+                }
+                battleVideoRt = new RenderTexture(vw, vh, 0, RenderTextureFormat.ARGB32);
+                battleVideoRt.filterMode = FilterMode.Bilinear;
+                battleVideoRt.Create();
+                battleVideoRtW = vw;
+                battleVideoRtH = vh;
             }
 
-            // Layer 4: Official mcprogress bar exact 960x560 stage rect
-            if (battleBarTrackRt != null && battleManifest.barRectNorm != null && battleManifest.barRectNorm.Length == 4)
+            ClearRenderTexture(battleVideoRt);
+            battleVideoPlayer.targetTexture = battleVideoRt;
+            if (battlePosterVideoImg != null) battlePosterVideoImg.texture = battleVideoRt;
+            battleVideoPlayer.url = new Uri(videoPath).AbsoluteUri;
+            battleVideoPlayer.isLooping = true;
+            battleVideoPlayer.Play();
+        }
+
+        void StopAndClearBattleVideo()
+        {
+            battleVideoShowing = false;
+            battleVideoElapsed = 0f;
+            battleVideoCycleCompleted = false;
+            if (battleVideoPlayer != null)
             {
-                float bx = Mathf.Clamp01(battleManifest.barRectNorm[0]);
-                float by = Mathf.Clamp01(battleManifest.barRectNorm[1]);
-                float bw = Mathf.Clamp01(battleManifest.barRectNorm[2]);
-                float bh = Mathf.Clamp01(battleManifest.barRectNorm[3]);
-                battleBarTrackRt.anchorMin = new Vector2(bx, 1f - by - bh);
-                battleBarTrackRt.anchorMax = new Vector2(bx + bw, 1f - by);
-                battleBarTrackRt.offsetMin = Vector2.zero;
-                battleBarTrackRt.offsetMax = Vector2.zero;
+                battleVideoPlayer.Stop();
+                battleVideoPlayer.targetTexture = null;
             }
+            if (battleVideoRt != null) ClearRenderTexture(battleVideoRt);
+            if (battlePosterVideoImg != null) battlePosterVideoImg.color = Color.clear;
+        }
 
-            // Layer 2: Official spLAvatar (170, 395) & spRAvatar (790, 395) foot anchors
-            float lx = (battleManifest.leftAvatarNorm != null && battleManifest.leftAvatarNorm.Length >= 2)
-                ? battleManifest.leftAvatarNorm[0] : (170f / 960f);
-            float ly = (battleManifest.leftAvatarNorm != null && battleManifest.leftAvatarNorm.Length >= 2)
-                ? battleManifest.leftAvatarNorm[1] : (395f / 560f);
-            float rx = (battleManifest.rightAvatarNorm != null && battleManifest.rightAvatarNorm.Length >= 2)
-                ? battleManifest.rightAvatarNorm[0] : (790f / 960f);
-            float ry = (battleManifest.rightAvatarNorm != null && battleManifest.rightAvatarNorm.Length >= 2)
-                ? battleManifest.rightAvatarNorm[1] : (395f / 560f);
+        static void ClearRenderTexture(RenderTexture rt)
+        {
+            if (rt == null) return;
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            GL.Clear(true, true, Color.clear);
+            RenderTexture.active = prev;
+        }
 
-            // Place avatars with bottom-center pivot anchored directly on the pedestal surface
+        void ApplyBattleAvatarAnchorsFromPoster()
+        {
+            float lx = (activePoster?.leftAvatarNorm != null && activePoster.leftAvatarNorm.Length >= 2)
+                ? activePoster.leftAvatarNorm[0] : (170f / 960f);
+            float ly = (activePoster?.leftAvatarNorm != null && activePoster.leftAvatarNorm.Length >= 2)
+                ? activePoster.leftAvatarNorm[1] : (395f / 560f);
+            float rx = (activePoster?.rightAvatarNorm != null && activePoster.rightAvatarNorm.Length >= 2)
+                ? activePoster.rightAvatarNorm[0] : (790f / 960f);
+            float ry = (activePoster?.rightAvatarNorm != null && activePoster.rightAvatarNorm.Length >= 2)
+                ? activePoster.rightAvatarNorm[1] : (395f / 560f);
+
             if (battleLeftAvatarRt != null)
             {
                 battleLeftAvatarRt.anchorMin = battleLeftAvatarRt.anchorMax = new Vector2(lx, 1f - ly);
                 battleLeftAvatarRt.pivot = new Vector2(0.5f, 0.06f);
-                leftAvatarBasePos = new Vector2(0f, -18f);
+                leftAvatarBasePos = new Vector2(0f, -14f);
                 battleLeftAvatarRt.anchoredPosition = leftAvatarBasePos;
             }
             if (battleLeftShadowRt != null)
             {
                 battleLeftShadowRt.anchorMin = battleLeftShadowRt.anchorMax = new Vector2(lx, 1f - ly);
                 battleLeftShadowRt.pivot = new Vector2(0.5f, 0.5f);
-                battleLeftShadowRt.anchoredPosition = new Vector2(0f, -16f);
+                battleLeftShadowRt.anchoredPosition = new Vector2(0f, -14f);
             }
             if (battleRightAvatarRt != null)
             {
                 battleRightAvatarRt.anchorMin = battleRightAvatarRt.anchorMax = new Vector2(rx, 1f - ry);
                 battleRightAvatarRt.pivot = new Vector2(0.5f, 0.06f);
-                rightAvatarBasePos = new Vector2(0f, -18f);
+                rightAvatarBasePos = new Vector2(0f, -14f);
                 battleRightAvatarRt.anchoredPosition = rightAvatarBasePos;
             }
             if (battleRightShadowRt != null)
             {
                 battleRightShadowRt.anchorMin = battleRightShadowRt.anchorMax = new Vector2(rx, 1f - ry);
                 battleRightShadowRt.pivot = new Vector2(0.5f, 0.5f);
-                battleRightShadowRt.anchoredPosition = new Vector2(0f, -16f);
+                battleRightShadowRt.anchoredPosition = new Vector2(0f, -14f);
             }
         }
 
@@ -949,18 +828,25 @@ namespace Aoqi.Runtime.UI
             ReleaseAssetList(battleAvatarOwnedAssets);
             if (battleLeftAvatarImg == null || battleRightAvatarImg == null) return;
 
-            bool show = battleManifest == null || battleManifest.showAvatars;
-
-            // Left: Official Player Boy / Girl Aoqi full sprite (per official Flash DownloadPlayerAvatarCommand!)
-            int gender = ctx.PlayerGenderOverride >= 0
-                ? ctx.PlayerGenderOverride
-                : (GameFlowManager.Instance?.ActiveSave?.Gender ?? 0);
-            Sprite leftSp = show ? LoadPlayerAoqiSprite(gender, battleAvatarOwnedAssets) : null;
-            if (leftSp == null && show && ctx.LeftLeadUnitId > 0)
+            // CardFace slot (5-slot architecture):
+            // Default = current Boy/Girl Aoqi character; future custom CardFace packs plug in directly via CardFaceId!
+            var cardFace = PreBattleLoadoutService.ResolveCardFace();
+            Sprite leftSp = null;
+            if (!cardFace.isDefaultAvatar && !string.IsNullOrEmpty(cardFace.ImageFullPath) && File.Exists(cardFace.ImageFullPath))
+            {
+                leftSp = LoadTightTrimmedSpriteFromFile(cardFace.ImageFullPath, battleAvatarOwnedAssets);
+            }
+            if (leftSp == null)
+            {
+                int gender = ctx.PlayerGenderOverride >= 0
+                    ? ctx.PlayerGenderOverride
+                    : (GameFlowManager.Instance?.ActiveSave?.Gender ?? 0);
+                leftSp = LoadPlayerAoqiSprite(gender, battleAvatarOwnedAssets);
+            }
+            if (leftSp == null && ctx.LeftLeadUnitId > 0)
                 leftSp = LoadUnitPortrait(ctx.LeftLeadUnitId, battleAvatarOwnedAssets);
 
-            // Right: Enemy / Boss Lead unit portrait facing left toward the player
-            Sprite rightSp = show && ctx.RightLeadUnitId > 0
+            Sprite rightSp = ctx.RightLeadUnitId > 0
                 ? LoadUnitPortrait(ctx.RightLeadUnitId, battleAvatarOwnedAssets)
                 : null;
 
@@ -973,67 +859,21 @@ namespace Aoqi.Runtime.UI
             if (battleRightShadowImg != null) battleRightShadowImg.gameObject.SetActive(rightSp != null);
         }
 
-        static Sprite LoadPlayerAoqiSprite(int gender, List<UnityEngine.Object> owner)
-        {
-            string baseDir = GameFlowManager.ResolveExternalBasePackDir();
-            string primary = Path.Combine(baseDir, "prologue", "create_role", gender == 1 ? "girl.png" : "boy.png");
-            string fallback = Path.Combine(baseDir, "prologue", "create_role", "boy.png");
-            string target = File.Exists(primary) ? primary : (File.Exists(fallback) ? fallback : null);
-            if (string.IsNullOrEmpty(target)) return null;
-            return LoadTightTrimmedSpriteFromFile(target, owner);
-        }
-
-        static Sprite LoadUnitPortrait(int unitId, List<UnityEngine.Object> owner)
-        {
-            string unitDir = Path.Combine(GameFlowManager.ResolveExternalBasePackDir(), "units", unitId.ToString());
-            string p1 = Path.Combine(unitDir, "portrait.png");
-            if (File.Exists(p1)) return LoadTightTrimmedSpriteFromFile(p1, owner);
-            string p2 = Path.Combine(unitDir, "avatar.png");
-            if (File.Exists(p2)) return LoadTightTrimmedSpriteFromFile(p2, owner);
-            return null;
-        }
-
-        /// <summary>
-        /// Loads a PNG and creates a Sprite cropped strictly to its non-transparent alpha bounding box,
-        /// ensuring feet sit crisply on official spLAvatar / spRAvatar pedestals with consistent height.
-        /// </summary>
-        static Sprite LoadTightTrimmedSpriteFromFile(string fullPath, List<UnityEngine.Object> owner)
-        {
-            Texture2D tex = LoadTextureFromFile(fullPath, owner);
-            if (tex == null) return null;
-
-            Color32[] px = tex.GetPixels32();
-            int w = tex.width;
-            int h = tex.height;
-            int minX = w, minY = h, maxX = -1, maxY = -1;
-            for (int y = 0; y < h; y++)
-            {
-                int row = y * w;
-                for (int x = 0; x < w; x++)
-                {
-                    if (px[row + x].a > 12)
-                    {
-                        if (x < minX) minX = x;
-                        if (x > maxX) maxX = x;
-                        if (y < minY) minY = y;
-                        if (y > maxY) maxY = y;
-                    }
-                }
-            }
-
-            Rect rect = (maxX > minX && maxY > minY)
-                ? new Rect(minX, minY, maxX - minX + 1, maxY - minY + 1)
-                : new Rect(0f, 0f, w, h);
-
-            var sp = Sprite.Create(tex, rect, new Vector2(0.5f, 0.05f), 100f);
-            owner.Add(sp);
-            return sp;
-        }
-
         void UpdateLoadingVisuals(float dt)
         {
             animElapsed += dt;
             tipTimer += dt;
+
+            // Advance active runner sprite sheet (shared by both World & Battle progress bars!)
+            if (activeRunnerTex != null && activeRunner != null && activeRunner.frames > 0)
+            {
+                int frame = Mathf.FloorToInt(animElapsed * activeRunner.fps) % activeRunner.frames;
+                Rect uv = ComputeGridUvRect(frame, activeRunner.cols, activeRunner.rows);
+                if (activeKind == LoadingTransitionKind.World && worldRunnerImg != null)
+                    worldRunnerImg.uvRect = uv;
+                else if (activeKind == LoadingTransitionKind.Battle && battleRunnerImg != null)
+                    battleRunnerImg.uvRect = uv;
+            }
 
             if (activeKind == LoadingTransitionKind.World)
             {
@@ -1042,14 +882,7 @@ namespace Aoqi.Runtime.UI
                     float sc = 1.0f + Mathf.Min(animElapsed * 0.014f, 0.045f);
                     worldBgRt.localScale = new Vector3(sc, sc, 1f);
                 }
-
-                if (worldRunnerImg != null && worldRunnerTex != null && worldManifest != null && worldManifest.runnerFrames > 0)
-                {
-                    int frame = Mathf.FloorToInt(animElapsed * worldManifest.runnerFps) % worldManifest.runnerFrames;
-                    worldRunnerImg.uvRect = ComputeGridUvRect(frame, worldManifest.runnerCols, worldManifest.runnerRows);
-                }
-
-                ApplyWorldProgressVisual(visualProgress);
+                ApplyProgressAndRunner(worldBarFillImg, worldPctTxt, worldRunnerRt, worldBarTrackRt, visualProgress, 62f);
 
                 if (tipTimer >= 5.0f)
                 {
@@ -1060,10 +893,32 @@ namespace Aoqi.Runtime.UI
             }
             else
             {
-                UpdateBattleLayeredAnimation(animElapsed);
-                ApplyBattleProgressVisual(visualProgress);
+                // Seamless reveal of hardware-decoded video once first real frame is ready (zero black flash!)
+                if (!battleVideoShowing && battleVideoPlayer != null && battleVideoPlayer.isPlaying && battleVideoPlayer.frame >= 0)
+                {
+                    battleVideoShowing = true;
+                    battleVideoElapsed = 0f;
+                    battleVideoCycleCompleted = false;
+                    if (battlePosterVideoImg != null) battlePosterVideoImg.color = Color.white;
+                }
+                if (battleVideoShowing && battleVideoPlayer != null && battleVideoPlayer.isPlaying)
+                {
+                    battleVideoElapsed += dt;
+                    if (activePoster != null && activePoster.frames > 0 && activePoster.fps > 0)
+                    {
+                        float clipDur = (float)activePoster.frames / activePoster.fps;
+                        if (battleVideoElapsed >= clipDur - 0.04f ||
+                            battleVideoPlayer.frame >= activePoster.frames - 2)
+                        {
+                            battleVideoCycleCompleted = true;
+                        }
+                    }
+                }
 
-                if (tipTimer >= 5.0f && (battleManifest == null || battleManifest.showTips))
+                UpdateBattleAvatarsEntrance(animElapsed);
+                ApplyProgressAndRunner(battleBarFillImg, battlePctTxt, battleRunnerRt, battleBarTrackRt, visualProgress, 58f);
+
+                if (tipTimer >= 5.0f)
                 {
                     tipTimer = 0f;
                     tipIndex = (tipIndex + 1) % BattleStrategyTips.Length;
@@ -1072,16 +927,8 @@ namespace Aoqi.Runtime.UI
             }
         }
 
-        void UpdateBattleLayeredAnimation(float t)
+        void UpdateBattleAvatarsEntrance(float t)
         {
-            // Layer 1: Ultra-subtle zoom preserving 1:1 native 1920x1120 crispness
-            if (battleBgRt != null)
-            {
-                float sc = 1.0f + Mathf.Min(t * 0.006f, 0.015f);
-                battleBgRt.localScale = new Vector3(sc, sc, 1f);
-            }
-
-            // Layer 2: Unhurried 0.45s heroic slide-in onto official pedestals + gentle combat breathing
             float avU = Mathf.Clamp01(t / 0.45f);
             float avEase = 1f - Mathf.Pow(1f - avU, 3f);
             float bob = Mathf.Sin(t * 1.9f) * 3.5f;
@@ -1102,67 +949,37 @@ namespace Aoqi.Runtime.UI
                 if (battleRightShadowImg != null)
                     battleRightShadowImg.color = new Color(0f, 0f, 0f, avEase * 0.46f);
             }
-
-            // Layer 3a (HD v3): Native 2x per-frame tightly-cropped mcVs sprites at authentic Flash pacing!
-            if (battleVsFrameImg != null && battleVsFrameImg.gameObject.activeSelf && battleVsFrameSprites.Count > 0 && battleManifest != null)
-            {
-                int total = battleVsFrameSprites.Count;
-                float fps = battleManifest.vsFps > 1f ? battleManifest.vsFps : 12f;
-                int rawFrame = Mathf.FloorToInt(t * fps);
-                int frame = battleManifest.vsLoop ? (rawFrame % total) : Mathf.Min(rawFrame, total - 1);
-
-                if (frame != lastAppliedVsFrame)
-                {
-                    lastAppliedVsFrame = frame;
-                    battleVsFrameImg.sprite = battleVsFrameSprites[frame];
-                    Vector4 anc = battleVsFrameAnchors[frame];
-                    battleVsFrameRt.anchorMin = new Vector2(anc.x, anc.y);
-                    battleVsFrameRt.anchorMax = new Vector2(anc.z, anc.w);
-                    battleVsFrameRt.offsetMin = Vector2.zero;
-                    battleVsFrameRt.offsetMax = Vector2.zero;
-                }
-
-                // Once settled on the final peak frame (official stop()), add a calm subtle heroic breathing pulse
-                if (!battleManifest.vsLoop && rawFrame >= total - 1)
-                {
-                    float settledT = Mathf.Max(0f, t - (total - 1) / fps);
-                    float pulse = 1.0f + Mathf.Sin(settledT * 2.2f) * 0.012f;
-                    battleVsFrameRt.localScale = new Vector3(pulse, pulse, 1f);
-                }
-                else
-                {
-                    battleVsFrameRt.localScale = Vector3.one;
-                }
-            }
-            // Layer 3b (Legacy v2 atlas fallback)
-            else if (battleVsSeqImg != null && battleVsSeqImg.gameObject.activeSelf && battleVsAtlasTex != null && battleManifest != null && battleManifest.vsFrames > 0)
-            {
-                int total = battleManifest.vsFrames;
-                float fps = battleManifest.vsFps > 1f ? battleManifest.vsFps : 12f;
-                int rawFrame = Mathf.FloorToInt(t * fps);
-                int frame = battleManifest.vsLoop ? (rawFrame % total) : Mathf.Min(rawFrame, total - 1);
-                battleVsSeqImg.uvRect = ComputeGridUvRect(frame, battleManifest.vsCols, battleManifest.vsRows);
-            }
         }
 
-        void ApplyWorldProgressVisual(float p)
+        static void ApplyProgressAndRunner(Image fillImg, TextMeshProUGUI pctTxt, RectTransform runnerRt, RectTransform trackRt, float p, float runnerY)
         {
             p = Mathf.Clamp01(p);
-            if (worldBarFillImg != null) worldBarFillImg.fillAmount = p;
-            if (worldPctTxt != null) worldPctTxt.text = Mathf.RoundToInt(p * 100f).ToString() + "%";
-            if (worldRunnerRt != null && worldBarTrackRt != null)
+            if (fillImg != null) fillImg.fillAmount = p;
+            if (pctTxt != null) pctTxt.text = Mathf.RoundToInt(p * 100f).ToString() + "%";
+            if (runnerRt != null && trackRt != null)
             {
-                float halfW = worldBarTrackRt.sizeDelta.x * 0.5f;
+                float halfW = trackRt.sizeDelta.x * 0.5f;
                 float x = Mathf.Lerp(-halfW + 34f, halfW - 34f, p);
-                worldRunnerRt.anchoredPosition = new Vector2(x, 62f);
+                runnerRt.anchoredPosition = new Vector2(x, runnerY);
             }
         }
 
-        void ApplyBattleProgressVisual(float p)
+        void ApplySharedRunnerTo(RawImage img, RectTransform rt)
         {
-            p = Mathf.Clamp01(p);
-            if (battleBarFillImg != null) battleBarFillImg.fillAmount = p;
-            if (battlePctTxt != null) battlePctTxt.text = Mathf.RoundToInt(p * 100f).ToString() + "%";
+            if (img == null || rt == null) return;
+            if (activeRunnerTex != null && activeRunner != null)
+            {
+                img.texture = activeRunnerTex;
+                img.color = Color.white;
+                float aspect = (float)Mathf.Max(1, activeRunner.cellW) / Mathf.Max(1, activeRunner.cellH);
+                float h = 108f;
+                rt.sizeDelta = new Vector2(h * aspect, h);
+                img.uvRect = ComputeGridUvRect(0, activeRunner.cols, activeRunner.rows);
+            }
+            else
+            {
+                img.color = Color.clear;
+            }
         }
 
         static Rect ComputeGridUvRect(int frameIndex, int cols, int rows)
@@ -1173,14 +990,12 @@ namespace Aoqi.Runtime.UI
             int c = frameIndex % cols;
             float cw = 1f / cols;
             float ch = 1f / rows;
-            float u = c * cw;
-            float v = 1f - (r + 1) * ch;
-            return new Rect(u, v, cw, ch);
+            return new Rect(c * cw, 1f - (r + 1) * ch, cw, ch);
         }
 
         // === Asset Loading ===
 
-        void EnsureWorldPackLoaded()
+        void EnsureWorldPackAndSharedBarLoaded()
         {
             if (worldPackLoaded) return;
             worldPackLoaded = true;
@@ -1198,108 +1013,99 @@ namespace Aoqi.Runtime.UI
                     fitter.aspectRatio = (float)bgSp.texture.width / Mathf.Max(1, bgSp.texture.height);
             }
 
-            Sprite barFr = LoadSpriteFromFile(Path.Combine(dir, worldManifest.barFrame), worldOwnedAssets);
-            Sprite barFl = LoadSpriteFromFile(Path.Combine(dir, worldManifest.barFill), worldOwnedAssets);
-            if (barFr != null && worldBarFrameImg != null)
+            sharedBarFrameSp = LoadSpriteFromFile(Path.Combine(dir, worldManifest.barFrame), worldOwnedAssets);
+            sharedBarFillSp = LoadSpriteFromFile(Path.Combine(dir, worldManifest.barFill), worldOwnedAssets);
+            if (sharedBarFrameSp != null && worldBarFrameImg != null)
             {
-                worldBarFrameImg.sprite = barFr;
+                worldBarFrameImg.sprite = sharedBarFrameSp;
                 worldBarFrameImg.color = Color.white;
             }
-            if (barFl != null && worldBarFillImg != null)
+            if (sharedBarFillSp != null && worldBarFillImg != null)
             {
-                worldBarFillImg.sprite = barFl;
+                worldBarFillImg.sprite = sharedBarFillSp;
                 worldBarFillImg.color = Color.white;
-            }
-
-            worldRunnerTex = LoadTextureFromFile(Path.Combine(dir, worldManifest.runnerAtlas), worldOwnedAssets);
-            if (worldRunnerTex != null && worldRunnerImg != null)
-            {
-                worldRunnerImg.texture = worldRunnerTex;
-                worldRunnerImg.color = Color.white;
-                float aspect = (float)Mathf.Max(1, worldManifest.runnerCellW) / Mathf.Max(1, worldManifest.runnerCellH);
-                float h = 112f;
-                worldRunnerRt.sizeDelta = new Vector2(h * aspect, h);
-                worldRunnerImg.uvRect = ComputeGridUvRect(0, worldManifest.runnerCols, worldManifest.runnerRows);
             }
         }
 
-        void EnsureBattleStyleLoaded(string requestedStyleId)
+        void EnsureActiveRunnerLoaded()
         {
-            string targetId = string.IsNullOrWhiteSpace(requestedStyleId) ? DefaultBattleStyleId : requestedStyleId.Trim();
-            string baseRoot = Path.Combine(GameFlowManager.ResolveExternalBasePackDir(), BattlePacksRelRoot.Replace('/', Path.DirectorySeparatorChar));
-            string dir = Path.Combine(baseRoot, targetId);
-            if (!File.Exists(Path.Combine(dir, "manifest.json")))
-            {
-                targetId = DefaultBattleStyleId;
-                dir = Path.Combine(baseRoot, targetId);
-            }
-
-            if (string.Equals(loadedBattleStyleId, targetId, StringComparison.OrdinalIgnoreCase) && battleManifest != null)
+            var resolved = PreBattleLoadoutService.ResolveRunner();
+            if (string.Equals(loadedRunnerId, resolved.id, StringComparison.OrdinalIgnoreCase) && activeRunnerTex != null)
                 return;
 
-            InvalidateBattleStyleCache();
-            loadedBattleStyleId = targetId;
-            battleManifest = LoadJsonOrDefault<BattleLoadingStyleManifest>(Path.Combine(dir, "manifest.json"));
+            ReleaseAssetList(runnerOwnedAssets);
+            loadedRunnerId = resolved.id;
+            activeRunner = resolved;
+            activeRunnerTex = LoadTextureFromFile(resolved.AtlasFullPath, runnerOwnedAssets);
+        }
 
-            // Layer 1: Clean stage backdrop
-            Sprite bgSp = LoadSpriteFromFile(Path.Combine(dir, battleManifest.bgImage), battleOwnedAssets);
-            if (bgSp != null && battleBgImg != null)
+        void EnsureBattlePosterLoaded(string requestedPosterId)
+        {
+            var resolved = PreBattleLoadoutService.ResolvePoster(requestedPosterId);
+            if (string.Equals(loadedPosterId, resolved.id, StringComparison.OrdinalIgnoreCase) && activePoster != null)
+                return;
+
+            if (battlePosterFallbackImg != null) battlePosterFallbackImg.sprite = null;
+            ReleaseAssetList(battlePosterOwnedAssets);
+            loadedPosterId = resolved.id;
+            activePoster = resolved;
+
+            Sprite fbSp = LoadSpriteFromFile(resolved.FallbackFullPath, battlePosterOwnedAssets);
+            if (fbSp != null && battlePosterFallbackImg != null)
             {
-                battleBgImg.sprite = bgSp;
-                battleBgImg.color = Color.white;
+                battlePosterFallbackImg.sprite = fbSp;
+                battlePosterFallbackImg.color = Color.white;
             }
+        }
 
-            // Layer 3: Prefer HD v3 per-frame native 2x PNGs; fall back cleanly to legacy atlas if present
-            bool hasHdFrames = battleManifest.vsFrameList != null && battleManifest.vsFrameList.Length > 0;
-            if (hasHdFrames)
+        static Sprite LoadPlayerAoqiSprite(int gender, List<UnityEngine.Object> owner)
+        {
+            string baseDir = GameFlowManager.ResolveExternalBasePackDir();
+            string primary = Path.Combine(baseDir, "prologue", "create_role", gender == 1 ? "girl.png" : "boy.png");
+            string fallback = Path.Combine(baseDir, "prologue", "create_role", "boy.png");
+            string target = File.Exists(primary) ? primary : (File.Exists(fallback) ? fallback : null);
+            return string.IsNullOrEmpty(target) ? null : LoadTightTrimmedSpriteFromFile(target, owner);
+        }
+
+        static Sprite LoadUnitPortrait(int unitId, List<UnityEngine.Object> owner)
+        {
+            string unitDir = Path.Combine(GameFlowManager.ResolveExternalBasePackDir(), "units", unitId.ToString());
+            string p1 = Path.Combine(unitDir, "portrait.png");
+            if (File.Exists(p1)) return LoadTightTrimmedSpriteFromFile(p1, owner);
+            string p2 = Path.Combine(unitDir, "avatar.png");
+            if (File.Exists(p2)) return LoadTightTrimmedSpriteFromFile(p2, owner);
+            return null;
+        }
+
+        static Sprite LoadTightTrimmedSpriteFromFile(string fullPath, List<UnityEngine.Object> owner)
+        {
+            Texture2D tex = LoadTextureFromFile(fullPath, owner);
+            if (tex == null) return null;
+
+            Color32[] px = tex.GetPixels32();
+            int w = tex.width, h = tex.height;
+            int minX = w, minY = h, maxX = -1, maxY = -1;
+            for (int y = 0; y < h; y++)
             {
-                for (int i = 0; i < battleManifest.vsFrameList.Length; i++)
+                int row = y * w;
+                for (int x = 0; x < w; x++)
                 {
-                    var fe = battleManifest.vsFrameList[i];
-                    if (fe == null || string.IsNullOrEmpty(fe.file)) continue;
-                    string full = Path.Combine(dir, fe.file.Replace('/', Path.DirectorySeparatorChar));
-                    Sprite sp = LoadSpriteFromFile(full, battleOwnedAssets);
-                    if (sp == null) continue;
-                    float x0 = (fe.rectNorm != null && fe.rectNorm.Length == 4) ? Mathf.Clamp01(fe.rectNorm[0]) : 0f;
-                    float y0 = (fe.rectNorm != null && fe.rectNorm.Length == 4) ? Mathf.Clamp01(fe.rectNorm[1]) : 0f;
-                    float w = (fe.rectNorm != null && fe.rectNorm.Length == 4) ? Mathf.Clamp01(fe.rectNorm[2]) : 1f;
-                    float h = (fe.rectNorm != null && fe.rectNorm.Length == 4) ? Mathf.Clamp01(fe.rectNorm[3]) : 1f;
-                    battleVsFrameSprites.Add(sp);
-                    battleVsFrameAnchors.Add(new Vector4(x0, 1f - y0 - h, x0 + w, 1f - y0));
+                    if (px[row + x].a > 12)
+                    {
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                    }
                 }
             }
 
-            bool useHdFrames = battleVsFrameSprites.Count > 0;
-            if (battleVsFrameImg != null)
-            {
-                battleVsFrameImg.gameObject.SetActive(useHdFrames);
-                if (useHdFrames)
-                {
-                    battleVsFrameImg.sprite = battleVsFrameSprites[0];
-                    battleVsFrameImg.color = Color.white;
-                }
-            }
-
-            battleVsAtlasTex = (!useHdFrames && !string.IsNullOrEmpty(battleManifest.vsAtlas))
-                ? LoadTextureFromFile(Path.Combine(dir, battleManifest.vsAtlas), battleOwnedAssets)
-                : null;
-            bool hasAtlasVs = !useHdFrames && battleVsAtlasTex != null && battleManifest.vsFrames > 0;
-            if (battleVsSeqImg != null)
-            {
-                battleVsSeqImg.gameObject.SetActive(hasAtlasVs);
-                if (hasAtlasVs)
-                {
-                    battleVsSeqImg.texture = battleVsAtlasTex;
-                    battleVsSeqImg.color = Color.white;
-                    battleVsSeqImg.uvRect = ComputeGridUvRect(0, battleManifest.vsCols, battleManifest.vsRows);
-                }
-            }
-
-            // Layer 4: Style-specific official mcprogress bar
-            Sprite bf = LoadSpriteFromFile(Path.Combine(dir, battleManifest.barFrame), battleOwnedAssets);
-            Sprite bfl = LoadSpriteFromFile(Path.Combine(dir, battleManifest.barFill), battleOwnedAssets);
-            if (bf != null && battleBarFrameImg != null) { battleBarFrameImg.sprite = bf; battleBarFrameImg.color = Color.white; }
-            if (bfl != null && battleBarFillImg != null) { battleBarFillImg.sprite = bfl; battleBarFillImg.color = Color.white; }
+            Rect rect = (maxX > minX && maxY > minY)
+                ? new Rect(minX, minY, maxX - minX + 1, maxY - minY + 1)
+                : new Rect(0f, 0f, w, h);
+            var sp = Sprite.Create(tex, rect, new Vector2(0.5f, 0.05f), 100f);
+            owner.Add(sp);
+            return sp;
         }
 
         static T LoadJsonOrDefault<T>(string path) where T : new()
@@ -1385,13 +1191,12 @@ namespace Aoqi.Runtime.UI
             var gRt = worldGroupGo.GetComponent<RectTransform>();
             StretchFull(gRt);
 
-            worldBgClipGo = new GameObject("WorldBgClip", typeof(RectTransform), typeof(RectMask2D));
-            worldBgClipGo.transform.SetParent(gRt, false);
-            var clipRt = worldBgClipGo.GetComponent<RectTransform>();
-            StretchFull(clipRt);
+            var bgClip = new GameObject("WorldBgClip", typeof(RectTransform), typeof(RectMask2D));
+            bgClip.transform.SetParent(gRt, false);
+            StretchFull(bgClip.GetComponent<RectTransform>());
 
             var bgGo = new GameObject("WorldBgP001", typeof(RectTransform), typeof(Image), typeof(AspectRatioFitter));
-            bgGo.transform.SetParent(clipRt, false);
+            bgGo.transform.SetParent(bgClip.transform, false);
             worldBgRt = bgGo.GetComponent<RectTransform>();
             StretchFull(worldBgRt);
             worldBgImg = bgGo.GetComponent<Image>();
@@ -1401,52 +1206,10 @@ namespace Aoqi.Runtime.UI
             fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
             fitter.aspectRatio = 16f / 9f;
 
-            worldBottomMistGo = new GameObject("WorldBottomMist", typeof(RectTransform), typeof(Image));
-            worldBottomMistGo.transform.SetParent(gRt, false);
-            var mRt = worldBottomMistGo.GetComponent<RectTransform>();
-            mRt.anchorMin = new Vector2(0f, 0f);
-            mRt.anchorMax = new Vector2(1f, 0f);
-            mRt.pivot = new Vector2(0.5f, 0f);
-            mRt.anchoredPosition = Vector2.zero;
-            mRt.sizeDelta = new Vector2(0f, 340f);
-            var mImg = worldBottomMistGo.GetComponent<Image>();
-            mImg.sprite = bottomMistSp;
-            mImg.raycastTarget = false;
+            BuildBottomMist(gRt, bottomMistSp, 340f, 1f);
 
-            worldBarTrackRt = CreateRect("WorldBarContainer", gRt);
-            worldBarTrackRt.anchorMin = worldBarTrackRt.anchorMax = new Vector2(0.5f, 0f);
-            worldBarTrackRt.pivot = new Vector2(0.5f, 0.5f);
-            worldBarTrackRt.anchoredPosition = new Vector2(0f, 134f);
-            worldBarTrackRt.sizeDelta = new Vector2(820f, 52f);
-
-            var frameGo = new GameObject("OfficialBarFrame", typeof(RectTransform), typeof(Image));
-            frameGo.transform.SetParent(worldBarTrackRt, false);
-            StretchFull(frameGo.GetComponent<RectTransform>());
-            worldBarFrameImg = frameGo.GetComponent<Image>();
-            worldBarFrameImg.color = new Color(0.10f, 0.24f, 0.48f, 0.85f);
-            worldBarFrameImg.raycastTarget = false;
-
-            var fillGo = new GameObject("OfficialBarFill", typeof(RectTransform), typeof(Image));
-            fillGo.transform.SetParent(worldBarTrackRt, false);
-            StretchFull(fillGo.GetComponent<RectTransform>());
-            worldBarFillImg = fillGo.GetComponent<Image>();
-            worldBarFillImg.type = Image.Type.Filled;
-            worldBarFillImg.fillMethod = Image.FillMethod.Horizontal;
-            worldBarFillImg.fillOrigin = (int)Image.OriginHorizontal.Left;
-            worldBarFillImg.fillAmount = 0f;
-            worldBarFillImg.color = new Color(0.28f, 0.82f, 1f, 1f);
-            worldBarFillImg.raycastTarget = false;
-
-            var runGo = new GameObject("XiaoNuoAppleRunner", typeof(RectTransform), typeof(RawImage));
-            runGo.transform.SetParent(worldBarTrackRt, false);
-            worldRunnerRt = runGo.GetComponent<RectTransform>();
-            worldRunnerRt.anchorMin = worldRunnerRt.anchorMax = new Vector2(0.5f, 0.5f);
-            worldRunnerRt.pivot = new Vector2(0.5f, 0.5f);
-            worldRunnerRt.anchoredPosition = new Vector2(-376f, 62f);
-            worldRunnerRt.sizeDelta = new Vector2(264f, 112f);
-            worldRunnerImg = runGo.GetComponent<RawImage>();
-            worldRunnerImg.color = Color.clear;
-            worldRunnerImg.raycastTarget = false;
+            (worldBarTrackRt, worldBarFrameImg, worldBarFillImg, worldRunnerRt, worldRunnerImg) =
+                BuildSharedProgressBarAndRunner(gRt, "WorldBarContainer", 134f, 820f, 52f, 62f);
 
             worldStatusTxt = CreateCrispLabel(gRt, "正在进入奥奇大陆……", 24, new Color32(246, 251, 255, 255), TextAlignmentOptions.MidlineLeft, true);
             var stRt = worldStatusTxt.rectTransform;
@@ -1481,8 +1244,7 @@ namespace Aoqi.Runtime.UI
             stageClip.transform.SetParent(gRt, false);
             StretchFull(stageClip.GetComponent<RectTransform>());
 
-            // Official 960x560 (12:7) Flash Stage container scaled via EnvelopeParent so every normalized coordinate
-            // (spLAvatar, spRAvatar, mcVs, mcprogress) locks pixel-accurately onto the pedestal & arena art!
+            // Official 960x560 (12:7) Flash Stage container scaled cleanly edge-to-edge via EnvelopeParent
             var stageGo = new GameObject("OfficialFlashStage960x560", typeof(RectTransform), typeof(AspectRatioFitter));
             stageGo.transform.SetParent(stageClip.transform, false);
             battleStageRt = stageGo.GetComponent<RectTransform>();
@@ -1491,35 +1253,50 @@ namespace Aoqi.Runtime.UI
             stageFitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
             stageFitter.aspectRatio = FlashStageAspect;
 
-            // Layer 1 (depth=1): Clean mcBackground full-stage backdrop
-            var bgGo = new GameObject("Layer1_McBackground", typeof(RectTransform), typeof(Image));
-            bgGo.transform.SetParent(battleStageRt, false);
-            battleBgRt = bgGo.GetComponent<RectTransform>();
-            StretchFull(battleBgRt);
-            battleBgImg = bgGo.GetComponent<Image>();
-            battleBgImg.color = new Color(0.05f, 0.12f, 0.28f, 1f);
-            battleBgImg.raycastTarget = false;
+            // Layer 1a: Instant zero-flicker poster fallback backdrop while VideoPlayer prepares frame 0
+            var fbGo = new GameObject("Layer1_PosterFallback", typeof(RectTransform), typeof(Image));
+            fbGo.transform.SetParent(battleStageRt, false);
+            StretchFull(fbGo.GetComponent<RectTransform>());
+            battlePosterFallbackImg = fbGo.GetComponent<Image>();
+            battlePosterFallbackImg.color = new Color(0.05f, 0.12f, 0.28f, 1f);
+            battlePosterFallbackImg.raycastTarget = false;
+
+            // Layer 1b: Hardware-decoded 25fps H.264 dynamic poster video (ALL nested Flash animations alive!)
+            var vidGo = new GameObject("Layer1_PosterDynamicVideo", typeof(RectTransform), typeof(RawImage), typeof(VideoPlayer));
+            vidGo.transform.SetParent(battleStageRt, false);
+            StretchFull(vidGo.GetComponent<RectTransform>());
+            battlePosterVideoImg = vidGo.GetComponent<RawImage>();
+            battlePosterVideoImg.color = Color.clear;
+            battlePosterVideoImg.raycastTarget = false;
+
+            battleVideoPlayer = vidGo.GetComponent<VideoPlayer>();
+            battleVideoPlayer.playOnAwake = false;
+            battleVideoPlayer.isLooping = true;
+            battleVideoPlayer.renderMode = VideoRenderMode.RenderTexture;
+            battleVideoPlayer.audioOutputMode = VideoAudioOutputMode.None;
+            battleVideoPlayer.skipOnDrop = true;
+            battleVideoPlayer.source = VideoSource.Url;
 
             // Layer 2a: Soft grounded pedestal foot shadows
             var lShGo = new GameObject("Layer2_LeftFootShadow", typeof(RectTransform), typeof(Image));
             lShGo.transform.SetParent(battleStageRt, false);
             battleLeftShadowRt = lShGo.GetComponent<RectTransform>();
-            battleLeftShadowRt.sizeDelta = new Vector2(280f, 52f);
+            battleLeftShadowRt.sizeDelta = new Vector2(270f, 50f);
             battleLeftShadowImg = lShGo.GetComponent<Image>();
             battleLeftShadowImg.sprite = shadowSp;
-            battleLeftShadowImg.color = new Color(0f, 0f, 0f, 0.45f);
+            battleLeftShadowImg.color = new Color(0f, 0f, 0f, 0.44f);
             battleLeftShadowImg.raycastTarget = false;
 
             var rShGo = new GameObject("Layer2_RightFootShadow", typeof(RectTransform), typeof(Image));
             rShGo.transform.SetParent(battleStageRt, false);
             battleRightShadowRt = rShGo.GetComponent<RectTransform>();
-            battleRightShadowRt.sizeDelta = new Vector2(300f, 56f);
+            battleRightShadowRt.sizeDelta = new Vector2(280f, 52f);
             battleRightShadowImg = rShGo.GetComponent<Image>();
             battleRightShadowImg.sprite = shadowSp;
-            battleRightShadowImg.color = new Color(0f, 0f, 0f, 0.45f);
+            battleRightShadowImg.color = new Color(0f, 0f, 0f, 0.44f);
             battleRightShadowImg.raycastTarget = false;
 
-            // Layer 2b (depth=9): Left spLAvatar (Boy/Girl Aoqi character — 440px fits crisp 708x900 natively)
+            // Layer 2b: Left CardFace / Player Boy/Girl Aoqi sprite
             var lAvGo = new GameObject("Layer2_SpLAvatar_Aoqi", typeof(RectTransform), typeof(Image));
             lAvGo.transform.SetParent(battleStageRt, false);
             battleLeftAvatarRt = lAvGo.GetComponent<RectTransform>();
@@ -1528,7 +1305,7 @@ namespace Aoqi.Runtime.UI
             battleLeftAvatarImg.preserveAspect = true;
             battleLeftAvatarImg.raycastTarget = false;
 
-            // Layer 2c (depth=11): Right spRAvatar (Enemy/Boss unit — 380px keeps 288x352 portraits sharp!)
+            // Layer 2c: Right Enemy/Boss lead portrait facing left
             var rAvGo = new GameObject("Layer2_SpRAvatar_Enemy", typeof(RectTransform), typeof(Image));
             rAvGo.transform.SetParent(battleStageRt, false);
             battleRightAvatarRt = rAvGo.GetComponent<RectTransform>();
@@ -1538,93 +1315,98 @@ namespace Aoqi.Runtime.UI
             battleRightAvatarImg.preserveAspect = true;
             battleRightAvatarImg.raycastTarget = false;
 
-            // Layer 3a (depth=17): HD v3 Native-Resolution Per-Frame mcVs Sprite (ZERO compression blur!)
-            var vsHdGo = new GameObject("Layer3_McVsForegroundHD", typeof(RectTransform), typeof(Image));
-            vsHdGo.transform.SetParent(battleStageRt, false);
-            battleVsFrameRt = vsHdGo.GetComponent<RectTransform>();
-            StretchFull(battleVsFrameRt);
-            battleVsFrameImg = vsHdGo.GetComponent<Image>();
-            battleVsFrameImg.color = Color.white;
-            battleVsFrameImg.raycastTarget = false;
+            // Subtle bottom gradient mist for crisp bar & tips readability
+            BuildBottomMist(gRt, bottomMistSp, 250f, 0.80f);
 
-            // Layer 3b (Legacy fallback): Atlas-based mcVs
-            var vsGo = new GameObject("Layer3_McVsForegroundAtlas", typeof(RectTransform), typeof(RawImage));
-            vsGo.transform.SetParent(battleStageRt, false);
-            battleVsSeqRt = vsGo.GetComponent<RectTransform>();
-            StretchFull(battleVsSeqRt);
-            battleVsSeqImg = vsGo.GetComponent<RawImage>();
-            battleVsSeqImg.color = Color.white;
-            battleVsSeqImg.raycastTarget = false;
-            vsGo.SetActive(false);
+            // Layer 3: Unified decoupled progress bar + active Runner (XiaoNuo chasing apple!)
+            (battleBarTrackRt, battleBarFrameImg, battleBarFillImg, battleRunnerRt, battleRunnerImg) =
+                BuildSharedProgressBarAndRunner(gRt, "BattleUnifiedBarContainer", 122f, 820f, 48f, 58f);
 
-            // Subtle bottom readability mist (screen-anchored)
-            var mistGo = new GameObject("BattleBottomMist", typeof(RectTransform), typeof(Image));
-            mistGo.transform.SetParent(gRt, false);
-            var mRt = mistGo.GetComponent<RectTransform>();
-            mRt.anchorMin = new Vector2(0f, 0f);
-            mRt.anchorMax = new Vector2(1f, 0f);
-            mRt.pivot = new Vector2(0.5f, 0f);
-            mRt.anchoredPosition = Vector2.zero;
-            mRt.sizeDelta = new Vector2(0f, 210f);
-            var mImg = mistGo.GetComponent<Image>();
-            mImg.sprite = bottomMistSp;
-            mImg.color = new Color(1f, 1f, 1f, 0.72f);
-            mImg.raycastTarget = false;
-
-            // Layer 4 (depth=76): Official style-specific mcprogress bar locked to official barRectNorm inside stage
-            battleBarTrackRt = CreateRect("Layer4_McProgressBar", battleStageRt);
-            battleBarTrackRt.anchorMin = new Vector2(0.25f, 0.16f);
-            battleBarTrackRt.anchorMax = new Vector2(0.75f, 0.21f);
-            battleBarTrackRt.offsetMin = Vector2.zero;
-            battleBarTrackRt.offsetMax = Vector2.zero;
-
-            var bfGo = new GameObject("BattleBarFrame", typeof(RectTransform), typeof(Image));
-            bfGo.transform.SetParent(battleBarTrackRt, false);
-            StretchFull(bfGo.GetComponent<RectTransform>());
-            battleBarFrameImg = bfGo.GetComponent<Image>();
-            battleBarFrameImg.color = new Color(0.08f, 0.18f, 0.38f, 0.85f);
-            battleBarFrameImg.raycastTarget = false;
-
-            var bflGo = new GameObject("BattleBarFill", typeof(RectTransform), typeof(Image));
-            bflGo.transform.SetParent(battleBarTrackRt, false);
-            StretchFull(bflGo.GetComponent<RectTransform>());
-            battleBarFillImg = bflGo.GetComponent<Image>();
-            battleBarFillImg.type = Image.Type.Filled;
-            battleBarFillImg.fillMethod = Image.FillMethod.Horizontal;
-            battleBarFillImg.fillOrigin = (int)Image.OriginHorizontal.Left;
-            battleBarFillImg.fillAmount = 0f;
-            battleBarFillImg.color = new Color(0.95f, 0.72f, 0.24f, 1f);
-            battleBarFillImg.raycastTarget = false;
-
-            // Crisp real Chinese texts (replaces SWF placeholder text cleanly)
-            battleTitleTxt = CreateCrispLabel(gRt, "正在加载战斗资源……", 25, new Color32(255, 246, 206, 255), TextAlignmentOptions.MidlineLeft, true);
+            battleTitleTxt = CreateCrispLabel(gRt, "正在进入战斗……", 23, new Color32(255, 246, 206, 255), TextAlignmentOptions.MidlineLeft, true);
             var btRt = battleTitleTxt.rectTransform;
             btRt.anchorMin = btRt.anchorMax = new Vector2(0.5f, 0f);
             btRt.pivot = new Vector2(0f, 0.5f);
-            btRt.anchoredPosition = new Vector2(-460f, 134f);
-            btRt.sizeDelta = new Vector2(740f, 40f);
+            btRt.anchoredPosition = new Vector2(-406f, 76f);
+            btRt.sizeDelta = new Vector2(640f, 36f);
 
-            battlePctTxt = CreateCrispLabel(gRt, "0%", 26, new Color32(255, 236, 136, 255), TextAlignmentOptions.MidlineRight, true);
+            battlePctTxt = CreateCrispLabel(gRt, "0%", 25, new Color32(255, 236, 136, 255), TextAlignmentOptions.MidlineRight, true);
             var bpRt = battlePctTxt.rectTransform;
             bpRt.anchorMin = bpRt.anchorMax = new Vector2(0.5f, 0f);
             bpRt.pivot = new Vector2(1f, 0.5f);
-            bpRt.anchoredPosition = new Vector2(460f, 134f);
-            bpRt.sizeDelta = new Vector2(180f, 40f);
+            bpRt.anchoredPosition = new Vector2(406f, 76f);
+            bpRt.sizeDelta = new Vector2(180f, 36f);
 
             battleTipTxt = CreateCrispLabel(gRt, BattleStrategyTips[0], 20, new Color32(226, 240, 255, 242), TextAlignmentOptions.Center, false);
             var tipRt = battleTipTxt.rectTransform;
             tipRt.anchorMin = tipRt.anchorMax = new Vector2(0.5f, 0f);
             tipRt.pivot = new Vector2(0.5f, 0.5f);
-            tipRt.anchoredPosition = new Vector2(0f, 44f);
-            tipRt.sizeDelta = new Vector2(1420f, 36f);
+            tipRt.anchoredPosition = new Vector2(0f, 34f);
+            tipRt.sizeDelta = new Vector2(1420f, 34f);
 
-            battlePreviewHintTxt = CreateCrispLabel(gRt, "样式预览模式 · 点击任意处或按 ESC 返回设置", 19, new Color32(255, 236, 160, 235), TextAlignmentOptions.Center, true);
+            battlePreviewHintTxt = CreateCrispLabel(gRt, "战前准备动态预览 · 点击任意处或按 ESC 返回面板", 19, new Color32(255, 236, 160, 238), TextAlignmentOptions.Center, true);
             var phRt = battlePreviewHintTxt.rectTransform;
             phRt.anchorMin = phRt.anchorMax = new Vector2(0.5f, 1f);
             phRt.pivot = new Vector2(0.5f, 1f);
-            phRt.anchoredPosition = new Vector2(0f, -26f);
-            phRt.sizeDelta = new Vector2(720f, 36f);
+            phRt.anchoredPosition = new Vector2(0f, -24f);
+            phRt.sizeDelta = new Vector2(760f, 36f);
             battlePreviewHintTxt.gameObject.SetActive(false);
+        }
+
+        static void BuildBottomMist(RectTransform parent, Sprite mistSp, float height, float alpha)
+        {
+            var mistGo = new GameObject("BottomMist", typeof(RectTransform), typeof(Image));
+            mistGo.transform.SetParent(parent, false);
+            var mRt = mistGo.GetComponent<RectTransform>();
+            mRt.anchorMin = new Vector2(0f, 0f);
+            mRt.anchorMax = new Vector2(1f, 0f);
+            mRt.pivot = new Vector2(0.5f, 0f);
+            mRt.anchoredPosition = Vector2.zero;
+            mRt.sizeDelta = new Vector2(0f, height);
+            var mImg = mistGo.GetComponent<Image>();
+            mImg.sprite = mistSp;
+            mImg.color = new Color(1f, 1f, 1f, alpha);
+            mImg.raycastTarget = false;
+        }
+
+        static (RectTransform TrackRt, Image FrameImg, Image FillImg, RectTransform RunnerRt, RawImage RunnerImg)
+            BuildSharedProgressBarAndRunner(RectTransform parent, string name, float bottomY, float barW, float barH, float runnerY)
+        {
+            var trackRt = CreateRect(name, parent);
+            trackRt.anchorMin = trackRt.anchorMax = new Vector2(0.5f, 0f);
+            trackRt.pivot = new Vector2(0.5f, 0.5f);
+            trackRt.anchoredPosition = new Vector2(0f, bottomY);
+            trackRt.sizeDelta = new Vector2(barW, barH);
+
+            var frameGo = new GameObject("OfficialBarFrame", typeof(RectTransform), typeof(Image));
+            frameGo.transform.SetParent(trackRt, false);
+            StretchFull(frameGo.GetComponent<RectTransform>());
+            var frameImg = frameGo.GetComponent<Image>();
+            frameImg.color = new Color(0.10f, 0.24f, 0.48f, 0.85f);
+            frameImg.raycastTarget = false;
+
+            var fillGo = new GameObject("OfficialBarFill", typeof(RectTransform), typeof(Image));
+            fillGo.transform.SetParent(trackRt, false);
+            StretchFull(fillGo.GetComponent<RectTransform>());
+            var fillImg = fillGo.GetComponent<Image>();
+            fillImg.type = Image.Type.Filled;
+            fillImg.fillMethod = Image.FillMethod.Horizontal;
+            fillImg.fillOrigin = (int)Image.OriginHorizontal.Left;
+            fillImg.fillAmount = 0f;
+            fillImg.color = new Color(0.28f, 0.82f, 1f, 1f);
+            fillImg.raycastTarget = false;
+
+            var runGo = new GameObject("ProgressBarRunner", typeof(RectTransform), typeof(RawImage));
+            runGo.transform.SetParent(trackRt, false);
+            var runnerRt = runGo.GetComponent<RectTransform>();
+            runnerRt.anchorMin = runnerRt.anchorMax = new Vector2(0.5f, 0.5f);
+            runnerRt.pivot = new Vector2(0.5f, 0.5f);
+            runnerRt.anchoredPosition = new Vector2(-barW * 0.5f + 34f, runnerY);
+            runnerRt.sizeDelta = new Vector2(240f, 108f);
+            var runnerImg = runGo.GetComponent<RawImage>();
+            runnerImg.color = Color.clear;
+            runnerImg.raycastTarget = false;
+
+            return (trackRt, frameImg, fillImg, runnerRt, runnerImg);
         }
 
         Sprite CreateBottomMistSprite()
@@ -1651,8 +1433,7 @@ namespace Aoqi.Runtime.UI
 
         Sprite CreateSoftFootShadowSprite()
         {
-            const int w = 128;
-            const int h = 32;
+            const int w = 128, h = 32;
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
             tex.wrapMode = TextureWrapMode.Clamp;
             var cols = new Color32[w * h];

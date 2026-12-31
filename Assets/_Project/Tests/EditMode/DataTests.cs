@@ -47,7 +47,7 @@ namespace Aoqi.Tests.EditMode
 
         [TestCase("\"id\": 1002", "\"id\": 1001", "[1].id")]
         [TestCase("\"id\": 1001", "\"id\": 1, \"id\": 2", "[0].id")]
-        [TestCase("\"超能\"", "\"神光\"", "[0].element")]
+        [TestCase("\"超能\"", "\"神灵\"", "[0].element")]
         [TestCase("\"魔法\"", "\"0\"", "[0].role")]
         [TestCase("\"hp\": 4934", "\"hp\": 4934.0", "[0].baseStats.hp")]
         [TestCase("\"hp\": 4934", "\"hp\": \"4934\"", "[0].baseStats.hp")]

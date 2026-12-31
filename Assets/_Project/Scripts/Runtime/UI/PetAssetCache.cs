@@ -77,6 +77,7 @@ namespace Aoqi.Runtime.UI
             Element.电 => 6, Element.土 => 7, Element.暗 => 8, Element.龙 => 9, Element.冰 => 10,
             Element.光 => 11, Element.飞行 => 12, Element.机械 => 13, Element.武 => 14, Element.美食 => 15,
             Element.超能 => 16, Element.幻化 => 17, Element.恶魔 => 18, Element.萌 => 19, Element.战神 => 20,
+            Element.神草 => 21, Element.神水 => 22, Element.神火 => 23, Element.神暗 => 24, Element.神光 => 25,
             _ => 0
         };
 

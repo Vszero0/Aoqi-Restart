@@ -1,0 +1,543 @@
+{
+  "stageWidth": 1920,
+  "stageHeight": 1120,
+  "assetPrefix": "ui/challenges/xiuertest/",
+  "nodes": {
+    "bg_main": {
+      "png": "bg_main.png",
+      "x": -9,
+      "y": -57,
+      "w": 1939,
+      "h": 1199
+    },
+    "btn_close": {
+      "png": "btn_close.png",
+      "x": 1841,
+      "y": 34,
+      "w": 53,
+      "h": 51
+    },
+    "btn_fight": {
+      "png": "btn_fight.png",
+      "x": 746,
+      "y": 845,
+      "w": 436,
+      "h": 126
+    },
+    "btn_bag": {
+      "png": "btn_bag.png",
+      "x": 759,
+      "y": 982,
+      "w": 129,
+      "h": 96
+    },
+    "btn_warehouse": {
+      "png": "btn_warehouse.png",
+      "x": 900,
+      "y": 975,
+      "w": 126,
+      "h": 106
+    },
+    "btn_heal": {
+      "png": "btn_heal.png",
+      "x": 1059,
+      "y": 977,
+      "w": 104,
+      "h": 105
+    },
+    "btn_view_pet": {
+      "png": "btn_view_pet.png",
+      "x": 1710,
+      "y": 930,
+      "w": 197,
+      "h": 174
+    },
+    "btn_buy_opt": {
+      "png": "btn_buy_opt.png",
+      "x": 1239,
+      "y": 926,
+      "w": 175,
+      "h": 178,
+      "layer": 2
+    },
+    "grid_frame": {
+      "png": "grid_frame.png",
+      "x": 717,
+      "y": 291,
+      "w": 494,
+      "h": 498
+    },
+    "cell_empty": {
+      "png": "cell_empty.png",
+      "x": 1045,
+      "y": 312,
+      "w": 144,
+      "h": 151
+    },
+    "bg_succ": {
+      "png": "bg_succ.png",
+      "x": 323,
+      "y": 266,
+      "w": 1197,
+      "h": 612
+    },
+    "btn_succ_ok": {
+      "png": "btn_succ_ok.png",
+      "x": 904,
+      "y": 639,
+      "w": 246,
+      "h": 83
+    },
+    "bg_fail": {
+      "png": "bg_fail.png",
+      "x": 326,
+      "y": 285,
+      "w": 1195,
+      "h": 610
+    },
+    "btn_fail_ok": {
+      "png": "btn_fail_ok.png",
+      "x": 869,
+      "y": 671,
+      "w": 317,
+      "h": 82
+    },
+    "bg_noform": {
+      "png": "bg_noform.png",
+      "x": 256,
+      "y": 304,
+      "w": 1221,
+      "h": 601
+    },
+    "btn_noform_close": {
+      "png": "btn_noform_close.png",
+      "x": 1306,
+      "y": 315,
+      "w": 45,
+      "h": 46
+    },
+    "btn_noform_go": {
+      "png": "btn_noform_go.png",
+      "x": 978,
+      "y": 614,
+      "w": 277,
+      "h": 111
+    },
+    "bg_detail": {
+      "png": "bg_detail.png",
+      "x": 135,
+      "y": 173,
+      "w": 1430,
+      "h": 813
+    },
+    "btn_detail_close": {
+      "png": "btn_detail_close.png",
+      "x": 1393,
+      "y": 182,
+      "w": 46,
+      "h": 45
+    },
+    "cell_active": {
+      "png": "cell_active.png",
+      "x": 1046,
+      "y": 313,
+      "w": 142,
+      "h": 148
+    },
+    "succ_stamp": {
+      "png": "succ_stamp.png",
+      "x": 71,
+      "y": 409,
+      "w": 190,
+      "h": 74
+    },
+    "succ_fname_rect": {
+      "x": 929,
+      "y": 483,
+      "w": 119,
+      "h": 43
+    },
+    "noform_fname_rect": {
+      "x": 1049,
+      "y": 472,
+      "w": 129,
+      "h": 47
+    }
+  },
+  "gridCells": [
+    {
+      "x": 1046,
+      "y": 313,
+      "w": 142,
+      "h": 148
+    },
+    {
+      "x": 1046,
+      "y": 465,
+      "w": 142,
+      "h": 148
+    },
+    {
+      "x": 1046,
+      "y": 618,
+      "w": 142,
+      "h": 148
+    },
+    {
+      "x": 893,
+      "y": 313,
+      "w": 142,
+      "h": 148
+    },
+    {
+      "x": 893,
+      "y": 465,
+      "w": 142,
+      "h": 148
+    },
+    {
+      "x": 893,
+      "y": 618,
+      "w": 142,
+      "h": 148
+    },
+    {
+      "x": 740,
+      "y": 313,
+      "w": 142,
+      "h": 148
+    },
+    {
+      "x": 740,
+      "y": 465,
+      "w": 142,
+      "h": 148
+    },
+    {
+      "x": 740,
+      "y": 618,
+      "w": 142,
+      "h": 148
+    }
+  ],
+  "tabs": [
+    {
+      "index": 0,
+      "offPng": "tab_0_off.png",
+      "onPng": "tab_0_on.png",
+      "offRect": {
+        "x": 42,
+        "y": 438,
+        "w": 222,
+        "h": 157
+      },
+      "onRect": {
+        "x": 31,
+        "y": 427,
+        "w": 246,
+        "h": 182
+      }
+    },
+    {
+      "index": 1,
+      "offPng": "tab_1_off.png",
+      "onPng": "tab_1_on.png",
+      "offRect": {
+        "x": 251,
+        "y": 438,
+        "w": 222,
+        "h": 157
+      },
+      "onRect": {
+        "x": 241,
+        "y": 427,
+        "w": 245,
+        "h": 182
+      }
+    },
+    {
+      "index": 2,
+      "offPng": "tab_2_off.png",
+      "onPng": "tab_2_on.png",
+      "offRect": {
+        "x": 460,
+        "y": 438,
+        "w": 222,
+        "h": 157
+      },
+      "onRect": {
+        "x": 449,
+        "y": 427,
+        "w": 246,
+        "h": 182
+      }
+    },
+    {
+      "index": 3,
+      "offPng": "tab_3_off.png",
+      "onPng": "tab_3_on.png",
+      "offRect": {
+        "x": 42,
+        "y": 633,
+        "w": 222,
+        "h": 156
+      },
+      "onRect": {
+        "x": 32,
+        "y": 622,
+        "w": 245,
+        "h": 181
+      }
+    },
+    {
+      "index": 4,
+      "offPng": "tab_4_off.png",
+      "onPng": "tab_4_on.png",
+      "offRect": {
+        "x": 251,
+        "y": 633,
+        "w": 222,
+        "h": 157
+      },
+      "onRect": {
+        "x": 241,
+        "y": 622,
+        "w": 245,
+        "h": 181
+      }
+    },
+    {
+      "index": 5,
+      "offPng": "tab_5_off.png",
+      "onPng": "tab_5_on.png",
+      "offRect": {
+        "x": 460,
+        "y": 633,
+        "w": 222,
+        "h": 157
+      },
+      "onRect": {
+        "x": 450,
+        "y": 622,
+        "w": 245,
+        "h": 181
+      }
+    },
+    {
+      "index": 6,
+      "offPng": "tab_6_off.png",
+      "onPng": "tab_6_on.png",
+      "offRect": {
+        "x": 42,
+        "y": 828,
+        "w": 222,
+        "h": 157
+      },
+      "onRect": {
+        "x": 31,
+        "y": 817,
+        "w": 246,
+        "h": 181
+      }
+    }
+  ],
+  "succStamps": [
+    {
+      "x": 71,
+      "y": 409,
+      "w": 190,
+      "h": 74
+    },
+    {
+      "x": 275,
+      "y": 409,
+      "w": 190,
+      "h": 74
+    },
+    {
+      "x": 485,
+      "y": 409,
+      "w": 190,
+      "h": 74
+    },
+    {
+      "x": 71,
+      "y": 607,
+      "w": 190,
+      "h": 74
+    },
+    {
+      "x": 275,
+      "y": 607,
+      "w": 190,
+      "h": 74
+    },
+    {
+      "x": 485,
+      "y": 607,
+      "w": 190,
+      "h": 74
+    },
+    {
+      "x": 71,
+      "y": 799,
+      "w": 190,
+      "h": 74
+    }
+  ],
+  "formationNames": [
+    {
+      "index": 0,
+      "png": "fname_0.png",
+      "x": 495,
+      "y": 1024,
+      "w": 120,
+      "h": 44
+    },
+    {
+      "index": 1,
+      "png": "fname_1.png",
+      "x": 495,
+      "y": 1024,
+      "w": 120,
+      "h": 44
+    },
+    {
+      "index": 2,
+      "png": "fname_2.png",
+      "x": 495,
+      "y": 1024,
+      "w": 120,
+      "h": 44
+    },
+    {
+      "index": 3,
+      "png": "fname_3.png",
+      "x": 496,
+      "y": 1024,
+      "w": 119,
+      "h": 44
+    },
+    {
+      "index": 4,
+      "png": "fname_4.png",
+      "x": 496,
+      "y": 1024,
+      "w": 118,
+      "h": 44
+    },
+    {
+      "index": 5,
+      "png": "fname_5.png",
+      "x": 495,
+      "y": 1024,
+      "w": 120,
+      "h": 44
+    },
+    {
+      "index": 6,
+      "png": "fname_6.png",
+      "x": 495,
+      "y": 1024,
+      "w": 120,
+      "h": 44
+    }
+  ],
+  "digits": {
+    "0": {
+      "png": "digit_0.png",
+      "w": 64,
+      "h": 79
+    },
+    "1": {
+      "png": "digit_1.png",
+      "w": 48,
+      "h": 79
+    },
+    "2": {
+      "png": "digit_2.png",
+      "w": 66,
+      "h": 79
+    },
+    "3": {
+      "png": "digit_3.png",
+      "w": 66,
+      "h": 80
+    },
+    "4": {
+      "png": "digit_4.png",
+      "w": 64,
+      "h": 79
+    },
+    "5": {
+      "png": "digit_5.png",
+      "w": 66,
+      "h": 79
+    },
+    "6": {
+      "png": "digit_6.png",
+      "w": 64,
+      "h": 80
+    },
+    "7": {
+      "png": "digit_7.png",
+      "w": 67,
+      "h": 79
+    },
+    "8": {
+      "png": "digit_8.png",
+      "w": 64,
+      "h": 79
+    },
+    "9": {
+      "png": "digit_9.png",
+      "w": 66,
+      "h": 79
+    }
+  },
+  "powerRowRect": {
+    "x": 983,
+    "y": 202,
+    "w": 245,
+    "h": 79
+  },
+  "powerDigitOverlapPx": 22,
+  "succCountTextRect": {
+    "x": 391,
+    "y": 313,
+    "w": 44,
+    "h": 42
+  },
+  "hintTextRect": {
+    "x": 36,
+    "y": 344,
+    "w": 410,
+    "h": 42
+  },
+  "detailTextRects": {
+    "normalName": {
+      "x": 864,
+      "y": 442,
+      "w": 206,
+      "h": 36
+    },
+    "superName": {
+      "x": 1194,
+      "y": 442,
+      "w": 206,
+      "h": 36
+    },
+    "normalDesc": {
+      "x": 756,
+      "y": 506,
+      "w": 298,
+      "h": 112
+    },
+    "superDesc": {
+      "x": 1076,
+      "y": 506,
+      "w": 298,
+      "h": 112
+    }
+  }
+}

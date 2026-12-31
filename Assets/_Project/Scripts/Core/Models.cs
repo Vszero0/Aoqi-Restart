@@ -7,7 +7,7 @@ namespace Aoqi.Core
 {
     public enum Side { A, B }
     // Serialized prefab indices. Flash icon IDs have a different order.
-    public enum Element { 水, 火, 草, 光, 暗, 武, 机械, 风, 电, 土, 龙, 普, 冰, 飞行, 美食, 超能, 幻化, 恶魔, 萌, 战神 }
+    public enum Element { 水, 火, 草, 光, 暗, 武, 机械, 风, 电, 土, 龙, 普, 冰, 飞行, 美食, 超能, 幻化, 恶魔, 萌, 战神, 神草, 神水, 神火, 神暗, 神光 }
     public enum Role { 肉盾, 利爪, 平衡, 治疗, 魔法, 射击, 英雄, 召唤师 }
     public enum Stat { Hp, PAtk, MAtk, PDef, MDef, SAtk, SDef, Speed, Hit, Dodge, Crit, Block, DamageReduce, Taunt, Burn, Freeze, Poison, Stun, Sleep, Immune,
         AllStats, DamageUp, Vulnerability, Confusion, Paralysis, Counter, DeathGuard, Pain, Awaken, Bloodline, Drumstick,

@@ -85,7 +85,8 @@ namespace Aoqi.Runtime
                     var v1 = RuleSetFactory.CreateCultivationV1(v1data);
                     var prep = BattleSaveBridge.BuildCampaignV1(flow.ActiveSave, Catalog, v1, flow.ProgressionConfig,
                         request.FormationA, request.FormationB, request.TeamAPetInstanceIds, request.TeamAUnitIds,
-                        request.TeamBUnitIds, request.TeamBLevels, request.Seed, request.TeamBIsBoss, request.TeamBBossHpMultiplierBP);
+                        request.TeamBUnitIds, request.TeamBLevels, request.Seed, request.TeamBIsBoss, request.TeamBBossHpMultiplierBP,
+                        request.TeamALevels, request.IsTrialDuel);
                     input = prep.Carrier;
                     prepared[input] = prep;
                 }
@@ -94,7 +95,8 @@ namespace Aoqi.Runtime
                     input = BattleSaveBridge.BuildCampaignInput(flow.ActiveSave, Catalog, legacyRules, flow.ProgressionConfig,
                         request.FormationA, request.FormationB, request.TeamAPetInstanceIds, request.TeamAUnitIds,
                         request.TeamBUnitIds, request.TeamBLevels, request.Seed, flow.Cultivation,
-                        request.TeamBIsBoss, request.TeamBBossHpMultiplierBP);
+                        request.TeamBIsBoss, request.TeamBBossHpMultiplierBP,
+                        request.TeamALevels, request.IsTrialDuel);
                 }
             }
             ActiveTransition = request;

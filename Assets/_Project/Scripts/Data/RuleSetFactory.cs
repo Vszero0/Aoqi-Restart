@@ -67,6 +67,17 @@ namespace Aoqi.Data
             Strong(战神, 飞行, 风);
             foreach (var attacker in new[] { 草, 水, 火, 美食, 超能, 恶魔 })
                 matrix[(int)attacker][(int)龙] = 5000;
+            for (int god = (int)神草; god <= (int)神光; god++)
+                for (int basic = 0; basic < (int)神草; basic++)
+                    matrix[god][basic] = 13000;
+            Strong(神草, 神水);
+            Strong(神水, 神火);
+            Strong(神火, 神草);
+            Strong(神暗, 神光);
+            Strong(神光, 神暗);
+            matrix[(int)神草][(int)神火] = 5000;
+            matrix[(int)神水][(int)神草] = 5000;
+            matrix[(int)神火][(int)神水] = 5000;
             return Stamp(new RuleSet("ClassicBaseV2", formations, roles, matrix, damageScaleBP: 6000));
         }
 

@@ -38,9 +38,15 @@ namespace Aoqi.Runtime.Flow
         public bool QuestInWorldLoop;
         public bool IsPreviewSession;
         public bool IsPrologueVision;
+        public bool IsTrialDuel;
+        public int[] TeamALevels = new int[PlayerSaveProfile.FormationSlotCount];
+        public int ChallengeStageIndex = -1;
 
         internal void CopyRouteFrom(BattleTransitionRequest source)
         {
+            IsTrialDuel = source.IsTrialDuel;
+            TeamALevels = (int[])source.TeamALevels.Clone();
+            ChallengeStageIndex = source.ChallengeStageIndex;
             TeamBIsBoss = source.TeamBIsBoss;
             TeamBBossHpMultiplierBP = source.TeamBBossHpMultiplierBP;
             ReturnSceneName = source.ReturnSceneName;
@@ -534,6 +540,22 @@ namespace Aoqi.Runtime.Flow
                 hud.ShowModal("奇奇提示", message);
         }
 
+        public BattleTransitionRequest CreateTrialDuelRequest(string challengeId, string title, string returnMapId,
+            string formationA, string formationB, int[] trialTeamAUnitIds, int[] trialTeamALevels,
+            int[] enemyUnitIds, int[] enemyLevels, uint seed = 2013)
+        {
+            var request = new BattleTransitionRequest
+            {
+                ChallengeId = challengeId, Title = title, ReturnMapId = returnMapId,
+                FormationA = formationA, FormationB = formationB, Seed = seed, IsTrialDuel = true
+            };
+            trialTeamAUnitIds.CopyTo(request.TeamAUnitIds, 0);
+            trialTeamALevels.CopyTo(request.TeamALevels, 0);
+            enemyUnitIds.CopyTo(request.TeamBUnitIds, 0);
+            enemyLevels.CopyTo(request.TeamBLevels, 0);
+            return request;
+        }
+
         public BattleTransitionRequest CreateBattleRequestFromSave(string challengeId, string title, string returnMapId,
             string formationB, int[] enemyUnitIds, int[] enemyLevels = null, uint seed = 2013, string rewardClaimFlagId = null,
             List<RewardEntry> rewardsOnWin = null, bool simulatedInSandbox = false)
@@ -692,7 +714,7 @@ namespace Aoqi.Runtime.Flow
                 PendingBattle = null;
                 return null;
             }
-            if (result?.RemainingHpByInstanceId != null)
+            if (request?.IsTrialDuel != true && result?.RemainingHpByInstanceId != null)
             {
                 // Older saves can still carry the template HP instead of the battle's level-scaled cap.
                 foreach (string id in result.RemainingHpByInstanceId.Keys)
@@ -703,9 +725,9 @@ namespace Aoqi.Runtime.Flow
                 ActiveSave.SyncPostBattleHp(result.RemainingHpByInstanceId);
             }
 
-            if (result != null && request != null)
+            if (result != null) result.ChallengeId ??= request?.ChallengeId;
+            if (result != null && request != null && !request.IsTrialDuel)
             {
-                result.ChallengeId ??= request.ChallengeId;
                 long exp = PetProgressionService.ComputeBattleExp(ProgressionConfig, FullUnitCatalog,
                     request.TeamBUnitIds, request.TeamBLevels, result.Victory);
                 if (BattleSaveBridge.CanRunV1(ActiveSave, CultivationV1, FullUnitCatalog, request.TeamAUnitIds, request.TeamBUnitIds))

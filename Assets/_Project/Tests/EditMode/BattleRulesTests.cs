@@ -58,7 +58,7 @@ namespace Aoqi.Tests.EditMode
         [Test]
         public void SerializedBadgeIndicesStayStable()
         {
-            Assert.AreEqual("水 火 草 光 暗 武 机械 风 电 土 龙 普 冰 飞行 美食 超能 幻化 恶魔 萌 战神",
+            Assert.AreEqual("水 火 草 光 暗 武 机械 风 电 土 龙 普 冰 飞行 美食 超能 幻化 恶魔 萌 战神 神草 神水 神火 神暗 神光",
                 string.Join(" ", Enum.GetNames(typeof(Element))));
             Assert.AreEqual("肉盾 利爪 平衡 治疗 魔法 射击 英雄 召唤师",
                 string.Join(" ", Enum.GetNames(typeof(Role))));
@@ -87,7 +87,7 @@ namespace Aoqi.Tests.EditMode
         public void DirectedElementTable(Element attacker, string strong, string weak)
         {
             var row = RuleSetFactory.CreateFiveKingsV1().ElementMatrix[(int)attacker];
-            Assert.AreEqual(20, row.Count);
+            Assert.AreEqual(25, row.Count);
             foreach (Element defender in Enum.GetValues(typeof(Element)))
             {
                 string name = defender.ToString();

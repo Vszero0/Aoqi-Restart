@@ -42,6 +42,9 @@ namespace Aoqi.Runtime.UI
         PetChallengePanelController challengePanel;
         ItemShopPanelController shopPanel;
         KingRoadPanelController kingRoadPanel;
+        AxiuGetPanelController axiuGetPanel;
+        XiuErTestPanelController xiuErTestPanel;
+        FiveKingChainConfig chain;
         PrologueDirector prologueDirector;
         CollectionAssetStore store;
         string defaultHabitatId;
@@ -52,6 +55,8 @@ namespace Aoqi.Runtime.UI
             || (wildPanel != null && wildPanel.IsOpen) || (challengePanel != null && challengePanel.IsOpen)
             || (shopPanel != null && shopPanel.IsOpen)
             || (kingRoadPanel != null && kingRoadPanel.IsOpen)
+            || (axiuGetPanel != null && axiuGetPanel.IsOpen)
+            || (xiuErTestPanel != null && xiuErTestPanel.IsOpen)
             || (prologueDirector != null && prologueDirector.HasBlockingOverlay);
         public bool SuppressSceneNameBroadcast => DictionaryOpen ||
             (prologueDirector != null && prologueDirector.SuppressSceneNameBroadcast);
@@ -130,6 +135,15 @@ namespace Aoqi.Runtime.UI
             kingRoadPanel.Bind(cache, cnFont, hud, flow);
             kingRoadPanel.OnClosed += hud.RefreshMovementLock;
             kingRoadPanel.OnOpenTacticsRequested += hud.OpenTactics;
+            chain = FiveKingPanel.LoadChain();
+            axiuGetPanel = stageRoot.gameObject.AddComponent<AxiuGetPanelController>();
+            xiuErTestPanel = stageRoot.gameObject.AddComponent<XiuErTestPanelController>();
+            axiuGetPanel.Bind(cache, cnFont, hud, flow, chain, creamPillSprite);
+            xiuErTestPanel.Bind(cache, cnFont, hud, flow, chain, creamPillSprite);
+            axiuGetPanel.OnClosed += hud.RefreshMovementLock;
+            xiuErTestPanel.OnClosed += hud.RefreshMovementLock;
+            axiuGetPanel.OnSwitchToXiuErTest += () => OpenBossChallenge("xiuertest");
+            xiuErTestPanel.OnSwitchToAxiuGet += () => OpenBossChallenge("axiuget");
             flow.OnSaveUpdated += HandleExternalSaveUpdated;
             BuildHud(stageRoot, cache);
 
@@ -144,12 +158,17 @@ namespace Aoqi.Runtime.UI
             }
             if (route == null || route.ReturnToPanel == "prologue") return;
             if (route.ReturnToPanel == "wild") OpenWildCapture(route.WildHabitatId);
+            else if (route.ReturnToPanel == "axiuget")
+                axiuGetPanel.ResumeAfterBattle(flow.LastBattleResult?.Victory == true);
+            else if (route.ReturnToPanel == "xiuertest")
+                xiuErTestPanel.ResumeAfterBattle(route.ChallengeStageIndex, flow.LastBattleResult?.Victory == true);
             else if (route.ReturnToPanel == "challenge") OpenBossChallenge(route.ChallengeTopicId);
             else if (route.ReturnToPanel == "quest")
             {
                 questPanel.ResumeAfterBattle(route.QuestId, route.QuestAction, flow.LastBattleResult?.Victory == true, route.QuestInWorldLoop);
                 return;
             }
+            if (route.IsTrialDuel || route.ReturnToPanel == "xiuertest") return;
             if (qiqi != null && flow.LastBattleResult != null)
             {
                 qiqi.Say(flow.LastBattleResult.Victory ? "太棒啦！战斗胜利，奖励与经验已存入存档！"
@@ -234,6 +253,8 @@ namespace Aoqi.Runtime.UI
             dictPanel.UpdateSave(save);
             wildPanel.UpdateSave(save);
             challengePanel.UpdateSave(save);
+            axiuGetPanel?.RefreshIfOpen();
+            xiuErTestPanel?.RefreshIfOpen();
             shopPanel?.Refresh();
             hud.RefreshMovementLock();
         }
@@ -258,6 +279,7 @@ namespace Aoqi.Runtime.UI
 
         public bool HandleEscape()
         {
+            if (axiuGetPanel?.TryHandleEscape() == true || xiuErTestPanel?.TryHandleEscape() == true) return true;
             if (kingRoadPanel != null && kingRoadPanel.TryHandleEscape()) return true;
             if (questPanel != null && questPanel.HandleEscape()) return true;
             if (shopPanel != null && shopPanel.IsOpen) shopPanel.Close();
@@ -271,6 +293,8 @@ namespace Aoqi.Runtime.UI
         public bool CloseAll()
         {
             if (!HasAnyOpenOverlay) return false;
+            axiuGetPanel?.Close();
+            xiuErTestPanel?.Close();
             if (kingRoadPanel != null && kingRoadPanel.IsOpen) kingRoadPanel.Close();
             if (QuestOpen) questPanel.CloseAll();
             if (shopPanel != null && shopPanel.IsOpen) shopPanel.Close();
@@ -317,7 +341,21 @@ namespace Aoqi.Runtime.UI
 
         public void OpenBossChallenge(string topicId = null)
         {
-            hud?.ShowModal("挑战暂未开放", "经典精灵挑战正在重构中，当前暂未开放。");
+            var save = flow.ActiveSave;
+            bool axiu = topicId == "axiuget" || (topicId != "xiuertest" &&
+                !ChallengeCoreService.HasClaimedAxiu(save, chain) &&
+                !save.OwnedPets.Exists(p => p.StorageZone != PetStorageZone.Released &&
+                    (p.UnitId == chain.SmallKingUnitId || p.UnitId == chain.EvolvedUnitId)));
+            if (axiu)
+            {
+                xiuErTestPanel.Close();
+                axiuGetPanel.Open();
+            }
+            else
+            {
+                axiuGetPanel.Close();
+                xiuErTestPanel.Open();
+            }
         }
 
         void BuildHud(RectTransform stage, PetAssetCache cache)
@@ -376,6 +414,10 @@ namespace Aoqi.Runtime.UI
             var pet = stage.Find("OfficialControlBar/CB_btn_pet") as RectTransform;
             if (pet != null)
                 pet.gameObject.AddComponent<PetDockMenu>().Bind(pet, cache, cnFont, hud);
+
+            var tactics = stage.Find("OfficialControlBar/CB_btn_formation") as RectTransform;
+            if (tactics != null)
+                tactics.gameObject.AddComponent<TacticsDockMenu>().Bind(tactics, cache, cnFont, hud);
 
             var hall = stage.Find("StarGodHallInteractLayer");
             hall?.Find("OpenHunt")?.gameObject.SetActive(false);

@@ -1,9 +1,9 @@
 {
-  "dataFingerprint": "4d623952fdfe99117c3ba7bc8bf90b6e9538539deb084f131d39bf3569e08529",
+  "dataFingerprint": "03a8f049236a4c486e5ffe6401e8e63f7b8671ced4bbe73a4403664df11fabef",
   "files": {
     "element-matrix-v1.json": {
-      "count": 400,
-      "sha256": "82cef4ff882a6972c174a6f8e521ca51cdbae73c482090fcba9e7c0ac805e710"
+      "count": 625,
+      "sha256": "c43448e8c123db1e86c2c4aed707266330b74b894d7d97c7c67323779a42b0e7"
     },
     "formations-v1.json": {
       "count": 10,
@@ -14,8 +14,8 @@
       "sha256": "0452562001fcfe10dc0a10e464af0d0a138f57d8e43d1ff78dcd47ce82b56501"
     },
     "pets-v1.json": {
-      "count": 123,
-      "sha256": "846ec3215135a625513604f824bead9ffbf194de536f6c67421f736d33200682"
+      "count": 147,
+      "sha256": "d9550f3d5b1e044f659e018089488dd58a21d00763f7273773a79599e067b316"
     },
     "potentials-v1.json": {
       "count": 36,
@@ -29,8 +29,8 @@
   "fingerprintFormat": "SHA256(UTF8(ruleVersion + LF + sorted(filename + space + sha256 + LF)))",
   "ruleVersion": "cultivation-v1",
   "sourceSha256": {
-    "Assets/_Project/Configs/evolution-roster-overlay.json": "d6e8d688ebae6fba1bffcee620d33c3e04dc7a55244da2ab44efa4d943508d07",
-    "Assets/_Project/Configs/pet-collection-catalog.json": "2e89199958a09f72ba49361d71a83060d5f0c2c2fc83ec45b46ed48f655a0205",
+    "Assets/_Project/Configs/evolution-roster-overlay.json": "44aa1cc3709d843905102d98b1a334b3ab8864e2d4d80e8624267c2f26ebc067",
+    "Assets/_Project/Configs/pet-collection-catalog.json": "3c3e20218b87853b3e92fa5956b7645ceb782302327ffe03ccf771fb64770b97",
     "Assets/_Project/Configs/world-roster-overlay.json": "b94def910c2fc773e4da554282c2f14b7d0bfcd6a06ee402849cff88795b00b6",
     "ExternalData/packs/base/data/roster.json": "13014c58931b50749f684044e16ba4acc3901566c5adeaeca190bc98d35cc031",
     "LocalAssets/raw/aoqi-h5/m1/config/battleconfig/skill_desc_config.json": "d6694db794baabfee0ec431bf2197ac27c2b669077afc746d2ece2405d8dfbf4",

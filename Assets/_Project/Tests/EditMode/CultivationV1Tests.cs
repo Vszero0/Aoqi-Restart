@@ -21,12 +21,12 @@ namespace Aoqi.Tests.EditMode
         [Test]
         public void FrozenPackage()
         {
-            Assert.AreEqual(123, data.Pets.Count);
+            Assert.AreEqual(147, data.Pets.Count);
             Assert.AreEqual(46, data.Stars.Count);
             Assert.AreEqual(36, data.Potentials["items"].Count());
             Assert.AreEqual(53, data.Heroes.Count);
             Assert.AreEqual(10, data.FormationBp.Count);
-            Assert.AreEqual(400, data.ElementMatrix["attackByDefenseBp"].Sum(x => x.Count()));
+            Assert.AreEqual(625, data.ElementMatrix["attackByDefenseBp"].Sum(x => x.Count()));
             var files = Directory.GetFiles(Root, "*.json");
             Assert.AreEqual(7, files.Length);
             foreach (string path in files)

@@ -60,6 +60,28 @@ namespace Aoqi.Data
             // Keys below are always RaceId, never save UnitId. Values in BP unless otherwise noted.
             switch (id)
             {
+                // Challenge kits retain the authored channels, targets, coefficients and follow-up effects.
+                case 511: case 597: case 600: case 617: case 620:
+                case 804: case 819: case 834: case 841:
+                case 867: case 898: case 911: case 920:
+                case 1117: case 1123: case 1155: case 1184: case 1203: case 1236:
+                case 1243: case 1248: case 1288: case 1297: case 1315:
+                    var skill = FromEffects(old);
+                    (skill.Technique, skill.Parameter) = (id, super) switch
+                    {
+                        (511, false) => (Technique.HuntClaws, 0),
+                        (804, false) => (Technique.Repair, 0),
+                        (819, true) or (1184, false) => (Technique.LastStand, 0),
+                        (1123, false) => (Technique.WaterCrit, 0),
+                        (1155, false) => (Technique.Insight, 0),
+                        (1155, true) => (Technique.SlayerBurst, 7000),
+                        (1203, true) => (Technique.Execute, 5000),
+                        (1236, false) => (Technique.Confuse, 5000),
+                        (1236, true) => (Technique.Frost, 0),
+                        (1243, true) => (Technique.Stun, 8000),
+                        _ => (Technique.None, 0)
+                    };
+                    return skill;
                 case 496: return super ? Make("随机攻击一名存活的敌人。",target:Target.EnemyRandom)
                     : Make("每轮魔攻和命中各提高10%，最多叠加3次。",Technique.Insight);
                 case 512: return super ? Make("70%几率增伤35%，否则使对手陷入痛苦。",Technique.Despair)

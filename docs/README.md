@@ -1,6 +1,6 @@
 # Aoqi-Restart 文档总索引
 
-《奥奇传说》**经典基础属性时代（无神属，`officialPetId ≤ 1600`）**单机同人重制项目设计文档库，按**架构 / 战斗 / 养成与存档 / 大世界与玩法 / 素材管线**五大模块分类维护。
+《奥奇传说》**经典基础属性 + 初代五大神属性时代（止步于 2016 超神/神职之前）**单机同人重制项目设计文档库，按**架构 / 战斗 / 养成与存档 / 大世界与玩法 / 素材管线**五大模块分类维护。
 
 ---
 
@@ -11,11 +11,11 @@
 
 ### 2. 战斗系统 (`battle/`)
 - [engine-architecture.md](./battle/engine-architecture.md) — `Aoqi.Core` 纯 C# 战斗引擎类关系、程序集边界、xorshift32 RNG 约定、事件头与回放指纹规范
-- [rules.md](./battle/rules.md) — 经典基础属性时代战斗规则 v2（九宫格、10 阵型、20 基础属性、6 基础职业、官方数值公式、Boss 剥离与关卡平衡验证边界）
+- [rules.md](./battle/rules.md) — 经典基础 + 初代神属性时代战斗规则 v2（九宫格、10 阵型、20 基础 + 5 初代神属性克制矩阵、6 基础职业、官方数值公式、Boss 剥离与关卡平衡验证边界）
 - [visual-spec.md](./battle/visual-spec.md) — 官方 Flash 战斗演出规范与表现层 5 模块解耦/大瘦身架构（暴击红边、蓄力光爆、5 级大招体系、多段连击、顶栏出手顺序与正式战场瘦身规范）
 
 ### 3. 养成、存档与名册 (`progression/`)
-- [roster-roadmap.md](./progression/roster-roadmap.md) — 经典基础属性时代精灵蓝图、1.0 精选 120 宠与王者之路的名册验证、1.1–1.5 扩充路线与路线 B 实施总序
+- [roster-roadmap.md](./progression/roster-roadmap.md) — 经典基础 + 初代神属性时代精灵蓝图、1.0 精选 120 宠与挑战驱动查漏补缺路线图
 - [save-and-progression.md](./progression/save-and-progression.md) — 存档 Schema v2（`PlayerSaveProfile`）、背包/仓库/阵型不变量、原子发奖、进化与战斗往返桥接契约
 - [cultivation.md](./progression/cultivation.md) — 等级与经验池、8 维天赋、经典星神、猎星、官方数值接管规划与新宠追赶成本实测
 - [精灵培养体系 v1](./progression/精灵培养体系v1.md) — 目标规范（尚未实施），含四线养成、战力公式、战斗契约、实宠验算与迁移清单

@@ -274,7 +274,7 @@ namespace Aoqi.Tests.EditMode
         {
             var cfg = Progression();
             var catalog = CampaignCatalog();
-            Assert.AreEqual(120, catalog.Count);
+            Assert.AreEqual(144, catalog.Count);
             Assert.AreEqual(3116374, PetProgressionService.GetRequiredTotalExp(cfg, 1, 100));
             Assert.AreEqual(80, PetProgressionService.GetRequiredTotalExp(cfg, 1002, 2));
             Assert.AreEqual(95, PetProgressionService.GetRequiredTotalExp(cfg, 1001, 2));

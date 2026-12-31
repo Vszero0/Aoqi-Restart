@@ -32,6 +32,7 @@ namespace Aoqi.Runtime
         readonly Text loadingText;
         BattlePlaybackController playback;
         bool initialized, failed;
+        bool pendingPlaybackStart, pendingSingle, pendingSkip;
         int lastClick = -1;
 
         internal BattleAppCoordinator(MonoBehaviour host, Transform root, SandboxWidgets ui,
@@ -104,7 +105,7 @@ namespace Aoqi.Runtime
             // Normal Loading is rendered exclusively by the unified official Flash SceneLoadingOverlay (zero old black debug bar!)
             loading.gameObject.SetActive(false);
             formationView.SetVisible(state == BattleFlowState.FormationSetup);
-            hudView.SetVisible(state == BattleFlowState.InBattle);
+            hudView.SetVisible(state == BattleFlowState.InBattle && !pendingPlaybackStart);
             resultView.SetVisible(state == BattleFlowState.Settlement && trialReport == null);
             if (state != BattleFlowState.Settlement) trialReport?.Hide();
         }
@@ -185,7 +186,7 @@ namespace Aoqi.Runtime
             }
             var flow = GameFlowManager.Instance;
             var previous = session.ActiveTransition;
-            for (int i = 0; i < previous.TeamAPetInstanceIds.Length; i++)
+            for (int i = 0; i < previous.TeamAPetInstanceIds.Length && !previous.IsTrialDuel; i++)
             {
                 var pet = flow.ActiveSave.FindPet(previous.TeamAPetInstanceIds[i]);
                 if (pet == null) continue;
@@ -194,9 +195,15 @@ namespace Aoqi.Runtime
                     : pet.MaxHp;
                 pet.CurrentHp = Math.Min(pet.MaxHp, Math.Max(1, restore));
             }
-            var retry = flow.CreateBattleRequestFromSave(previous.ChallengeId, previous.Title, previous.ReturnMapId,
-                previous.FormationB, previous.TeamBUnitIds, previous.TeamBLevels, seed, previous.RewardClaimFlagId,
-                previous.RewardsOnWin, previous.IsSimulatedInSandbox);
+            var retry = previous.IsTrialDuel
+                ? flow.CreateTrialDuelRequest(previous.ChallengeId, previous.Title, previous.ReturnMapId,
+                    previous.FormationA, previous.FormationB, previous.TeamAUnitIds, previous.TeamALevels,
+                    previous.TeamBUnitIds, previous.TeamBLevels, seed)
+                : flow.CreateBattleRequestFromSave(previous.ChallengeId, previous.Title, previous.ReturnMapId,
+                    previous.FormationB, previous.TeamBUnitIds, previous.TeamBLevels, seed,
+                    simulatedInSandbox: previous.IsSimulatedInSandbox);
+            retry.RewardClaimFlagId = previous.RewardClaimFlagId;
+            retry.RewardsOnWin = previous.RewardsOnWin;
             retry.BattleBgAsset = previous.BattleBgAsset;
             retry.AllowCapture = previous.AllowCapture;
             retry.CopyRouteFrom(previous);
@@ -244,10 +251,23 @@ namespace Aoqi.Runtime
                 debugView.SetSeed(input.Seed);
                 hud.Bind(playback, session.Current, session.IsCampaign, showcase);
                 playback.BattleEnded += OnBattleEnded;
-                SetState(BattleFlowState.InBattle);
-                if (single) playback.Step();
-                if (skip) playback.SkipToEnd();
-                else playback.Start();
+                if (UI.SceneLoadingOverlay.IsLoading)
+                {
+                    // Keep Battle HUD (including top turn-order queue) hidden & defer Round 1 start
+                    // until the full dynamic pre-battle loading poster finishes playing and fades out!
+                    pendingPlaybackStart = true;
+                    pendingSingle = single;
+                    pendingSkip = skip;
+                    SetState(BattleFlowState.InBattle);
+                }
+                else
+                {
+                    pendingPlaybackStart = false;
+                    SetState(BattleFlowState.InBattle);
+                    if (single) playback.Step();
+                    if (skip) playback.SkipToEnd();
+                    else playback.Start();
+                }
             });
         }
 
@@ -274,7 +294,7 @@ namespace Aoqi.Runtime
                     {
                         ChallengeId = request.ChallengeId, Victory = outcome.Winner == Winner.A,
                         SummaryText = summary.PresetName,
-                        RemainingHpByInstanceId = session.TryGetPrepared(session.LastLaunchedInput, out var battle)
+                        RemainingHpByInstanceId = request.IsTrialDuel ? null : session.TryGetPrepared(session.LastLaunchedInput, out var battle)
                             ? battle.ExtractCampaignHp()
                             : BattleSaveBridge.ExtractRemainingHp(playback.Events, request.TeamAPetInstanceIds)
                     });
@@ -293,8 +313,8 @@ namespace Aoqi.Runtime
                         () =>
                         {
                             // Capture hid the settlement root while the session stayed in Settlement.
-                            resultView.SetVisible(true);
                             result.Show(summary, flow.LastBattleResult, canReturnToMap: !request.IsSimulatedInSandbox);
+                            resultView.SetVisible(true);
                         });
                     return;
                 }
@@ -311,6 +331,7 @@ namespace Aoqi.Runtime
             if (playback != null) playback.BattleEnded -= OnBattleEnded;
             hud.Unbind();
             playback = null;
+            pendingPlaybackStart = false;
             tooltip.Hide();
             stage.Clear();
             var ids = new HashSet<int>(input.TeamA.Members.Concat(input.TeamB.Members).Select(member => member.UnitId));
@@ -432,6 +453,14 @@ namespace Aoqi.Runtime
         {
             // The async scene can be ready while the transition still covers the first action.
             if (UI.SceneLoadingOverlay.IsLoading) return;
+            if (pendingPlaybackStart && session.State == BattleFlowState.InBattle && playback != null)
+            {
+                pendingPlaybackStart = false;
+                hudView.SetVisible(!stage.IsCutinActive);
+                if (pendingSingle) playback.Step();
+                if (pendingSkip) playback.SkipToEnd();
+                else playback.Start();
+            }
             if (trialReport != null)
             {
                 if (UnityEngine.Input.GetKeyDown(KeyCode.Escape)) { Back(); return; }

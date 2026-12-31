@@ -663,6 +663,12 @@
       "toUnitId": 2008,
       "requiredLevel": 30,
       "method": "level"
+    },
+    {
+      "fromUnitId": 511,
+      "toUnitId": 1002,
+      "requiredLevel": 1,
+      "method": "challenge"
     }
   ],
   "units": {
@@ -1268,6 +1274,126 @@
       "referenceLevel": 100
     },
     "9002": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "511": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "597": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "600": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "617": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "620": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "804": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "819": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "834": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "841": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "867": {
+      "expType": 3,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "898": {
+      "expType": 3,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "911": {
+      "expType": 3,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "920": {
+      "expType": 3,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "1117": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "1123": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "1155": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "1184": {
+      "expType": 3,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "1203": {
+      "expType": 3,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "1236": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "1243": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "1248": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "1288": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "1297": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "1315": {
       "expType": 2,
       "basicExp": 20,
       "referenceLevel": 100

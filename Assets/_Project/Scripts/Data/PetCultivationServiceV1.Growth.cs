@@ -69,6 +69,25 @@ namespace Aoqi.Data
         int ExpType(int id) => levels.Units.GetValueOrDefault(id)?.ExpType ??
             (data.Pets[id].ExpType > 0 ? data.Pets[id].ExpType : levels.DefaultExpType);
 
+        public bool EvolveByChallenge(OwnedPetInstance p, int targetUnitId)
+        {
+            if (!Owned(p) || !data.Pets.TryGetValue(targetUnitId, out var target) || p.Level > target.MaxLevel)
+                return false;
+            int keep = target.OpenSlots(p.Level);
+            var slots = p.EquippedStarGodIds.Take(keep).ToList();
+            var returned = p.EquippedStarGodIds.Skip(keep).Where(x => x != null).Select(FindStar).ToList();
+            if (returned.Any(x => x?.EquippedPetInstanceId != p.InstanceId) ||
+                !Preview(p, targetUnitId, p.Level, p.TalentValues, slots, out int hp)) return false;
+
+            foreach (var star in returned) star.EquippedPetInstanceId = null;
+            p.EquippedStarGodIds = slots;
+            p.PotentialSuspended = !target.SuitPotentials.Contains(p.BoundPotentialId);
+            p.UnitId = targetUnitId;
+            save.RecordCollectedUnit(targetUnitId);
+            SetHp(p, hp);
+            return true;
+        }
+
         bool Grow(OwnedPetInstance p, int target, long amount, bool pool, bool fruit = false)
         {
             if (!Owned(p)) return false;
@@ -83,10 +102,10 @@ namespace Aoqi.Data
             {
                 if (!seen.Add(id) || !data.Pets.TryGetValue(id,out var form) ||
                     ExpType(id) != type || form.MaxLevel < last) return false;
-                var next = levels.Evolutions.Where(x => x.FromUnitId == id).ToList();
+                var next = levels.Evolutions.Where(x => x.FromUnitId == id && x.Method == "level").ToList();
                 if (next.Count == 0) break;
                 var rule = next[0];
-                if (next.Count != 1 || rule.Method != "level" || rule.RequiredLevel <= last ||
+                if (next.Count != 1 || rule.RequiredLevel <= last ||
                     rule.RequiredLevel > form.MaxLevel) return false;
                 chain.Add(rule);
                 last = rule.RequiredLevel;

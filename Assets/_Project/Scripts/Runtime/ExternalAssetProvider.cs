@@ -396,10 +396,13 @@ namespace Aoqi.Runtime
 
         internal IEnumerator PreloadBattle(IEnumerable<int> unitIds, Action<float, string> onProgress)
         {
+            string customBgRel = UI.PreBattleLoadoutService.ResolveActiveBattleBackgroundRelativePath();
+            Background = (TrialBackground == null ? null : Loose(shared, TrialBackground))
+                ?? (customBgRel == null ? null : Loose(shared, customBgRel))
+                ?? LoadUiSprite("battle/bg_default.png");
+
             if (!commonReady)
             {
-                Background = (TrialBackground == null ? null : Loose(shared, TrialBackground))
-                    ?? LoadUiSprite("battle/bg_default.png");
                 LoadAtlas(shared, "ui/battle/hud_atlas", shared.Effects, compress: false);
                 LoadAtlas(shared, "ui/battle/settlement_atlas", shared.Effects);
                 LoadAtlas(shared, "vfx/common/common_vfx_atlas", shared.Effects);
@@ -450,10 +453,21 @@ namespace Aoqi.Runtime
             }
         }
 
+        Sprite LoadUnitLooseSprite(int id, string fileName)
+        {
+            string primary = $"units/{id}/{fileName}";
+            var sprite = Loose(shared, primary);
+            if (sprite != null) return sprite;
+            if (PetProgressionService.GetFallbackVisualUnitId(Progression, id) is int fallback)
+                return Loose(shared, $"units/{fallback}/{fileName}");
+            return null;
+        }
+
         internal ActionClip Action(int id, Side side, string key)
         {
-            var actions = units[id].Actions;
-            if (actions.TryGetValue(key, out var clip) || actions.TryGetValue("idle", out clip)) return clip;
+            if (units.TryGetValue(id, out var bundle)
+                && (bundle.Actions.TryGetValue(key, out var clip) || bundle.Actions.TryGetValue("idle", out clip)))
+                return clip;
             ArtPlaceholder(side);
             return placeholders[side];
         }
@@ -462,7 +476,7 @@ namespace Aoqi.Runtime
         // an owned pet and the enemy boss can have the same template in the same fight.
         internal ActionClip BossIdle(int id)
         {
-            var bundle = units[id];
+            if (!units.TryGetValue(id, out var bundle)) return null;
             if (bundle.BossClips == null)
             {
                 bundle.BossClips = new Dictionary<string, ActionClip>();
@@ -480,13 +494,34 @@ namespace Aoqi.Runtime
             return battleMovies[movieName] = clips.GetValueOrDefault("play");
         }
 
-        internal ActionClip Skill(int id, string key) => units[id].Effects.GetValueOrDefault(key);
+        internal ActionClip Skill(int id, string key) =>
+            units.TryGetValue(id, out var bundle) ? bundle.Effects.GetValueOrDefault(key) : null;
         internal ActionClip Effect(string key) => shared.Effects.GetValueOrDefault(key);
-        internal Sprite Hud(string key) => shared.Sprites.GetValueOrDefault(key);
+        internal Sprite Hud(string key)
+        {
+            var sprite = shared.Sprites.GetValueOrDefault(key);
+            if (sprite == null && key.StartsWith("elem_", StringComparison.Ordinal) &&
+                int.TryParse(key.Substring(5), out int idx) && Enum.IsDefined(typeof(Element), idx))
+                return Loose(shared, $"ui/icons/elements/elem_{UI.PetAssetCache.ElementCode((Element)idx):D2}.png");
+            return sprite;
+        }
         internal Sprite Word(string key) => Hud("callout_" + (key == "dodge" ? "miss" : key));
-        internal Sprite Portrait(int id, Side side) => units[id].Sprites["portrait"] ?? Action(id, side, "idle").FrameAt(0);
-        internal Sprite Avatar(int id, Side side) => units[id].Sprites.GetValueOrDefault("avatar") ?? Portrait(id, side);
-        internal Sprite SuperName(int id) => units[id].Sprites["super_name"];
+        internal Sprite Portrait(int id, Side side)
+        {
+            if (units.TryGetValue(id, out var bundle) && bundle.Sprites.GetValueOrDefault("portrait") is Sprite loaded)
+                return loaded;
+            return LoadUnitLooseSprite(id, "portrait.png") ?? Action(id, side, "idle").FrameAt(0);
+        }
+        internal Sprite Avatar(int id, Side side)
+        {
+            if (units.TryGetValue(id, out var bundle) && bundle.Sprites.GetValueOrDefault("avatar") is Sprite loaded)
+                return loaded;
+            return LoadUnitLooseSprite(id, "avatar.png") ?? Portrait(id, side);
+        }
+        internal Sprite SuperName(int id) =>
+            units.TryGetValue(id, out var bundle)
+                ? bundle.Sprites.GetValueOrDefault("super_name")
+                : LoadUnitLooseSprite(id, "super_name.png");
         internal AudioClip Sound(string key) => sounds.GetValueOrDefault(key) ?? (key switch
         {
             "hit_physical" or "hit_magic" => sounds.GetValueOrDefault("hit"),

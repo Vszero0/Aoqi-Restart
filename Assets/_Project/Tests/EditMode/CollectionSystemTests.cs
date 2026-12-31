@@ -26,7 +26,7 @@ namespace Aoqi.Tests.EditMode
             Assert.IsTrue(catalog.Balls.Any(b => b.OfficialItemId == 3 && b.Name == "100%精灵球" && b.Guaranteed));
             Assert.IsTrue(catalog.Balls.Any(b => b.OfficialItemId == 4 && b.Name == "VIP精灵球"));
 
-            Assert.AreEqual(120, catalog.Entries.Count);
+            Assert.AreEqual(144, catalog.Entries.Count);
             Assert.AreEqual(3, wild.Habitats.Count);
             CollectionAssert.AreEquivalent(
                 new[] { "habitat_forest", "habitat_shengshouforest", "habitat_fallingstargrass" },
@@ -35,7 +35,10 @@ namespace Aoqi.Tests.EditMode
 
             foreach (var entry in catalog.Entries)
             {
-                if (!string.IsNullOrEmpty(entry.TargetId))
+                if (string.IsNullOrEmpty(entry.TargetId)) continue;
+                if (entry.AcquireMode == PetAcquireMode.BossChallenge)
+                    Assert.AreEqual("xiuer_chain", entry.TargetId, entry.Name);
+                else if (entry.AcquireMode == PetAcquireMode.WildCapture)
                     Assert.IsTrue(wild.Habitats.Any(h => h.Id == entry.TargetId), $"Missing wild habitat {entry.TargetId} for {entry.Name}");
             }
         }
@@ -47,7 +50,7 @@ namespace Aoqi.Tests.EditMode
             var save = PlayerSaveProfile.CreateNew(1, "测试奥奇", 0, ClassicStarterIds.XiaoBao);
 
             var fiveKings = CollectionService.FilterCatalog(catalog, save, keyword: "五王");
-            Assert.AreEqual(5, fiveKings.Count);
+            Assert.AreEqual(6, fiveKings.Count);
 
             var bossKillers = CollectionService.FilterCatalog(catalog, save, acquireFilter: "BOSS克星");
             Assert.AreEqual(13, bossKillers.Count);

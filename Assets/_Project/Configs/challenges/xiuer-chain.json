@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "topicId": "xiuer_chain",
+  "title": "追求更强的阿修 · 修尔的考验",
+  "category": "five_kings",
+  "smallKingUnitId": 511,
+  "evolvedUnitId": 1002,
+  "evolveRewardName": "修尔之心",
+  "requiredTrialClears": 4,
+  "axiuGet": {
+    "nodeId": "axiuget_pk_budisi",
+    "title": "阿修试炼战：阿修 vs 星·不死星",
+    "kind": "TrialDuel",
+    "formationA": "P",
+    "formationB": "G",
+    "trialTeamA": [
+      { "slot": 1, "unitId": 511, "officialPetId": 511, "name": "阿修", "level": 60 }
+    ],
+    "enemyTeamB": [
+      { "slot": 1, "unitId": 600, "officialPetId": 600, "name": "星·不死星", "level": 50 }
+    ],
+    "claimFlagId": "challenge_claim_axiu_511",
+    "rewardUnitId": 511,
+    "rewardLevel": 30
+  },
+  "xiuerTest": {
+    "evolveClaimFlagId": "challenge_evolve_xiuer_1002",
+    "stages": [
+      {
+        "tabIndex": 0,
+        "nodeId": "xiuertest_f0_G",
+        "title": "修尔的考验 · 格挡阵",
+        "kind": "FormationBreak",
+        "formationKey": "G",
+        "formationName": "格挡阵",
+        "teamLabel": "圣骑战队",
+        "officialPower": 18000,
+        "requireMatchingPlayerFormation": true,
+        "firstClearGold": 2000,
+        "enemies": [
+          { "slot": 1, "flashPos": 2, "unitId": 867, "officialPetId": 867, "name": "圣骑·迷踪", "level": 100 },
+          { "slot": 2, "flashPos": 4, "unitId": 1002, "officialPetId": 512, "name": "修尔", "level": 100 },
+          { "slot": 3, "flashPos": 5, "unitId": 911, "officialPetId": 911, "name": "圣骑·天闪", "level": 100 },
+          { "slot": 4, "flashPos": 6, "unitId": 920, "officialPetId": 920, "name": "圣骑·炎神", "level": 100 },
+          { "slot": 5, "flashPos": 8, "unitId": 898, "officialPetId": 898, "name": "圣骑·光轮", "level": 100 }
+        ]
+      },
+      {
+        "tabIndex": 1,
+        "nodeId": "xiuertest_f1_P",
+        "title": "修尔的考验 · 物攻阵",
+        "kind": "FormationBreak",
+        "formationKey": "P",
+        "formationName": "物攻阵",
+        "teamLabel": "凤凰元素阵",
+        "officialPower": 18000,
+        "requireMatchingPlayerFormation": true,
+        "firstClearGold": 2000,
+        "enemies": [
+          { "slot": 1, "flashPos": 1, "unitId": 1203, "officialPetId": 1203, "name": "Lucky", "level": 100 },
+          { "slot": 2, "flashPos": 4, "unitId": 1236, "officialPetId": 1236, "name": "元素使", "level": 100 },
+          { "slot": 3, "flashPos": 5, "unitId": 148, "officialPetId": 148, "name": "星辰", "level": 100 },
+          { "slot": 4, "flashPos": 8, "unitId": 1002, "officialPetId": 512, "name": "修尔", "level": 100 },
+          { "slot": 5, "flashPos": 9, "unitId": 1184, "officialPetId": 1184, "name": "浴火凤凰", "level": 100 }
+        ]
+      },
+      {
+        "tabIndex": 2,
+        "nodeId": "xiuertest_f2_D",
+        "title": "修尔的考验 · 物防阵",
+        "kind": "FormationBreak",
+        "formationKey": "D",
+        "formationName": "物防阵",
+        "teamLabel": "初代五王阵",
+        "officialPower": 18000,
+        "requireMatchingPlayerFormation": true,
+        "firstClearGold": 2000,
+        "enemies": [
+          { "slot": 1, "flashPos": 1, "unitId": 1002, "officialPetId": 512, "name": "修尔", "level": 100 },
+          { "slot": 2, "flashPos": 3, "unitId": 1005, "officialPetId": 739, "name": "龙炎", "level": 100 },
+          { "slot": 3, "flashPos": 4, "unitId": 1001, "officialPetId": 496, "name": "诺亚", "level": 100 },
+          { "slot": 4, "flashPos": 6, "unitId": 1003, "officialPetId": 714, "name": "帝释天", "level": 100 },
+          { "slot": 5, "flashPos": 8, "unitId": 1004, "officialPetId": 1013, "name": "神盾阿瑞斯", "level": 100 }
+        ]
+      },
+      {
+        "tabIndex": 3,
+        "nodeId": "xiuertest_f3_S",
+        "title": "修尔的考验 · 超攻阵",
+        "kind": "FormationBreak",
+        "formationKey": "S",
+        "formationName": "超攻阵",
+        "teamLabel": "奥义梦之队",
+        "officialPower": 18000,
+        "requireMatchingPlayerFormation": true,
+        "firstClearGold": 2000,
+        "enemies": [
+          { "slot": 1, "flashPos": 1, "unitId": 819, "officialPetId": 819, "name": "热血梦梦", "level": 100 },
+          { "slot": 2, "flashPos": 2, "unitId": 804, "officialPetId": 804, "name": "哆啦梦梦", "level": 100 },
+          { "slot": 3, "flashPos": 3, "unitId": 834, "officialPetId": 834, "name": "爱心梦梦", "level": 100 },
+          { "slot": 4, "flashPos": 5, "unitId": 1002, "officialPetId": 512, "name": "修尔", "level": 100 },
+          { "slot": 5, "flashPos": 8, "unitId": 841, "officialPetId": 841, "name": "暗黑梦梦", "level": 100 }
+        ]
+      },
+      {
+        "tabIndex": 4,
+        "nodeId": "xiuertest_f4_M",
+        "title": "修尔的考验 · 魔攻阵",
+        "kind": "FormationBreak",
+        "formationKey": "M",
+        "formationName": "魔攻阵",
+        "teamLabel": "满阶神草阵",
+        "officialPower": 18000,
+        "requireMatchingPlayerFormation": true,
+        "firstClearGold": 2000,
+        "enemies": [
+          { "slot": 1, "flashPos": 1, "unitId": 1002, "officialPetId": 512, "name": "修尔", "level": 100 },
+          { "slot": 2, "flashPos": 4, "unitId": 1123, "officialPetId": 1123, "name": "满阶暗沙", "level": 100 },
+          { "slot": 3, "flashPos": 5, "unitId": 1243, "officialPetId": 1243, "name": "泰坦撒古特", "level": 100 },
+          { "slot": 4, "flashPos": 6, "unitId": 1117, "officialPetId": 1117, "name": "满阶明道", "level": 100 },
+          { "slot": 5, "flashPos": 9, "unitId": 1155, "officialPetId": 1155, "name": "满阶青麟兽", "level": 100 }
+        ]
+      },
+      {
+        "tabIndex": 5,
+        "nodeId": "xiuertest_f5_C",
+        "title": "修尔的考验 · 暴击阵",
+        "kind": "FormationBreak",
+        "formationKey": "C",
+        "formationName": "暴击阵",
+        "teamLabel": "神兵战队",
+        "officialPower": 18000,
+        "requireMatchingPlayerFormation": true,
+        "firstClearGold": 2000,
+        "enemies": [
+          { "slot": 1, "flashPos": 2, "unitId": 1297, "officialPetId": 1297, "name": "海神兵", "level": 100 },
+          { "slot": 2, "flashPos": 3, "unitId": 1002, "officialPetId": 512, "name": "修尔", "level": 100 },
+          { "slot": 3, "flashPos": 4, "unitId": 1315, "officialPetId": 1315, "name": "影神兵", "level": 100 },
+          { "slot": 4, "flashPos": 6, "unitId": 1248, "officialPetId": 1248, "name": "炽神兵", "level": 100 },
+          { "slot": 5, "flashPos": 7, "unitId": 1288, "officialPetId": 1288, "name": "翼神兵", "level": 100 }
+        ]
+      },
+      {
+        "tabIndex": 6,
+        "nodeId": "xiuertest_f6_E",
+        "title": "修尔的考验 · 闪避阵",
+        "kind": "FormationBreak",
+        "formationKey": "E",
+        "formationName": "闪避阵",
+        "teamLabel": "星神战队",
+        "officialPower": 18000,
+        "requireMatchingPlayerFormation": true,
+        "firstClearGold": 2000,
+        "enemies": [
+          { "slot": 1, "flashPos": 2, "unitId": 600, "officialPetId": 600, "name": "星·不死星", "level": 100 },
+          { "slot": 2, "flashPos": 4, "unitId": 620, "officialPetId": 620, "name": "星·淡定星", "level": 100 },
+          { "slot": 3, "flashPos": 6, "unitId": 1002, "officialPetId": 512, "name": "修尔", "level": 100 },
+          { "slot": 4, "flashPos": 7, "unitId": 617, "officialPetId": 617, "name": "星·直觉星", "level": 100 },
+          { "slot": 5, "flashPos": 9, "unitId": 597, "officialPetId": 597, "name": "星·幸运星", "level": 100 }
+        ]
+      }
+    ]
+  }
+}

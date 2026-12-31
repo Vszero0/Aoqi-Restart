@@ -135,7 +135,8 @@ namespace Aoqi.Data
             while (pet.Level < cfg.MaxLevel && pet.Exp >= GetRequiredTotalExp(cfg, before, pet.Level + 1))
                 pet.Level++;
 
-            while (cfg.Evolutions.Find(rule => rule.FromUnitId == pet.UnitId && pet.Level >= rule.RequiredLevel
+            while (cfg.Evolutions.Find(rule => string.Equals(rule.Method, "level", StringComparison.Ordinal)
+                && rule.FromUnitId == pet.UnitId && pet.Level >= rule.RequiredLevel
                 && catalog.ContainsKey(rule.ToUnitId)) is EvolutionRule evolution)
             {
                 pet.UnitId = evolution.ToUnitId;
