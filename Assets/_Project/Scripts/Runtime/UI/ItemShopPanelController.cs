@@ -21,7 +21,7 @@ namespace Aoqi.Runtime.UI
         RectTransform stageRoot;
         TMP_FontAsset cnFont;
         GameFlowManager flow;
-        Action onSaveChanged;
+        Action onSaveChanged, onNotEnoughGold;
 
         GameObject root;
         TMP_Text goldValueText;
@@ -41,12 +41,14 @@ namespace Aoqi.Runtime.UI
         public event Action OnClosed;
         public bool IsOpen => root != null && root.activeSelf;
 
-        public void Bind(RectTransform stage, TMP_FontAsset font, GameFlowManager flowManager, Action saveChanged)
+        public void Bind(RectTransform stage, TMP_FontAsset font, GameFlowManager flowManager, Action saveChanged,
+            Action onNotEnoughGold = null)
         {
             stageRoot = stage;
             cnFont = font;
             flow = flowManager;
             onSaveChanged = saveChanged;
+            this.onNotEnoughGold = onNotEnoughGold;
         }
 
         public void Open()
@@ -230,6 +232,8 @@ namespace Aoqi.Runtime.UI
                 onSaveChanged?.Invoke();
                 Refresh();
             }
+            else if (onNotEnoughGold != null && err?.Contains("金币") == true)
+                onNotEnoughGold();
             else
             {
                 SetFeedback($"购买失败：{err}", isError: true);

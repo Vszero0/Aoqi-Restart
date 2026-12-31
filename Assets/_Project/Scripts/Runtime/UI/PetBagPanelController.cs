@@ -4,6 +4,7 @@ using System.Linq;
 using Aoqi.Core;
 using Aoqi.Data;
 using Aoqi.Runtime.Flow;
+using Aoqi.Runtime.World;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -215,7 +216,9 @@ namespace Aoqi.Runtime.UI
                         ui.DevTabs[i].Bind(() => { mode = 1; devTab = local; Refresh(); });
                 }
             }
-            foreach (var button in ui.Optional)
+            ui.Optional.ElementAtOrDefault(0)?.onClick.AddListener(() => ToggleCompanion(false));
+            ui.Optional.ElementAtOrDefault(1)?.onClick.AddListener(() => ToggleCompanion(true));
+            foreach (var button in ui.Optional.Skip(2))
                 if (button != null)
                     button.onClick.AddListener(() =>
                     {
@@ -254,6 +257,34 @@ namespace Aoqi.Runtime.UI
             if (bound) HideTip();
             pending = null;
             gameObject.SetActive(false);
+        }
+
+        WorldPlayerController worldPlayer;
+
+        void ToggleCompanion(bool ride)
+        {
+            pending = null;
+            if (selected == null) { Toast("请先选择精灵。"); return; }
+            var catalog = worldPlayer ? worldPlayer.Catalog : null;
+            if (catalog == null) { Toast("纸片人资源未就绪。"); return; }
+            var flow = GameFlowManager.EnsureInstance();
+            var save = flow.ActiveSave;
+            string reason;
+            bool ok = ride
+                ? PaperdollService.TryToggleMountByPet(save, catalog, selected, out reason)
+                : PaperdollService.TryToggleFollowPet(save, catalog, selected.InstanceId, out reason);
+            if (!ok) { Toast(reason); return; }
+            flow.SaveActive();
+            Refresh();
+            Toast(ride ? (save.Paperdoll.ActiveMountSkinId > 0 ? "已骑乘。" : "已下马。")
+                : (save.Paperdoll.FollowPetInstanceId != "" ? "已设为跟随精灵。" : "已取消跟随。"));
+        }
+
+        void HighlightCompanion(int index, bool active)
+        {
+            var button = ui.Optional.ElementAtOrDefault(index);
+            if (button && button.targetGraphic)
+                button.targetGraphic.color = active ? new Color(.4f, 1f, .55f) : Color.white;
         }
 
         void Toast(string message)
@@ -328,6 +359,11 @@ namespace Aoqi.Runtime.UI
             int first = page * Size;
             var visible = pets.Skip(first).Take(Size);
             selected = visible.FirstOrDefault(p => p.InstanceId == selected?.InstanceId) ?? visible.FirstOrDefault();
+            if (!worldPlayer) worldPlayer = FindObjectOfType<WorldPlayerController>();
+            var doll = save.Paperdoll;
+            HighlightCompanion(0, selected != null && doll.FollowPetInstanceId == selected.InstanceId);
+            HighlightCompanion(1, selected != null && worldPlayer && doll.ActiveMountSkinId > 0 &&
+                worldPlayer.Catalog?.V1Mounts.Exists(m => m.SkinId == doll.ActiveMountSkinId && m.Matches(selected.UnitId)) == true);
             ui.Summary.text = $"背包 {pets.Count} / {save.BagCapacity}";
             ui.PageExtra.text = page >= 5 ? $"{page+1}/{last+1}" : "";
             ui.Prev.interactable = page > 0;

@@ -35,6 +35,8 @@ namespace Aoqi.Runtime.UI
         PetAssetCache signCache;
         RectTransform hospital;
         RectTransform itemshop;
+        RectTransform wuwangLayer, axiuTowerLayer;
+        OfficialClassicPopupController classicPopup;
         float mapEnteredAt;
         bool questWasOpen;
         PetCollectionPanelController dictPanel;
@@ -52,6 +54,7 @@ namespace Aoqi.Runtime.UI
         public bool QuestOpen => questPanel != null && questPanel.HasActiveOverlay;
         public bool DictionaryOpen => dictPanel != null && dictPanel.IsOpen;
         public bool HasAnyOpenOverlay => QuestOpen || DictionaryOpen
+            || (classicPopup != null && classicPopup.IsOpen)
             || (wildPanel != null && wildPanel.IsOpen) || (challengePanel != null && challengePanel.IsOpen)
             || (shopPanel != null && shopPanel.IsOpen)
             || (kingRoadPanel != null && kingRoadPanel.IsOpen)
@@ -122,7 +125,13 @@ namespace Aoqi.Runtime.UI
             dictPanel.Bind(stageRoot, store, colCat, save);
             wildPanel.Bind(stageRoot, store, colCat, wildCat, save, HandleSaveChanged);
             challengePanel.Bind(stageRoot, store, chalCat, bossLayout, save, HandleSaveChanged);
-            shopPanel.Bind(stageRoot, cnFont, flow, HandleSaveChanged);
+            classicPopup = stageRoot.gameObject.AddComponent<OfficialClassicPopupController>();
+            classicPopup.Bind(cache, cnFont, flow, hud);
+            classicPopup.OnClosed += hud.RefreshMovementLock;
+            shopPanel.Bind(stageRoot, cnFont, flow, HandleSaveChanged, () =>
+                classicPopup.ShowNotEnoughGold(() => classicPopup.ShowConfirm(
+                    "挑战【王者之路】、完成主线任务或首通五王考验均可获得大量金币！\n是否立刻打开【王者之路】？",
+                    () => { shopPanel?.Close(); OpenKingRoad(); })));
             wildPanel.OnReturnToDictionary += () => OpenDictionary();
             challengePanel.OnReturnToDictionary += () => OpenDictionary();
             dictPanel.TrialRequested += request => flow.LaunchTrial(request, dictPanel.CaptureBookmark(),
@@ -138,14 +147,24 @@ namespace Aoqi.Runtime.UI
             chain = FiveKingPanel.LoadChain();
             axiuGetPanel = stageRoot.gameObject.AddComponent<AxiuGetPanelController>();
             xiuErTestPanel = stageRoot.gameObject.AddComponent<XiuErTestPanelController>();
-            axiuGetPanel.Bind(cache, cnFont, hud, flow, chain, creamPillSprite);
-            xiuErTestPanel.Bind(cache, cnFont, hud, flow, chain, creamPillSprite);
+            axiuGetPanel.Bind(cache, cnFont, hud, flow, chain, creamPillSprite, classicPopup);
+            xiuErTestPanel.Bind(cache, cnFont, hud, flow, chain, creamPillSprite, classicPopup);
             axiuGetPanel.OnClosed += hud.RefreshMovementLock;
             xiuErTestPanel.OnClosed += hud.RefreshMovementLock;
             axiuGetPanel.OnSwitchToXiuErTest += () => OpenBossChallenge("xiuertest");
             xiuErTestPanel.OnSwitchToAxiuGet += () => OpenBossChallenge("axiuget");
             flow.OnSaveUpdated += HandleExternalSaveUpdated;
             BuildHud(stageRoot, cache);
+            var dock = stageRoot.Find("OfficialControlBar/CB_btn_usercard") as RectTransform;
+            if (dock && playerCtrl && playerCtrl.Catalog != null)
+            {
+                var actions = stageRoot.gameObject.AddComponent<WorldActionPopupController>();
+                actions.Bind(stageRoot, dock, playerCtrl, cnFont);
+                var card = stageRoot.gameObject.AddComponent<UserCardPanelController>();
+                card.Bind(actions, playerCtrl, maps, cache);
+                dock.gameObject.AddComponent<UserCardDockMenu>().Bind(dock, cache, actions);
+                hud.BindUserCard(card, actions);
+            }
 
             var route = flow.ConsumePendingReturnRoute();
             prologueDirector = stageRoot.gameObject.AddComponent<PrologueDirector>();
@@ -196,6 +215,8 @@ namespace Aoqi.Runtime.UI
         {
             mapEnteredAt = Time.unscaledTime;
             RefreshWorldNpcs();
+            wuwangLayer.gameObject.SetActive(map.Id == "wuwangsquare");
+            axiuTowerLayer.gameObject.SetActive(map.Id == "axiutower");
             hospital.gameObject.SetActive(map.Id == "pet_hospital");
             if (itemshop != null) itemshop.gameObject.SetActive(map.Id == "itemshop");
             OnMapEntered?.Invoke(map.Id);
@@ -279,6 +300,7 @@ namespace Aoqi.Runtime.UI
 
         public bool HandleEscape()
         {
+            if (classicPopup != null && classicPopup.TryHandleEscape()) return true;
             if (axiuGetPanel?.TryHandleEscape() == true || xiuErTestPanel?.TryHandleEscape() == true) return true;
             if (kingRoadPanel != null && kingRoadPanel.TryHandleEscape()) return true;
             if (questPanel != null && questPanel.HandleEscape()) return true;
@@ -293,6 +315,7 @@ namespace Aoqi.Runtime.UI
         public bool CloseAll()
         {
             if (!HasAnyOpenOverlay) return false;
+            classicPopup?.Close();
             axiuGetPanel?.Close();
             xiuErTestPanel?.Close();
             if (kingRoadPanel != null && kingRoadPanel.IsOpen) kingRoadPanel.Close();
@@ -458,8 +481,23 @@ namespace Aoqi.Runtime.UI
             if (arena != null)
             {
                 arena.Find("OpenChallenge")?.gameObject.SetActive(false);
-                Hotspot(arena, "ares", 704, 40, 1216, 480, 821, 366, () => OpenBossChallenge());
+                Hotspot(arena, "ares", 704, 40, 1216, 480, 821, 366, () =>
+                    classicPopup.ShowConfirm("经典五王挑战已独立迁移至【五王圣殿 → 阿修塔】！\n是否立刻前往【五王圣殿】？",
+                        () => TryNavigateToMap("wuwangsquare")));
             }
+
+            wuwangLayer = CollectionAssetStore.Node(stage, "WuWangSquareHotspots", 0, 0, 1920, 1120);
+            wuwangLayer.SetAsFirstSibling();
+            wuwangLayer.gameObject.SetActive(CurrentMapId == "wuwangsquare");
+            Hotspot(wuwangLayer, "wuwang_hub", 790, 310, 1130, 560, 821, 210, () =>
+                classicPopup.ShowConfirm("五王圣殿已开放暗影之王【阿修 / 修尔】经典试炼！\n（其余四王试炼即将陆续开放）\n是否立刻前往【阿修塔】？",
+                    () => TryNavigateToMap("axiutower")));
+
+            axiuTowerLayer = CollectionAssetStore.Node(stage, "AxiuTowerHotspots", 0, 0, 1920, 1120);
+            axiuTowerLayer.SetAsFirstSibling();
+            axiuTowerLayer.gameObject.SetActive(CurrentMapId == "axiutower");
+            Hotspot(axiuTowerLayer, "xiuer_test", 760, 180, 1160, 560, 1180, 230, () => OpenBossChallenge("xiuertest"));
+            Hotspot(axiuTowerLayer, "axiu_get", 1320, 620, 1540, 820, 1290, 470, () => OpenBossChallenge("axiuget"));
 
             hospital = CollectionAssetStore.Node(stage, "HospitalHotspots", 0, 0, 1920, 1120);
             hospital.SetAsFirstSibling();

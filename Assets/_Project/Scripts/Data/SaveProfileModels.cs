@@ -150,8 +150,48 @@ namespace Aoqi.Data
     }
 
     [Serializable]
+    public sealed class PaperdollSaveData
+    {
+        public List<int> EquippedClothIds { get; set; } = new();
+        public List<int> UnlockedClothIds { get; set; } = new();
+        public List<int> UnlockedMountSkinIds { get; set; } = new();
+        public List<int> UnlockedQiqiIds { get; set; } = new();
+        public int ActiveMountSkinId { get; set; }
+        public bool IsFlying { get; set; }
+        public int FlyForm { get; set; } = 1;
+        public int ActiveQiqiId { get; set; } = 30001;
+        public bool QiqiFollowing { get; set; }
+        public bool QiqiInitialized { get; set; }
+        public string FollowPetInstanceId { get; set; } = "";
+
+        internal void Normalize(PlayerSaveProfile save)
+        {
+            static List<int> Unique(List<int> ids) => ids?.Distinct().ToList() ?? new();
+            UnlockedClothIds = Unique(UnlockedClothIds);
+            EquippedClothIds = Unique(EquippedClothIds);
+            UnlockedMountSkinIds = Unique(UnlockedMountSkinIds);
+            UnlockedQiqiIds = Unique(UnlockedQiqiIds);
+            if (UnlockedClothIds.Count == 0)
+            {
+                UnlockedClothIds.AddRange(save.Gender == 1 ? new[] { 12, 13, 14 } : new[] { 8, 10, 11 });
+                EquippedClothIds = new(UnlockedClothIds);
+            }
+            if (!UnlockedQiqiIds.Contains(30001)) UnlockedQiqiIds.Add(30001);
+            if (!QiqiInitialized && save.PrologueStep >= PrologueStep.HospitalHeal)
+            {
+                QiqiFollowing = QiqiInitialized = true;
+                ActiveQiqiId = 30001;
+            }
+            if (ActiveMountSkinId > 0) IsFlying = false;
+            var pet = save.FindPet(FollowPetInstanceId);
+            if (pet == null || pet.StorageZone == PetStorageZone.Released) FollowPetInstanceId = "";
+        }
+    }
+
+    [Serializable]
     public sealed class PlayerSaveProfile
     {
+        [JsonProperty("paperdoll")] public PaperdollSaveData Paperdoll { get; set; } = new();
         public const int CurrentSchema = 2;
         public const int BagHealCostPerPetGold = 100;
 
@@ -312,6 +352,7 @@ namespace Aoqi.Data
             int hp = PetProgressionService.ComputeMaxHp(progression, catalog, id, level);
             var profile = CreateNew(slotIndex, playerName, gender, id, "pet_center", hp);
             profile.PrologueStep = PrologueStep.IntroVision;
+            profile.Paperdoll.QiqiFollowing = profile.Paperdoll.QiqiInitialized = false;
             profile.Gold = 0;
             profile.OwnedPets[0].Level = level;
             profile.OwnedPets[0].Exp = PetProgressionService.GetRequiredTotalExp(progression, id, level);
@@ -492,6 +533,7 @@ namespace Aoqi.Data
             Tactics.SlotPetInstanceIds = Tactics.FormationSlots[Tactics.ActiveFormationId];
 
             // Deduplicate progression lists
+            (Paperdoll ??= new()).Normalize(this);
             CollectedUnitIds = CollectedUnitIds.Where(id => id > 0).Distinct().OrderBy(id => id).ToList();
             ClearedChallengeIds = ClearedChallengeIds.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct(StringComparer.Ordinal).ToList();
             ClaimedRewardFlags = ClaimedRewardFlags.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct(StringComparer.Ordinal).ToList();

@@ -123,7 +123,8 @@ namespace Aoqi.Runtime.UI
 
         bool isBound;
         bool officialViewBuilt;
-        RectTransform officialPanelRt;
+        RectTransform officialPanelRt, sparkleLayer;
+        OfficialCelebrationFxLayer celebrationFx;
         RewardGrantResult currentResult;
         int currentPage;
         RectTransform pager;
@@ -268,6 +269,14 @@ namespace Aoqi.Runtime.UI
             OfficialUiHoverManager.AttachJuicyButton(okBtn, 1.07f, 0.95f, 1.5f, null, centerPivot: true, brightOnHover: true, preserveAspect: true);
 
             tooltip = new ItemHoverTooltip(officialPanelRt, assetCache);
+
+            var back = (RectTransform)new GameObject("Halo", typeof(RectTransform)).transform;
+            back.SetParent(modalRoot.transform, false);
+            back.SetSiblingIndex(officialPanelRt.GetSiblingIndex());
+            sparkleLayer = (RectTransform)new GameObject("Sparkles", typeof(RectTransform)).transform;
+            sparkleLayer.SetParent(officialPanelRt, false);
+            celebrationFx = modalRoot.AddComponent<OfficialCelebrationFxLayer>();
+            celebrationFx.Mount(back, sparkleLayer, Vector2.one * 1720, officialPanelRt.sizeDelta + new Vector2(160, 100));
         }
 
         Button BuildArrow(string direction, int step)
@@ -392,6 +401,7 @@ namespace Aoqi.Runtime.UI
             RenderPage(0);
             modalRoot.transform.SetAsLastSibling();
             modalRoot.SetActive(true);
+            celebrationFx?.PlayIntro(officialPanelRt, showCelebration: true);
         }
 
         void RenderPage(int pageIndex)
@@ -407,6 +417,7 @@ namespace Aoqi.Runtime.UI
 
             while (slotViews.Count < layout.Count)
                 slotViews.Add(BuildSlotView(officialPanelRt, slotViews.Count));
+            if (sparkleLayer != null) sparkleLayer.SetAsLastSibling();
             for (int i = 0; i < slotViews.Count; i++)
             {
                 var slot = slotViews[i];
@@ -551,6 +562,7 @@ namespace Aoqi.Runtime.UI
         {
             HideTooltip();
             currentResult = null;
+            celebrationFx?.StopFx();
             if (modalRoot != null) modalRoot.SetActive(false);
             OnClosed?.Invoke();
         }

@@ -17,7 +17,8 @@
       "portals": [
         { "targetMapId": "center", "label": "中心大道", "x": 0.0, "y": 1.3, "direction": "up", "hasTargetSpawn": true, "targetSpawnX": -2.4, "targetSpawnY": -2.6 },
         { "targetMapId": "commercial_street", "label": "商业街", "x": -7.6, "y": -1.6, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 6.4, "targetSpawnY": -2.4 },
-        { "targetMapId": "academy", "label": "奥奇学院", "x": 7.6, "y": -1.0, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": -5.6, "targetSpawnY": -3.0 }
+        { "targetMapId": "academy", "label": "奥奇学院", "x": 7.6, "y": -1.0, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": -5.6, "targetSpawnY": -3.0 },
+        { "targetMapId": "wuwangsquare", "label": "五王圣殿", "x": -5.2, "y": -3.4, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": -5.4, "targetSpawnY": -2.2 }
       ]
     },
     {
@@ -99,7 +100,7 @@
       "bgAsset": "maps/fx/ares_hall/plate.png",
       "obsAsset": "maps/ares_hall_obs.png",
       "bgmAsset": "audio/bgm/bgm_home.mp3",
-      "description": "五王试炼与强者对决的殿堂，接入战斗系统后将在此开启经典挑战。",
+      "description": "战神圣殿，奥奇世界强者切磋的荣耀殿堂（五王经典挑战已落位至【五王圣殿 → 阿修塔】）。",
       "spawnX": 0.0,
       "spawnY": -2.4
     },
@@ -305,6 +306,41 @@
       "spawnY": -2.4,
       "portals": [
         { "targetMapId": "stargod_hall", "label": "返回星神馆", "x": -7.0, "y": -3.2, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 5.6, "targetSpawnY": 0.4 }
+      ]
+    },
+    {
+      "id": "wuwangsquare",
+      "name": "五王圣殿",
+      "region": "奥奇城",
+      "category": "city_sub",
+      "parentMapId": "aoqi_square",
+      "unlocked": true,
+      "bgAsset": "maps/wuwangsquare.png",
+      "obsAsset": "maps/wuwangsquare_obs.png",
+      "bgmAsset": "audio/bgm/bgm_home.mp3",
+      "description": "汇聚光、火、草、水、暗五大王者印记的悬浮圣殿，通往阿修塔等经典五王试炼之地。",
+      "spawnX": -3.2,
+      "spawnY": -1.8,
+      "portals": [
+        { "targetMapId": "aoqi_square", "label": "返回奥奇广场", "x": -6.8, "y": -2.6, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": -4.2, "targetSpawnY": -3.0 },
+        { "targetMapId": "axiutower", "label": "阿修塔", "x": 0.0, "y": -1.4, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": -3.4, "targetSpawnY": -2.2 }
+      ]
+    },
+    {
+      "id": "axiutower",
+      "name": "阿修塔",
+      "region": "奥奇城",
+      "category": "city_sub",
+      "parentMapId": "aoqi_square",
+      "unlocked": true,
+      "bgAsset": "maps/axiutower.png",
+      "obsAsset": "maps/axiutower_obs.png",
+      "bgmAsset": "audio/bgm/bgm_home.mp3",
+      "description": "暗影之王修尔镇守的星空高塔，可在此开启「追求更强的阿修」与「修尔的考验」。",
+      "spawnX": 0.0,
+      "spawnY": -2.2,
+      "portals": [
+        { "targetMapId": "wuwangsquare", "label": "返回五王圣殿", "x": -5.2, "y": -2.2, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": -1.6, "targetSpawnY": -1.6 }
       ]
     },
     {

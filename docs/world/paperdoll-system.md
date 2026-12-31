@@ -1,0 +1,92 @@
+# 人物纸片人系统设计定稿 (`paperdoll-system.md`)
+
+本页记录 `Aoqi-Restart` **人物纸片人、大世界移动/飞行/坐骑 V1/施法与表情、身边奇奇与跟随精灵、人物面板（方案 A）**的已定稿设计与数据契约。
+
+---
+
+## 1. 已拍板核心口径（铁律，勿擅自偏移）
+
+1. **魔模口径**：**始终采用初代经典魔模（`ClothesModelType.CLASSICAL_MODEL = 0`）**，素体为 `a000002`（官方阴影）、`a000005`（打底衫）、`a000006`（头）、`a000007`（身体与双臂）。不引入二代潮流魔模。
+2. **坐骑口径**：**始终采用初代坐骑 V1（`skin/a10xxxx.swf`，27 只经典可骑乘精灵）**，直接复用纸片人 63 层渲染管线的 `QI_CHONG__QIAN (10)` 与 `QI_CHONG__HOU (58)` 前后双层夹住人物骑乘动作（Row 6/7）。
+3. **人物面板选型**：**方案 A — 官方 `usercard_skin_1.swf`（「经典形象」）三层减法改造**，挂载在主城底栏 **「人物」(`btn_usercard`)**。
+   - **左侧舞台**：使用与大世界完全同源的 **实时动态纸片人**（支持切换方向、站/走/飞/骑/施法预览，并可同屏预览身边奇奇与跟随精灵）。
+   - **右侧页签**：收口为单机 5 大页签：**① 档案 ② 装扮 ③ 坐骑 ④ 伙伴（奇奇+跟随宠） ⑤ 背包（道具）**。
+4. **飞行、施法与表情（官方「人物」悬停子菜单 + 动作面板）**：
+   - 悬停底栏「人物」(`btn_usercard`) 弹出官方样式竖排子菜单 `UserCardDockMenu`（对齐 `PetDockMenu`）：
+     - **「动作」**（官方 `shoot_res.swf` 白色手套图标）：打开 1:1 官方明黄 **动作面板 (`ShootPanel`)**，含 **`[1] 飞行`**（及双形态翅膀的 **`形态1` / `形态2`** 切换）+ **`[2]–[5]` 施展魔法**（火球/冰晶/水弹/金羽飞箭，点击进入瞄准光标，点击场景触发人物 Row 4/5 施法动作并发射官方 `shooteffectservice_res.swf` 弹道与命中特效）。
+     - **「表情」**：打开 7 格官方大世界头顶表情栏（`moodview/view1..7`），在人物头顶播放气泡动画。
+   - **飞行规则**：穿戴任意可飞行装扮（`canFly == true`）后可通过动作面板 `[1]` 或快捷键 `1`/`F` 起飞/降落；**飞行态可直线飞越地面地形障碍**（跳过 A* 障碍判定），在室内禁飞场景（`pet_hospital`、`stargod_hall`、`pet_center`、`itemshop` 等 `noFlyMaps`）自动降落并禁止起飞。
+   - **速度与互斥**：步行 `1.0×` / 飞行 `1.25×` / V1 坐骑 `1.35×`；飞行与骑乘互斥（上马自动降落，起飞自动下马）。不实现原地坐下。
+5. **身边跟随的奇奇 & 大世界跟随精灵（双伙伴同屏）**：
+   - 支持 **1 只实景奇奇（浮在肩侧）+ 1 只跟随精灵（走在身后）同时跟随**；左下角 `QiqiAssistantController` 保留原有气泡提示/引导职责不变。
+   - **奇奇首次刷出时机**：新存档在 **序章 Beat 4（乐飞赠送奇奇，进入 `PrologueStep >= HospitalHeal`）** 后自动开启并刷出初阶奇奇（`30001`）；已过序章的老存档迁移时默认开启初阶奇奇跟随。
+   - **V1 精灵背包联动 (`OfficialPetBagPanel`)**：
+     - 绑定冻结 Prefab 中已有的原装左侧按钮 `ui.Optional[0]`（**跟随** `follow`）与 `ui.Optional[1]`（**坐骑** `ride`）。
+     - 玩家拥有任意名册精灵时，点击「跟随」即可设为/取消大世界跟随精灵（首批补拉 143 只名册行走宠 `skin/a02xxxx.swf`）。
+     - 玩家拥有可骑乘 V1 坐骑对应的精灵（如黄金圣龙 `551`、超能梦梦 `990`、时空圣龙 `1100` 等）时，自动解锁该 V1 坐骑，并在背包点击「骑乘」直接上马/下马。
+6. **分期范围（Phase 1 vs Phase 2）**：
+   - **Phase 1（当前专注功能实现）**：
+     - 创角默认赠送对应性别新手装（男：`[8, 10, 11]` 红；女：`[12, 13, 14]` 粉），老存档迁移自动补发。
+     - 拥有对应精灵自动解锁绑定 V1 坐骑；其余经典服装/翅膀/豪车/非名册坐骑/奇奇形态暂不接游戏内购买或成就获取途径。
+     - **ESC 系统菜单**新增独立按钮 **「解锁演示衣柜/坐骑/奇奇」**，一键全解锁方便完整体验所有纸片人功能。
+   - **Phase 2（后续获取闭环）**：商业街 2012 怀旧服装店购买、主线/挑战解锁服装翅膀与奇奇形态。
+
+---
+
+## 2. 存档 Schema 扩展 (`PlayerSaveProfile.Paperdoll`)
+
+在 `Assets/_Project/Scripts/Data/SaveProfileModels.cs` 为 `PlayerSaveProfile` 新增 `PaperdollSaveData Paperdoll`（独立子对象，完全向后兼容已有 3 槽 JSON 存档）：
+
+```csharp
+public sealed class PaperdollSaveData
+{
+    public List<int> EquippedClothIds { get; set; } = new();      // 当前穿戴装扮 ID（不含常驻素体 2/5/6/7）
+    public List<int> UnlockedClothIds { get; set; } = new();      // 已解锁装扮/翅膀/豪车 ID
+    public List<int> UnlockedMountSkinIds { get; set; } = new();  // 已解锁 V1 坐骑 skinId (10xxxx)
+    public List<int> UnlockedQiqiIds { get; set; } = new();       // 已解锁奇奇形态 skinId (30xxx)
+    public int ActiveMountSkinId { get; set; } = 0;               // 当前骑乘的 V1 坐骑 skinId（0=未骑乘）
+    public bool IsFlying { get; set; } = false;                   // 当前是否处于飞行态（与 ActiveMountSkinId 互斥）
+    public int FlyForm { get; set; } = 1;                         // 双形态飞行装当前形态 (1 or 2)
+    public int ActiveQiqiId { get; set; } = 30001;                // 当前选择的跟随奇奇形态
+    public bool QiqiFollowing { get; set; } = false;              // 是否开启实景奇奇跟随
+    public bool QiqiInitialized { get; set; } = false;            // 标记是否已触发过 Beat4 自动开启，防覆盖用户手动关闭
+    public string FollowPetInstanceId { get; set; } = "";         // 当前大世界跟随的精灵 instanceId（空=无跟随）
+}
+```
+
+### 迁移与不变量（`MigrateAndNormalize`）
+- 新建存档或旧存档首次迁移：
+  - 按 `Gender` 补发并默认穿戴新手装（男 `[8, 10, 11]` / 女 `[12, 13, 14]`），加入 `UnlockedClothIds`。
+  - 默认解锁初阶奇奇 `30001`；若 `PrologueStep >= PrologueStep.HospitalHeal` 且 `!QiqiInitialized`，自动置 `QiqiFollowing = true`、`QiqiInitialized = true`。
+  - 飞行与骑乘互斥：若 `ActiveMountSkinId > 0`，强制 `IsFlying = false`。
+  - 校验 `FollowPetInstanceId` 必须指向当前 `OwnedPets` 中非 `Released` 的有效精灵，否则清空。
+
+---
+
+## 3. 外部运行时包契约 (`ExternalData/packs/base/paperdoll/`)
+
+| 路径 | 用途 |
+|---|---|
+| `paperdoll/paperdoll_catalog.json` | 全量 Phase 1 精选包元数据（33 经典套装、18 翅膀/飞行器、5 豪车、27 只 V1 坐骑含 `linkedUnitId`/`officialPetId`、10 套奇奇、143 只名册跟随宠、4 魔法卡、7 表情、禁飞地图与移速倍率） |
+| `paperdoll/skins/aXXXXXX.{png,json}` | 单个官方 Flash 皮肤的紧凑图集与精确 `parts[{no, pos(0..62), rows[row][col]=[sx,sy,sw,sh,ox,oy]}]`（遵循官方 `ClothPartBitmap` 10 行动作表与 63 层 `SkinPosInfo`） |
+| `paperdoll/ui/usercard/*.png` | 2× MSAA 官方 `usercard_skin_1` 方案 A 面板切图 |
+| `paperdoll/ui/action/*.png` | 2× MSAA 底栏人物悬停菜单、`ShootPanel`、飞行/形态按钮、`card_1..4` 魔法图标与瞄准光标 |
+| `paperdoll/vfx/shoot/*.{png,json}` | 2× MSAA 官方 4 系魔法弹道与命中爆裂帧带 |
+| `paperdoll/vfx/mood/*.{png,json}` | 2× MSAA 官方 7 款头顶表情帧带 |
+
+---
+
+## 4. 模块与文件落点规划（Phase 1）
+
+| 程序集 | 新增 / 修改文件 | 职责 |
+|---|---|---|
+| `Aoqi.Data` | `SaveProfileModels.cs`、`PaperdollModels.cs`、`PaperdollService.cs` | 存档字段与迁移、目录加载、穿脱槽位冲突处理（按 `SkinPosInfo` 覆盖替换）、坐骑/飞行互斥规则、拥有精灵自动解锁 V1 坐骑、一键解锁演示包 |
+| `Aoqi.Runtime` | `Runtime/World/PaperdollAssetStore.cs` | 懒加载并缓存 `paperdoll_catalog.json`、`skins/aXXXXXX.{png,json}`、`ui/*`、`vfx/*`，`OnDestroy` 严格释放动态纹理与 Sprite |
+| `Aoqi.Runtime` | `Runtime/World/WorldPaperdollView.cs` | 多层 `SpriteRenderer` 纸片人渲染器（按 `SkinPosInfo 62→0` 排序、10 行动作表站/走/施法/骑/飞、4 向翻转、飞行浮空起伏与阴影分离、头顶 `mood` 气泡播放） |
+| `Aoqi.Runtime` | `Runtime/World/WorldCompanionLayer.cs` | 大世界双伙伴同屏跟随层（肩侧漂浮奇奇 + 身后慢速跟随精灵，自动随 `PrologueStep >= HospitalHeal` 刷出奇奇） |
+| `Aoqi.Runtime` | `Runtime/World/WorldMagicShootFx.cs` | 施法魔法弹道飞行与目标命中爆裂 VFX 播放 |
+| `Aoqi.Runtime` | `Runtime/World/WorldPlayerController.cs` | 接入 `WorldPaperdollView`（替换静态单图）、4 向行走、飞行直线穿障 + 禁飞场景降落、1.0/1.25/1.35 移速倍率、施法瞄准与触发 |
+| `Aoqi.Runtime` | `Runtime/UI/UserCardDockMenu.cs` + `WorldActionPopupController.cs` | 底栏「人物」悬停子菜单（「动作」「表情」）与 1:1 明黄 `ShootPanel`（`[1]` 飞行/形态 + `[2]–[5]` 施法）+ 7 格表情浮窗 |
+| `Aoqi.Runtime` | `Runtime/UI/UserCardPanelController.cs` | 方案 A「人物」面板（基于 `usercard_skin_1` 减法：左动态纸片人舞台 + 右 5 页签：档案 / 装扮 / 坐骑 / 伙伴 / 道具背包） |
+| `Aoqi.Runtime` | `Runtime/UI/MainHudController.cs`、`PetBagPanelController.cs`、`WorldLoopHost.cs`、`PrologueDirector.cs` | 绑定底栏 `btn_usercard`、ESC 演示解锁按钮、V1 背包「跟随/骑乘」按钮、Beat 4 奇奇自动刷出与 ESC 层级关闭栈 |
+| `Aoqi.Tests.EditMode` | `Tests/EditMode/PaperdollSystemTests.cs` | 存档迁移、穿脱替换、飞行/坐骑互斥、禁飞检查、拥有精灵自动解锁 V1 坐骑、Beat 4 奇奇触发等纯逻辑单测 |

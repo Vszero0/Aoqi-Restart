@@ -647,6 +647,44 @@ def build_index(repo: Path, local_assets: Path, external_root: Path, hub_dir: Pa
                 })
                 ui_group_counts[gid] += 1
 
+    # Curated Official GetPet / Common Dialog / Five Kings Scenes Showcase (static 2x PNG + animated GIF)
+    ui_picker_dir = local_assets / "work" / "ui_picker"
+    ui_picker_manifest_p = ui_picker_dir / "manifest.json"
+    if ui_picker_manifest_p.is_file():
+        try:
+            picker_meta = json.loads(ui_picker_manifest_p.read_text(encoding="utf-8"))
+        except Exception:
+            picker_meta = {}
+        picker_groups = [
+            ("getpet", "getpet_showcase", "work:ui_picker_getpet", "🎁 官方获得精灵与进化精选 · 新旧版+动态GIF"),
+            ("dialog", "dialog_showcase", "work:ui_picker_dialog", "💬 官方通用弹窗与奖励汇总 · 新旧版+动态GIF"),
+            ("scenes", "fiveking_scenes_showcase", "work:ui_picker_fiveking_scenes", "👑 五王经典地图与场景入口原画"),
+        ]
+        for mkey, subdir, gid, gtitle in picker_groups:
+            folder = ui_picker_dir / subdir
+            entries_m = picker_meta.get(mkey, [])
+            if not folder.is_dir() or not entries_m:
+                continue
+            add_ui_group(gid, gtitle, "ref")
+            for entry in entries_m:
+                fp = folder / entry.get("file", "")
+                if not fp.is_file():
+                    continue
+                w, h = image_size(fp)
+                ui_items.append({
+                    "id": f"work_pick_{mkey}_{len(ui_items)}",
+                    "name": fp.name,
+                    "group": gid,
+                    "layer": "ref",
+                    "src": rel_from_hub(fp, hub_dir),
+                    "relPath": rel_from_repo(fp, repo),
+                    "w": w,
+                    "h": h,
+                    "kb": file_kb(fp),
+                    "label": entry.get("label", fp.stem),
+                })
+                ui_group_counts[gid] += 1
+
     # Official Loading Screen Unpacked Showcase — cleanly split into Battle Loading vs Scene/Game Loading
     loading_showcase_dir = local_assets / "work" / "loading_showcase"
     battle_style_labels = {

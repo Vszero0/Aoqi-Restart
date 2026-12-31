@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Aoqi.Data;
+using Aoqi.Runtime.Flow;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -32,6 +34,143 @@ namespace Aoqi.Runtime.World
         bool movementLocked;
         Action pendingArrivalCallback;
 
+        GameFlowManager flow;
+        PaperdollAssetStore assets;
+        WorldPaperdollView view;
+        WorldCompanionLayer companions;
+        Vector2 previous;
+        bool visible = true, flying;
+        int aim;
+        int castFrame = -1;
+        float speedMultiplier = 1;
+        PaperdollAssetStore EnsureAssets() =>
+            assets ? assets : (assets = GetComponent<PaperdollAssetStore>() ?? gameObject.AddComponent<PaperdollAssetStore>());
+
+        public bool IsAimingMagic => aim > 0;
+        public PaperdollCatalog Catalog => EnsureAssets().Catalog;
+
+        void Awake() => EnsureAssets();
+
+        void Start()
+        {
+            flow = GameFlowManager.EnsureInstance();
+            EnsureAssets();
+            if (Catalog == null) return;
+            flow.OnSaveUpdated += SaveUpdated;
+            RefreshAppearanceFromSave();
+        }
+
+        void OnDestroy()
+        {
+            if (flow) flow.OnSaveUpdated -= SaveUpdated;
+            if (companions) Destroy(companions.gameObject);
+        }
+
+        void SaveUpdated(PlayerSaveProfile save) => RefreshAppearanceFromSave();
+
+        public void RefreshAppearanceFromSave()
+        {
+            if (Catalog == null || flow.ActiveSave == null) return;
+            var save = flow.ActiveSave;
+            var data = save.Paperdoll;
+            bool persist = PaperdollService.SyncOwnedPetMounts(save, Catalog) > 0;
+            if (!data.QiqiInitialized && save.PrologueStep >= PrologueStep.HospitalHeal)
+            {
+                data.QiqiInitialized = data.QiqiFollowing = true;
+                if (!data.UnlockedQiqiIds.Contains(30001)) data.UnlockedQiqiIds.Add(30001);
+                if (data.ActiveQiqiId <= 0) data.ActiveQiqiId = 30001;
+                persist = true;
+            }
+            if (data.IsFlying && (Catalog.NoFlyMaps.Contains(save.CurrentMapId) ||
+                !PaperdollService.HasFlyingGear(save, Catalog)))
+            {
+                data.IsFlying = false;
+                persist = true;
+            }
+
+            if (!view)
+            {
+                int order = avatarRenderer ? avatarRenderer.sortingOrder : 20;
+                view = new GameObject("Paperdoll").AddComponent<WorldPaperdollView>();
+                view.transform.SetParent(transform, false);
+                view.Initialize(assets, order);
+                companions = new GameObject("Companions").AddComponent<WorldCompanionLayer>();
+                companions.transform.SetParent(transform.parent, false);
+                companions.Initialize(assets, view, order);
+                SetAvatarVisible(visible);
+            }
+            if (flying != data.IsFlying)
+            {
+                ClearPath();
+                flying = data.IsFlying;
+                if (!flying && walkGrid != null && !IsCellWalkable(WorldToCell(transform.position)))
+                    transform.position = CellToWorld(FindNearestWalkableCell(WorldToCell(transform.position)));
+                previous = transform.position;
+            }
+            speedMultiplier = Catalog.SpeedMultipliers[flying ? "fly" : data.ActiveMountSkinId > 0 ? "ride" : "walk"];
+            view.Apply(data);
+            companions.Refresh(save);
+            if (persist) flow.SaveActive();
+        }
+
+        void LateUpdate()
+        {
+            Vector2 position = transform.position;
+            if (view && visible) view.Tick(position - previous, Time.deltaTime);
+            previous = position;
+        }
+
+        public void EnterShootAimMode(int shootCardId)
+        {
+            if (!view || !Catalog.ShootCards.Exists(c => c.Id == shootCardId)) return;
+            ClearPath();
+            aim = shootCardId;
+        }
+
+        public void CancelShootAimMode() => aim = 0;
+
+        public void CastMagicAt(int shootCardId, Vector2 worldTarget)
+        {
+            var card = Catalog?.ShootCards.Find(c => c.Id == shootCardId);
+            if (!view || card == null) return;
+            castFrame = Time.frameCount;
+            CancelShootAimMode();
+            ClearPath();
+            Vector2 origin = (Vector2)transform.position + Vector2.up * (flying ? 1.9f : 1.45f);
+            view.Shoot(worldTarget - (Vector2)transform.position);
+            origin.x += view.Right ? .45f : -.45f;
+            WorldMagicShootFx.Launch(assets, card, origin, worldTarget);
+        }
+
+        public void PlayMood(int moodId)
+        {
+            if (view) view.PlayMood(moodId);
+        }
+
+        public bool TryToggleFlying(out string msg)
+        {
+            msg = "纸片人资源未就绪。";
+            if (!view) return false;
+            var save = flow.ActiveSave;
+            if (!PaperdollService.TrySetFlying(save, Catalog, !save.Paperdoll.IsFlying, save.CurrentMapId, out msg))
+                return false;
+            flow.SaveActive();
+            msg = save.Paperdoll.IsFlying ? "已起飞。" : "已降落。";
+            return true;
+        }
+
+        public bool TryToggleMount(int mountSkinId, out string msg)
+        {
+            msg = "纸片人资源未就绪。";
+            if (!view) return false;
+            var save = flow.ActiveSave;
+            int id = save.Paperdoll.ActiveMountSkinId == mountSkinId ? 0 : mountSkinId;
+            if (!PaperdollService.TrySetMount(save, Catalog, id, out msg)) return false;
+            flow.SaveActive();
+            msg = id == 0 ? "已下马。" : "已骑乘。";
+            return true;
+        }
+
         public void Configure(SpriteRenderer renderer, Sprite boy, Sprite girl, TMP_Text label)
         {
             avatarRenderer = renderer;
@@ -51,7 +190,11 @@ namespace Aoqi.Runtime.World
         public void SetAvatarVisible(bool visible)
         {
             if (avatarRenderer != null)
-                avatarRenderer.enabled = visible;
+                avatarRenderer.enabled = visible && !view;
+            this.visible = visible;
+            if (view) view.gameObject.SetActive(visible);
+            if (companions) companions.gameObject.SetActive(visible);
+            if (!visible) CancelShootAimMode();
             if (nameLabel != null)
                 nameLabel.gameObject.SetActive(visible);
         }
@@ -64,7 +207,7 @@ namespace Aoqi.Runtime.World
 
         public void MoveToAndArrive(Vector2 targetWorld, Action onArrived)
         {
-            if (movementLocked || walkGrid == null) return;
+            if (movementLocked || walkGrid == null || IsAimingMagic || castFrame == Time.frameCount) return;
 
             Vector2 clamped = ClampStage(targetWorld);
             ComputePathTo(clamped);
@@ -90,6 +233,9 @@ namespace Aoqi.Runtime.World
             Vector2 startWorld = CellToWorld(startCell);
             transform.position = new Vector3(startWorld.x, startWorld.y, 0f);
             ClearPath();
+            CancelShootAimMode();
+            previous = transform.position;
+            if (companions) companions.Snap();
         }
 
         void BuildWalkGrid(Texture2D obsMask)
@@ -122,7 +268,21 @@ namespace Aoqi.Runtime.World
 
         void Update()
         {
+            if (IsAimingMagic && (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape)))
+            {
+                CancelShootAimMode();
+                return;
+            }
             if (movementLocked || walkGrid == null) return;
+
+            if (IsAimingMagic)
+            {
+                if (Input.GetMouseButtonDown(0) && Camera.main &&
+                    (!EventSystem.current || !EventSystem.current.IsPointerOverGameObject()))
+                    CastMagicAt(aim, Camera.main.ScreenToWorldPoint(Input.mousePosition));
+                return;
+            }
+            if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.Alpha1)) TryToggleFlying(out _);
 
             // Keyboard movement (WASD / Arrow keys)
             float h = Input.GetAxisRaw("Horizontal");
@@ -131,7 +291,7 @@ namespace Aoqi.Runtime.World
             {
                 ClearPath();
                 Vector2 dir = new Vector2(h, v).normalized;
-                MoveKeyboardStep((Vector2)transform.position + dir * (moveSpeed * Time.deltaTime));
+                MoveKeyboardStep((Vector2)transform.position + dir * (moveSpeed * speedMultiplier * Time.deltaTime));
                 return;
             }
 
@@ -155,7 +315,7 @@ namespace Aoqi.Runtime.World
             {
                 Vector2 cur = transform.position;
                 Vector2 target = waypoints[waypointIndex];
-                Vector2 next = Vector2.MoveTowards(cur, target, moveSpeed * Time.deltaTime);
+                Vector2 next = Vector2.MoveTowards(cur, target, moveSpeed * speedMultiplier * Time.deltaTime);
                 UpdateFacing(next.x - cur.x);
                 transform.position = new Vector3(next.x, next.y, 0f);
                 if (Vector2.SqrMagnitude(next - target) < 0.0004f)
@@ -176,11 +336,17 @@ namespace Aoqi.Runtime.World
             candidate = ClampStage(candidate);
             Vector2 cur = transform.position;
 
+            if (flying)
+            {
+                transform.position = candidate;
+                return;
+            }
+
             // Auto-recover if standing on a blocked boundary cell
             if (!IsCellWalkable(WorldToCell(cur)))
             {
                 Vector2 safe = CellToWorld(FindNearestWalkableCell(WorldToCell(cur)));
-                Vector2 recover = Vector2.MoveTowards(cur, safe, moveSpeed * Time.deltaTime);
+                Vector2 recover = Vector2.MoveTowards(cur, safe, moveSpeed * speedMultiplier * Time.deltaTime);
                 UpdateFacing(recover.x - cur.x);
                 transform.position = new Vector3(recover.x, recover.y, 0f);
                 return;
@@ -209,6 +375,11 @@ namespace Aoqi.Runtime.World
         void ComputePathTo(Vector2 goalWorld)
         {
             ClearPath();
+            if (flying)
+            {
+                waypoints.Add(ClampStage(goalWorld));
+                return;
+            }
             Vector2Int start = FindNearestWalkableCell(WorldToCell(transform.position));
             Vector2Int goal = FindNearestWalkableCell(WorldToCell(goalWorld));
             if (start == goal) return;

@@ -253,7 +253,8 @@ namespace Aoqi.Runtime.UI
                     if (entry?.Button == null) continue;
                     string title = entry.FeatureTitle;
                     string msg = entry.LockedMessage;
-                    if (string.Equals(title, "精灵", StringComparison.Ordinal) && petBagPanel != null)
+                    if (title == "人物") entry.Button.onClick.AddListener(OpenUserCard);
+                    else if (string.Equals(title, "精灵", StringComparison.Ordinal) && petBagPanel != null)
                     {
                         entry.Button.onClick.AddListener(OpenPetBag);
                     }
@@ -352,7 +353,16 @@ namespace Aoqi.Runtime.UI
         void Update()
         {
             if (SceneLoadingOverlay.IsLoading) return;
-            if (!Input.GetKeyDown(KeyCode.Escape))
+            bool escape = Input.GetKeyDown(KeyCode.Escape);
+            if (escape)
+            {
+                if (worldActions && worldActions.CancelledAim) return;
+                if (playerController && playerController.IsAimingMagic) { playerController.CancelShootAimMode(); return; }
+                if (worldActions && worldActions.IsOpen) { worldActions.Close(); return; }
+                if (userCardPanel && userCardPanel.IsOpen) { userCardPanel.Close(); return; }
+            }
+            if (userCardPanel && userCardPanel.IsOpen) return;
+            if (!escape)
             {
                 if (worldLoopHost == null || (systemMenuRoot != null && systemMenuRoot.activeSelf)
                     || (displaySettingsModal != null && displaySettingsModal.IsOpen)
@@ -494,6 +504,9 @@ namespace Aoqi.Runtime.UI
         bool CloseActivePhase2Panels()
         {
             bool closedAny = false;
+            if (userCardPanel && userCardPanel.IsOpen) { userCardPanel.Close(); closedAny = true; }
+            if (worldActions && worldActions.IsOpen) { worldActions.Close(); closedAny = true; }
+            if (playerController && playerController.IsAimingMagic) playerController.CancelShootAimMode();
             if (petBagPanel != null && petBagPanel.IsOpen) { petBagPanel.Close(); closedAny = true; }
             if (petWarehousePanel != null && petWarehousePanel.IsOpen) { petWarehousePanel.Close(); closedAny = true; }
             if (tacticsPanel != null && tacticsPanel.IsOpen) { tacticsPanel.Close(); closedAny = true; }
@@ -501,6 +514,35 @@ namespace Aoqi.Runtime.UI
             if (starHuntPanel != null && starHuntPanel.IsOpen) { starHuntPanel.Close(); closedAny = true; }
             if (worldLoopHost != null && worldLoopHost.CloseAll()) closedAny = true;
             return closedAny;
+        }
+
+        UserCardPanelController userCardPanel;
+        WorldActionPopupController worldActions;
+
+        internal void BindUserCard(UserCardPanelController card, WorldActionPopupController actions)
+        {
+            userCardPanel = card;
+            worldActions = actions;
+            card.OnClosed += RefreshMovementLock;
+        }
+
+        public void OpenUserCard()
+        {
+            CloseAuxiliaryOverlays();
+            if (!userCardPanel) { ShowModal("人物", "纸片人资源未就绪。"); return; }
+            userCardPanel.Open();
+            RefreshMovementLock();
+        }
+
+        void UnlockPaperdollDemo()
+        {
+            SetSystemMenuOpen(false);
+            if (!worldActions) { ShowModal("人物", "纸片人资源未就绪。"); return; }
+            var flow = GameFlowManager.EnsureInstance();
+            PaperdollService.UnlockAllDemoShowcase(flow.ActiveSave, worldActions.Ui.Store.Catalog);
+            flow.SaveActive();
+            playerController.RefreshAppearanceFromSave();
+            ShowModal("解锁成功", "已解锁全部 33 套经典装扮、18 款飞行翅膀、5 款豪车、27 只 V1 经典坐骑与 10 种奇奇形态！点底栏【人物】即可自由体验。");
         }
 
         public void OpenPetBagDevelop()
@@ -757,6 +799,10 @@ namespace Aoqi.Runtime.UI
 
             var ordered = new List<Button> { sysResumeButton, displayBtn, sysSaveButton };
             if (sysDemoGrantButton != null) ordered.Add(sysDemoGrantButton);
+            var demo = CloneSysButton("BtnSysPaperdoll", "解锁演示装扮/坐骑/奇奇", UnlockPaperdollDemo);
+            var caption = demo.GetComponentInChildren<TMP_Text>(true);
+            if (caption) { caption.enableAutoSizing = true; caption.fontSizeMin = 18; caption.fontSizeMax = 28; }
+            ordered.Add(demo);
             if (sysSwitchSaveButton != null) ordered.Add(sysSwitchSaveButton);
             ordered.Add(quitBtn);
 
@@ -828,6 +874,7 @@ namespace Aoqi.Runtime.UI
         {
             if (playerController == null) return;
             bool blocked = (worldLoopHost != null && worldLoopHost.HasAnyOpenOverlay)
+                        || (userCardPanel && userCardPanel.IsOpen)
                         || (displaySettingsModal != null && displaySettingsModal.IsOpen)
                         || (preBattlePrepModal != null && preBattlePrepModal.IsOpen)
                         || (modalRoot != null && modalRoot.activeSelf)
@@ -839,6 +886,11 @@ namespace Aoqi.Runtime.UI
                         || (talentReformPanel != null && talentReformPanel.IsOpen)
                         || (starHuntPanel != null && starHuntPanel.IsOpen)
                         || (rewardModal != null && rewardModal.IsOpen);
+            if (blocked)
+            {
+                if (worldActions && worldActions.IsOpen) worldActions.Close();
+                if (playerController.IsAimingMagic) playerController.CancelShootAimMode();
+            }
             playerController.SetMovementLocked(blocked);
         }
     }

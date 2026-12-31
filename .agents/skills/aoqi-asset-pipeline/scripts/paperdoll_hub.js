@@ -30,7 +30,7 @@
   const ACTION_SPEC = {
     stand: { label: "站立", front: 0, back: 1, fps: 6 },
     walk:  { label: "行走", front: 2, back: 3, fps: 10 },
-    sit:   { label: "坐下", front: 4, back: 5, fps: 6 },
+    sit:   { label: "施法", front: 4, back: 5, fps: 8 },
     ride:  { label: "骑乘", front: 6, back: 7, fps: 8 },
     fly:   { label: "飞行", front: 8, back: 9, fps: 8 },
   };
@@ -1093,7 +1093,7 @@
   }
 
   // Initialize with a rich classic preset
-  applyPreset("classic_space");
+  applyPreset(DATA.presets.some(p => p.id === "classic_suit_84") ? "classic_suit_84" : (DATA.presets[1]?.id || DATA.presets[0]?.id));
   render();
   if (!rafId) rafId = requestAnimationFrame(tick);
 })();

@@ -1,0 +1,353 @@
+{
+  "stageWidth": 1920,
+  "stageHeight": 1120,
+  "assetPrefix": "ui/classic_popups/",
+  "popups": {
+    "pet_get": {
+      "bg": {
+        "png": "pet_get_bg.png",
+        "x": 636,
+        "y": 355,
+        "w": 667,
+        "h": 475
+      },
+      "btnClose": {
+        "png": "pet_get_close.png",
+        "x": 1204,
+        "y": 371,
+        "w": 46,
+        "h": 47
+      },
+      "btnOk": {
+        "png": "pet_get_ok.png",
+        "x": 870,
+        "y": 717,
+        "w": 193,
+        "h": 80
+      },
+      "chevronRect": {
+        "x": 931,
+        "y": 513,
+        "w": 127,
+        "h": 60
+      },
+      "iconRect": {
+        "x": 730,
+        "y": 452,
+        "w": 156,
+        "h": 156
+      },
+      "titleTextRect": {
+        "x": 666,
+        "y": 622,
+        "w": 608,
+        "h": 40
+      },
+      "subTextRect": {
+        "x": 666,
+        "y": 666,
+        "w": 608,
+        "h": 38
+      }
+    },
+    "pet_egg": {
+      "bg": {
+        "png": "pet_egg_bg.png",
+        "x": 636,
+        "y": 391,
+        "w": 667,
+        "h": 409
+      },
+      "btnClose": {
+        "png": "pet_egg_close.png",
+        "x": 1204,
+        "y": 408,
+        "w": 46,
+        "h": 47
+      },
+      "btnOk": {
+        "png": "pet_egg_ok.png",
+        "x": 869,
+        "y": 677,
+        "w": 193,
+        "h": 80
+      },
+      "chevronRect": {
+        "x": 920,
+        "y": 507,
+        "w": 127,
+        "h": 60
+      },
+      "iconRect": {
+        "x": 734,
+        "y": 454,
+        "w": 144,
+        "h": 130
+      },
+      "titleTextRect": {
+        "x": 666,
+        "y": 596,
+        "w": 608,
+        "h": 36
+      },
+      "subTextRect": {
+        "x": 666,
+        "y": 635,
+        "w": 608,
+        "h": 34
+      }
+    },
+    "pet_evolve": {
+      "bg": {
+        "png": "pet_evolve_bg.png",
+        "x": 520,
+        "y": 113,
+        "w": 878,
+        "h": 892
+      },
+      "btnOk": {
+        "png": "pet_evolve_ok.png",
+        "x": 841,
+        "y": 860,
+        "w": 235,
+        "h": 75
+      },
+      "petNameRect": {
+        "x": 652,
+        "y": 346,
+        "w": 244,
+        "h": 40
+      },
+      "petPortraitRect": {
+        "x": 596,
+        "y": 408,
+        "w": 352,
+        "h": 340
+      },
+      "petLevelRect": {
+        "x": 680,
+        "y": 788,
+        "w": 184,
+        "h": 40
+      },
+      "oldStatRects": [
+        {
+          "x": 1044,
+          "y": 390,
+          "w": 112,
+          "h": 36
+        },
+        {
+          "x": 1044,
+          "y": 440,
+          "w": 112,
+          "h": 36
+        },
+        {
+          "x": 1044,
+          "y": 492,
+          "w": 112,
+          "h": 36
+        },
+        {
+          "x": 1044,
+          "y": 543,
+          "w": 112,
+          "h": 36
+        },
+        {
+          "x": 1044,
+          "y": 592,
+          "w": 112,
+          "h": 36
+        },
+        {
+          "x": 1044,
+          "y": 643,
+          "w": 112,
+          "h": 36
+        },
+        {
+          "x": 1044,
+          "y": 695,
+          "w": 112,
+          "h": 36
+        },
+        {
+          "x": 1044,
+          "y": 747,
+          "w": 112,
+          "h": 36
+        }
+      ],
+      "newStatRects": [
+        {
+          "x": 1222,
+          "y": 390,
+          "w": 144,
+          "h": 36
+        },
+        {
+          "x": 1222,
+          "y": 440,
+          "w": 144,
+          "h": 36
+        },
+        {
+          "x": 1222,
+          "y": 492,
+          "w": 144,
+          "h": 36
+        },
+        {
+          "x": 1222,
+          "y": 543,
+          "w": 144,
+          "h": 36
+        },
+        {
+          "x": 1222,
+          "y": 592,
+          "w": 144,
+          "h": 36
+        },
+        {
+          "x": 1222,
+          "y": 643,
+          "w": 144,
+          "h": 36
+        },
+        {
+          "x": 1222,
+          "y": 695,
+          "w": 144,
+          "h": 36
+        },
+        {
+          "x": 1222,
+          "y": 747,
+          "w": 144,
+          "h": 36
+        }
+      ]
+    },
+    "pet_hatch": {
+      "bg": {
+        "png": "pet_hatch_bg.png",
+        "x": 669,
+        "y": 228,
+        "w": 581,
+        "h": 642
+      },
+      "btnOk": {
+        "png": "pet_hatch_ok.png",
+        "x": 864,
+        "y": 757,
+        "w": 195,
+        "h": 84
+      },
+      "portraitRect": {
+        "x": 862,
+        "y": 356,
+        "w": 176,
+        "h": 144
+      },
+      "petNameRect": {
+        "x": 844,
+        "y": 524,
+        "w": 300,
+        "h": 38
+      },
+      "talentRect": {
+        "x": 904,
+        "y": 578,
+        "w": 240,
+        "h": 38
+      },
+      "placeRect": {
+        "x": 746,
+        "y": 678,
+        "w": 416,
+        "h": 38
+      }
+    },
+    "no_gold": {
+      "bg": {
+        "png": "no_gold_bg.png",
+        "x": 565,
+        "y": 129,
+        "w": 783,
+        "h": 722
+      },
+      "btnClose": {
+        "png": "no_gold_close.png",
+        "x": 1255,
+        "y": 199,
+        "w": 51,
+        "h": 51
+      },
+      "btnEarn": {
+        "png": "no_gold_earn.png",
+        "x": 818,
+        "y": 580,
+        "w": 286,
+        "h": 89
+      },
+      "btnOk": {
+        "png": "no_gold_ok.png",
+        "x": 864,
+        "y": 685,
+        "w": 199,
+        "h": 86
+      }
+    },
+    "confirm": {
+      "bg": {
+        "png": "confirm_bg.png",
+        "x": 636,
+        "y": 408,
+        "w": 667,
+        "h": 406
+      },
+      "btnClose": {
+        "png": "confirm_close.png",
+        "x": 1190,
+        "y": 423,
+        "w": 47,
+        "h": 47
+      },
+      "btnOk": {
+        "png": "confirm_ok.png",
+        "x": 736,
+        "y": 679,
+        "w": 193,
+        "h": 80
+      },
+      "btnCancel": {
+        "png": "confirm_cancel.png",
+        "x": 1009,
+        "y": 679,
+        "w": 194,
+        "h": 80
+      },
+      "infoRect": {
+        "x": 672,
+        "y": 500,
+        "w": 604,
+        "h": 152
+      }
+    }
+  },
+  "chevronFrames": [
+    "chevron_00.png",
+    "chevron_01.png",
+    "chevron_02.png",
+    "chevron_03.png",
+    "chevron_04.png",
+    "chevron_05.png",
+    "chevron_06.png",
+    "chevron_07.png",
+    "chevron_08.png",
+    "chevron_09.png"
+  ]
+}

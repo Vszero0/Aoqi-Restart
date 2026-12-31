@@ -2,6 +2,7 @@ using System.IO;
 using System.Linq;
 using Aoqi.Core;
 using Aoqi.Data;
+using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 
 namespace Aoqi.Tests.EditMode
@@ -17,6 +18,33 @@ namespace Aoqi.Tests.EditMode
         BattleRuleSetV1 rules;
         PetProgressionConfig levels;
         CultivationConfigs items;
+
+        [Test]
+        public void ClassicPopupsLayout_HasAllSixOfficialPopupsAndChevronFrames()
+        {
+            var layout = JObject.Parse(Config("classic-popups-1to1-layout"));
+            var popups = layout["popups"];
+            foreach (var key in new[] { "pet_get", "pet_egg", "pet_evolve", "pet_hatch", "no_gold", "confirm" })
+                Assert.IsNotNull(popups[key], key);
+            Assert.AreEqual(8, popups["pet_evolve"]["oldStatRects"].Count());
+            Assert.AreEqual(8, popups["pet_evolve"]["newStatRects"].Count());
+            CollectionAssert.AreEqual(Enumerable.Range(0, 10).Select(i => $"chevron_{i:D2}.png"),
+                layout["chevronFrames"].Values<string>());
+        }
+
+        [Test]
+        public void FiveKingsMaps_HaveBidirectionalPortalsFromAoqiSquareToAxiuTower()
+        {
+            var maps = JObject.Parse(Config("world-maps"))["maps"].ToDictionary(m => (string)m["id"]);
+            foreach (var id in new[] { "wuwangsquare", "axiutower" })
+                Assert.IsTrue((bool)maps[id]["unlocked"], id);
+            void Check(string from, string to) =>
+                Assert.IsTrue(maps[from]["portals"].Any(p => (string)p["targetMapId"] == to), $"{from} -> {to}");
+            Check("aoqi_square", "wuwangsquare");
+            Check("wuwangsquare", "aoqi_square");
+            Check("wuwangsquare", "axiutower");
+            Check("axiutower", "wuwangsquare");
+        }
 
         [OneTimeSetUp]
         public void Load()

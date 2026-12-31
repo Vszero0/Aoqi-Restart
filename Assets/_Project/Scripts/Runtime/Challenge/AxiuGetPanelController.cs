@@ -23,6 +23,7 @@ namespace Aoqi.Runtime.UI
         protected PetAssetCache cache;
         protected GameFlowManager flow;
         protected MainHudController hud;
+        protected OfficialClassicPopupController classicPopup;
         protected FiveKingChainConfig cfg;
         protected JObject layout;
         protected JToken Nodes => layout["nodes"];
@@ -32,7 +33,7 @@ namespace Aoqi.Runtime.UI
         public event Action OnClosed;
 
         internal void Bind(PetAssetCache assets, TMP_FontAsset cnFont, MainHudController owner,
-            GameFlowManager session, FiveKingChainConfig config, Sprite button)
+            GameFlowManager session, FiveKingChainConfig config, Sprite button, OfficialClassicPopupController classicPopup)
         {
             cache = assets;
             font = cnFont;
@@ -40,9 +41,10 @@ namespace Aoqi.Runtime.UI
             flow = session;
             cfg = config;
             pill = button;
+            this.classicPopup = classicPopup;
         }
 
-        static string ReadConfig(string file, string folder)
+        internal static string ReadConfig(string file, string folder)
         {
             string path = Path.Combine(Application.dataPath, "_Project", "Configs", file);
             if (!Application.isEditor || !File.Exists(path))
@@ -195,15 +197,8 @@ namespace Aoqi.Runtime.UI
             return popup;
         }
 
-        protected void Message(string text, string caption, Action next = null)
-        {
-            var modal = Modal();
-            var card = CollectionAssetStore.Node(modal, "Card", 570, 420, 780, 280);
-            card.gameObject.AddComponent<Image>().color = new Color32(32, 42, 74, 255);
-            Label(CollectionAssetStore.Node(card, "Body", 28, 24, 724, 142), text, 34);
-            if (next != null) Pill(card, "稍后再说", Dismiss, 60, 188, 260, 62);
-            Pill(card, caption, next ?? Dismiss, next == null ? 220 : 380, 188, 340, 62);
-        }
+        protected void Message(string text, Action next = null) =>
+            classicPopup.ShowConfirm(text, next, null, singleButton: next == null);
 
         protected static T[] Slots<T>(ChallengeUnitSlotDef[] team, Func<ChallengeUnitSlotDef, T> select)
         {
@@ -267,7 +262,9 @@ namespace Aoqi.Runtime.UI
             if (!TryClaimAxiu(Save, cfg, flow.CultivationV1, flow.ProgressionConfig, flow.Cultivation,
                 out var pet, out var error)) { Notice(error); return; }
             flow.SaveActive();
-            Message($"恭喜获得 Lv.{pet.Level} 阿修！\n通过{cfg.RequiredTrialClears}个考验即可获得修尔之心。", "前往修尔的考验", Switch);
+            string storageText = pet.StorageZone == PetStorageZone.Warehouse ? "已放入你的精灵仓库！" : "已放入你的精灵背包！";
+            classicPopup.ShowGetPet(pet.UnitId, pet.Level, storageText, () =>
+                Message($"已获得小五王【阿修】！\n通过{cfg.RequiredTrialClears}个考验即可获得修尔之心，\n是否立刻前往【修尔的考验】？", Switch));
         }
 
         public void ResumeAfterBattle(bool victory)

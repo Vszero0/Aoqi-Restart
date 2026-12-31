@@ -160,15 +160,18 @@ namespace Aoqi.Runtime.UI
 
         void Evolve()
         {
-            if (FindEvolvableAxiu(Save, cfg) == null)
+            var axiu = FindEvolvableAxiu(Save, cfg);
+            if (axiu == null)
             {
-                Message("修尔之心已获得！请先领取阿修，再回来进化。", "前往领取阿修", Switch);
+                Message("修尔之心已获得！请先领取阿修，再回来进化。\n是否立刻前往【追求更强的阿修】？", Switch);
                 return;
             }
+            var before8 = PetStatCalculatorV1.ComputeFromSave(flow.CultivationV1, Save, axiu.InstanceId).Final;
             if (!TryEvolveAxiuToXiuEr(Save, cfg, flow.CultivationV1, flow.ProgressionConfig, flow.Cultivation,
                 out var pet, out var error)) { Notice(error); return; }
             flow.SaveActive();
-            Message($"恭喜！阿修已进化为 Lv.{pet.Level} 修尔！\n等级、经验、天赋、潜能和适配的星神均已保留。", "太好了");
+            var after8 = PetStatCalculatorV1.ComputeFromSave(flow.CultivationV1, Save, pet.InstanceId).Final;
+            classicPopup.ShowPetEvolution(pet.UnitId, pet.Level, before8, after8);
         }
 
         public void ResumeAfterBattle(int stageIndex, bool victory)
