@@ -1376,6 +1376,14 @@ def build_feedback_studio(repo: Path, base: Path, hub: Path, pets: List[dict]) -
             shutil.copyfile(src_file, hub / file)
 
 
+def install_sync_panel(hub: Path) -> None:
+    for filename in ("sync_hub.py", "panel.html", "open_sync.command", "open_sync.bat"):
+        target = hub / filename
+        shutil.copyfile(SCRIPT_DIR / "sync_panel" / filename, target)
+        if filename.endswith(".command") and os.name != "nt":
+            target.chmod(0o755)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build offline static Asset Hub HTML for Aoqi-Restart")
     parser.add_argument("--root", default=None, help="Explicit repo root")
@@ -1411,6 +1419,7 @@ def main() -> int:
         print(f"ERROR: Missing HTML template at {tpl_path}", file=sys.stderr)
         return 1
     out_html = hub_dir / "index.html"
+    install_sync_panel(hub_dir)
     shutil.copyfile(tpl_path, out_html)
     build_feedback_studio(repo, external_root / "packs" / "base", hub_dir, index_data["petItems"])
     try:

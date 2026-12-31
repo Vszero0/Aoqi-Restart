@@ -368,6 +368,16 @@
     padding: 8px 16px; border-radius: 8px; font-weight: 600; z-index: 120;
     opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
   }
+  #syncDialog { position:fixed; inset:0 0 0 auto; margin:0; width:min(570px,100vw); max-width:100vw;
+    height:100dvh; max-height:100dvh; border:0; border-left:1px solid var(--border); background:#101725;
+    padding:0; color:var(--text); box-shadow:-10px 0 45px #03061080; }
+  #syncDialog[open] { display:flex; flex-direction:column; }
+  #syncDialog::backdrop { background:#03071488; }
+  #syncDialog iframe { width:100%; flex:1; border:0; }
+  #syncDialog .drawer-head { padding:14px 21px; }
+  #syncHelp { padding:20px; line-height:1.8; color:var(--muted); }
+  #syncHelp code { color:var(--gold); }
+  #syncHelp a { margin-left:12px; }
   #toast.show { opacity: 1; }
 </style>
 </head>
@@ -380,6 +390,7 @@
     </div>
     <div class="header-actions">
       <div class="ext-links" id="extLinks"></div>
+      <button data-sync-open>⇄ 双机同步</button>
       <button class="primary" id="btnOpenCart">🛒 选品单 (<span id="cartCount">0</span>)</button>
     </div>
   </div>
@@ -827,6 +838,7 @@
 
     const sidebarHtml = `
       <aside class="sidebar">
+        <button class="group-btn" data-sync-open style="color:var(--gold);border-color:var(--border);margin-bottom:10px">⇄ 双机同步<span>查看变更 ›</span></button>
         <button class="group-btn ${st.group === 'all' ? 'active' : ''}" onclick="setUiGroup('all')"><span>全部 UI 与参考</span><span class="cnt">${DATA.uiItems.length}</span></button>
         <h3>🟢 现役 UI 成品</h3>
         ${activeGroups.map(g => `<button class="group-btn ${st.group === g.id ? 'active' : ''}" onclick="setUiGroup('${esc(g.id)}')"><span>${esc(g.label)}</span><span class="cnt">${g.count}</span></button>`).join("")}
@@ -1571,6 +1583,44 @@
       document.getElementById("btnOpenCart")?.click();
     }
   }
+})();
+</script>
+<dialog id="syncDialog" aria-labelledby="syncTitle">
+  <div class="drawer-head"><strong id="syncTitle">⇄　双机同步</strong><button id="syncClose" aria-label="关闭同步侧栏">关闭 ×</button></div>
+  <div id="syncHelp">
+    <strong id="syncMessage">正在连接本机同步助手…</strong>
+    <p>在 <code>LocalAssets/asset_hub</code> 里双击对应启动器，保持终端窗口打开。</p>
+    <p>Mac　<code>open_sync.command</code><br>Windows　<code>open_sync.bat</code></p>
+    <p>需要 Python 3.9+ 和本机 Syncthing。也可以在此目录运行 <code>python3 sync_hub.py</code> 后重新连接。</p>
+    <button id="syncRetry" class="primary">重新连接</button><a href="http://127.0.0.1:8384/" target="_blank" rel="noopener">Syncthing 管理页 ↗</a>
+  </div>
+  <iframe title="同步状态和文件变化" hidden></iframe>
+</dialog>
+<script>
+(() => {
+  const dialog = document.getElementById('syncDialog'), frame = dialog.querySelector('iframe');
+  const help = document.getElementById('syncHelp'), message = document.getElementById('syncMessage');
+  const origin = 'http://127.0.0.1:18764';
+  let timer;
+  function openSync() {
+    if (!dialog.open) dialog.showModal();
+    help.hidden=false; frame.hidden=true;
+    message.textContent='正在连接本机同步助手…';
+    clearTimeout(timer);
+    timer=setTimeout(()=>message.textContent='未连接到本机同步助手',2500);
+    frame.src=origin+'/';
+  }
+  document.addEventListener('click',e=>{if(e.target.closest('[data-sync-open]'))openSync()});
+  document.getElementById('syncRetry').onclick=openSync;
+  document.getElementById('syncClose').onclick=()=>dialog.close();
+  dialog.onclick=e=>{if(e.target===dialog && e.clientX<dialog.getBoundingClientRect().left)dialog.close()};
+  dialog.onclose=()=>{clearTimeout(timer); frame.src='about:blank'};
+  window.addEventListener('message',e=>{
+    if(e.origin!==origin || e.source!==frame.contentWindow || !dialog.open)return;
+    if(e.data==='aoqi-ready'){clearTimeout(timer);help.hidden=true;frame.hidden=false}
+    if(e.data==='aoqi-close')dialog.close();
+  });
+  if(location.hash==='#sync')openSync();
 })();
 </script>
 </body>

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>双机同步 · Aoqi</title>
+<style>
+:root{color-scheme:dark;--bg:#101725;--line:#2a3952;--muted:#9cafd0;--gold:#f2bd5c;--green:#59dcac;--blue:#80baff;--red:#ff9292}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:850px;background:var(--bg);color:#edf3ff;font:13px/1.55 "PingFang SC","Microsoft YaHei",sans-serif;padding:16px 21px 24px;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit;border:1px solid #354664;border-radius:7px;background:#192338;padding:7px 11px;cursor:pointer}
+button:hover,select:hover{border-color:var(--muted)}
+button:disabled{opacity:.5;cursor:default}
+.primary{background:var(--gold);border-color:var(--gold);font-weight:650;color:#221c12}
+input{background:#0c1321;min-width:0;flex:1;cursor:text}
+a{color:var(--blue);text-decoration:none}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.between{justify-content:space-between}
+small,.muted,#hint{font-size:12px;color:var(--muted)}
+#peer{font-weight:600;font-size:15px;overflow-wrap:anywhere}
+#online,.green{color:var(--green)}
+#online.off,.amber{color:var(--gold)}
+#online:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:5px}
+#folders{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:14px 0}
+article{background:linear-gradient(135deg,#1b2840,#151f32);border:1px solid var(--line);border-radius:11px;padding:13px}
+article strong{font:600 14px ui-monospace,monospace}
+article .num{font-size:23px;font-weight:620;letter-spacing:-.6px}
+article .row:last-child{border-top:1px solid var(--line);margin-top:9px;padding-top:9px;font-size:12px}
+#guide{margin:9px 0 14px}
+#confirm,#error{margin:10px 0;border:1px solid #6a5230;background:#322a21;color:#ffda99;border-radius:8px;padding:12px}
+#confirm div{margin-top:8px}
+nav{display:flex;gap:20px;border-bottom:1px solid var(--line);margin:9px 0 12px}
+nav button{padding:10px 0;color:var(--muted);border:0;border-bottom:2px solid transparent;border-radius:0;background:none}
+nav button.active{color:var(--gold);border-color:var(--gold);font-weight:bold}
+#hint{margin:9px 0}
+#list{margin:6px 0}
+.item{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #243148}
+.item>div{flex:1;min-width:0}
+.path{font:12.5px/1.55 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;user-select:all}
+.tag{padding:2px 7px;font-size:12px;border-radius:5px;color:var(--blue);background:#213652}
+.新增,.待接收{background:#163933;color:var(--green)}
+.删除{background:#422532;color:var(--red)}
+.待发送{background:#403525;color:var(--gold)}
+.empty{padding:32px 8px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:8px}
+#more{width:100%}
+@media(max-width:480px){body{padding:12px}#folders{gap:6px}article{padding:9px}article strong{font-size:12px}nav{gap:13px}#search{flex-basis:100%}}
+</style>
+<div class="row between"><div class="row"><span id="peer">正在读取本机状态…</span><span id="online"></span></div>
+<a href="http://127.0.0.1:8384/" target="_blank" rel="noopener">Syncthing 管理页 ↗</a></div>
+<div id="error" role="alert" hidden></div>
+<div id="folders"></div>
+<div class="row"><button class="primary" id="scan" disabled>扫描变更</button><button id="pause" disabled>暂停同步</button>
+<button id="refresh">刷新</button><small id="time" aria-live="polite"></small></div>
+<div id="guide" class="muted"></div>
+<div id="confirm" hidden><span></span><div class="row"><button class="primary" id="ok">确认</button><button id="cancel">取消</button></div></div>
+<nav><button data-tab="events" class="active">最近更改</button><button data-tab="queue">待传输</button><button data-tab="diff">快照对比</button></nav>
+<div class="row"><input id="search" type="search" placeholder="搜索文件名或路径" aria-label="搜索路径">
+<select id="folder" aria-label="目录"><option value="">全部目录</option><option>ExternalData</option><option>LocalAssets</option></select>
+<select id="kind" aria-label="变更类型"></select></div>
+<div id="hint"></div>
+<div class="row between"><small id="summary"></small><button id="baseline" hidden>更新快照</button></div>
+<div id="list"></div><button id="more" hidden>加载更多</button>
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => n == null ? '—' : n.toLocaleString('zh-CN');
+const date = t => new Date(t).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+let data, busy=false, tab='events', limit=40, pending='';
+function el(type, text, css=''){
+  const node=document.createElement(type); node.textContent=text; node.className=css; return node;
+}
+function list(){
+  const rows=data?.[tab] || [], query=$('search').value.toLowerCase();
+  const shown=rows.filter(([name,path,kind])=>(!$('folder').value || name===$('folder').value) &&
+    (!$('kind').value || kind===$('kind').value) && path.toLowerCase().includes(query));
+  $('hint').textContent=tab==='events'?'最近 500 条磁盘事件中，新增也可能记为修改。区分新增和修改请看快照对比。':
+    tab==='queue'?'待接收以本机索引为准，待发送以在线对端报告为准。离线时无法确认对端进度。':
+    !data?.stamp?'首次双机同步完成后自动建立本机快照。':
+    '对比 '+date(data.stamp)+' 的全局索引，按路径、大小和修改时间判断，含两端变化。更新快照不影响传输。';
+  $('baseline').hidden=tab!=='diff';
+  if(tab==='diff' && data && !data.stable)$('hint').textContent+=' 双方完成同步后才可更新快照。';
+  $('baseline').disabled=!data?.stable || busy;
+  $('summary').textContent=fmt(shown.length)+' 条'+(rows.length!==shown.length?' / 共 '+fmt(rows.length)+' 条':'');
+  const items=shown.slice(0,limit).map(([name,path,kind,source,time])=>{
+    const row=el('div','','item'), detail=el('div','');
+    detail.append(el('div',path,'path'),el('small',[name,source,time && date(time)].filter(Boolean).join('  ·  ')));
+    row.append(el('span',kind,'tag '+kind),detail);return row;
+  });
+  if(!items.length)items.push(el('div',!data?'等待连接':rows.length?'没有匹配的文件':
+    tab==='diff'?(data.diff?'与快照一致':'暂时无法对比'):tab==='queue'?(data.stable?'两个目录均已同步':'暂无可显示的传输记录'):'还没有文件事件','empty'));
+  $('list').replaceChildren(...items);
+  $('more').hidden=shown.length<=limit;
+}
+function render(){
+  $('peer').textContent='本机  ⇄  '+data.peer;
+  $('online').className=data.online?'':'off';
+  $('online').textContent=data.paused?'已暂停':data.online?'在线':'离线';
+  $('folders').replaceChildren(...data.folders.map(f=>{
+    const card=el('article',''), title=el('div','','row between'), stats=el('div','','row between');
+    title.append(el('strong',f.name),el('span',f.state,f.state==='已同步'?'green':'amber'));
+    stats.append(el('span','↑ 待发送  '+fmt(f.send)),el('span','↓ 待接收  '+fmt(f.receive)));
+    card.append(title,el('span',fmt(f.files),'num'),el('small',f.size==null?' 文件夹已暂停':' 个文件 · '+(f.size/1e9).toFixed(2)+' GB'),stats);
+    if(f.mode!=='sendreceive'||f.errors)card.append(el('small',f.errors?'错误 '+f.errors+' 项，请查看管理页':f.mode));
+    return card;
+  }));
+  $('pause').textContent=data.paused?'恢复同步':'暂停同步';
+  $('guide').textContent=!data.canPause?'对端还共享了其他目录，请在管理页控制同步。':data.paused?
+    '设备已暂停，本机仍可扫描。检查快照差异后恢复，双方将自动同步。':
+    '共享目录自动传输。想先检查再同步，请在编辑前暂停设备。扫描只通知 Syncthing 重新检查文件。';
+  $('time').textContent='更新于 '+new Date().toLocaleTimeString('zh-CN',{hour12:false});
+  list();
+}
+async function request(action){
+  if(busy)return;
+  busy=true;
+  for(const id of ['scan','pause','refresh','baseline'])$(id).disabled=true;
+  if(action!=='status')$('time').textContent=action==='scan'?'正在扫描两个目录…':'处理中…';
+  try{
+    const res=await fetch('/'+action,{method:'POST',headers:{'X-Aoqi':'hub'}});
+    const next=await res.json();
+    if(!res.ok)throw Error(next.error);
+    data=next; $('error').hidden=true; render();
+    if(action==='scan' && data.diff)document.querySelector('[data-tab="diff"]').click();
+  }catch(err){
+    $('error').hidden=false;
+    $('error').textContent=err.message==='Failed to fetch'?'本机服务已断开，请重新启动同步助手。':err.message;
+    $('online').textContent=''; $('peer').textContent='状态不可用'; $('folders').replaceChildren();
+    $('time').textContent=''; $('guide').textContent=''; data=null; list();
+  }finally{
+    busy=false;
+    $('refresh').disabled=false; $('scan').disabled=!data;
+    $('pause').disabled=!data?.canPause; $('baseline').disabled=!data?.stable;
+  }
+}
+function ask(action,message){
+  pending=action; $('confirm').hidden=false; $('confirm').querySelector('span').textContent=message;
+}
+$('cancel').onclick=()=>{pending=''; $('confirm').hidden=true};
+$('ok').onclick=()=>{const action=pending; $('cancel').click(); request(action)};
+$('pause').onclick=()=>data.paused?ask('resume','恢复与 '+data.peer+' 的连接？两个目录的修改和删除都将按 Syncthing 规则同步。'):
+  ask('pause','暂停与 '+data.peer+' 之间的两个目录？本机仍会记录变化，直到你手动恢复。');
+$('baseline').onclick=()=>ask('baseline','用当前索引替换本机快照？旧的对比结果将清空，文件不会改变。');
+$('scan').onclick=()=>request('scan');
+$('refresh').onclick=()=>request('status');
+$('more').onclick=()=>{limit+=60; list()};
+for(const id of ['search','folder','kind'])$(id).oninput=()=>{limit=40;list()};
+for(const button of document.querySelectorAll('nav button'))button.onclick=()=>{
+  if(tab!==button.dataset.tab){$('search').value=''; $('folder').value=''}
+  tab=button.dataset.tab; limit=40;
+  for(const b of document.querySelectorAll('nav button'))b.classList.toggle('active',b===button);
+  $('kind').replaceChildren(new Option('全部类型',''),...(tab==='queue'?['待发送','待接收']:['新增','修改','删除']).map(k=>new Option(k,k)));
+  list();
+};
+document.querySelector('nav button').click();
+request('status');
+setInterval(()=>{if(!document.hidden&&!pending&&!window.getSelection().toString())request('status')},12000);
+if(parent!==window){
+  parent.postMessage('aoqi-ready','*');
+  addEventListener('keydown',e=>{if(e.key==='Escape')parent.postMessage('aoqi-close','*')});
+}
+</script>
+</html>
