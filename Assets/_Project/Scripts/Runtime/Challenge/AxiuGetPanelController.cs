@@ -87,6 +87,7 @@ namespace Aoqi.Runtime.UI
 
         protected abstract void Build(RectTransform modern);
         protected abstract void Refresh();
+        protected virtual void OnOpened() { }
         public void RefreshIfOpen() { if (IsOpen) Refresh(); }
 
         public void Open()
@@ -98,6 +99,7 @@ namespace Aoqi.Runtime.UI
             root.gameObject.SetActive(true);
             Refresh();
             hud.RefreshMovementLock();
+            OnOpened();
         }
 
         public virtual void Close()

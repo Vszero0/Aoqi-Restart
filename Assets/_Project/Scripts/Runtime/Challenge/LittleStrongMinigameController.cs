@@ -17,10 +17,13 @@ namespace Aoqi.Runtime.UI
         protected override string PanelId => "littlestrong";
         protected override string AssetFolder => "ui/minigames/littlestrong";
         const float Center = 980;
-        static readonly string[] Tips =
+        static readonly (string title, string desc)[] MilestoneInfo =
         {
-            "1胜：大经验果×1", "2胜：大经验果×2", "3胜：Lv.10 小不（30级进化不死星）",
-            "4胜：大经验果×2 + 金币100", "5胜：不死星解封星力技能→星·不死星"
+            ("第1胜奖励", "大经验果 ×1（胜利结算时自动发放）"),
+            ("第2胜奖励", "大经验果 ×2（胜利结算时自动发放）"),
+            ("第3胜奖励", "Lv.10 小不 ×1（胜利结算时自动发放，30级可进化为不死星）"),
+            ("第4胜奖励", "大经验果 ×2、金币 ×100（胜利结算时自动发放）"),
+            ("第5胜奖励 · 星力解封", "累计5胜后，可将30级【不死星】解封星力技能进化为【星·不死星】。")
         };
         static readonly (int speed, int hp, int power, int damage)[] Stats =
         {
@@ -35,6 +38,7 @@ namespace Aoqi.Runtime.UI
         float skillDemoTime, skillDemoFps = 6;
         Image progress, healthBar, powerBar, fullPower, banner, tens, ones;
         RectTransform arena, heal;
+        ItemHoverTooltip milestoneTooltip;
         Actor hero;
         float remaining, spawnIn, healTime;
         int blood, power, kills, quadrant, turns;
@@ -56,24 +60,76 @@ namespace Aoqi.Runtime.UI
             Art(core, "main_times_9");
             progress = Picture(Box(core, "Wins", layout["winProgress"][0]), null);
             Art(core, "main_reward_label");
-            for (int i = 0; i < Tips.Length; i++)
+            milestoneTooltip = new ItemHoverTooltip(core, cache);
+            for (int i = 0; i < MilestoneInfo.Length; i++)
             {
                 int idx = i;
-                string tip = Tips[i];
                 var hit = Box(core, "Reward", layout["milestones"][i]);
                 Picture(hit, null, () =>
                 {
-                    if (idx == 4 && GetLittleStrongWinCount(Save) >= 5 && !HasLittleStrongStarSkill(Save)) OpenUnlockSkill();
-                    else Notice(tip);
+                    if (idx == 4 && GetLittleStrongWinCount(Save) >= 5 && !HasLittleStrongStarSkill(Save))
+                        OpenUnlockSkill();
+                    else
+                        ShowMilestoneTooltip(hit, idx);
                 }).color = Color.clear;
-                var hover = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-                hover.callback.AddListener(_ => Notice(tip));
-                hit.gameObject.AddComponent<EventTrigger>().triggers.Add(hover);
+                var trig = hit.gameObject.AddComponent<EventTrigger>();
+                var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+                enter.callback.AddListener(_ => ShowMilestoneTooltip(hit, idx));
+                var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+                exit.callback.AddListener(_ => milestoneTooltip?.Hide());
+                trig.triggers.Add(enter);
+                trig.triggers.Add(exit);
+            }
+        }
+
+        void ShowMilestoneTooltip(RectTransform anchor, int idx)
+        {
+            if (milestoneTooltip == null || Save == null) return;
+            int wins = GetLittleStrongWinCount(Save);
+            bool hasStarSkill = HasLittleStrongStarSkill(Save);
+            string title = MilestoneInfo[idx].title;
+            string status;
+            string desc = MilestoneInfo[idx].desc;
+            if (idx < 4)
+            {
+                status = wins >= idx + 1 ? "状态：已自动发放" : $"条件：累计试炼胜利 {idx + 1} 次";
+            }
+            else if (hasStarSkill)
+            {
+                status = "状态：已解封【星·不死星】";
+                desc = $"试炼已毕业！继续胜利每次可获大经验果 ×{LittleStrongReplayFruitCount}、金币 ×{LittleStrongReplayGoldAmount}。";
+            }
+            else if (wins >= 5 && FindLittleStrongPet(Save, LittleStrongMidPetUnitId) != null)
+            {
+                status = "状态：可立即解封！";
+                desc = "点击此处立即为【不死星】解封星力技能，进化为【星·不死星】！";
+            }
+            else if (wins >= 5)
+            {
+                status = "状态：等待【小不】30级进化";
+                desc = "点击查看提示：先将【小不】升至 30 级进化为【不死星】，再回来解封星力技能。";
+            }
+            else
+            {
+                status = "条件：累计试炼胜利 5 次";
+            }
+            milestoneTooltip.Show(anchor, title, status, desc);
+        }
+
+        protected override void OnOpened()
+        {
+            milestoneTooltip?.Hide();
+            if (GetLittleStrongWinCount(Save) >= 5
+                && !HasLittleStrongStarSkill(Save)
+                && FindLittleStrongPet(Save, LittleStrongMidPetUnitId) != null)
+            {
+                OpenUnlockSkill();
             }
         }
 
         void OpenSkillInfo()
         {
+            milestoneTooltip?.Hide();
             var skill = Modal("skill_bg");
             Art(skill, "skill_btn_close", CloseSkillInfo);
             Art(skill, "skill_btn_ok", CloseSkillInfo);
@@ -117,6 +173,7 @@ namespace Aoqi.Runtime.UI
 
         void OpenUnlockSkill()
         {
+            milestoneTooltip?.Hide();
             var mid = FindLittleStrongPet(Save, LittleStrongMidPetUnitId);
             if (mid == null)
             {
@@ -168,6 +225,7 @@ namespace Aoqi.Runtime.UI
 
         public override void Close()
         {
+            milestoneTooltip?.Hide();
             playing = false;
             skillDemoView = null;
             resultAction = null;
@@ -186,6 +244,7 @@ namespace Aoqi.Runtime.UI
 
         void Enter()
         {
+            milestoneTooltip?.Hide();
             var game = Modal("game_bg");
             arena = Full(game, "Actors");
             hero = CreateActor("littlestrong", Center, 648, 1, 2f);
@@ -443,7 +502,7 @@ namespace Aoqi.Runtime.UI
                 OpenUnlockSkill();
                 return;
             }
-            Notice(reward.NewWinCount == 3 ? "小不已领取！" : Tips[reward.NewWinCount - 1]);
+            if (reward.NewWinCount == 3) Notice("小不已领取！");
         }
 
         sealed class Clip
