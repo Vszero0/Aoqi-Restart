@@ -167,40 +167,64 @@ namespace Aoqi.Runtime.Flow
 
         void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (mode == LoadSceneMode.Single)
-                inAdventureScene = scene.name == WorldSceneName ||
-                    (scene.name == BattleSceneName && PendingBattle?.CountsForAdventure == true);
             // When pressing Play directly on WorldScene in Editor, guarantee a valid ActiveSave.
             if (string.Equals(scene.name, WorldSceneName, StringComparison.Ordinal))
                 EnsureDefaultDevSave();
         }
 
-        bool inAdventureScene;
-        bool skipClockFrame;
+        Scene clockScene;
+        bool inWorld, inBattle, clockPaused, skipClockFrame;
+        PlayerSaveProfile unsavedTime;
         BattleRuleSetV1 adventureRules;
-        bool TrackingAdventure => ActiveSave != null && inAdventureScene && !IsPreviewBattleActive &&
-            ActiveTrial == null && PendingBattle?.CountsForAdventure != false;
 
         void Update()
         {
             if (skipClockFrame) { skipClockFrame = false; return; }
-            if (TrackingAdventure && Application.isFocused && Time.timeScale > 0f &&
-                !Aoqi.Runtime.UI.SceneLoadingOverlay.IsLoading)
-                ActiveSave.Adventure.AdvanceTime(Time.unscaledDeltaTime);
+            if (ActiveSave == null || clockPaused || Time.timeScale <= 0f ||
+                (!Application.isEditor && !Application.isFocused) || Aoqi.Runtime.UI.SceneLoadingOverlay.IsLoading ||
+                IsPreviewBattleActive || ActiveTrial != null || PendingBattle?.CountsForAdventure == false) return;
+
+            // Direct Play and additive loads need not produce a Single sceneLoaded callback.
+            // Read the name only on a change, since Unity allocates a string for it.
+            var scene = SceneManager.GetActiveScene();
+            if (scene != clockScene)
+            {
+                clockScene = scene;
+                string name = scene.name;
+                inWorld = name == WorldSceneName;
+                inBattle = name == BattleSceneName;
+            }
+            if (!inWorld && !(inBattle && PendingBattle != null)) return;
+
+            var record = ActiveSave.Adventure;
+            long previousMinute = record.Minutes;
+            record.AdvanceTime(Time.unscaledDeltaTime);
+            unsavedTime = ActiveSave;
+            if (inWorld && PendingBattle == null && record.Minutes != previousMinute)
+                SaveClock();
         }
 
-        void OnApplicationFocus(bool focused) => skipClockFrame = true;
+        void SaveClock()
+        {
+            // Do not rebuild world panels for a timer checkpoint or write a different slot on exit.
+            if (unsavedTime != null && ReferenceEquals(unsavedTime, ActiveSave) && !IsPreviewBattleActive)
+                SaveActive(notify: false);
+        }
+
+        void OnApplicationFocus(bool focused)
+        {
+            skipClockFrame = true;
+            if (!focused && !Application.isEditor) SaveClock();
+        }
 
         void OnApplicationPause(bool paused)
         {
+            clockPaused = paused;
             skipClockFrame = true;
-            if (paused && TrackingAdventure) SaveActive();
+            if (paused) SaveClock();
         }
 
-        void OnApplicationQuit()
-        {
-            if (TrackingAdventure) SaveActive();
-        }
+        void OnApplicationQuit() => SaveClock();
 
         // Use the active formation only. Browsing another formation must never set a record.
         internal (int Power, int MaxLevel, TeamV1 Team) RefreshAdventure()
@@ -321,7 +345,9 @@ namespace Aoqi.Runtime.Flow
                 ActiveSave = null;
         }
 
-        public void SaveActive()
+        public void SaveActive() => SaveActive(notify: true);
+
+        void SaveActive(bool notify)
         {
             if (ActiveSave == null) return;
             // Preview-only in-memory battles (e.g. from QuestPreview.unity) must never overwrite real disk saves.
@@ -336,7 +362,8 @@ namespace Aoqi.Runtime.Flow
             ActiveSave.LastPlayedUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm");
             SaveMigrationV1.WriteAtomic(SlotPath(ActiveSave.SlotIndex), ActiveSave.ToJson(indented: true));
             File.WriteAllText(Path.Combine(SaveDir, "last_slot.txt"), ActiveSave.SlotIndex.ToString());
-            OnSaveUpdated?.Invoke(ActiveSave);
+            unsavedTime = null;
+            if (notify) OnSaveUpdated?.Invoke(ActiveSave);
         }
 
         PlayerSaveProfile stashedRealSave;
@@ -808,9 +835,8 @@ namespace Aoqi.Runtime.Flow
             RewardGrantResult granted = null;
             if (result?.Victory == true)
             {
-                if (request?.CountsForAdventure == true && !IsPreviewBattleActive)
-                    ActiveSave.Adventure.BattleWins++;
-                ActiveSave.MarkChallengeCleared(result.ChallengeId);
+                ActiveSave.RecordBattleVictory(result.ChallengeId,
+                    request?.CountsForAdventure == true && !IsPreviewBattleActive);
                 if (request?.RewardsOnWin?.Count > 0)
                     granted = GrantToActiveSave(request.RewardsOnWin, request.RewardClaimFlagId);
                 result.GrantedRewards = granted;

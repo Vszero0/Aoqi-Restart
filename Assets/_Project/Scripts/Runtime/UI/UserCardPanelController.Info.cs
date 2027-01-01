@@ -18,7 +18,8 @@ namespace Aoqi.Runtime.UI
         PetCollectionCatalog collectionCatalog;
         OfficialQuestCatalog questCatalog;
         FiveKingChainConfig challengeChain;
-        TMP_Text timeLabel, titlesCount;
+        TMP_Text timeLabel, titlesCount, winsLabel;
+        int displayedWins;
         long displayedMinute;
         Action cancelRename;
         bool showCurrentPower;
@@ -60,19 +61,24 @@ namespace Aoqi.Runtime.UI
 
             var stats = flow.RefreshAdventure();
             var T = skin.Theme;
-            void Field(int row, string key, string value, float width = 275)
+            void Field(int row, string key, string value, float width = 275, float size = 28)
             {
                 float y = 178 + row * 43;
                 ui.Text(drawerLayer, key, 1376, y, 77, 42, 25, T.InkSecondary, TextAlignmentOptions.Left);
-                ui.Text(drawerLayer, value, 1460, y, width, 42, 28, row == 0 ? T.AccentPrimary : T.InkPrimary,
+                ui.Text(drawerLayer, value, 1460, y, width, 42, size, row == 0 ? T.AccentPrimary : T.InkPrimary,
                     TextAlignmentOptions.Left, true);
             }
             Field(0, "称号", Save.Adventure.TitleName ?? "无");
             ProfileHit(drawerLayer, "ChooseTitle", 1348, 178, 387, 43, OpenTitles);
             Field(1, "冒险龄", $"{ComputeAdventureDays()} 天", 80);
-            ui.Text(drawerLayer, "游玩时长", 1546, 221, 103, 42, 25, T.InkSecondary, TextAlignmentOptions.Left);
+            ui.Text(drawerLayer, "游玩时长", 1550, 221, 103, 42, 25, T.InkSecondary, TextAlignmentOptions.Left);
             timeLabel = ui.Text(drawerLayer, "", 1655, 221, 90, 42, 28, T.InkPrimary, TextAlignmentOptions.Left, true);
-            Field(2, "存档", $"{Save.SlotIndex:D2} · {(Save.Gender == 1 ? "经典少女" : "经典少年")}");
+            Field(2, "存档", $"第{Save.SlotIndex}档", 80, 26);
+            ui.Text(drawerLayer, "初始伙伴", 1550, 264, 103, 42, 25, T.InkSecondary, TextAlignmentOptions.Left);
+            var starter = cache.GetAvatar(Save.StarterUnitId);
+            if (starter) ui.Art(drawerLayer, starter, 1655, 270, 30, 30, true, "StarterAvatar");
+            ui.Text(drawerLayer, ClassicStarterIds.GetDisplayName(Save.StarterUnitId),
+                starter ? 1688 : 1655, 264, 57, 42, 26, T.InkPrimary, TextAlignmentOptions.Left, true);
             DrawRename();
             DrawPower(Node(drawerLayer, "CombatPower", 0, 0, 1920, 1120), stats.Power);
             DrawTeam(drawerLayer, stats.Team);
@@ -264,20 +270,22 @@ namespace Aoqi.Runtime.UI
             var partner = Entry(3, "奇奇形态", QiqiCount, Catalog.QiqiForms.Count, () => SwitchTab(3));
             ui.Art(partner, CompanionThumb(Data.ActiveQiqiId) ?? skin.Token("medal_add"), 31, 10, 84, 78);
 
-            ui.Text(drawerLayer, $"胜利：{Save.Adventure.BattleWins:N0} 场", 1242, 993, 205, 52, 21,
+            winsLabel = ui.Text(drawerLayer, "", 1242, 993, 205, 52, 21,
                 T.InkPrimary, TextAlignmentOptions.Left);
             ProfileHit(drawerLayer, "Record", 1165, 990, 292, 62, () => SwitchTab(5));
             titlesCount = ui.Text(drawerLayer, "", 1540, 993, 205, 52, 21,
                 T.InkPrimary, TextAlignmentOptions.Left);
-            RefreshDuration();
+            RefreshCounters();
             ProfileHit(drawerLayer, "Titles", 1457, 990, 292, 62, OpenTitles);
         }
 
         string TitleProgress => $"{Save.Adventure.Titles.Count} / {AdventureRecord.TitleList.Length}";
 
-        void RefreshDuration()
+        void RefreshCounters()
         {
             displayedMinute = Save.Adventure.Minutes;
+            displayedWins = Save.Adventure.BattleWins;
+            if (winsLabel) winsLabel.text = (tab == 0 ? "胜利：" : "") + $"{displayedWins:N0} 场";
             if (timeLabel) timeLabel.text = tab == 0 ? Save.Adventure.PlayTime : Save.Adventure.Duration;
             if (titlesCount) titlesCount.text = (tab == 0 ? "称号：" : "") + TitleProgress;
         }
@@ -348,11 +356,11 @@ namespace Aoqi.Runtime.UI
             Ratio(3, 0, "奇奇形态", QiqiCount, Catalog.QiqiForms.Count);
             Ratio(3, 1, "形象卡皮肤", skins.Count(s => Data.UnlockedUserCardSkinIds.Contains(s.Id)), skins.Length);
             Add(4, 0, "满级精灵", $"{maxLevel} 只");
-            Add(4, 1, "战斗胜利", $"{Save.Adventure.BattleWins:N0} 场");
+            winsLabel = Add(4, 1, "战斗胜利", "");
             timeLabel = Add(5, 0, "游戏时长", "");
             titlesCount = Add(5, 1, "冒险称号", TitleProgress, true);
             ProfileHit(parent, "ChooseTitle", 1467, 943, 260, 65, OpenTitles);
-            RefreshDuration();
+            RefreshCounters();
         }
 
         void DrawTitles()

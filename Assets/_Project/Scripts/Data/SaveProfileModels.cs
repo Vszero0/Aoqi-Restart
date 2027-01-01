@@ -400,7 +400,6 @@ namespace Aoqi.Data
             _legacyGold = null;
 
             Adventure ??= new AdventureRecord();
-            Adventure.Normalize();
             MainQuest ??= new MainQuestProgress();
             MainQuest.StoryBookmarks ??= new();
             MainQuest.CompletedQuestIds ??= new List<string>();
@@ -545,6 +544,7 @@ namespace Aoqi.Data
             (Paperdoll ??= new()).Normalize(this);
             CollectedUnitIds = CollectedUnitIds.Where(id => id > 0).Distinct().OrderBy(id => id).ToList();
             ClearedChallengeIds = ClearedChallengeIds.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct(StringComparer.Ordinal).ToList();
+            Adventure.Normalize(ClearedChallengeIds);
             ClaimedRewardFlags = ClaimedRewardFlags.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct(StringComparer.Ordinal).ToList();
             MainQuest.CompletedQuestIds = MainQuest.CompletedQuestIds.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct(StringComparer.Ordinal).ToList();
 
@@ -998,6 +998,13 @@ namespace Aoqi.Data
             if (!string.IsNullOrWhiteSpace(nextSummary))
                 MainQuest.Summary = nextSummary;
             return added;
+        }
+
+        public void RecordBattleVictory(string challengeId, bool countsForAdventure)
+        {
+            // First-clear rewards are unique, but every real victory counts, including rematches.
+            if (countsForAdventure) Adventure.RecordWin();
+            MarkChallengeCleared(challengeId);
         }
 
         public bool MarkChallengeCleared(string challengeId)

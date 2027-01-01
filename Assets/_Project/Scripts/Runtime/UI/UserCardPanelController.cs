@@ -117,6 +117,7 @@ namespace Aoqi.Runtime.UI
         /// </summary>
         void RebuildSkinChrome(int skinId)
         {
+            ClearStageMotions();
             CloseOverlay();
             ClearChildren(root);
             Array.Clear(stageLayers, 0, stageLayers.Length);
@@ -174,7 +175,9 @@ namespace Aoqi.Runtime.UI
             companionActor = Node(coreLayer, "CompanionPreview", L.AvatarAnchor[0], L.AvatarAnchor[1], 0, 0);
             petLayer = CreateLayer(companionActor, "FollowPet");
 
-            actor = Node(coreLayer, "AvatarPreview", L.AvatarAnchor[0], L.AvatarAnchor[1], 0, 0);
+            var stage = Node(coreLayer, "AvatarViewport", 0, 0, dr[0], L.NameplateRect[1]);
+            stage.gameObject.AddComponent<RectMask2D>();
+            actor = Node(stage, "AvatarPreview", L.AvatarAnchor[0], L.AvatarAnchor[1], 0, 0);
             for (int i = 62; i >= 0; i--) stageLayers[i] = CreateLayer(actor, $"Part_{i:D2}");
 
             qiqiLayer = CreateLayer(companionActor, "Qiqi");
@@ -256,6 +259,7 @@ namespace Aoqi.Runtime.UI
         public void Close()
         {
             if (!IsOpen) return;
+            ClearStageMotions();
             CloseOverlay();
             root.gameObject.SetActive(false);
             OnClosed?.Invoke();
@@ -321,6 +325,7 @@ namespace Aoqi.Runtime.UI
                 if (previewMount) FitFallbackSkin(Data.ActiveMountSkinId, Motion.Ride);
             }
 
+            SyncStageMotions();
             qSkin = tab == 3 && Data.QiqiFollowing ? ui.Store.Skin(Data.ActiveQiqiId) : null;
             if (tab == 3)
             {
@@ -367,10 +372,11 @@ namespace Aoqi.Runtime.UI
             {
                 var p = svParts[pos];
                 if (p == null) continue;
-                float x0 = p.Ox * 2f;
-                float y0 = p.Oy * 2f;
-                float x1 = x0 + p.Rect[2];
-                float y1 = y0 + p.Rect[3];
+                var poster = ui.Store.MotionFor(svMetas[pos], p)?.Poster;
+                float x0 = poster == null ? p.Ox * 2f : poster[0];
+                float y0 = poster == null ? p.Oy * 2f : poster[1];
+                float x1 = x0 + (poster == null ? p.Rect[2] : poster[2]);
+                float y1 = y0 + (poster == null ? p.Rect[3] : poster[3]);
                 if (x0 < -1f) previewScale = Mathf.Min(previewScale, maxLeft / -x0);
                 if (x1 > 1f) previewScale = Mathf.Min(previewScale, maxRight / x1);
                 if (y0 < -1f) previewScale = Mathf.Min(previewScale, maxUp / -y0);
@@ -406,7 +412,8 @@ namespace Aoqi.Runtime.UI
         {
             if (!IsOpen) return;
             if (tab == 4 && displayedTitleCount != Save.Adventure.Titles.Count) DrawPage();
-            if ((timeLabel || titlesCount) && displayedMinute != Save.Adventure.Minutes) RefreshDuration();
+            if (timeLabel && (displayedMinute != Save.Adventure.Minutes || displayedWins != Save.Adventure.BattleWins))
+                RefreshCounters();
             elapsed += Time.unscaledDeltaTime;
             Animate();
         }
@@ -454,7 +461,7 @@ namespace Aoqi.Runtime.UI
                         continue;
                     }
                     var sp = ui.Store.SkinViewPart(svMetas[i], p, out var off);
-                    PlaceHdLayer(stageLayers[i], sp, off);
+                    if (stageMotions[i]?.Draw() != true) PlaceHdLayer(stageLayers[i], sp, off);
                     if (headAvatarActor && headAvatarLayers[i])
                     {
                         // Exclude large back wings/auras (pos >= 55) from the tight head portrait box!
@@ -617,7 +624,7 @@ namespace Aoqi.Runtime.UI
             CloseOverlay();
             RefreshHeader();
             cancelRename = null;
-            timeLabel = titlesCount = null;
+            timeLabel = titlesCount = winsLabel = null;
             if (takeOffBtn) takeOffBtn.gameObject.SetActive(tab == 0 || tab == 1);
             DrawTabs();
 

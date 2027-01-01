@@ -14,16 +14,7 @@ namespace Aoqi.Runtime.UI
     public sealed partial class UserCardPanelController
     {
         bool suitMode = true;
-        int clothCategory;
-
-        // The catalogue groups wearable parts by avatar type. Wings, cars and capes are back items.
-        static readonly (string Name, int[] Types)[] ClothCategories =
-        {
-            ("全部单件", null), ("当前穿戴", null), ("头部", new[] { 1, 2, 3 }),
-            ("服装", new[] { 4 }), ("足部", new[] { 5 }), ("手部", new[] { 6, 7, 8, 33, 34 }),
-            ("背部", new[] { 9, 10, 11, 12, 13 }), ("配饰", new[] { 14, 15, 16, 17, 18, 19, 20 }),
-            ("翅膀", new[] { 9 }), ("豪车", new[] { 10 }), ("披风", new[] { 13 })
-        };
+        WardrobeFilter clothFilter = WardrobeFilter.Menu[0];
 
         bool OwnsSuit(PaperdollSuitDef suit) => suit.ItemIds.All(Data.UnlockedClothIds.Contains);
         bool WearsSuit(PaperdollSuitDef suit) => suit.ItemIds.All(Data.EquippedClothIds.Contains);
@@ -43,17 +34,22 @@ namespace Aoqi.Runtime.UI
                 : $"已拥有  {Data.UnlockedClothIds.Count} 件");
 
             var filter = ui.Art(drawerLayer, spFilterBar, fb[0], fb[1], fb[2], fb[3], false, "FilterBar");
-            ui.Text(filter.transform, suitMode ? suit?.Name ?? "暂无套装" : ClothCategories[clothCategory].Name,
+            ui.Text(filter.transform, suitMode ? suit?.Name ?? "暂无套装" : clothFilter.Name,
                 14, 0, fb[2] - 48, fb[3], 20, T.InkPrimary, TextAlignmentOptions.Left, true);
-            if (!suitMode || suit != null) Click(filter, () => OpenClothesDropdown(suits));
+            if (!suitMode || suit != null)
+            {
+                void OpenMenu() { if (!overlayLayer) OpenClothesDropdown(suits); }
+                Click(filter, OpenMenu);
+                filter.gameObject.AddComponent<SkillHoverTrigger>().Enter = OpenMenu;
+            }
 
             void Mode(float x, string label, bool showSuits)
             {
                 bool selected = suitMode == showSuits;
-                var hit = Node(drawerLayer, "Mode_" + label, x, fb[1] + 2, 118, 36).gameObject.AddComponent<Image>();
+                var hit = Node(drawerLayer, "Mode_" + label, x, fb[1] + 2, 142, 36).gameObject.AddComponent<Image>();
                 hit.color = Color.clear;
                 ui.Art(hit.transform, selected ? spCheckOn : spCheckOff, 0, 2, 32, 32, true, "Box");
-                ui.Text(hit.transform, label, 40, 0, 76, 36, 22, T.InkPrimary, TextAlignmentOptions.Left, selected);
+                ui.Text(hit.transform, label, 40, 0, 102, 36, 22, T.InkPrimary, TextAlignmentOptions.Left, selected);
                 if (!selected) Click(hit, () =>
                 {
                     suitMode = showSuits;
@@ -61,8 +57,8 @@ namespace Aoqi.Runtime.UI
                     DrawPage();
                 });
             }
-            Mode(1450, "套装", true);
-            Mode(1588, "单件", false);
+            Mode(1450, "显示单件", false);
+            Mode(1604, "显示套装", true);
 
             if (!suitMode) DrawSeparateClothes();
             else if (suit != null) DrawSuit(suit);
@@ -121,9 +117,7 @@ namespace Aoqi.Runtime.UI
 
         void DrawSeparateClothes()
         {
-            var types = ClothCategories[clothCategory].Types;
-            var items = Catalog.Items.Where(i => !i.IsBase && (types == null || types.Contains(i.AvatarType)))
-                .Where(i => clothCategory != 1 || Data.EquippedClothIds.Contains(i.Id))
+            var items = Catalog.Items.Where(i => clothFilter.Matches(i, Data.EquippedClothIds.Contains(i.Id)))
                 // Preserve catalogue order within each ownership group, even after changing outfits.
                 .OrderByDescending(i => Data.UnlockedClothIds.Contains(i.Id)).ToList();
             DrawPagination(items.Count, 12);
@@ -163,47 +157,110 @@ namespace Aoqi.Runtime.UI
 
         void OpenClothesDropdown(List<PaperdollSuitDef> suits)
         {
-            if (overlayLayer) { CloseOverlay(); return; }
             var fb = skin.Layout.FilterBar;
-            overlayLayer = Node(coreLayer, "FilterDropdownOverlay", 0, 0, 1920, 1120);
-            var blocker = Node(overlayLayer, "Blocker", 0, 0, 1920, 1120).gameObject.AddComponent<Image>();
-            blocker.color = Color.clear;
-            Click(blocker, CloseOverlay);
-
-            int count = suitMode ? suits.Count : ClothCategories.Length;
-            int selected = suitMode ? page : clothCategory;
-            const int visible = 12;
-            const float rowH = 44;
-            float height = Mathf.Min(visible, count) * rowH;
-            var bg = ui.Art(overlayLayer, spDropdownBg, fb[0], fb[1] + fb[3] + 2, fb[2], height + 14, false, "DropdownBg");
-            bg.type = Image.Type.Sliced;
-            bg.raycastTarget = true;
-            var viewport = Node(bg.transform, "Viewport", 6, 7, fb[2] - 12, height);
-            viewport.gameObject.AddComponent<RectMask2D>();
-            var content = Node(viewport, "Options", 0, 0, fb[2] - 12, count * rowH);
-            if (count > visible)
+            var menu = overlayLayer = Node(coreLayer, "ClothesMenu", fb[0], fb[1], fb[2], fb[3]);
+            // Header, rows and flyout share one hover region, including the seam.
+            menu.gameObject.AddComponent<Image>().color = Color.clear;
+            menu.gameObject.AddComponent<SkillHoverTrigger>().Exit = () =>
             {
-                var scroll = bg.gameObject.AddComponent<ScrollRect>();
-                scroll.horizontal = false;
-                scroll.viewport = viewport;
-                scroll.content = content;
-                scroll.movementType = ScrollRect.MovementType.Clamped;
-                scroll.scrollSensitivity = rowH;
-                content.anchoredPosition = Vector2.up * (Mathf.Clamp(selected - visible / 2, 0, count - visible) * rowH);
+                if (overlayLayer == menu) CloseOverlay();
+            };
+            const float rowH = 46;
+            const int visible = 12;
+            float width = fb[2];
+            var arrow = skin.Token("dropdown_arrow");
+            RectTransform child = null;
+            Image expandedRow = null;
+            Color collapsedColor = Color.clear;
+
+            RectTransform Panel(float x, float y, int count, out RectTransform panel)
+            {
+                float height = Mathf.Min(count, visible) * rowH;
+                var bg = ui.Art(menu, spDropdownBg, x, y, width, height + 14, false, "DropdownBg");
+                panel = bg.rectTransform;
+                bg.type = Image.Type.Sliced;
+                bg.raycastTarget = true;
+                var viewport = Node(bg.transform, "Viewport", 6, 7, width - 12, height);
+                viewport.gameObject.AddComponent<RectMask2D>();
+                var content = Node(viewport, "Options", 0, 0, width - 12, count * rowH);
+                // The normal Flash sprite contains a separator through its centre.
+                for (int i = 1; i < count; i++)
+                    ui.Art(content, spDropdownRowUp, 0, (i - .5f) * rowH, width - 12, rowH, false, "Divider");
+                if (count > visible)
+                {
+                    var scroll = bg.gameObject.AddComponent<ScrollRect>();
+                    scroll.horizontal = false;
+                    scroll.viewport = viewport;
+                    scroll.content = content;
+                    scroll.movementType = ScrollRect.MovementType.Clamped;
+                    scroll.scrollSensitivity = rowH;
+                    content.anchoredPosition = Vector2.up * (Mathf.Clamp(page - visible / 2, 0, count - visible) * rowH);
+                }
+                return content;
             }
-            for (int i = 0; i < count; i++)
+
+            void Row(Transform parent, int index, string name, bool selected, Action choose, Action enter = null, bool expand = false)
+            {
+                var normal = selected ? Color.white : Color.clear;
+                var row = ui.Art(parent, spDropdownRowOver, 0, index * rowH, width - 12, rowH, false, name);
+                row.color = normal;
+                Click(row, choose);
+                var hover = row.gameObject.AddComponent<SkillHoverTrigger>();
+                hover.Enter = () =>
+                {
+                    if (enter != null && row != expandedRow)
+                    {
+                        if (expandedRow) expandedRow.color = collapsedColor;
+                        expandedRow = expand ? row : null;
+                        collapsedColor = normal;
+                        enter();
+                    }
+                    row.color = Color.white;
+                };
+                hover.Exit = () => { if (row && row != expandedRow) row.color = normal; };
+                ui.Text(row.transform, name, 8, 0, width - 28, rowH, 21,
+                    selected ? skin.Theme.AccentHighlight : Color.white, TextAlignmentOptions.Center, selected);
+                if (expand && arrow) ui.Art(row.transform, arrow, width - 40, 14, 14, 18);
+            }
+
+            void Select(WardrobeFilter filter)
+            {
+                clothFilter = filter;
+                page = 0;
+                DrawPage();
+            }
+
+            if (suits != null)
+            {
+                var list = Panel(0, fb[3], suits.Count, out _);
+                for (int i = 0; i < suits.Count; i++)
+                {
+                    int idx = i;
+                    Row(list, idx, suits[idx].Name, idx == page, () => { page = idx; DrawPage(); });
+                }
+                return;
+            }
+
+            var main = Panel(0, fb[3], WardrobeFilter.Menu.Length, out _);
+            for (int i = 0; i < WardrobeFilter.Menu.Length; i++)
             {
                 int idx = i;
-                bool sel = selected == i;
-                var row = ui.SpriteButton(content, "Option_" + i, sel ? spDropdownRowOver : spDropdownRowUp,
-                    spDropdownRowOver, 0, i * rowH, fb[2] - 12, rowH - 2, () =>
+                var filter = WardrobeFilter.Menu[idx];
+                var children = filter.Children;
+                void Expand()
+                {
+                    if (child) { child.gameObject.SetActive(false); Destroy(child.gameObject); child = null; }
+                    if (children.Length == 0) return;
+                    float top = Mathf.Min(fb[3] + idx * rowH, 1090 - fb[1] - children.Length * rowH - 14);
+                    var sub = Panel(width - 2, top, children.Length, out child);
+                    for (int j = 0; j < children.Length; j++)
                     {
-                        if (suitMode) page = idx;
-                        else { clothCategory = idx; page = 0; }
-                        DrawPage();
-                    });
-                ui.Text(row.transform, suitMode ? suits[i].Name : ClothCategories[i].Name, 12, 0, fb[2] - 36, rowH - 2,
-                    19, sel ? skin.Theme.AccentHighlight : Color.white, TextAlignmentOptions.Left, sel);
+                        var option = children[j];
+                        Row(sub, j, option.Name, option == clothFilter, () => Select(option));
+                    }
+                }
+                Row(main, idx, filter.Name, filter == clothFilter || children.Contains(clothFilter),
+                    () => Select(filter), Expand, children.Length > 0);
             }
         }
 

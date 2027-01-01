@@ -14,6 +14,23 @@ namespace Aoqi.Data
         [JsonProperty("titles")] public List<string> Titles = new() { "rookie" };
         [JsonProperty("activeTitle")] public string ActiveTitle = "rookie";
 
+        [JsonProperty("legacyWinsChecked")] bool legacyWinsChecked;
+
+        // Frozen IDs from the pre-counter releases. A clear proves at most one win here.
+        // Other clear flags also represent minigames, scripted duels and sandbox runs.
+        static readonly HashSet<string> LegacyBattles = new(StringComparer.Ordinal)
+        {
+            "prologue_battle_1", "prologue_battle_2", "prologue_rematch",
+            "wild_yiyeshou", "wild_fendudu", "wild_yayaguan", "wild_xiaoguobao", "wild_xiaotuzhu",
+            "wild_ssf_xiexiaoxing", "wild_ssf_xiaowandou", "wild_ssf_fendudu", "wild_ssf_xiexiaoxing2",
+            "wild_fsg_xiaoraoshe", "wild_fsg_linger", "wild_fsg_xiaoraoshe2", "wild_fsg_linger2",
+            "quest_4_4", "quest_5_5", "quest_5_6", "quest_49_25", "quest_51_26", "quest_51_27",
+            "quest_54_28", "quest_123_42", "quest_130_43", "quest_153_49", "quest_155_50",
+            "quest_281_69", "quest_289_74", "quest_292_75", "quest_371_80", "quest_465_94",
+            "xiuertest_f0_G", "xiuertest_f1_P", "xiuertest_f2_D", "xiuertest_f3_S",
+            "xiuertest_f4_M", "xiuertest_f5_C", "xiuertest_f6_E"
+        };
+
         public static readonly (string Id, string Name, string Requirement)[] TitleList =
         {
             ("rookie", "初来奥奇", "开启一段冒险"),
@@ -31,13 +48,19 @@ namespace Aoqi.Data
         [JsonIgnore] public string Duration => $"{Minutes / 60}小时{Minutes % 60:D2}分钟";
         [JsonIgnore] public string TitleName => TitleList.FirstOrDefault(t => t.Id == ActiveTitle).Name;
 
-        internal void Normalize()
+        internal void Normalize(List<string> distinctClears)
         {
             if (!(PlayedSeconds >= 0) || double.IsInfinity(PlayedSeconds)) PlayedSeconds = 0;
             BattleWins = Math.Max(0, BattleWins);
+            if (!legacyWinsChecked)
+            {
+                BattleWins = Math.Max(BattleWins, distinctClears.Count(LegacyBattles.Contains));
+                legacyWinsChecked = true;
+            }
             PeakPower = Math.Max(0, PeakPower);
             Titles ??= new();
             Titles = TitleList.Where(t => t.Id == "rookie" || Titles.Contains(t.Id)).Select(t => t.Id).ToList();
+            UnlockWinTitles();
             if (ActiveTitle != "" && !Titles.Contains(ActiveTitle)) ActiveTitle = "rookie";
         }
 
@@ -75,10 +98,21 @@ namespace Aoqi.Data
             PeakPower = Math.Max(PeakPower, power);
             Unlock("graduate", save.PrologueStep == PrologueStep.Completed);
             Unlock("explorer", PlayedSeconds >= ExplorerSeconds);
-            Unlock("fighter", BattleWins >= 10);
+            UnlockWinTitles();
             Unlock("collector", save.CollectedUnitIds.Count >= 30);
             Unlock("trainer", maxLevelCount > 0);
             Unlock("elite", PeakPower >= 10000);
+        }
+
+        internal void RecordWin()
+        {
+            if (BattleWins < int.MaxValue) BattleWins++;
+            UnlockWinTitles();
+        }
+
+        void UnlockWinTitles()
+        {
+            Unlock("fighter", BattleWins >= 10);
             Unlock("veteran", BattleWins >= 100);
         }
     }

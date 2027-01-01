@@ -23,6 +23,7 @@ namespace Aoqi.Runtime.World
 
         readonly Dictionary<int, PaperdollSkinMeta> skins = new();
         readonly Dictionary<int, PaperdollSkinViewMeta> skinViews = new();
+        readonly Dictionary<PaperdollSkinViewPart, PaperdollMotion> motions = new();
         readonly Dictionary<float[], Sprite> cells = new();
         readonly Dictionary<PaperdollSkinViewPart, Sprite> svCells = new();
         readonly Dictionary<string, Texture2D> textures = new();
@@ -66,14 +67,30 @@ namespace Aoqi.Runtime.World
             return skinViews[id] = File.Exists(file) ? PaperdollCatalogReader.ParseSkinViewMeta(File.ReadAllText(file)) : null;
         }
 
+        internal string MotionPath(PaperdollSkinViewMeta sv, PaperdollSkinViewPart part) =>
+            Path.Combine(root, "skinmotion", $"a{sv.Id:D6}_{part.No}");
+
+        internal PaperdollMotion MotionFor(PaperdollSkinViewMeta sv, PaperdollSkinViewPart part)
+        {
+            if (motions.TryGetValue(part, out var clip)) return clip;
+            string file = MotionPath(sv, part) + ".json";
+            if (!File.Exists(file)) return motions[part] = null;
+            clip = PaperdollMotion.Parse(File.ReadAllText(file));
+            if (clip.Poster != null && !File.Exists(MotionPath(sv, part) + "_pose.png")) clip.Poster = null;
+            return motions[part] = clip;
+        }
+
         public Sprite SkinViewPart(PaperdollSkinViewMeta sv, PaperdollSkinViewPart part, out Vector2 flashOffset)
         {
-            flashOffset = new Vector2(part.Ox, -part.Oy);
+            var pose = MotionFor(sv, part)?.Poster;
+            flashOffset = pose == null ? new Vector2(part.Ox, -part.Oy) : new Vector2(pose[0], -pose[1]) * .5f;
             if (!svCells.TryGetValue(part, out var sprite))
             {
                 var r = part.Rect;
                 // Keep 100 ppu so sprite.rect.size equals exact 2x HD canvas pixels (zero blur!)
-                svCells[part] = sprite = Slice("skinviews/" + sv.Image, new Rect(r[0], r[1], r[2], r[3]), Vector2.up, 100f);
+                svCells[part] = sprite = pose == null
+                    ? Slice("skinviews/" + sv.Image, new Rect(r[0], r[1], r[2], r[3]), Vector2.up, 100f)
+                    : Slice($"skinmotion/a{sv.Id:D6}_{part.No}_pose.png", pivot: Vector2.up);
             }
             return sprite;
         }

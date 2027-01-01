@@ -59,6 +59,56 @@ namespace Aoqi.Tests.EditMode
         }
 
         [Test]
+        public void LegacyWinFloorIgnoresDuplicatesMinigamesAndSimulations()
+        {
+            var save = PlayerSaveProfile.FromJson(@"{
+                ""adventure"": { ""battleWins"": 0, ""playedSeconds"": 0 },
+                ""clearedChallengeIds"": [""prologue_battle_1"", ""wild_xiaotuzhu"", ""prologue_rematch"",
+                    ""littlestrong_win_1"", ""wild_xiaotuzhu"", ""axiuget_pk_budisi"", ""debug_starters"",
+                    ""prologue_vision"", ""unknown""]
+            }");
+            Assert.AreEqual(3, save.Adventure.BattleWins);
+            Assert.AreEqual(0, save.Adventure.PlayedSeconds);
+            Assert.AreEqual(3, PlayerSaveProfile.FromJson(save.ToJson()).Adventure.BattleWins);
+            var existing = PlayerSaveProfile.FromJson(@"{
+                ""adventure"": { ""battleWins"": 12 }, ""clearedChallengeIds"": [""quest_5_6"", ""xiuertest_f0_G""]
+            }");
+            Assert.AreEqual(12, existing.Adventure.BattleWins);
+            CollectionAssert.Contains(existing.Adventure.Titles, "fighter");
+        }
+
+        [Test]
+        public void RepeatVictoriesCountPerSettlementAndExcludedClearsStayExcludedAfterReload()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "A");
+            save.RecordBattleVictory("wild_xiaotuzhu", countsForAdventure: false);
+            save = PlayerSaveProfile.FromJson(save.ToJson());
+            Assert.AreEqual(0, save.Adventure.BattleWins);
+            for (int i = 0; i < 10; i++)
+                save.RecordBattleVictory("wild_xiaotuzhu", countsForAdventure: true);
+            Assert.AreEqual(1, save.ClearedChallengeIds.Count);
+            Assert.AreEqual(10, save.Adventure.BattleWins);
+            CollectionAssert.Contains(save.Adventure.Titles, "fighter");
+            Assert.AreEqual(10, PlayerSaveProfile.FromJson(save.ToJson()).Adventure.BattleWins);
+        }
+
+        [Test]
+        public void ShortSessionsCarryFractionalSecondsIntoTheNextMinutePerSlot()
+        {
+            var save = PlayerSaveProfile.CreateNew(2, "B", gender: 1, starterUnitId: ClassicStarterIds.XiaoLan);
+            save.Adventure.AdvanceTime(35.75f);
+            Assert.AreEqual("00:00", save.Adventure.PlayTime);
+            save = PlayerSaveProfile.FromJson(save.ToJson());
+            save.Adventure.AdvanceTime(24.25f);
+            Assert.AreEqual("00:01", save.Adventure.PlayTime);
+            Assert.AreEqual("0小时01分钟", save.Adventure.Duration);
+            Assert.AreEqual(2, save.SlotIndex);
+            Assert.AreEqual(1, save.Gender);
+            Assert.AreEqual("小蓝", ClassicStarterIds.GetDisplayName(save.StarterUnitId));
+            Assert.AreEqual(0, PlayerSaveProfile.CreateNew(1, "A").Adventure.PlayedSeconds);
+        }
+
+        [Test]
         public void LegacyHiddenTeamSettingIsIgnoredWithoutLosingAdventureTime()
         {
             var save = PlayerSaveProfile.FromJson("{\"adventure\":{\"hideTeam\":true,\"playedSeconds\":360120}}");
@@ -186,6 +236,88 @@ namespace Aoqi.Tests.EditMode
             Assert.IsTrue(PaperdollService.ToggleEquipCloth(save, catalog, 15, Skin));
             CollectionAssert.AreEquivalent(new[] { 8, 10, 11, 15 }, data.EquippedClothIds);
             Assert.IsFalse(data.IsFlying);
+        }
+
+        [Test]
+        public void WardrobeGroupsMatchBothParentAndExactChild()
+        {
+            var menu = WardrobeFilter.Menu;
+            var car = new PaperdollItemDef { Id = 724, AvatarType = 10 };
+            var back = menu.Single(f => f.Name == "背部");
+            Assert.IsTrue(back.Matches(car, false));
+            Assert.AreEqual("豪车", back.Children.Single(c => c.Matches(car, false)).Name);
+            Assert.IsFalse(menu.Single(f => f.Name == "背景").Matches(car, true));
+            Assert.IsFalse(menu.Last().Matches(car, false));
+            Assert.IsTrue(menu.Last().Matches(car, true));
+            Assert.IsFalse(menu[0].Matches(new PaperdollItemDef { Id = 9, AvatarType = 4 }, true));
+            for (int type = 1; type <= 36; type++)
+            {
+                if (type == 29 || type == 35) continue;
+                var item = new PaperdollItemDef { Id = 1000, AvatarType = type };
+                Assert.AreEqual(1, menu.Skip(1).Count(f => f.Matches(item, false)), type.ToString());
+            }
+        }
+
+        [Test]
+        public void StageEntranceEndsOnceAndNestedLoopsKeepIndependentTime()
+        {
+            int[] a = { 0, 1, 2, 3, 4, 5, 6 };
+            int[] b = { 1, 1, 2, 3, 4, 5, 6 };
+            var clip = new PaperdollMotion
+            {
+                Intro = 2,
+                Tracks = new PaperdollMotion.Track[]
+                {
+                    new() { Frames = new[] { a, b } },
+                    new() { Frames = new[] { b, a } },
+                    new() { Frames = new[] { a, null, b } }
+                }
+            };
+            Assert.AreSame(b, clip.FrameAt(0, 1));
+            Assert.IsNull(clip.FrameAt(1, 1));
+            Assert.IsNull(clip.FrameAt(0, 2));
+            Assert.AreSame(b, clip.FrameAt(1, 2));
+            Assert.IsNull(clip.FrameAt(2, 3));
+            Assert.AreSame(b, clip.FrameAt(1, 4));
+            Assert.AreSame(b, clip.FrameAt(2, 4));
+            Assert.IsNull(clip.FrameAt(0, 1000));
+            clip.Intro = 0;
+            Assert.AreSame(a, clip.FrameAt(0, 1000));
+        }
+
+        [Test]
+        public void InstalledStageClipsMatchHdPartsAndIncludeTheirAtlases()
+        {
+            const string root = "ExternalData/packs/base/paperdoll/";
+            if (!Directory.Exists(root + "skinmotion")) return;
+            var files = Directory.GetFiles(root + "skinmotion", "*.json");
+            Assert.AreEqual(24, files.Length);
+            Assert.AreEqual(22, files.Select(f => Path.GetFileName(f).Split('_')[0]).Distinct().Count());
+            foreach (var file in files)
+            {
+                var key = Path.GetFileNameWithoutExtension(file);
+                var parts = key.Split('_');
+                var hd = PaperdollCatalogReader.ParseSkinViewMeta(File.ReadAllText(root + "skinviews/" + parts[0] + ".json"));
+                Assert.IsTrue(hd.Parts.Any(p => p.No == int.Parse(parts[1])), key);
+                var motion = PaperdollMotion.Parse(File.ReadAllText(file));
+                foreach (var page in motion.Tracks.SelectMany(t => t.Frames).Where(f => f != null).Select(f => f[0]).Distinct())
+                    Assert.IsTrue(File.Exists(root + $"skinmotion/{key}_{page}.png"), key);
+                if (motion.Poster != null) Assert.IsTrue(File.Exists(root + $"skinmotion/{key}_pose.png"), key);
+            }
+            void Check(int id, int intro, params int[] periods)
+            {
+                var clip = PaperdollMotion.Parse(File.ReadAllText(root + $"skinmotion/a{id:D6}_1.json"));
+                Assert.IsNotNull(clip.Poster);
+                Assert.AreEqual(intro, clip.Intro);
+                CollectionAssert.AreEqual(periods, clip.Tracks.Skip(intro > 0 ? 1 : 0).Select(t => t.Frames.Length));
+            }
+            Check(724, 0, 80);
+            Check(755, 0, 79);
+            Check(737, 93, 43, 27, 43);
+            Check(783, 83, 8, 27);
+            Check(851, 98, 40, 100, 12);
+            Check(722, 111, 1, 37, 30);
+            Check(734, 89, 37, 41, 60, 12);
         }
 
         [Test]
