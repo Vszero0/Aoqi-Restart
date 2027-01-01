@@ -24,21 +24,52 @@ namespace Aoqi.Runtime.UI
 
         void DrawClothesTab()
         {
-            var T = skin.Theme;
-            var fb = skin.Layout.FilterBar;
             var suits = suitMode ? OrderedSuits() : null;
             if (suitMode) DrawPagination(suits.Count, 1);
             var suit = suitMode && suits.Count > 0 ? suits[page] : null;
-            DrawDrawerTitle("基础形象", suitMode
-                ? $"已集齐  {suits.Count(OwnsSuit)} / {suits.Count} 套"
-                : $"已拥有  {Data.UnlockedClothIds.Count} 件");
+            DrawWardrobeHeader(suits, suit);
+            if (!suitMode) DrawSeparateClothes();
+            else if (suit != null) DrawSuit(suit);
+        }
 
-            var filter = ui.Art(drawerLayer, spFilterBar, fb[0], fb[1], fb[2], fb[3], false, "FilterBar");
+        string SingleItemCount()
+        {
+            int owned = 0, total = 0;
+            foreach (var item in Catalog.Items)
+            {
+                if (!WardrobeFilter.Menu[0].Matches(item, worn: false)) continue;
+                total++;
+                if (Data.UnlockedClothIds.Contains(item.Id)) owned++;
+            }
+            return $"已拥有 {owned} / {total} 件";
+        }
+
+        void DrawWardrobeHeader(List<PaperdollSuitDef> suits, PaperdollSuitDef suit)
+        {
+            var T = skin.Theme;
+            var layout = skin.Layout;
+            var first = layout.GridSlots[0];
+            var last = layout.GridSlots[2];
+            float left = first[0], right = last[0] + last[2];
+            float top = layout.Drawer[1];
+            const float titleHeight = 44, modeWidth = 128, boxSize = 28;
+            // Share the grid margins and distribute the free space above, between and below the rows.
+            var fb = layout.FilterBar;
+            float gap = Mathf.Round((first[1] - top - titleHeight - fb[3]) / 3f);
+            var bar = new Rect(left, first[1] - gap - fb[3], fb[2], fb[3]);
+            float half = (right - left) / 2;
+            string count = suitMode ? $"已集齐 {suits.Count(OwnsSuit)} / {suits.Count} 套" : SingleItemCount();
+            ui.Text(drawerLayer, "基础形象", left, top + gap, half, titleHeight, 29,
+                T.InkPrimary, TextAlignmentOptions.Left, true);
+            ui.Text(drawerLayer, count, left + half, top + gap, half, titleHeight, 20,
+                T.InkSecondary, TextAlignmentOptions.Right);
+
+            var filter = ui.Art(drawerLayer, spFilterBar, bar.x, bar.y, bar.width, bar.height, false, "FilterBar");
             ui.Text(filter.transform, suitMode ? suit?.Name ?? "暂无套装" : clothFilter.Name,
-                14, 0, fb[2] - 48, fb[3], 20, T.InkPrimary, TextAlignmentOptions.Left, true);
+                14, 0, bar.width - 48, bar.height, 21, T.InkPrimary, TextAlignmentOptions.Left, true);
             if (!suitMode || suit != null)
             {
-                void OpenMenu() { if (!overlayLayer) OpenClothesDropdown(suits); }
+                void OpenMenu() { if (!overlayLayer) OpenClothesDropdown(suits, bar); }
                 Click(filter, OpenMenu);
                 filter.gameObject.AddComponent<SkillHoverTrigger>().Enter = OpenMenu;
             }
@@ -46,10 +77,14 @@ namespace Aoqi.Runtime.UI
             void Mode(float x, string label, bool showSuits)
             {
                 bool selected = suitMode == showSuits;
-                var hit = Node(drawerLayer, "Mode_" + label, x, fb[1] + 2, 142, 36).gameObject.AddComponent<Image>();
+                var hit = Node(drawerLayer, "Mode_" + label, x, bar.y, modeWidth, bar.height).gameObject.AddComponent<Image>();
                 hit.color = Color.clear;
-                ui.Art(hit.transform, selected ? spCheckOn : spCheckOff, 0, 2, 32, 32, true, "Box");
-                ui.Text(hit.transform, label, 40, 0, 102, 36, 22, T.InkPrimary, TextAlignmentOptions.Left, selected);
+                // The check mark extends past the square on the right (39x32 vs 32x32).
+                var check = selected ? spCheckOn : spCheckOff;
+                float width = check ? boxSize * check.rect.width / check.rect.height : boxSize;
+                ui.Art(hit.transform, check, 0, (bar.height - boxSize) / 2, width, boxSize, true, "Box");
+                ui.Text(hit.transform, label, 38, 0, modeWidth - 38, bar.height, 22,
+                    T.InkPrimary, TextAlignmentOptions.Left, selected);
                 if (!selected) Click(hit, () =>
                 {
                     suitMode = showSuits;
@@ -57,11 +92,9 @@ namespace Aoqi.Runtime.UI
                     DrawPage();
                 });
             }
-            Mode(1450, "显示单件", false);
-            Mode(1604, "显示套装", true);
-
-            if (!suitMode) DrawSeparateClothes();
-            else if (suit != null) DrawSuit(suit);
+            float modeGap = (right - bar.xMax - 2 * modeWidth) / 2;
+            Mode(bar.xMax + modeGap, "显示单件", false);
+            Mode(right - modeWidth, "显示套装", true);
         }
 
         void DrawSuit(PaperdollSuitDef suit)
@@ -155,10 +188,9 @@ namespace Aoqi.Runtime.UI
             }
         }
 
-        void OpenClothesDropdown(List<PaperdollSuitDef> suits)
+        void OpenClothesDropdown(List<PaperdollSuitDef> suits, Rect bar)
         {
-            var fb = skin.Layout.FilterBar;
-            var menu = overlayLayer = Node(coreLayer, "ClothesMenu", fb[0], fb[1], fb[2], fb[3]);
+            var menu = overlayLayer = Node(coreLayer, "ClothesMenu", bar.x, bar.y, bar.width, bar.height);
             // Header, rows and flyout share one hover region, including the seam.
             menu.gameObject.AddComponent<Image>().color = Color.clear;
             menu.gameObject.AddComponent<SkillHoverTrigger>().Exit = () =>
@@ -167,7 +199,7 @@ namespace Aoqi.Runtime.UI
             };
             const float rowH = 46;
             const int visible = 12;
-            float width = fb[2];
+            float width = bar.width;
             var arrow = skin.Token("dropdown_arrow");
             RectTransform child = null;
             Image expandedRow = null;
@@ -232,7 +264,7 @@ namespace Aoqi.Runtime.UI
 
             if (suits != null)
             {
-                var list = Panel(0, fb[3], suits.Count, out _);
+                var list = Panel(0, bar.height, suits.Count, out _);
                 for (int i = 0; i < suits.Count; i++)
                 {
                     int idx = i;
@@ -241,7 +273,7 @@ namespace Aoqi.Runtime.UI
                 return;
             }
 
-            var main = Panel(0, fb[3], WardrobeFilter.Menu.Length, out _);
+            var main = Panel(0, bar.height, WardrobeFilter.Menu.Length, out _);
             for (int i = 0; i < WardrobeFilter.Menu.Length; i++)
             {
                 int idx = i;
@@ -251,7 +283,7 @@ namespace Aoqi.Runtime.UI
                 {
                     if (child) { child.gameObject.SetActive(false); Destroy(child.gameObject); child = null; }
                     if (children.Length == 0) return;
-                    float top = Mathf.Min(fb[3] + idx * rowH, 1090 - fb[1] - children.Length * rowH - 14);
+                    float top = Mathf.Min(bar.height + idx * rowH, 1090 - bar.y - children.Length * rowH - 14);
                     var sub = Panel(width - 2, top, children.Length, out child);
                     for (int j = 0; j < children.Length; j++)
                     {
