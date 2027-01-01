@@ -1576,7 +1576,8 @@
   saveCart();
   const initHash = (location.hash || "").replace(/^#/, "");
   if (["prebattle", "ui", "scenes", "pets", "media", "manifest"].includes(initHash)) {
-    switchTab(initHash);
+    const group = new URLSearchParams(location.search).get("group");
+    switchTab(initHash, initHash === "ui" && DATA.uiGroups.some(g => g.id === group) ? group : null);
   } else {
     render();
     if (initHash === "cart") {
