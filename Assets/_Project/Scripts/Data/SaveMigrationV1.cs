@@ -36,6 +36,21 @@ namespace Aoqi.Data
         public static MigrationReportV1 Initialize(PlayerSaveProfile save, CultivationV1Catalog data, string path)
         {
             var report = Migrate(save, data);
+            // Existing V1 pets cache their personal HP. Refresh only the two corrected forms.
+            foreach (var pet in save.OwnedPets.Where(p => p.UnitId is 589 or 600 && p.StorageZone != PetStorageZone.Released))
+            {
+                if (report.Migrated.Contains(pet.InstanceId)) continue;
+                int hp = PetStatCalculatorV1.ComputeFromSave(data, save, pet.InstanceId).Final[6];
+                if (pet.MaxHp == hp) continue;
+                report.BackupJson ??= JsonConvert.SerializeObject(save);
+                report.Migrated.Add(pet.InstanceId);
+            }
+            if (ChallengeCoreService.HasLittleStrongStarSkill(save) && !save.HasClaimedReward(ChallengeCoreService.LittleStrongStarFlag)
+                && ChallengeCoreService.FindLittleStrongPet(save, ChallengeCoreService.LittleStrongPetUnitId) is OwnedPetInstance star)
+            {
+                report.BackupJson ??= JsonConvert.SerializeObject(save);
+                ChallengeCoreService.GrantLittleStrongStar(save, data, star);
+            }
             if (!report.Changed) return report;
             foreach (var id in report.Migrated)
             {
@@ -43,9 +58,7 @@ namespace Aoqi.Data
                 if (pet.Level > data.Pets[pet.UnitId].MaxLevel)
                     throw new InvalidDataException($"Level exceeds template cap on {id}");
                 int hp = PetStatCalculatorV1.ComputeFromSave(data, save, id).Final[6];
-                pet.CurrentHp = pet.CurrentHp <= 0 ? 0 :
-                    (int)Math.Clamp((long)pet.CurrentHp * hp / Math.Max(1, pet.MaxHp), 1L, hp);
-                pet.MaxHp = hp;
+                PetCultivationServiceV1.SetHp(pet, hp);
             }
             if (File.Exists(path))
                 WriteAtomic(path + "." + Guid.NewGuid().ToString("N") + ".v1.bak", report.BackupJson);

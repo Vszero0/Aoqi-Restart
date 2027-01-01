@@ -45,6 +45,68 @@ namespace Aoqi.Tests.EditMode
         }
 
         [Test]
+        public void SameRoleEvolutionDoesNotLoseBaseStatsOrPower()
+        {
+            foreach (var edge in levels.Evolutions)
+            {
+                var before = data.Pets[edge.FromUnitId];
+                var after = data.Pets[edge.ToUnitId];
+                if (before.Job != after.Job || before.AttackChannel != after.AttackChannel) continue;
+                string note = $"{edge.FromUnitId} -> {edge.ToUnitId}";
+                for (int i=0; i<8; i++)
+                    Assert.GreaterOrEqual(after.BaseStats8[i],before.BaseStats8[i],$"{note} stat {i}");
+                Assert.GreaterOrEqual(after.BasicPower,before.BasicPower,note);
+            }
+        }
+
+        [Test]
+        public void StarUnlockRequiresConfiguredEdgeAndNeverDisplacesEquippedStars()
+        {
+            for (int i=0; i<5; i++) ChallengeCoreService.RecordLittleStrongWin(save,data,levels,items);
+            var p = save.OwnedPets.Single(x => x.UnitId == 598);
+            save.SharedExpPool = 1000000;
+            Assert.True(service.SpendSharedExp(p,30));
+            Assert.True(service.Equip(p,Star(29),0));
+            Assert.True(service.Equip(p,Star(51),1));
+            var slots = p.EquippedStarGodIds.ToArray();
+            var before = PetStatCalculatorV1.ComputeFromSave(data,save,p.InstanceId);
+            bool Unlock() => ChallengeCoreService.TryUnlockLittleStrongStarSkill(save,data,levels,items,out _,out _);
+            var edge = levels.Evolutions.Single(e => e.FromUnitId == 599);
+            edge.RequiredLevel++;
+            Assert.False(Unlock());
+            Assert.AreEqual(599,p.UnitId);
+            Assert.AreEqual(2,save.OwnedStarGods.Count);
+            edge.RequiredLevel--;
+            Assert.True(Unlock());
+            Assert.False(Unlock());
+            CollectionAssert.AreEqual(slots,p.EquippedStarGodIds);
+            var after = PetStatCalculatorV1.ComputeFromSave(data,save,p.InstanceId);
+            CollectionAssert.AreEqual(before.Final,after.Final);
+            Assert.AreEqual(45,after.CurrentPower-before.CurrentPower);
+            Assert.IsNull(save.OwnedStarGods.Single(s => s.ConfigId == 18).EquippedPetInstanceId);
+        }
+
+        [Test]
+        public void OldStarFormsRefreshHpAndReceiveTheUnlockGiftOnlyOnce()
+        {
+            var star = service.AcquirePet(600,PetSourceV1.Gift,100,new int[8]);
+            var dragon = service.AcquirePet(589,PetSourceV1.Gift,100,new int[8]);
+            save.ClaimedRewardFlags.Add(ChallengeCoreService.LittleStrongSkillFlag);
+            star.CurrentHp = star.MaxHp = 8276;
+            dragon.MaxHp = 4964;
+            dragon.CurrentHp = 2482;
+            Assert.True(SaveMigrationV1.Initialize(save,data,null).Changed);
+            Assert.AreEqual((8830,8830),(star.CurrentHp,star.MaxHp));
+            Assert.AreEqual((2488,4976),(dragon.CurrentHp,dragon.MaxHp));
+            var gift = save.OwnedStarGods.Single();
+            Assert.AreEqual((18,star.InstanceId),(gift.ConfigId,gift.EquippedPetInstanceId));
+            Assert.True(service.Unequip(star,0));
+            Reload();
+            Assert.False(SaveMigrationV1.Initialize(save,data,null).Changed);
+            Assert.IsNull(save.OwnedStarGods.Single().EquippedPetInstanceId);
+        }
+
+        [Test]
         public void ExperienceAndFruit()
         {
             var e = levels.ExpTables[1];

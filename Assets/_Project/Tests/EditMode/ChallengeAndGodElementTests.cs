@@ -20,16 +20,86 @@ namespace Aoqi.Tests.EditMode
         CultivationConfigs items;
 
         [Test]
-        public void ClassicPopupsLayout_HasAllSixOfficialPopupsAndChevronFrames()
+        public void ClassicPopupsLayout_HasAllOfficialPopupsAndChevronFrames()
         {
             var layout = JObject.Parse(Config("classic-popups-1to1-layout"));
             var popups = layout["popups"];
-            foreach (var key in new[] { "pet_get", "pet_egg", "pet_evolve", "pet_hatch", "no_gold", "confirm" })
+            foreach (var key in new[] { "pet_get", "pet_egg", "pet_evolve", "pet_hatch", "no_gold", "confirm", "pet_levelup", "pet_gainexp", "use_qty" })
                 Assert.IsNotNull(popups[key], key);
             Assert.AreEqual(8, popups["pet_evolve"]["oldStatRects"].Count());
             Assert.AreEqual(8, popups["pet_evolve"]["newStatRects"].Count());
+            Assert.AreEqual(8, popups["pet_levelup"]["oldStatRects"].Count());
+            Assert.AreEqual(8, popups["pet_levelup"]["newStatRects"].Count());
+            CollectionAssert.AreEqual(Enumerable.Range(0, 10).Select(i => $"levelup_bp_{i}.png"),
+                popups["pet_levelup"]["bpDigits"].Values<string>());
             CollectionAssert.AreEqual(Enumerable.Range(0, 10).Select(i => $"chevron_{i:D2}.png"),
                 layout["chevronFrames"].Values<string>());
+        }
+
+        [Test]
+        public void EvolutionPanel_UsesFlashAnchorAndRevealsUnderTheSpinningCard()
+        {
+            var panel = JObject.Parse(Config("classic-popups-1to1-layout"))["popups"]["pet_evolve"];
+            var pet = panel["petPortraitRect"];
+            var card = panel["spin"];
+            double CenterX(JToken rect) => (double)rect["x"] + (double)rect["w"] / 2;
+            Assert.AreEqual(CenterX(card), CenterX(pet), 2);
+
+            var spin = (JArray)card["frames"];
+            int reveal = (int)panel["revealIndex"];
+            Assert.AreEqual(40, spin.Count);
+            Assert.AreEqual(25, reveal);
+            Assert.AreEqual(JTokenType.Null, spin[0].Type);
+            Assert.AreEqual("evolution/spin_26.png", (string)spin[reveal]);
+            Assert.AreEqual(JTokenType.Null, spin.Last.Type);
+        }
+
+        [TestCase("pet_levelup", "levelup", 240)]
+        [TestCase("pet_evolve", "evolution", 260)]
+        public void PetGrowthPanels_UseTheirOwnFlashStageAndArrowCycle(string key, string folder, int width)
+        {
+            var panel = JObject.Parse(Config("classic-popups-1to1-layout"))["popups"][key];
+            Assert.AreEqual(width, (int)panel["petPortraitRect"]["w"]);
+            Assert.AreEqual(240, (int)panel["petPortraitRect"]["h"]);
+            Assert.AreEqual($"{folder}/base.png", (string)panel["bg"]["png"]);
+            Assert.AreEqual(25, (int)panel["fps"]);
+            CollectionAssert.AreEqual(new[] { 1, 4, 7 }.SelectMany(n => Enumerable.Repeat($"{folder}/arrow_{n}.png", 3)),
+                panel["arrows"]["frames"].Values<string>());
+        }
+
+        [Test]
+        public void FruitBatchPreviewAndFeed_PredictsLevelUpEvolutionAndStopsAtCap()
+        {
+            var save = new PlayerSaveProfile { Schema = 2 };
+            var svc = new PetCultivationServiceV1(save, data, levels, items);
+            var pet = svc.AcquirePet(598, PetSourceV1.UniqueFirstClear, 10);
+            save.AddItem("6", 30); // 大经验果 (3000 exp each)
+            save.AddItem("974", 5); // 十万经验果 (100000 exp each)
+
+            // 1 big fruit at Lv.10: preview matches actual feed
+            var pv1 = svc.PreviewFruitBatch(pet, 6, 1);
+            Assert.AreEqual(3000, pv1.ExpGain);
+            Assert.Greater(pv1.MaxUsefulCount, 1);
+            Assert.AreEqual(1, svc.FeedFruitBatch(pet, 6, 1));
+            Assert.AreEqual(pv1.TargetLevel, pet.Level);
+            Assert.AreEqual(pv1.TargetUnitId, pet.UnitId);
+
+            // Feed 100k fruit to cross Lv.30 -> evolves #598 小不 to #599 不死星
+            var pvEvo = svc.PreviewFruitBatch(pet, 974, 1);
+            Assert.GreaterOrEqual(pvEvo.TargetLevel, 30);
+            Assert.AreEqual(599, pvEvo.TargetUnitId);
+            Assert.AreEqual(1, svc.FeedFruitBatch(pet, 974, 1));
+            Assert.AreEqual(599, pet.UnitId);
+            Assert.AreEqual(pvEvo.TargetLevel, pet.Level);
+
+            // Full-level fruit stops at cap and never wastes extra fruits in batch
+            save.AddItem("1197", 3);
+            var pvCap = svc.PreviewFruitBatch(pet, 1197, 3);
+            Assert.AreEqual(1, pvCap.MaxUsefulCount);
+            Assert.AreEqual(100, pvCap.TargetLevel);
+            Assert.AreEqual(1, svc.FeedFruitBatch(pet, 1197, 3));
+            Assert.AreEqual(100, pet.Level);
+            Assert.AreEqual(2, save.GetItemCount("1197"));
         }
 
         [Test]
@@ -63,11 +133,42 @@ namespace Aoqi.Tests.EditMode
             }
             Layout("axiuget", "comic2_p1", "comic2_p2", "comic2_p3", "comic2_btn_next", "comic2_btn_prev",
                 "comic2_btn_close", "bg_next_task", "btn_next_task_ok");
-            var fight = Layout("xiuertest", "bg_fight_prep", "btn_fight_prep_go", "btn_fight_prep_back", "btn_fight_prep_close");
+            var fight = Layout("xiuertest", "bg_fight_prep", "btn_fight_prep_go", "btn_fight_prep_back", "btn_fight_prep_close",
+                "btn_fight_prep_upgrade", "fight_grid_bg", "fight_power_bg", "fight_hero_bar_empty", "fight_hero_bar_active",
+                "fight_btn_page_l", "fight_btn_page_r", "fight_page_pill",
+                "bg_detail", "detail_fg_pet", "detail_skill_normal", "detail_skill_super");
+            Assert.IsNull(fight["hintTextRect"], "Custom hintTextRect should be removed from XiuErTest main panel");
+            Assert.IsNotNull(fight["xiuerHeartRect"]);
+            Assert.IsNotNull(fight["detailAttrRect"]);
+            Assert.IsNotNull(fight["detailRoleRect"]);
+            Assert.AreEqual(61, fight["detailDemo"]?["frames"]?.Count());
+            Assert.AreEqual(9, fight["fightPrepGridCells"]?.Count());
+            Assert.AreEqual(9, fight["fightPrepAttackOrderRects"]?.Count());
+            Assert.AreEqual(12, fight["fightPrepRosterCells"]?.Count());
+            for (int d = 0; d < 10; d++)
+            {
+                Assert.AreEqual($"fight_fp_digit_{d}.png", (string)fight["fightPrepPowerDigits"][d.ToString()]["png"]);
+                Assert.AreEqual($"fight_lv_{d}.png", (string)fight["fightPrepLevelDigits"][d.ToString()]["png"]);
+            }
             CollectionAssert.AreEqual(Enumerable.Range(0, 7).Select(i => $"fight_form_{i}.png"),
                 fight["fightPrepFormations"].Select(f => (string)f["png"]));
-            foreach (string rect in new[] { "fightPrepDescRect", "fightPrepBoardRect", "fightPrepRosterRect" })
+            foreach (string rect in new[] { "fightPrepDescRect", "fightPrepBoardRect", "fightPrepRosterRect", "fightPrepLevelRowRect", "fightPrepPowerRowRect", "fightPrepHeroNameRect", "fightPrepHeroDescRect" })
                 Assert.True((int)fight[rect]["w"] > 0 && (int)fight[rect]["h"] > 0, rect);
+
+            Assert.AreEqual("格挡率+20%", BattleSaveBridge.FormationBonusText(rules, "G"));
+            Assert.AreEqual("暴击率+20%", BattleSaveBridge.FormationBonusText(rules, "C"));
+            Assert.AreEqual("闪避率+15%", BattleSaveBridge.FormationBonusText(rules, "E"));
+            Assert.AreEqual("命中率+20%", BattleSaveBridge.FormationBonusText(rules, "H"));
+            Assert.AreEqual("物攻+20%", BattleSaveBridge.FormationBonusText(rules, "P"));
+            Assert.AreEqual("暴击/闪避+10%", BattleSaveBridge.FormationBonusText(rules, "W"));
+            Assert.AreEqual("全属性+5%", BattleSaveBridge.FormationBonusText(rules, "Q"));
+
+            var xiuerNormal = ClassicSkillBook.Describe(catalog[1002], false);
+            var xiuerSuper = ClassicSkillBook.Describe(catalog[1002], true);
+            Assert.AreEqual("暗刃破袭", xiuerNormal.Name);
+            Assert.AreEqual("末日天星落", xiuerSuper.Name);
+            StringAssert.DoesNotContain("MVP", xiuerNormal.LoreDescription);
+            StringAssert.DoesNotContain("沉睡", xiuerSuper.LoreDescription);
 
             var game = Layout("littlestrong", "main_bg", "main_btn_enter", "get_bg", "skill_bg", "game_bg",
                 "game_start_bg", "game_start_btn_ok", "game_blood_fill", "game_power_fill", "game_power_full",
@@ -127,6 +228,10 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual((2, 100), (fourth.FruitCount, fourth.GoldAmount));
             Assert.False(ChallengeCoreService.HasLittleStrongStarSkill(save));
             Assert.True(Win().UnlockedStarSkill);
+            var replayBeforeUnlock = Win();
+            Assert.True(replayBeforeUnlock.IsReplayReward);
+            Assert.AreEqual((5, 1, 150), (replayBeforeUnlock.NewWinCount, replayBeforeUnlock.FruitCount, replayBeforeUnlock.GoldAmount));
+            Assert.False(replayBeforeUnlock.UnlockedStarSkill);
             // Still #598 XiaoBu -> cannot unlock star skill until evolved to #599 BuSiXing at Lv.30!
             Assert.False(ChallengeCoreService.TryUnlockLittleStrongStarSkill(save, data, levels, items, out _, out var err598));
             StringAssert.Contains("30", err598);
@@ -138,12 +243,14 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual(600, starPet.UnitId);
             Assert.True(ChallengeCoreService.HasLittleStrongStarSkill(save));
             Assert.True(ChallengeCoreService.HasOwnedBusixing(save));
-            var replay = Win();
-            Assert.AreEqual(5, replay.NewWinCount);
-            Assert.False(replay.UnlockedStarSkill);
+            var replayAfterUnlock = Win();
+            Assert.True(replayAfterUnlock.IsReplayReward);
+            Assert.AreEqual((5, 1, 150), (replayAfterUnlock.NewWinCount, replayAfterUnlock.FruitCount, replayAfterUnlock.GoldAmount));
+            Assert.False(replayAfterUnlock.UnlockedStarSkill);
+            Assert.False(replayAfterUnlock.GrantedPet);
             Assert.AreEqual(1, save.OwnedPets.Count);
-            Assert.AreEqual(5, save.GetItemCount(ChallengeCoreService.LittleStrongBigExpFruitItemId));
-            Assert.AreEqual(gold + 100, save.Gold);
+            Assert.AreEqual(7, save.GetItemCount(ChallengeCoreService.LittleStrongBigExpFruitItemId));
+            Assert.AreEqual(gold + 400, save.Gold);
         }
 
         [OneTimeSetUp]

@@ -6,6 +6,7 @@ using Aoqi.Data;
 using Aoqi.Runtime.Flow;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Aoqi.Runtime.UI
@@ -62,7 +63,6 @@ namespace Aoqi.Runtime.UI
             public TMP_Text LevelText;
             public GameObject DeployedBadge;
             public Image SelectionBorder;
-            public GameObject VipPlaceholderObject;
         }
 
         [System.Serializable]
@@ -122,7 +122,20 @@ namespace Aoqi.Runtime.UI
         string selectedCandidateInstanceId; // right-side pet selected for click-to-place
         int currentPage;
         int candidateSortMode; // 0=默认, 1=战力, 2=等级
-        float toastExpireTime;
+        int candidateTab; // 0=竞技精灵, 1=BOSS克星
+        bool bossTacticsMode; // false=竞技战术, true=BOSS战术
+        Button topArenaTabButton;
+        Button topBossTabButton;
+        Image topArenaTabImage;
+        Image topBossTabImage;
+        Sprite topTabArenaOn, topTabArenaOff, topTabBossOn, topTabBossOff;
+        Button arenaTabButton;
+        Button bossTabButton;
+        Image arenaTabImage;
+        Image bossTabImage;
+        Sprite tabArenaOn, tabArenaOff, tabBossOn, tabBossOff, bossRibbonSprite;
+        Image[] gridBossRibbons;
+        OfficialClassicPopupController classicPopup;
         readonly List<OwnedPetInstance> bagCandidates = new();
         Button setActiveFormationButton;
         Image setActiveFormationBg;
@@ -131,10 +144,42 @@ namespace Aoqi.Runtime.UI
         Sprite setActiveCurSprite;
         readonly Dictionary<string, GameObject> activeBarBadges = new(StringComparer.Ordinal);
 
+        // Official drag-and-drop state (compatible with click-select/click-place)
+        bool isDragging;
+        bool dragFromGrid;
+        int dragSourceOrder = -1;
+        string dragPetInstanceId;
+        int dragHoverOrder = -1;
+        int suppressClickFrame = -1;
+        GameObject dragGhostGo;
+        RectTransform dragGhostRt;
+        Image dragGhostImg;
+
         // v1 scoring: cached ruleset + a dynamic breakdown label under 03_Modern_Optional (deletable).
         BattleRuleSetV1 v1Rules;
         TMP_Text v1Info;
         GameObject v1InfoGo;
+
+        // Official FightPower change animation (0.5s smooth digit roll + Up_Res/Down_Res burst VFX)
+        // Bottom stats cluster centered under the 3x3 formation grid (centerX = 726, y = 866..1046)
+        const float BottomPowerBgX = 477f;
+        const float BottomPowerBgY = 866f;
+        const float PowerDigitsStartX = 711f;
+        const float PowerDigitsStartY = 878f;
+        const float SpeedDigitsStartX = 710f;
+        const float SpeedDigitsStartY = 951f;
+        const float PowerHelpX = 920f;
+        const float PowerHelpY = 869f;
+        const float DigitSlotHeight = 49f;
+        const float PowerAnimDuration = 0.5f;
+        FightPowerEffectPlayer powerEft;
+        ItemHoverTooltip hoverTooltip;
+        TeamV1 lastPreviewTeam;
+        bool hasPowerBaseline;
+        int powerTarget, powerAnimStart, powerDisplayed;
+        float powerAnimElapsed = PowerAnimDuration;
+
+        internal void BindClassicPopup(OfficialClassicPopupController popup) => classicPopup = popup;
 
         public void Configure1To1(
             GameObject root,
@@ -211,6 +256,17 @@ namespace Aoqi.Runtime.UI
                     if (fb?.Button == null) continue;
                     var localFb = fb;
                     fb.Button.onClick.AddListener(() => OnSelectFormation(localFb));
+                    if (fb.SubtitleText != null)
+                    {
+                        fb.SubtitleText.enableWordWrapping = false;
+                        fb.SubtitleText.overflowMode = TextOverflowModes.Overflow;
+                        fb.SubtitleText.enableAutoSizing = true;
+                        fb.SubtitleText.fontSizeMin = 14f;
+                        fb.SubtitleText.fontSizeMax = 19f;
+                        var srt = fb.SubtitleText.rectTransform;
+                        srt.anchoredPosition = new Vector2(84f, -38f);
+                        srt.sizeDelta = new Vector2(182f, 26f);
+                    }
                 }
             }
 
@@ -222,6 +278,10 @@ namespace Aoqi.Runtime.UI
                     int r = cell.Row;
                     int c = cell.ScreenCol;
                     cell.Button.onClick.AddListener(() => OnGridCellClicked(r, c));
+                    AttachDragRelay(cell.Button.gameObject,
+                        e => BeginGridDrag(r, c, e),
+                        UpdateDrag,
+                        EndDrag);
                 }
             }
 
@@ -231,7 +291,20 @@ namespace Aoqi.Runtime.UI
                 {
                     int localIdx = i;
                     if (candidateSlots[i]?.Button != null)
+                    {
+                        // Frozen panels still contain the old lock overlay on the last row.
+                        var legacyLock = candidateSlots[i].Button.transform.Find("VipPlaceholder_Optional");
+                        if (legacyLock != null)
+                        {
+                            legacyLock.gameObject.SetActive(false);
+                            Destroy(legacyLock.gameObject);
+                        }
                         candidateSlots[i].Button.onClick.AddListener(() => OnCandidateClicked(localIdx));
+                        AttachDragRelay(candidateSlots[i].Button.gameObject,
+                            e => BeginCandidateDrag(localIdx, e),
+                            UpdateDrag,
+                            EndDrag);
+                    }
                 }
             }
 
@@ -240,12 +313,319 @@ namespace Aoqi.Runtime.UI
                 foreach (var opt in optionalButtons)
                 {
                     if (opt?.Button == null) continue;
+                    string objName = opt.Button.gameObject.name;
+                    if (objName == "Btn_SwitchNewVersion")
+                    {
+                        topBossTabButton = opt.Button;
+                        topBossTabImage = opt.Button.GetComponent<Image>();
+                        continue;
+                    }
+                    if (objName == "Tab_BorrowPet")
+                    {
+                        bossTabButton = opt.Button;
+                        bossTabImage = opt.Button.GetComponent<Image>();
+                        continue;
+                    }
                     string msg = opt.HintMessage;
-                    opt.Button.onClick.AddListener(() => ShowToast(msg));
+                    opt.Button.onClick.AddListener(() => ShowNotice(msg));
                 }
             }
 
+            BindCandidateTabsAndCleanup();
+            HideLegacyToastBanner();
             EnsureSetActiveFormationUi();
+            ApplyClassicDropdownLayout();
+        }
+
+        static Transform FindDescendant(Transform root, string name)
+        {
+            if (root == null) return null;
+            for (int i = 0; i < root.childCount; i++)
+            {
+                var child = root.GetChild(i);
+                if (child.name == name) return child;
+                var nested = FindDescendant(child, name);
+                if (nested != null) return nested;
+            }
+            return null;
+        }
+
+        void BindCandidateTabsAndCleanup()
+        {
+            if (panelRoot == null) return;
+
+            var topArenaTr = FindDescendant(panelRoot.transform, "Tab_ArenaTactics");
+            if (topArenaTr != null)
+            {
+                topArenaTabImage = topArenaTr.GetComponent<Image>();
+                if (topArenaTabImage != null) topArenaTabImage.raycastTarget = true;
+                topArenaTabButton = topArenaTr.GetComponent<Button>() ?? topArenaTr.gameObject.AddComponent<Button>();
+                topArenaTabButton.targetGraphic = topArenaTabImage;
+                topArenaTabButton.transition = Selectable.Transition.None;
+                topArenaTabButton.onClick.AddListener(() => SelectTacticsMode(false));
+            }
+
+            if (topBossTabButton == null)
+            {
+                var switchVer = FindDescendant(panelRoot.transform, "Btn_SwitchNewVersion");
+                if (switchVer != null)
+                {
+                    topBossTabImage = switchVer.GetComponent<Image>();
+                    topBossTabButton = switchVer.GetComponent<Button>() ?? switchVer.gameObject.AddComponent<Button>();
+                }
+            }
+            if (topBossTabButton != null)
+            {
+                topBossTabButton.gameObject.SetActive(true);
+                if (topBossTabImage != null) topBossTabImage.raycastTarget = true;
+                topBossTabButton.targetGraphic = topBossTabImage;
+                topBossTabButton.transition = Selectable.Transition.None;
+                topBossTabButton.onClick.AddListener(() => SelectTacticsMode(true));
+            }
+
+            var arenaTr = FindDescendant(panelRoot.transform, "Tab_BagActive");
+            if (arenaTr != null)
+            {
+                arenaTabImage = arenaTr.GetComponent<Image>();
+                if (arenaTabImage != null) arenaTabImage.raycastTarget = true;
+                arenaTabButton = arenaTr.GetComponent<Button>() ?? arenaTr.gameObject.AddComponent<Button>();
+                arenaTabButton.targetGraphic = arenaTabImage;
+                arenaTabButton.transition = Selectable.Transition.None;
+                arenaTabButton.onClick.AddListener(() => SelectCandidateTab(0));
+            }
+
+            if (bossTabButton == null)
+            {
+                var bossTr = FindDescendant(panelRoot.transform, "Tab_BorrowPet");
+                if (bossTr != null)
+                {
+                    bossTabImage = bossTr.GetComponent<Image>();
+                    bossTabButton = bossTr.GetComponent<Button>() ?? bossTr.gameObject.AddComponent<Button>();
+                }
+            }
+            if (bossTabButton != null)
+            {
+                bossTabButton.gameObject.SetActive(true);
+                if (bossTabImage != null) bossTabImage.raycastTarget = true;
+                bossTabButton.targetGraphic = bossTabImage;
+                bossTabButton.transition = Selectable.Transition.None;
+                bossTabButton.onClick.AddListener(() => SelectCandidateTab(1));
+            }
+
+            if (assetCache != null)
+            {
+                topTabArenaOn = assetCache.LoadExternalSprite("ui/tactics/top_tab_arena_on.png");
+                topTabArenaOff = assetCache.LoadExternalSprite("ui/tactics/top_tab_arena_off.png");
+                topTabBossOn = assetCache.LoadExternalSprite("ui/tactics/top_tab_boss_on.png");
+                topTabBossOff = assetCache.LoadExternalSprite("ui/tactics/top_tab_boss_off.png");
+                tabArenaOn = assetCache.LoadExternalSprite("ui/tactics/tab_arena_on.png");
+                tabArenaOff = assetCache.LoadExternalSprite("ui/tactics/tab_arena_off.png");
+                tabBossOn = assetCache.LoadExternalSprite("ui/tactics/tab_boss_on.png");
+                tabBossOff = assetCache.LoadExternalSprite("ui/tactics/tab_boss_off.png");
+                bossRibbonSprite = assetCache.LoadExternalSprite("ui/tactics/badge_boss_ribbon.png");
+            }
+
+            if (gridBossRibbons == null && gridCells != null)
+            {
+                gridBossRibbons = new Image[gridCells.Length];
+                for (int i = 0; i < gridCells.Length; i++)
+                {
+                    var occ = gridCells[i]?.PetOccupiedRoot;
+                    if (occ == null) continue;
+                    var existing = occ.transform.Find("BossKillerRibbon");
+                    Image img;
+                    if (existing != null)
+                    {
+                        img = existing.GetComponent<Image>();
+                    }
+                    else
+                    {
+                        var go = new GameObject("BossKillerRibbon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                        go.transform.SetParent(occ.transform, false);
+                        var rt = go.GetComponent<RectTransform>();
+                        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 1f);
+                        rt.anchoredPosition = new Vector2(2f, 2f);
+                        rt.sizeDelta = new Vector2(60f, 51f);
+                        img = go.GetComponent<Image>();
+                        img.preserveAspect = true;
+                        img.raycastTarget = false;
+                    }
+                    if (img != null)
+                    {
+                        img.sprite = bossRibbonSprite;
+                        img.gameObject.SetActive(false);
+                    }
+                    gridBossRibbons[i] = img;
+                }
+            }
+
+            UpdateTopTacticsTabVisuals();
+            UpdateCandidateTabVisuals();
+        }
+
+        void SelectTacticsMode(bool bossMode)
+        {
+            if (bossTacticsMode == bossMode) return;
+            bossTacticsMode = bossMode;
+            candidateTab = bossMode ? 1 : 0;
+            var save = GameFlowManager.EnsureInstance().ActiveSave;
+            viewingFormationId = save != null ? save.GetActiveFormationId(bossTacticsMode) : "P";
+            selectedSlotOrder = -1;
+            selectedCandidateInstanceId = null;
+            currentPage = 0;
+            hasPowerBaseline = false;
+            Refresh();
+        }
+
+        void UpdateTopTacticsTabVisuals()
+        {
+            if (topArenaTabImage != null)
+            {
+                var sp = bossTacticsMode ? topTabArenaOff : topTabArenaOn;
+                if (sp != null) topArenaTabImage.sprite = sp;
+            }
+            if (topBossTabImage != null)
+            {
+                var sp = bossTacticsMode ? topTabBossOn : topTabBossOff;
+                if (sp != null) topBossTabImage.sprite = sp;
+            }
+        }
+
+        void SelectCandidateTab(int tab)
+        {
+            int next = tab == 1 ? 1 : 0;
+            if (candidateTab == next) return;
+            candidateTab = next;
+            currentPage = 0;
+            selectedCandidateInstanceId = null;
+            Refresh();
+        }
+
+        void UpdateCandidateTabVisuals()
+        {
+            bool bossMode = candidateTab == 1;
+            if (arenaTabImage != null)
+            {
+                var sp = bossMode ? tabArenaOff : tabArenaOn;
+                if (sp != null) arenaTabImage.sprite = sp;
+                arenaTabImage.rectTransform.sizeDelta = new Vector2(168f, bossMode ? 51f : 50f);
+            }
+            if (bossTabImage != null)
+            {
+                var sp = bossMode ? tabBossOn : tabBossOff;
+                if (sp != null) bossTabImage.sprite = sp;
+                bossTabImage.rectTransform.sizeDelta = new Vector2(168f, bossMode ? 50f : 51f);
+            }
+        }
+
+        static bool IsBossKillerPet(int unitId) =>
+            ClassicBossKillerIds.IsBossKiller(unitId, GameFlowManager.Instance?.FullUnitCatalog);
+
+        void ApplyClassicDropdownLayout()
+        {
+            if (panelRoot == null) return;
+            var optLayer = panelRoot.transform.Find("03_Modern_Optional");
+
+            void SetObjActive(string objName, bool active)
+            {
+                var tr = optLayer != null ? optLayer.Find(objName) : null;
+                if (tr != null) tr.gameObject.SetActive(active);
+            }
+
+            // Keep ONLY 2 dropdown pills on top above the 3x3 grid: 英雄 (left) and 契约兽 (right).
+            SetObjActive("Dropdown_Psychics", false);
+            SetObjActive("Dropdown_Transform", false);
+            SetObjActive("Dropdown_Ride", false);
+
+            if (optionalButtons != null)
+            {
+                foreach (var opt in optionalButtons)
+                {
+                    if (opt?.Button == null) continue;
+                    string n = opt.Button.gameObject.name;
+                    if (n is "Dropdown_Psychics" or "Dropdown_Transform" or "Dropdown_Ride")
+                        opt.Button.gameObject.SetActive(false);
+                }
+            }
+
+            var heroTr = optLayer != null ? optLayer.Find("Dropdown_Hero") as RectTransform : null;
+            if (heroTr != null)
+            {
+                heroTr.gameObject.SetActive(true);
+                heroTr.anchorMin = heroTr.anchorMax = heroTr.pivot = new Vector2(0f, 1f);
+                heroTr.anchoredPosition = new Vector2(488f, -163f);
+                heroTr.sizeDelta = new Vector2(221f, 56f);
+                var heroImg = heroTr.GetComponent<Image>();
+                var topSp = assetCache != null ? assetCache.LoadExternalSprite("ui/tactics/opt_hero_top.png") : null;
+                if (heroImg != null && topSp != null)
+                    heroImg.sprite = topSp;
+            }
+
+            var summonTr = optLayer != null ? optLayer.Find("Dropdown_Summon") as RectTransform : null;
+            if (summonTr != null)
+            {
+                summonTr.gameObject.SetActive(true);
+                summonTr.anchorMin = summonTr.anchorMax = summonTr.pivot = new Vector2(0f, 1f);
+                summonTr.anchoredPosition = new Vector2(743f, -163f);
+                summonTr.sizeDelta = new Vector2(221f, 56f);
+            }
+
+            // Center bottom FightPower/Speed cluster under the 3x3 grid (477..975, centerX = 726)
+            var fpBgTr = FindDescendant(panelRoot.transform, "FightPowerBg") as RectTransform;
+            if (fpBgTr != null)
+            {
+                fpBgTr.anchorMin = fpBgTr.anchorMax = fpBgTr.pivot = new Vector2(0f, 1f);
+                fpBgTr.anchoredPosition = new Vector2(BottomPowerBgX, -BottomPowerBgY);
+                fpBgTr.sizeDelta = new Vector2(476f, 132f);
+            }
+
+            // Attach official hover tooltip to '?' help button beside FightPower
+            var helpTr = optLayer != null ? optLayer.Find("Btn_PowerHelp") as RectTransform : null;
+            if (helpTr != null)
+            {
+                helpTr.anchorMin = helpTr.anchorMax = helpTr.pivot = new Vector2(0f, 1f);
+                helpTr.anchoredPosition = new Vector2(PowerHelpX, -PowerHelpY);
+                helpTr.sizeDelta = new Vector2(55f, 58f);
+            }
+            if (helpTr != null && helpTr.GetComponent<EventTrigger>() == null && assetCache != null)
+            {
+                hoverTooltip ??= new ItemHoverTooltip(panelRoot.GetComponent<RectTransform>(), assetCache);
+                var trig = helpTr.gameObject.AddComponent<EventTrigger>();
+                var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+                enter.callback.AddListener(_ =>
+                {
+                    string body = "全员战斗力 = 精灵战斗力 + 英雄技战斗力加成 + 阵型战斗力加成";
+                    if (lastPreviewTeam != null)
+                    {
+                        int personal = lastPreviewTeam.Members.Sum(m => m.Power);
+                        int heroInc = lastPreviewTeam.Members.Sum(m => m.HeroIncrement);
+                        int lv = lastPreviewTeam.FormationLevel;
+                        body = $"精灵个人战力：{personal}\n英雄技战力加成：{heroInc}\n阵型战力加成（{lv}级 +{lv}%）：{lastPreviewTeam.FormationPowerBonus}\n\n{body}";
+                    }
+                    hoverTooltip?.Show(helpTr, "全员战斗力", $"当前全员战斗力：{powerTarget}", body, 420f);
+                });
+                var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+                exit.callback.AddListener(_ => hoverTooltip?.Hide());
+                trig.triggers.Add(enter);
+                trig.triggers.Add(exit);
+            }
+        }
+
+        static void AttachDragRelay(GameObject go, Action<PointerEventData> onBegin,
+            Action<PointerEventData> onDrag, Action<PointerEventData> onEnd)
+        {
+            var relay = go.GetComponent<TacticsDragRelay>() ?? go.AddComponent<TacticsDragRelay>();
+            relay.OnBegin = onBegin;
+            relay.OnMove = onDrag;
+            relay.OnEnd = onEnd;
+        }
+
+        sealed class TacticsDragRelay : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
+        {
+            internal Action<PointerEventData> OnBegin, OnMove, OnEnd;
+            public void OnBeginDrag(PointerEventData e) => OnBegin?.Invoke(e);
+            public void OnDrag(PointerEventData e) => OnMove?.Invoke(e);
+            public void OnEndDrag(PointerEventData e) => OnEnd?.Invoke(e);
         }
 
         void EnsureSetActiveFormationUi()
@@ -373,22 +753,79 @@ namespace Aoqi.Runtime.UI
             ? toastText.transform.parent.gameObject
             : toastText != null ? toastText.gameObject : null;
 
-        void Update()
+        void HideLegacyToastBanner()
         {
             var container = ToastContainer;
-            if (container != null && container.activeSelf && Time.unscaledTime > toastExpireTime)
+            if (container != null && container.activeSelf)
                 container.SetActive(false);
         }
 
-        public void Open()
+        void Update()
+        {
+            if (!IsOpen) return;
+            if (powerAnimElapsed < PowerAnimDuration)
+            {
+                powerAnimElapsed = Mathf.Min(PowerAnimDuration, powerAnimElapsed + Time.unscaledDeltaTime);
+                int cur = Mathf.RoundToInt(Mathf.Lerp(powerAnimStart, powerTarget, powerAnimElapsed / PowerAnimDuration));
+                if (cur != powerDisplayed)
+                {
+                    powerDisplayed = cur;
+                    RenderBitmapNumber(powerDigitImages, powerDigitSprites, cur, PowerDigitsStartX, PowerDigitsStartY, 0f, 34f);
+                }
+            }
+            powerEft?.Tick(Time.unscaledDeltaTime);
+
+            if (gridCells == null) return;
+            bool guideTargets = isDragging || !string.IsNullOrEmpty(selectedCandidateInstanceId) || selectedSlotOrder >= 0;
+            if (!guideTargets) return;
+            var save = GameFlowManager.Instance?.ActiveSave;
+            if (save == null) return;
+            string viewFid = CurrentViewingFormationId(save);
+            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5.2f);
+            var softGlow = Color.Lerp(Color.white, new Color(1f, 0.94f, 0.68f, 1f), 0.35f + 0.40f * pulse);
+            var hoverGlow = new Color(1f, 0.96f, 0.58f, 1f);
+            foreach (var cell in gridCells)
+            {
+                if (cell?.TileBg == null) continue;
+                int order = FindSlotOrderForScreenPos(viewFid, cell.Row, cell.ScreenCol);
+                if (order < 0) continue;
+                if (isDragging && order == dragHoverOrder)
+                    cell.TileBg.color = hoverGlow;
+                else if (isDragging && dragFromGrid && order == dragSourceOrder)
+                    cell.TileBg.color = new Color(0.78f, 0.82f, 0.88f, 1f);
+                else if (!isDragging && selectedSlotOrder == order)
+                    cell.TileBg.color = Color.white;
+                else
+                    cell.TileBg.color = softGlow;
+            }
+        }
+
+        void OnDisable()
+        {
+            CancelDrag();
+            powerEft?.Stop();
+            hoverTooltip?.Hide();
+        }
+
+        public void Open() => Open(false);
+
+        public void Open(bool initialBossTactics)
         {
             if (panelRoot == null) return;
             EnsureBound();
+            ApplyClassicDropdownLayout();
+            HideLegacyToastBanner();
+            CancelDrag();
+            hasPowerBaseline = false;
+            powerEft?.Stop();
+            hoverTooltip?.Hide();
             var flow = GameFlowManager.EnsureInstance();
             flow.EnsureDefaultDevSave();
-            viewingFormationId = flow.ActiveSave?.Tactics?.ActiveFormationId ?? "P";
+            bossTacticsMode = initialBossTactics;
+            viewingFormationId = flow.ActiveSave?.GetActiveFormationId(bossTacticsMode) ?? "P";
             selectedSlotOrder = -1;
             selectedCandidateInstanceId = null;
+            candidateTab = bossTacticsMode ? 1 : 0;
             currentPage = 0;
             panelRoot.SetActive(true);
             EnsureV1Rules();
@@ -412,17 +849,20 @@ namespace Aoqi.Runtime.UI
             go.transform.SetParent(parent, false);
             var rt = go.GetComponent<RectTransform>();
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = new Vector2(605f, -1016f);
-            rt.sizeDelta = new Vector2(476f, 96f);
+            rt.anchoredPosition = new Vector2(361f, -1002f);
+            rt.sizeDelta = new Vector2(730f, 44f);
             var label = go.GetComponent<TextMeshProUGUI>();
             label.font = toastText != null ? toastText.font
                 : (formationButtons != null && formationButtons.Length > 0 ? formationButtons[0]?.TitleText?.font : null);
             label.alignment = TextAlignmentOptions.Center;
-            label.color = new Color32(10, 42, 97, 255);
+            label.color = new Color32(75, 38, 6, 255);
             label.raycastTarget = false;
+            label.enableWordWrapping = false;
+            label.overflowMode = TextOverflowModes.Overflow;
             label.enableAutoSizing = true;
-            label.fontSizeMin = 12;
-            label.fontSizeMax = 22;
+            label.fontSizeMin = 12f;
+            label.fontSizeMax = 17f;
+            label.lineSpacing = 4f;
             label.text = "";
             v1Info = label;
             v1InfoGo = go;
@@ -433,35 +873,17 @@ namespace Aoqi.Runtime.UI
             EnsureV1Rules();
             var flow = GameFlowManager.Instance;
             if (v1Rules == null || save == null || flow?.FullUnitCatalog == null) return null;
-            try { return BattleSaveBridge.BuildPreviewTeamV1(save, flow.FullUnitCatalog, v1Rules, fid); }
+            try { return BattleSaveBridge.BuildPreviewTeamV1(save, flow.FullUnitCatalog, v1Rules, fid, bossTacticsMode); }
             catch (Exception e) { Debug.LogWarning($"[Tactics] v1 preview failed: {e.Message}"); return null; }
-        }
-
-        (int power, int speed) TeamScore(PlayerSaveProfile save, string fid)
-        {
-            var team = PreviewTeam(save, fid);
-            if (team != null) return (team.Power, team.Members.Sum(m => m.Panel[7]));
-            int p = 0, s = 0;
-            foreach (var (_, pet) in save.GetDeployedPets(fid))
-            {
-                p += PetAssetCache.ComputeCombatPower(pet);
-                s += PetAssetCache.ComputeSpeed(pet);
-            }
-            return (p, s);
-        }
-
-        void ToastWithDelta(string msg, (int power, int speed) before, PlayerSaveProfile save, string fid)
-        {
-            var after = TeamScore(save, fid);
-            int dp = after.power - before.power, ds = after.speed - before.speed;
-            ShowToast($"{msg}（战力 {dp:+0;-0;0}，速度 {ds:+0;-0;0}）");
         }
 
         string V1BonusText(string fid) => v1Rules != null ? BattleSaveBridge.FormationBonusText(v1Rules, fid) : null;
 
         void OnDestroy()
         {
+            powerEft?.Dispose();
             if (v1InfoGo != null) Destroy(v1InfoGo);
+            if (dragGhostGo != null) Destroy(dragGhostGo);
         }
 
         public void Close()
@@ -472,7 +894,163 @@ namespace Aoqi.Runtime.UI
 
         void CloseSilent()
         {
+            CancelDrag();
+            powerEft?.Stop();
+            hoverTooltip?.Hide();
             if (panelRoot != null) panelRoot.SetActive(false);
+        }
+
+        void EnsureDragGhost()
+        {
+            if (dragGhostGo != null || panelRoot == null) return;
+            dragGhostGo = new GameObject("DragPetGhost", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            dragGhostGo.transform.SetParent(panelRoot.transform, false);
+            dragGhostRt = dragGhostGo.GetComponent<RectTransform>();
+            dragGhostRt.sizeDelta = new Vector2(114f, 114f);
+            dragGhostImg = dragGhostGo.GetComponent<Image>();
+            dragGhostImg.preserveAspect = true;
+            dragGhostImg.raycastTarget = false;
+            dragGhostImg.color = new Color(1f, 1f, 1f, 0.88f);
+            dragGhostGo.SetActive(false);
+        }
+
+        void BeginCandidateDrag(int localIdx, PointerEventData e)
+        {
+            int idx = currentPage * CandidatesPerPage + localIdx;
+            if (idx < 0 || idx >= bagCandidates.Count) return;
+            var pet = bagCandidates[idx];
+            if (pet == null) return;
+            StartDragVisual(pet, fromGrid: false, sourceOrder: -1, e);
+        }
+
+        void BeginGridDrag(int row, int screenCol, PointerEventData e)
+        {
+            var save = GameFlowManager.Instance?.ActiveSave;
+            if (save == null) return;
+            string viewFid = CurrentViewingFormationId(save);
+            int order = FindSlotOrderForScreenPos(viewFid, row, screenCol);
+            if (order < 0) return;
+            var pet = save.FindPet(save.GetFormationSlots(viewFid, bossTacticsMode)[order]);
+            if (pet == null || !PlayerSaveProfile.IsActiveBagZone(pet.StorageZone)) return;
+            StartDragVisual(pet, fromGrid: true, sourceOrder: order, e);
+        }
+
+        void StartDragVisual(OwnedPetInstance pet, bool fromGrid, int sourceOrder, PointerEventData e)
+        {
+            EnsureDragGhost();
+            if (dragGhostGo == null) return;
+            var av = assetCache != null
+                ? (pet.CurrentHp <= 0 ? assetCache.GetGrayAvatar(pet.UnitId) : assetCache.GetAvatar(pet.UnitId))
+                : null;
+            if (av == null) return;
+            isDragging = true;
+            dragFromGrid = fromGrid;
+            dragSourceOrder = sourceOrder;
+            dragPetInstanceId = pet.InstanceId;
+            dragHoverOrder = -1;
+            selectedSlotOrder = -1;
+            selectedCandidateInstanceId = null;
+            dragGhostImg.sprite = av;
+            dragGhostRt.SetAsLastSibling();
+            dragGhostGo.SetActive(true);
+            Refresh();
+            UpdateDrag(e);
+        }
+
+        void UpdateDrag(PointerEventData e)
+        {
+            if (!isDragging || dragGhostRt == null || panelRoot == null) return;
+            var rootRt = panelRoot.transform as RectTransform;
+            if (rootRt != null && RectTransformUtility.ScreenPointToLocalPointInRectangle(rootRt, e.position, e.pressEventCamera, out var localPt))
+                dragGhostRt.localPosition = new Vector3(localPt.x, localPt.y, 0f);
+
+            int nextHover = HitTestActiveGridOrder(e);
+            if (nextHover != dragHoverOrder)
+            {
+                dragHoverOrder = nextHover;
+                UpdateDragSelectionBorders();
+            }
+        }
+
+        void EndDrag(PointerEventData e)
+        {
+            if (!isDragging) return;
+            suppressClickFrame = Time.frameCount;
+            bool fromGrid = dragFromGrid;
+            int sourceOrder = dragSourceOrder;
+            string petId = dragPetInstanceId;
+            int targetOrder = HitTestActiveGridOrder(e);
+            CancelDrag();
+
+            var flow = GameFlowManager.EnsureInstance();
+            var save = flow.ActiveSave;
+            if (save == null) return;
+            string viewFid = CurrentViewingFormationId(save);
+
+            if (targetOrder >= 0)
+            {
+                if (fromGrid)
+                {
+                    if (sourceOrder >= 0 && targetOrder != sourceOrder)
+                    {
+                        save.SwapFormationSlots(sourceOrder, targetOrder, viewFid, bossTacticsMode);
+                        flow.SaveActive();
+                    }
+                }
+                else if (!string.IsNullOrEmpty(petId))
+                {
+                    if (save.DeployPetToSlot(petId, targetOrder, viewFid, bossTacticsMode))
+                        flow.SaveActive();
+                }
+            }
+            else if (fromGrid && sourceOrder >= 0)
+            {
+                // Dragging a deployed pet outside the 3x3 grid undeploys it cleanly (official Flash behavior).
+                if (save.UndeploySlot(sourceOrder, viewFid, bossTacticsMode))
+                    flow.SaveActive();
+            }
+
+            Refresh();
+        }
+
+        void CancelDrag()
+        {
+            isDragging = false;
+            dragFromGrid = false;
+            dragSourceOrder = -1;
+            dragPetInstanceId = null;
+            dragHoverOrder = -1;
+            if (dragGhostGo != null) dragGhostGo.SetActive(false);
+        }
+
+        int HitTestActiveGridOrder(PointerEventData e)
+        {
+            var save = GameFlowManager.Instance?.ActiveSave;
+            if (save == null || gridCells == null) return -1;
+            string viewFid = CurrentViewingFormationId(save);
+            foreach (var cell in gridCells)
+            {
+                if (cell?.Button == null) continue;
+                int order = FindSlotOrderForScreenPos(viewFid, cell.Row, cell.ScreenCol);
+                if (order < 0) continue;
+                var rt = cell.Button.GetComponent<RectTransform>();
+                if (rt != null && RectTransformUtility.RectangleContainsScreenPoint(rt, e.position, e.pressEventCamera))
+                    return order;
+            }
+            return -1;
+        }
+
+        void UpdateDragSelectionBorders()
+        {
+            var save = GameFlowManager.Instance?.ActiveSave;
+            if (save == null || gridCells == null) return;
+            string viewFid = CurrentViewingFormationId(save);
+            foreach (var cell in gridCells)
+            {
+                if (cell?.SelectionBorder == null) continue;
+                int order = FindSlotOrderForScreenPos(viewFid, cell.Row, cell.ScreenCol);
+                cell.SelectionBorder.enabled = order >= 0 && order == dragHoverOrder;
+            }
         }
 
         void ChangePage(int delta)
@@ -486,7 +1064,7 @@ namespace Aoqi.Runtime.UI
         string CurrentViewingFormationId(PlayerSaveProfile save)
         {
             if (string.IsNullOrWhiteSpace(viewingFormationId))
-                viewingFormationId = save?.Tactics?.ActiveFormationId ?? "P";
+                viewingFormationId = save?.GetActiveFormationId(bossTacticsMode) ?? "P";
             return viewingFormationId;
         }
 
@@ -513,11 +1091,6 @@ namespace Aoqi.Runtime.UI
             selectedSlotOrder = -1;
             selectedCandidateInstanceId = null;
             Refresh();
-            bool isBattleActive = string.Equals(save.Tactics.ActiveFormationId, fb.FormationId, StringComparison.Ordinal);
-            string bonus = V1BonusText(fb.FormationId) ?? fb.BonusText;
-            ShowToast(isBattleActive
-                ? $"正在查看当前出战阵型【{fb.DisplayName}】（{bonus}）"
-                : $"已切换到【{fb.DisplayName}】（{bonus}），可自由布阵保存；点击「设为出战阵型」即可用于战斗。");
         }
 
         void OnSetActiveFormationClicked()
@@ -527,15 +1100,10 @@ namespace Aoqi.Runtime.UI
             if (save == null) return;
             string fid = CurrentViewingFormationId(save);
             save.UnlockFormation(fid);
-            if (save.SetFormation(fid))
+            if (save.SetFormation(fid, bossTacticsMode))
             {
                 flow.SaveActive();
                 Refresh();
-                string name = GetFormationDisplayName(fid);
-                int count = save.GetDeployedPets(fid).Count;
-                ShowToast(count > 0
-                    ? $"已将【{name}】设为当前出战阵型（已上阵 {count} 只精灵）！"
-                    : $"已将【{name}】设为当前出战阵型（当前尚未放入精灵，请布阵后再进入战斗）。");
             }
         }
 
@@ -556,24 +1124,23 @@ namespace Aoqi.Runtime.UI
 
         void OnGridCellClicked(int row, int screenCol)
         {
+            if (isDragging || suppressClickFrame == Time.frameCount) return;
             var flow = GameFlowManager.EnsureInstance();
             var save = flow.ActiveSave;
             if (save == null) return;
 
             string viewFid = CurrentViewingFormationId(save);
-            var before = TeamScore(save, viewFid);
             int order = FindSlotOrderForScreenPos(viewFid, row, screenCol);
             if (order < 0) return;
 
-            var slots = save.GetFormationSlots(viewFid);
+            var slots = save.GetFormationSlots(viewFid, bossTacticsMode);
             string occupant = slots[order];
 
             // Case 1: User already picked a candidate pet on the right -> place/replace/swap into this grid cell!
             if (!string.IsNullOrEmpty(selectedCandidateInstanceId))
             {
                 var chosenPet = save.FindPet(selectedCandidateInstanceId);
-                string chosenName = PetAssetCache.GetPetName(chosenPet);
-                if (chosenPet == null || chosenPet.StorageZone != PetStorageZone.Bag)
+                if (chosenPet == null || !PlayerSaveProfile.IsActiveBagZone(chosenPet.StorageZone))
                 {
                     selectedCandidateInstanceId = null;
                     Refresh();
@@ -583,26 +1150,20 @@ namespace Aoqi.Runtime.UI
                 // Clicking the exact same cell where this chosen pet already stands -> undeploy it cleanly
                 if (string.Equals(occupant, selectedCandidateInstanceId, StringComparison.Ordinal))
                 {
-                    save.UndeploySlot(order, viewFid);
+                    save.UndeploySlot(order, viewFid, bossTacticsMode);
                     flow.SaveActive();
                     selectedCandidateInstanceId = null;
                     selectedSlotOrder = -1;
                     Refresh();
-                    ToastWithDelta($"已将【{chosenName}】从 {order + 1} 号位下阵。", before, save, viewFid);
                     return;
                 }
 
-                bool hadOccupant = !string.IsNullOrEmpty(occupant);
-                string prevName = hadOccupant ? PetAssetCache.GetPetName(save.FindPet(occupant)) : "";
-                if (save.DeployPetToSlot(selectedCandidateInstanceId, order, viewFid))
+                if (save.DeployPetToSlot(selectedCandidateInstanceId, order, viewFid, bossTacticsMode))
                 {
                     flow.SaveActive();
                     selectedCandidateInstanceId = null;
                     selectedSlotOrder = -1;
                     Refresh();
-                    ToastWithDelta(hadOccupant
-                        ? $"已将【{chosenName}】放入 {order + 1} 号位（替换【{prevName}】）！"
-                        : $"【{chosenName}】已上阵至 {order + 1} 号位！", before, save, viewFid);
                 }
                 return;
             }
@@ -613,11 +1174,10 @@ namespace Aoqi.Runtime.UI
                 string prevOccupant = slots[selectedSlotOrder];
                 if (!string.IsNullOrEmpty(prevOccupant) || !string.IsNullOrEmpty(occupant))
                 {
-                    save.SwapFormationSlots(selectedSlotOrder, order, viewFid);
+                    save.SwapFormationSlots(selectedSlotOrder, order, viewFid, bossTacticsMode);
                     flow.SaveActive();
                     selectedSlotOrder = -1;
                     Refresh();
-                    ToastWithDelta($"已交换至 {order + 1} 号位！", before, save, viewFid);
                     return;
                 }
             }
@@ -627,18 +1187,11 @@ namespace Aoqi.Runtime.UI
             {
                 if (!string.IsNullOrEmpty(occupant))
                 {
-                    var pet = save.FindPet(occupant);
-                    save.UndeploySlot(order, viewFid);
+                    save.UndeploySlot(order, viewFid, bossTacticsMode);
                     flow.SaveActive();
-                    selectedSlotOrder = -1;
-                    Refresh();
-                    ToastWithDelta($"已将【{PetAssetCache.GetPetName(pet)}】从 {order + 1} 号位下阵。", before, save, viewFid);
                 }
-                else
-                {
-                    selectedSlotOrder = -1;
-                    Refresh();
-                }
+                selectedSlotOrder = -1;
+                Refresh();
                 return;
             }
 
@@ -646,29 +1199,19 @@ namespace Aoqi.Runtime.UI
             selectedSlotOrder = order;
             selectedCandidateInstanceId = null;
             Refresh();
-            ShowToast(!string.IsNullOrEmpty(occupant)
-                ? $"已选中 {order + 1} 号位【{PetAssetCache.GetPetName(save.FindPet(occupant))}】：点其他阵位可换位，再点一次下阵，或点右侧精灵替换。"
-                : $"已选中空闲 {order + 1} 号位：请点击右侧精灵放入此位置。");
         }
 
         void OnCandidateClicked(int localIdx)
         {
+            if (isDragging || suppressClickFrame == Time.frameCount) return;
             int idx = currentPage * CandidatesPerPage + localIdx;
-            if (idx < 0 || idx >= bagCandidates.Count)
-            {
-                // Empty slot (e.g. VIP 1/2 placeholder on bottom row)
-                if (localIdx >= 12)
-                    ShowToast("背包基础容量为 12 只，底行 4 格为官方 VIP 扩展槽位占位。");
-                return;
-            }
+            if (idx < 0 || idx >= bagCandidates.Count) return;
 
             var flow = GameFlowManager.EnsureInstance();
             var save = flow.ActiveSave;
             string viewFid = CurrentViewingFormationId(save);
-            var before = TeamScore(save, viewFid);
-            var slots = save.GetFormationSlots(viewFid);
+            var slots = save.GetFormationSlots(viewFid, bossTacticsMode);
             var pet = bagCandidates[idx];
-            string name = PetAssetCache.GetPetName(pet);
 
             // If user ALREADY picked a grid cell first -> place this pet directly into that chosen grid cell!
             if (selectedSlotOrder >= 0)
@@ -677,43 +1220,35 @@ namespace Aoqi.Runtime.UI
                 string existingId = slots[targetSlot];
                 if (string.Equals(existingId, pet.InstanceId, StringComparison.Ordinal))
                 {
-                    save.UndeploySlot(targetSlot, viewFid);
+                    save.UndeploySlot(targetSlot, viewFid, bossTacticsMode);
                     flow.SaveActive();
                     selectedSlotOrder = -1;
                     selectedCandidateInstanceId = null;
                     Refresh();
-                    ToastWithDelta($"已将【{name}】从 {targetSlot + 1} 号位下阵。", before, save, viewFid);
                     return;
                 }
 
-                if (save.DeployPetToSlot(pet.InstanceId, targetSlot, viewFid))
+                if (save.DeployPetToSlot(pet.InstanceId, targetSlot, viewFid, bossTacticsMode))
                 {
                     flow.SaveActive();
                     selectedSlotOrder = -1;
                     selectedCandidateInstanceId = null;
                     Refresh();
-                    ToastWithDelta($"【{name}】已上阵至 {targetSlot + 1} 号位！", before, save, viewFid);
                 }
                 return;
             }
 
             // Standard click-to-select -> click-to-place workflow:
-            // Clicking the same selected candidate cancels selection; otherwise highlights this pet for placement.
             if (string.Equals(selectedCandidateInstanceId, pet.InstanceId, StringComparison.Ordinal))
             {
                 selectedCandidateInstanceId = null;
                 Refresh();
-                ShowToast($"已取消选中【{name}】。");
                 return;
             }
 
             selectedCandidateInstanceId = pet.InstanceId;
             selectedSlotOrder = -1;
             Refresh();
-            int curSlot = save.GetDeployedSlotIndex(pet.InstanceId, viewFid);
-            ShowToast(curSlot >= 0
-                ? $"已选中【{name}】（当前在 {curSlot + 1} 号位）：点击阵内任意格可换位，点它自己所在格可下阵。"
-                : $"已选中【{name}】：请点击左侧 3×3 阵型中的任意位置（空格或已有精灵）放上去！");
         }
 
         void OnSortCandidatesClicked()
@@ -722,24 +1257,24 @@ namespace Aoqi.Runtime.UI
             currentPage = 0;
             selectedCandidateInstanceId = null;
             Refresh();
-            string label = candidateSortMode == 0 ? "默认顺序" : candidateSortMode == 1 ? "战力降序" : "等级降序";
-            ShowToast($"右侧候选精灵已按【{label}】排序");
         }
 
         void OnAutoDeployClicked()
         {
             var flow = GameFlowManager.EnsureInstance();
             var save = flow.ActiveSave;
-            var bag = save.GetBagPets();
+            bool bossMode = candidateTab == 1;
+            var bag = bossMode ? save.GetBossBagPets() : save.GetBagPets();
             if (bag.Count == 0)
             {
-                ShowToast("精灵背包为空，请先从精灵仓库放入精灵！");
+                ShowNotice(bossMode
+                    ? "BOSS克星专属背包为空，请先获取或从精灵仓库放入 BOSS克星 精灵！"
+                    : "精灵背包为空，请先从精灵仓库放入精灵！");
                 return;
             }
 
             string viewFid = CurrentViewingFormationId(save);
-            var before = TeamScore(save, viewFid);
-            save.ClearFormationSlots(viewFid);
+            save.ClearFormationSlots(viewFid, bossTacticsMode);
 
             var ranked = bag
                 .OrderByDescending(p => p.CurrentHp > 0 ? 1 : 0)
@@ -748,27 +1283,30 @@ namespace Aoqi.Runtime.UI
                 .ToList();
 
             for (int i = 0; i < ranked.Count; i++)
-                save.DeployPetToSlot(ranked[i].InstanceId, i, viewFid);
+                save.DeployPetToSlot(ranked[i].InstanceId, i, viewFid, bossTacticsMode);
 
             flow.SaveActive();
             selectedSlotOrder = -1;
             selectedCandidateInstanceId = null;
             Refresh();
-            ToastWithDelta($"【{GetFormationDisplayName(viewFid)}】一键布阵完成！已按战力上阵 {ranked.Count} 只背包精灵。", before, save, viewFid);
         }
 
         public void Refresh()
         {
+            HideLegacyToastBanner();
+            UpdateTopTacticsTabVisuals();
+            UpdateCandidateTabVisuals();
             var flow = GameFlowManager.EnsureInstance();
             flow.EnsureDefaultDevSave();
             var save = flow.ActiveSave;
-            string activeFid = save.Tactics.ActiveFormationId;
+            string activeFid = save.GetActiveFormationId(bossTacticsMode);
             string viewFid = CurrentViewingFormationId(save);
-            var viewSlots = save.GetFormationSlots(viewFid);
+            var viewSlots = save.GetFormationSlots(viewFid, bossTacticsMode);
 
-            // 1. v1 team scoring (personal power + hero increment) rendered as official bitmap digits;
+            // 1. v1 team scoring (personal power + hero increment + formation level bonus) rendered as official bitmap digits;
             //    falls back to the classic sums when the formation is not v1-eligible.
             var team = PreviewTeam(save, viewFid);
+            lastPreviewTeam = team;
             int totalPower, totalSpeed;
             if (team != null)
             {
@@ -779,20 +1317,22 @@ namespace Aoqi.Runtime.UI
             {
                 totalPower = 0;
                 totalSpeed = 0;
-                foreach (var (_, pet) in save.GetDeployedPets(viewFid))
+                foreach (var (_, pet) in save.GetDeployedPets(viewFid, bossTacticsMode))
                 {
                     totalPower += PetAssetCache.ComputeCombatPower(pet);
                     totalSpeed += PetAssetCache.ComputeSpeed(pet);
                 }
+                totalPower = PetStatCalculatorV1.ApplyFormationLevelPower(totalPower, save.GetFormationLevel(viewFid));
             }
-            RenderBitmapNumber(powerDigitImages, powerDigitSprites, totalPower);
-            RenderBitmapNumber(speedDigitImages, speedDigitSprites, totalSpeed);
+            UpdateFightPowerDisplay(totalPower);
+            RenderBitmapNumber(speedDigitImages, speedDigitSprites, totalSpeed, SpeedDigitsStartX, SpeedDigitsStartY, -5f, 35f);
             if (v1Info != null)
             {
                 if (team != null)
                 {
                     int personal = team.Members.Sum(m => m.Power);
                     int hero = team.Members.Sum(m => m.HeroIncrement);
+                    int formBonus = team.FormationPowerBonus;
                     string leaderName = team.Leader != null ? PetAssetCache.GetPetName(save.FindPet(team.Leader)) : "无";
                     string heroName = "未激活";
                     if (team.HeroId != 0 && team.Leader != null)
@@ -802,7 +1342,7 @@ namespace Aoqi.Runtime.UI
                         var def = catalog != null && catalog.ContainsKey(captainId) ? catalog[captainId].HeroSkill : null;
                         heroName = def?.Name ?? ("英雄技" + team.HeroId);
                     }
-                    v1Info.text = $"个人战力和 {personal} + 英雄技增量 {hero} = 阵容总战力 {totalPower}\n队长【{leaderName}】 · 英雄技【{heroName}】";
+                    v1Info.text = $"个人战力和 {personal} + 英雄技增量 {hero} + 阵型({team.FormationLevel}级) {formBonus} = <b>阵容总战力 {totalPower}</b>\n<color=#6B3A0E>队长：{leaderName}   ·   英雄技：{heroName}</color>";
                     v1InfoGo.SetActive(true);
                 }
                 else
@@ -858,12 +1398,13 @@ namespace Aoqi.Runtime.UI
                     {
                         fb.TitleText.text = fb.DisplayName;
                         fb.TitleText.color = isCur ? Color.white : new Color(0x4D / 255f, 0x3C / 255f, 0x3C / 255f, 1f);
-                        // Selected bar has title raised to make room for bonus subtitle below
                         var rt = fb.TitleText.rectTransform;
-                        rt.anchoredPosition = isCur ? new Vector2(88f, -4f) : new Vector2(88f, -18f);
+                        rt.anchoredPosition = isCur ? new Vector2(88f, -6f) : new Vector2(88f, -18f);
+                        rt.sizeDelta = new Vector2(174f, isCur ? 30f : 34f);
                     }
                     if (fb.SubtitleText != null)
                     {
+                        fb.SubtitleText.enableWordWrapping = false;
                         fb.SubtitleText.text = V1BonusText(fb.FormationId) ?? fb.BonusText;
                     }
                     if (fb.SubtitleRoot != null)
@@ -880,8 +1421,9 @@ namespace Aoqi.Runtime.UI
             // 3. Center 3x3 right-facing tactical grid (shows viewed formation's saved slots)
             if (gridCells != null)
             {
-                foreach (var cell in gridCells)
+                for (int gi = 0; gi < gridCells.Length; gi++)
                 {
+                    var cell = gridCells[gi];
                     if (cell == null) continue;
                     int order = FindSlotOrderForScreenPos(viewFid, cell.Row, cell.ScreenCol);
                     bool active = order >= 0;
@@ -903,7 +1445,7 @@ namespace Aoqi.Runtime.UI
 
                     string occupantId = viewSlots[order];
                     var pet = save.FindPet(occupantId);
-                    bool hasPet = pet != null && pet.StorageZone == PetStorageZone.Bag;
+                    bool hasPet = pet != null && PlayerSaveProfile.IsActiveBagZone(pet.StorageZone);
 
                     if (cell.SelectionBorder != null) cell.SelectionBorder.enabled = (selectedSlotOrder == order);
 
@@ -931,6 +1473,14 @@ namespace Aoqi.Runtime.UI
                         {
                             cell.LevelText.text = pet.CurrentHp <= 0 ? $"lv{pet.Level}(伤)" : $"lv{pet.Level}";
                         }
+                        var ribbon = gridBossRibbons != null && gi < gridBossRibbons.Length ? gridBossRibbons[gi] : null;
+                        if (ribbon != null)
+                        {
+                            bool showRibbon = bossRibbonSprite != null && IsBossKillerPet(pet.UnitId);
+                            if (showRibbon) ribbon.sprite = bossRibbonSprite;
+                            ribbon.gameObject.SetActive(showRibbon);
+                            if (showRibbon) ribbon.transform.SetAsLastSibling();
+                        }
                     }
                     else
                     {
@@ -948,9 +1498,10 @@ namespace Aoqi.Runtime.UI
                 }
             }
 
-            // 4. Right 4x4 candidate list (strictly Bag pets only!)
+            // 4. Right 4x4 candidate list (Arena Bag vs dedicated BOSS克星 Bag)
+            bool bossMode = candidateTab == 1;
             bagCandidates.Clear();
-            bagCandidates.AddRange(save.GetBagPets());
+            bagCandidates.AddRange(bossMode ? save.GetBossBagPets() : save.GetBagPets());
             if (candidateSortMode == 1)
                 bagCandidates.Sort((a, b) => PetAssetCache.ComputeCombatPower(b).CompareTo(PetAssetCache.ComputeCombatPower(a)));
             else if (candidateSortMode == 2)
@@ -968,6 +1519,7 @@ namespace Aoqi.Runtime.UI
                     if (s == null) continue;
                     int idx = currentPage * CandidatesPerPage + i;
                     bool hasPet = idx < bagCandidates.Count;
+                    if (s.Button != null) s.Button.interactable = hasPet;
                     if (hasPet)
                     {
                         var pet = bagCandidates[idx];
@@ -988,11 +1540,9 @@ namespace Aoqi.Runtime.UI
                             if (s.AttrRingImage != null) s.AttrRingImage.enabled = elSp != null;
                         }
                         if (s.LevelText != null) s.LevelText.text = $"lv{pet.Level}";
-                        if (s.DeployedBadge != null) s.DeployedBadge.SetActive(save.IsPetDeployed(pet.InstanceId, viewFid));
+                        if (s.DeployedBadge != null) s.DeployedBadge.SetActive(save.IsPetDeployed(pet.InstanceId, viewFid, bossTacticsMode));
                         if (s.SelectionBorder != null)
                             s.SelectionBorder.enabled = string.Equals(selectedCandidateInstanceId, pet.InstanceId, StringComparison.Ordinal);
-                        if (s.VipPlaceholderObject != null) s.VipPlaceholderObject.SetActive(false);
-                        if (s.Button != null) s.Button.interactable = true;
                     }
                     else
                     {
@@ -1002,9 +1552,6 @@ namespace Aoqi.Runtime.UI
                         if (s.LevelText != null) s.LevelText.text = "";
                         if (s.DeployedBadge != null) s.DeployedBadge.SetActive(false);
                         if (s.SelectionBorder != null) s.SelectionBorder.enabled = false;
-                        bool showVipPlaceholder = currentPage == 0 && i >= 12 && s.VipPlaceholderObject != null;
-                        if (s.VipPlaceholderObject != null) s.VipPlaceholderObject.SetActive(showVipPlaceholder);
-                        if (s.Button != null) s.Button.interactable = showVipPlaceholder;
                     }
                 }
             }
@@ -1019,14 +1566,63 @@ namespace Aoqi.Runtime.UI
             return idx >= 0 && idx < elementIconSprites.Length ? elementIconSprites[idx] : null;
         }
 
-        static void RenderBitmapNumber(Image[] slots, Sprite[] digits0To9, int value)
+        void UpdateFightPowerDisplay(int totalPower)
+        {
+            int clamped = Math.Max(0, totalPower);
+            if (!hasPowerBaseline)
+            {
+                hasPowerBaseline = true;
+                powerTarget = powerAnimStart = powerDisplayed = clamped;
+                powerAnimElapsed = PowerAnimDuration;
+                RenderBitmapNumber(powerDigitImages, powerDigitSprites, clamped, PowerDigitsStartX, PowerDigitsStartY, 0f, 34f);
+                return;
+            }
+            if (clamped != powerTarget)
+            {
+                bool isUp = clamped > powerTarget;
+                powerAnimStart = powerDisplayed;
+                powerTarget = clamped;
+                powerAnimElapsed = 0f;
+                if (panelRoot != null && assetCache != null)
+                {
+                    powerEft ??= new FightPowerEffectPlayer(assetCache);
+                    int maxSlots = powerDigitImages != null && powerDigitImages.Length > 0 ? powerDigitImages.Length : 6;
+                    float width = MeasureProportionalNumberWidth(powerDigitSprites, clamped, maxSlots, 0f, 34f);
+                    float anchorX = PowerDigitsStartX + width;
+                    float anchorY = PowerDigitsStartY + DigitSlotHeight * 0.5f;
+                    powerEft.Play(isUp, panelRoot.GetComponent<RectTransform>(), anchorX, anchorY);
+                }
+                return;
+            }
+            if (powerAnimElapsed >= PowerAnimDuration)
+                RenderBitmapNumber(powerDigitImages, powerDigitSprites, powerTarget, PowerDigitsStartX, PowerDigitsStartY, 0f, 34f);
+        }
+
+        static float MeasureProportionalNumberWidth(Sprite[] digits0To9, int value, int maxSlots, float spacing, float fallbackStepX)
+        {
+            string s = Math.Max(0, value).ToString();
+            if (s.Length > maxSlots) s = s.Substring(s.Length - maxSlots);
+            float w = 0f;
+            for (int i = 0; i < s.Length; i++)
+            {
+                int d = s[i] - '0';
+                float dw = (digits0To9 != null && d >= 0 && d < digits0To9.Length && digits0To9[d] != null)
+                    ? digits0To9[d].rect.width
+                    : fallbackStepX;
+                w += dw + (i > 0 ? spacing : 0f);
+            }
+            return w;
+        }
+
+        static void RenderBitmapNumber(Image[] slots, Sprite[] digits0To9, int value,
+            float startX, float startY, float spacing, float fallbackStepX)
         {
             if (slots == null || slots.Length == 0 || digits0To9 == null || digits0To9.Length < 10) return;
-            int clamped = Math.Max(0, value);
-            string s = clamped.ToString();
-            // Left-align value cleanly across available bitmap digit slots (matching official FightPower style without overlapping '?')
+            string s = Math.Max(0, value).ToString();
+            // Left-align value cleanly with proportional kerning so narrow '1' leaves no awkward gaps.
             if (s.Length > slots.Length)
                 s = s.Substring(s.Length - slots.Length);
+            float cursorX = startX;
             for (int i = 0; i < slots.Length; i++)
             {
                 var img = slots[i];
@@ -1034,10 +1630,18 @@ namespace Aoqi.Runtime.UI
                 if (i < s.Length)
                 {
                     int d = s[i] - '0';
-                    if (d >= 0 && d <= 9 && digits0To9[d] != null)
+                    var sp = d >= 0 && d <= 9 ? digits0To9[d] : null;
+                    if (sp != null)
                     {
-                        img.sprite = digits0To9[d];
+                        img.sprite = sp;
                         img.enabled = true;
+                        float dw = sp.rect.width > 0f ? sp.rect.width : fallbackStepX;
+                        float dh = sp.rect.height > 0f ? sp.rect.height : DigitSlotHeight;
+                        var rt = img.rectTransform;
+                        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
+                        rt.anchoredPosition = new Vector2(cursorX, -(startY + (DigitSlotHeight - dh) * 0.5f));
+                        rt.sizeDelta = new Vector2(dw, dh);
+                        cursorX += dw + spacing;
                     }
                     else
                     {
@@ -1051,13 +1655,12 @@ namespace Aoqi.Runtime.UI
             }
         }
 
-        void ShowToast(string msg)
+        void ShowNotice(string msg)
         {
-            if (toastText == null) return;
-            toastText.text = msg;
-            var container = ToastContainer;
-            if (container != null) container.SetActive(true);
-            toastExpireTime = Time.unscaledTime + 3.2f;
+            if (string.IsNullOrEmpty(msg)) return;
+            classicPopup ??= FindObjectOfType<OfficialClassicPopupController>(true);
+            if (classicPopup != null)
+                classicPopup.ShowConfirm(msg, singleButton: true);
         }
     }
 }

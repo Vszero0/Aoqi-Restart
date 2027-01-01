@@ -11,7 +11,7 @@ namespace Aoqi.Runtime
     {
         readonly Dictionary<Stat, Status> statuses = new();
         readonly ExternalAssetProvider assets;
-        readonly SpriteRenderer statusFx, art, fullAngerBack, fullAngerGold, ring, hpBg, hpFill, shieldFill, qiBg, qiFill, elemIcon;
+        readonly SpriteRenderer art, fullAngerBack, fullAngerGold, ring, hpBg, hpFill, shieldFill, qiBg, qiFill, elemIcon;
         readonly BattleStageView stage;
         readonly bool officialHud;
         readonly Transform root, panel;
@@ -32,11 +32,44 @@ namespace Aoqi.Runtime
         bool spendingQi;
         internal BattleVisualEntry VisualConfig => assets.VisualConfig(template);
         int hp, qi, shield;
-        ActionClip statusClip;
-        float statusTime;
-        Stat activeEffect;
-        int statusFrame;
-        static readonly Stat[] Priority = { Stat.Stun, Stat.Sleep, Stat.Frozen, Stat.Burn, Stat.Freeze, Stat.Poison, Stat.Immune };
+        // The Flash control marker is overhead. A simultaneous body effect can stay visible.
+        readonly StatusLayer control, body;
+        static readonly Stat[] ControlPriority = { Stat.Stun, Stat.Sleep, Stat.Frozen };
+        static readonly Stat[] BodyPriority = { Stat.Burn, Stat.Freeze, Stat.Poison, Stat.Immune };
+
+        sealed class StatusLayer
+        {
+            internal readonly SpriteRenderer Art;
+            readonly float size;
+            ActionClip clip;
+            float elapsed;
+            int frame;
+
+            internal StatusLayer(SpriteRenderer art, float size)
+            {
+                Art = art;
+                this.size = size;
+                Art.enabled = false;
+            }
+
+            internal void Set(ActionClip next)
+            {
+                if (next == clip) return;
+                clip = next;
+                elapsed = frame = 0;
+                Art.sprite = clip?.FrameAt(0);
+                if (clip != null) Art.transform.localScale = Vector3.one * (size / clip.SourceMaxSide);
+            }
+
+            internal void Tick(float delta)
+            {
+                if (clip == null) return;
+                elapsed += delta;
+                int next = clip.FrameIndex(elapsed);
+                if (next != frame) Art.sprite = clip.FrameAt(frame = next);
+            }
+        }
+
         internal string Id => Opening.Id;
         internal UnitTemplate Template { get; }
         internal bool IsCultivation { get; }
@@ -113,8 +146,11 @@ namespace Aoqi.Runtime
             ring = stage.Draw(root, "Highlight", targetRing ?? assets.Ring, 15, Vector2.zero, ringBaseScale, Color.white);
             ring.enabled = false;
             art = stage.Draw(root, "Art", null, 0, Vector2.zero, Vector2.one, Color.white);
-            statusFx = stage.Draw(root, "Status", null, 0, Vector2.zero, Vector2.one, Color.white);
-            statusFx.enabled = false;
+            StatusLayer Layer(string name, float height, float size) => new(
+                stage.Draw(root, name, null, 0, Vector2.up * (bodyHeightUnits * height), Vector2.one, Color.white),
+                size * sizeRatio);
+            control = Layer("Control", .80f, 85f);
+            body = Layer("Status", .42f, 105f);
             // Classic 2012-2013 golden-yellow full-anger aura (buffer10000) behind the pet.
             flameClip = goldClip = assets.Effect("full_anger_gold") ?? assets.Effect("full_anger");
             SpriteRenderer Aura(string key, ActionClip clip, float up, float size, Color tint) =>
@@ -172,7 +208,8 @@ namespace Aoqi.Runtime
         void Sort(int order)
         {
             fullAngerBack.sortingOrder = order;
-            statusFx.sortingOrder = order + 6;
+            body.Art.sortingOrder = order + 6;
+            control.Art.sortingOrder = order + 7;
             art.sortingOrder = order + 2;
             fullAngerGold.sortingOrder = order + 4;
             hpBg.sortingOrder = qiBg.sortingOrder = order + 12;
@@ -223,27 +260,22 @@ namespace Aoqi.Runtime
 
         void RefreshStatusVfx()
         {
-            Stat selected = default;
-            if (Alive)
-                foreach (var stat in Priority)
+            ActionClip First(Stat[] priority, ActionClip exclude = null)
+            {
+                if (!Alive) return null;
+                foreach (var stat in priority)
                 {
-                    if (SuppressControlVfx && StatusMeta.IsControl(stat)) continue;
-                    if (statuses.ContainsKey(stat)) { selected = stat; break; }
+                    if (!statuses.ContainsKey(stat)) continue;
+                    var key = stat == Stat.Frozen ? "freeze" : SpecialKey(stat);
+                    var effect = assets.Effect("status_" + key);
+                    if (effect != null && effect != exclude) return effect;
                 }
-            if (selected == activeEffect) return;
-            activeEffect = selected;
-            // The ice animation is shared. Keep the control and the frostbite callouts distinct.
-            var effectKey = selected == Stat.Frozen ? "freeze" : SpecialKey(selected);
-            var next = effectKey == null ? null : assets.Effect("status_" + effectKey);
-            statusClip = next;
+                return null;
+            }
+            var head = SuppressControlVfx ? null : First(ControlPriority);
+            control.Set(head);
+            body.Set(First(BodyPriority, head));
             RefreshOverlays();
-            if (next == null) return;
-            statusTime = 0;
-            statusFrame = 0;
-            bool head = StatusMeta.IsControl(selected);
-            statusFx.transform.localPosition = Vector2.up * (head ? bodyHeightUnits * .80f : bodyHeightUnits * .42f);
-            statusFx.transform.localScale = Vector3.one * (((head ? 85f : 105f) * sizeRatio) / next.SourceMaxSide);
-            statusFx.sprite = next.FrameAt(0);
         }
 
         void UpdateAura()
@@ -290,7 +322,8 @@ namespace Aoqi.Runtime
         internal void RefreshOverlays()
         {
             UpdatePanel();
-            statusFx.enabled = statusClip != null && !stage.HideOverlays;
+            control.Art.enabled = control.Art.sprite && !stage.HideOverlays;
+            body.Art.enabled = body.Art.sprite && !stage.HideOverlays;
         }
 
         internal void PushOverlayHide()
@@ -447,12 +480,14 @@ namespace Aoqi.Runtime
         {
             overlayHideCount = 0;
             slideTime = 0;
-            motion = statusClip = null;
+            motion = null;
+            control.Set(null);
+            body.Set(null);
             hurt = flashing = dying = charged = false;
             deathFade = 0f;
             art.transform.localPosition = Vector3.zero;
             art.color = Color.white;
-            ring.enabled = statusFx.enabled = false;
+            ring.enabled = control.Art.enabled = body.Art.enabled = false;
             fullAngerBack.enabled = fullAngerGold.enabled = false;
             panel.gameObject.SetActive(false);
             root.gameObject.SetActive(true);
@@ -482,12 +517,8 @@ namespace Aoqi.Runtime
                 art.color = new Color(1, 1, 1, alpha);
                 return;
             }
-            if (statusClip != null)
-            {
-                statusTime += delta;
-                int frame = statusClip.FrameIndex(statusTime);
-                if (frame != statusFrame) statusFx.sprite = statusClip.FrameAt(statusFrame = frame);
-            }
+            control.Tick(delta);
+            body.Tick(delta);
             if (charged)
             {
                 auraTime += delta;

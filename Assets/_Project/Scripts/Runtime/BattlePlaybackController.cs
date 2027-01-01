@@ -24,13 +24,16 @@ namespace Aoqi.Runtime
             _ => stat.ToString()
         };
 
-        internal static string StatusText(Status status)
+        internal static string StatusText(Status status, bool cultivation)
         {
             var key = status.Key;
             string text = StatName(key);
             if ((key >= Stat.PAtk && key <= Stat.DamageReduce) || key is Stat.AllStats or Stat.DamageUp or Stat.Vulnerability or Stat.Reflect)
                 text += (status.Value / 100m).ToString("+0.##;-0.##;0") + "%";
             else if ((key >= Stat.PAtkFlat && key <= Stat.SDefFlat) || key == Stat.Counter) text += status.Value.ToString("+0;-0;0");
+            else if (!cultivation && StatusMeta.IsDoT(key)) text += $" 每回合−{status.Value / 100m:0.##}%";
+            else if (StatusMeta.IsDoT(key) || key == Stat.Regen)
+                text += $" 每回合{(key == Stat.Regen ? "+" : "−")}{Math.Abs((long)status.Value)}";
             else if (key == Stat.Drumstick) text += "×" + status.Value;
             return status.Turns >= 50 ? text : $"{text}（{status.Turns}回合）";
         }
@@ -573,6 +576,21 @@ namespace Aoqi.Runtime
             }
             switch (entry.Kind)
             {
+                case EventKind.TechniqueTriggered:
+                    var technique = (Technique)entry.Payload;
+                    string name = technique switch
+                    {
+                        Technique.UndyingStar => "不死小强",
+                        Technique.DrainLife => "吸血",
+                        Technique.GuardianStarHeal => target.SuperSkill.Name,
+                        _ => null
+                    };
+                    if (name == null) break;
+                    // Guardian Star already shows the skill title and the actual green HP gain.
+                    if (technique != Technique.GuardianStarHeal)
+                        ImpactWord(technique.ToString(), name, lane: 1);
+                    log($"<color=#5CE1FF>[{target.Name}]</color> 触发 <color=#FFD459>【{name}】</color>");
+                    break;
                 case EventKind.PotentialTriggered:
                     string potential = (string)entry.Payload;
                     stage.Word(target, null, potential, lane: 1);
@@ -692,13 +710,13 @@ namespace Aoqi.Runtime
                             if (!Showcase)
                             {
                                 stage.StatusWord(target, st.Key);
-                                log($"<color=#5CE1FF>[{target.Name}]</color> 获得 <color=#FFD459>{StatusText(st)}</color>");
+                                log($"<color=#5CE1FF>[{target.Name}]</color> 获得 <color=#FFD459>{StatusText(st, target.IsCultivation)}</color>");
                             }
                             break;
                         }
                         bool up = !StatusMeta.IsNegative(st.Key, st.Value);
                         stage.Buff(target, st.Key, up);
-                        log($"<color=#5CE1FF>[{target.Name}]</color> <color={(up ? "#FFB84D" : "#6EC6FF")}>{StatusText(st)}</color>");
+                        log($"<color=#5CE1FF>[{target.Name}]</color> <color={(up ? "#FFB84D" : "#6EC6FF")}>{StatusText(st, target.IsCultivation)}</color>");
                     }
                     break;
                 case EventKind.Died:

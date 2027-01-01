@@ -12,7 +12,8 @@ namespace Aoqi.Core
         BattleStarted, RoundStarted, ActionStarted, EffectSkipped, HitRolled, ShieldChanged,
         DamageResolved, Died, HealResolved, QiChanged, StatusSet, Revived, StatusTicked,
         StatusExpired, ActionEnded, RoundEnded, BattleEnded,
-        HeroSkillActivated, PassiveTriggered, StatusBlocked, StatusDispelled, ActionSkipped, DotDamageResolved, LethalPrevented, PanelChanged, PotentialTriggered
+        HeroSkillActivated, PassiveTriggered, StatusBlocked, StatusDispelled, ActionSkipped, DotDamageResolved, LethalPrevented, PanelChanged, PotentialTriggered,
+        TechniqueTriggered
     }
     public enum ChangeReason { Normal, Super, Hit, Block, Kill, ModifyQi, Shield, Absorption, Heal, Revive }
     public enum SkipReason { NoTarget, Ineligible, ConditionFailed }

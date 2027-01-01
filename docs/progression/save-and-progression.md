@@ -9,7 +9,7 @@
 - **文件路径**：`Application.persistentDataPath/saves/slot_{1..3}.json`（`GameFlowManager.MaxSaveSlots = 3`）。
 - **读写入口**：统一通过 `GameFlowManager.Instance`（`LoadSlot` / `CreateSlot` / `SaveActive` / `DeleteSlot`）并经 `SaveMigrationV1.WriteAtomic` 原子落盘。禁止业务面板绕过 `GameFlowManager` 直接读写磁盘 JSON。
 - **自动迁移与归一化**：
-  1. `PlayerSaveProfile.FromJson()` / `ToJson()` 执行 `MigrateAndNormalize()`：兼容读取旧版 v1 顶级 `gold`、`questSummary`，写出统一升级为 Schema v2；修正越界等级（`1..100`）、血量（`0..MaxHp`）、背包容量（`1..84`，默认 `12`）、`Paperdoll.Normalize(this)`（新手装补发、Beat 4 奇奇自动开启、飞骑互斥与跟随宠有效性）及去重排序 `CollectedUnitIds`。
+  1. `PlayerSaveProfile.FromJson()` / `ToJson()` 执行 `MigrateAndNormalize()`：兼容读取旧版 v1 顶级 `gold`、`questSummary`，写出统一升级为 Schema v2；修正越界等级（`1..100`）、血量（`0..MaxHp`）、双背包容量（各 5 页，每页 12 只）、`Paperdoll.Normalize(this)`（新手装补发、Beat 4 奇奇自动开启、飞骑互斥与跟随宠有效性）及去重排序 `CollectedUnitIds`。
   2. `SaveMigrationV1.LoadSlot` / `Migrate` 负责**培养体系 v1 迁移**（含原档备份、潜能模板合法性校验、超槽星神退库、非法旧条目隔离 `CultivationQuarantined` 与 `MigrationReportV1` 记录）。
 - **正式新档 vs 快速开发档**：
   - 正式新档（TitleScene 新建）：进入 9 拍序章（`PrologueStep = IntroVision`，**初始金币 `0`**，Beat 1 获 `Lv.10` 御三家，详见 [prologue-onboarding.md](../world/prologue-onboarding.md)）。
@@ -21,17 +21,18 @@
 |---|---|
 | `CurrencyIds` | `"gold"`（正式新档序章初始 `0`，默认配置常量 `10000`）、`"diamond"`、`"star_shard"` |
 | `ClassicStarterIds` | `1`（小爆）、`4`（小酷）、`7`（小蓝） |
-| `PetStorageZone` | `Bag = 0`（背包）、`Warehouse = 1`（仓库）、`Released = 2`（放生回收区） |
+| `PetStorageZone` | `Bag = 0`（竞技背包）、`Warehouse = 1`（仓库）、`Released = 2`（放生回收区）、`BossBag = 3`（BOSS克星专属背包，与竞技背包独立计数，容量 `60`） |
 | `OwnedPetInstance` | 基础：`instanceId`（`pet_0001` 递增永不复用）、`unitId`、`nickname`、`level`、`exp`、`currentHp`、`maxHp`、`storageZone`、`isElite`、`obtainedUtc`、`releasedUtc`、`extensions`；<br>**培养 V1 字段**：`talentValues[8]`、`talentTier`、`talentBP`、`cultivateCount`、`pendingRecompose`、`pendingTalentCandidate`、`boundPotentialId`、`potentialLevel`、`potentialSuspended`、`cultivationRandomCursor`、`cultivationRuleVersion`、`equippedStarGodIds` |
 | `StarGodInstance` | `instanceId`、`configId`、`level`、`exp`、`equippedPetInstanceId`、`locked`、`awaitingPickup`、`cultivationQuarantined` |
-| `FormationSaveData` | `activeFormationId`（默认 `"P"`）、`unlockedFormations`（10 阵：`P, M, G, C, E, H, D, S, W, Q`）、`slotPetInstanceIds[5]`、**`formationSlots`**（按阵型 ID 独立记忆各阵站位）、`activeHeroPetInstanceId`、`extraTacticSlots` |
+| `FormationSaveData` | `activeFormationId`（竞技战术默认 `"P"`）、**`bossActiveFormationId`**（BOSS战术默认 `"P"`）、`unlockedFormations`（10 阵：`P, M, G, C, E, H, D, S, W, Q`）、`slotPetInstanceIds[5]`、**`formationSlots`**（竞技战术按阵型 ID 独立记忆站位）、**`bossFormationSlots`**（BOSS战术按阵型 ID 独立记忆站位）、**`formationLevels`**（各阵型等级 `1..10`，影响全员战力 `× (100 + Lv) / 100`；开发阶段默认 `10`，接入阵型升级玩法后新档再改 `1`）、`activeHeroPetInstanceId`、`extraTacticSlots` |
 | `PaperdollSaveData` | `EquippedClothIds`、`UnlockedClothIds`、`UnlockedMountSkinIds`、`UnlockedQiqiIds`、`ActiveMountSkinId`、`IsFlying`、`FlyForm`、`ActiveQiqiId`、`QiqiFollowing`、`QiqiInitialized`、`FollowPetInstanceId`（完整契约见 [paperdoll-system.md](../world/paperdoll-system.md)） |
 | `MainQuestProgress` | `chapterId`、`questId`、`stepIndex`、`summary`、`completedQuestIds` |
 | `PlayerSaveProfile` 其他顶层字段 | `prologue_step`（`PrologueStep`）、`sharedExpPool`、`cultivationRandomCursor`、`litMentorMask`、`activeHuntMentor`、`itemInventory`（数字键走 `Dictionary<int, int>`，命名道具走 `GetItemCount`/`AddItem`）、`ownedStarGods`、`claimedRewardFlags`、`clearedChallengeIds`、`extData`（`Dictionary<string, string>`，如挑战小游戏胜场计数） |
 
 ### 必须维持的数据不变量（Invariants）
-1. **背包与仓库同步**：`BagOrder` 严格与 `StorageZone == Bag` 的精灵一一对应；超出 `BagCapacity` 时 `AddPet()` 或 `MigrateAndNormalize()` 自动转入 `Warehouse`。
-2. **出战阵型唯一性**：`Tactics.SlotPetInstanceIds[0..4]`（以及 `FormationSlots[id]`）中**只能**存放当前处于 `Bag` 的 `instanceId`，且同一只精灵最多占 1 个槽位；`MovePetToWarehouse` / `ReleasePet` 自动下阵并清理跟随宠。
+1. **双背包与仓库同步**。竞技精灵和 BOSS克星各有 5 页，每页 12 只。`BagOrder`、`BossBagOrder` 分别对应 `Bag`、`BossBag`，切换分类时分别记住本次打开的页码。战术候选区每页 16 格，全部可用。
+   - `MigrateAndNormalize()` 将旧档中的 BOSS克星归入专属背包，并把 `BagCapacity` 和 `BossBagCapacity` 分别设为 60。单类超额时优先保留两套当前出战阵容，再保留其他已保存阵型中的精灵，同等条件下按原顺序保留，多余精灵转入 `Warehouse`。
+2. **出战阵型唯一性**：`Tactics.SlotPetInstanceIds[0..4]`（以及 `FormationSlots[id]`）中**只能**存放当前处于 `Bag` 或 `BossBag`（`IsActiveBagZone`）的 `instanceId`，且同一只精灵最多占 1 个槽位；`MovePetToWarehouse` / `ReleasePet` 自动下阵并清理跟随宠。
 3. **图鉴永久保留**：`CollectedUnitIds` 只增不减；`ReleasePet()` 移入 `Released`、取消精英/下阵/跟随，但**绝不**从 `CollectedUnitIds` 移除，且支持 `RestoreReleasedPet()` 恢复。
 4. **纸片人互斥与奇奇防覆盖**：`ActiveMountSkinId > 0` 时强制 `IsFlying = false`；`QiqiInitialized` 防止重复覆盖玩家手动关闭奇奇跟随。
 5. **修改后持久化**：任何修改 `ActiveSave` 的 UI/任务/挑战/纸片人逻辑，变更后必须调用 `GameFlowManager.Instance.SaveActive()` 落盘并广播 `OnSaveUpdated`。
@@ -51,7 +52,7 @@
 ## 3. 等级、培养体系 v1 与无损进化契约
 
 - **现役权威数值管线**：自 Stage 5b 起，精灵面板计算、天赋洗练、星神吞噬/猎星与潜能激发全部由 **`PetStatCalculatorV1`** + **`PetCultivationServiceV1`**（读取 `Assets/_Project/Configs/cultivation-v1/*.json`）统一驱动，详见 [精灵培养体系v1.md](./精灵培养体系v1.md)；旧 `PetProgressionService` / `PetStatCalculator` 仅保留作经验曲线表、基础进化边与旧测试兼容。
-- **战斗经验与自动进化**：`ApplyBattleExpAndEvolution` 仅对 `StorageZone == Bag` 的参战精灵生效，按 `pet-progression.json` 累计升级并检查 20/50 级等常规进化；**挑战专属进化**（如 `阿修 511 → 修尔 1002`）由 `ChallengeCoreService` 在保留等级、天赋、星神、潜能与挂起兼容规则的前提下原地切换 `UnitId`、记录图鉴并重算 `MaxHp`。
+- **战斗经验与自动进化**：`ApplyBattleExpAndEvolution` 与 V1 战后结算对所有 `IsActiveBagZone`（`Bag` + `BossBag`）的参战精灵生效，按 `pet-progression.json` 累计升级并检查 20/50 级等常规进化；**挑战专属进化**（如 `阿修 511 → 修尔 1002`）由 `ChallengeCoreService` 在保留等级、天赋、星神、潜能与挂起兼容规则的前提下原地切换 `UnitId`、记录图鉴并重算 `MaxHp`。
 - **恢复规则**：精灵医院泉水走免费恢复（`HealAllBagPetsFreeAndSave`）；精灵背包一键回血走金币付费路径（`HealAllBagPetsPaidAndSave`），确保医院在全流程的长期价值。
 
 ---

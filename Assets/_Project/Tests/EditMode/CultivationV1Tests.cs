@@ -100,10 +100,12 @@ namespace Aoqi.Tests.EditMode
                 CollectionAssert.AreEqual(scores[row], new[] {x.LevelPower, x.TalentPower, x.StarPower,
                     x.PotentialPower, x.CurrentPower, x.ExtremePower, bonus, x.CurrentPower + bonus, EntryHp(x)}, $"power {id}");
             }
-            CollectionAssert.AreEqual(full ? new[] {20464,1500,21964,1015,45352,57352}
-                : new[] {7080,748,7828,450,14560,26560}, new[] {team.Sum(x => x.CurrentPower),
+            CollectionAssert.AreEqual(full ? new[] {20464,1500,24160,1015,45352,57352}
+                : new[] {7080,748,8610,450,14560,26560}, new[] {team.Sum(x => x.CurrentPower),
                 team.Sum(x => HeroIncrement(x, hero.Rules)), TeamPower(team.Select(x => (x, hero.Rules))),
                 team.Sum(x => x.Final[7]), team.Sum(x => x.Final[6]), team.Sum(EntryHp)});
+            Assert.AreEqual(full ? 21964 : 7828, TeamPower(team.Select(x => (x, hero.Rules)), formationLevel: 0));
+            Assert.AreEqual(full ? 22183 : 7906, TeamPower(team.Select(x => (x, hero.Rules)), formationLevel: 1));
         }
 
         [Test]

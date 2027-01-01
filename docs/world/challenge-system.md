@@ -1,14 +1,17 @@
-# 挑战系统与小游戏架构与实装契约 (`challenge-system.md`)
+# 挑战系统与小游戏实装契约
 
-> **文档状态**：现役架构契约（首条五王线 **小不/不死星 → 阿修 → 修尔** 已端到端实装并通过 `ChallengeAndGodElementTests` 验收）  
+> 本文记录小不 → 不死星 → 星·不死星 → 阿修 → 修尔的现役行为。下方资源调研与后续规划单独标注。
+>
+> 制作或验收时，Codex 与 Antigravity 共用 [aoqi-challenge-minigame](../../.agents/skills/aoqi-challenge-minigame/SKILL.md)。本页维护当前规则，Skill 维护取证、开发和验收流程。
+>
 > **对应资产总控台专页**：`LocalAssets/asset_hub/challenge_hub.html`（由 `.agents/skills/aoqi-asset-pipeline/scripts/build_challenge_hub.py` 与 `build_asset_hub.py` 自动生成）。  
 > **关联总纲**：[project-vision.md](../architecture/project-vision.md) · [system-map.md](../architecture/system-map.md) · [kingroad-page1.md](./kingroad-page1.md)
 
 ---
 
-## 1. 官方 Flash 资源与敌方阵容调研结论
+## 1. 历史调研与设计储备
 
-从官方 Flash 端（`https://aoqi.100bt.com/play/`）定向拉取 **五王挑战、王者之路、经典精灵与爬塔、官方 BOSS 公共底层、经典小游戏** 共 **203 个 SWF**（含 189 个挑战/小游戏包 + 14 个王者之路，总计 ~41 MB），并批量反编译 80+ 个逻辑 SWF 与 `config_config.swf`，核实以下核心事实：
+以下数量来自当时盘点，不能据此判断当前本地包是否完整。当时从官方 Flash 端（`https://aoqi.100bt.com/play/`）定向拉取 **五王挑战、王者之路、经典精灵与爬塔、官方 BOSS 公共底层、经典小游戏** 共 **203 个 SWF**（含 189 个挑战/小游戏包 + 14 个王者之路，总计 ~41 MB），并批量反编译 80+ 个逻辑 SWF 与 `config_config.swf`，核实以下核心事实：
 
 ### A. 客户端直出的官方 9 宫格敌方阵容（零猜阵）
 
@@ -23,51 +26,62 @@
 | **官方通用单 BOSS** | `interactext/fightonebosscommon/fightonebosscommon.swf` | **8 套** | 追魂喵 / 拳阿瑞 / 白虎 / 神兵 / 龙舟 / 魔瞳的血量、轮次与伤害里程碑 |
 | **勇者之塔 (2017 参考)** | `warriortowernew/warriortowernewservice.swf` | **30+ 套** | 爬塔敌阵与被动词条（仅作架构参考，不混入超神后期数值） |
 
-### B. 「末关大 BOSS 形态 + BOSS 克星」单机化口径
+### B. 末关大 BOSS 与克星的设计储备
 - 初代五王（`70496/70512/70714/70739/71013`）、黄金圣龙（`70551`）与碎空终结者（`70470/70471`）的**独立大 BOSS 动作与专属特效**已在 CDN 实证存活。
-- 单机版保留 `70xxx` 巨型 BOSS 视觉排面与多轮累计血条，但**去除强绑氪金克星硬锁**：BOSS 克星精灵提供 **+30%–50% 对 BOSS 软增伤/减伤便利**，普通满配克制队同样可通过策略通关。
+- 原设想保留 `70xxx` 巨型外观与跨局累计血条，取消强制付费克星，普通队也可通关。曾讨论的 30%–50% 克星增减伤仅作候选，尚无通用结算契约。接入具体活动时重新取证与实测。
 
-### C. 经典小游戏储备（11 款 `game/*` 原包已落库，按需随挑战线接入）
+### C. 经典小游戏储备与单机产出口径（11 款 `game/*` 原包已落库，按需随挑战线接入）
 - **地图常驻 GameKing**：`eb2` 果宝爱吃豆（风铃路口）、`gamellk` 精灵连连看（精灵中心）、`matchthree` 精灵密码（道具店）等 12 款。
 - **挑战内嵌小游戏**：**小不/不死星小游戏（已实装）**、小炎 8×6 碎片网格、阿瑞接果子、帝释天力量智慧试炼、梦之队 5 合 1、梦想三重塔等。
+- **单机小游戏三类产出设计**（均去每日次数锁与 CD，允许无限次游玩）：
+  1. **A 类 · 挑战附属小游戏**（如不死星试炼、小炎碎片等）：主流程还原原版一次性里程碑大奖（拿宠/进化/解封技能）；**毕业/满胜后无限重温发轻量保底复玩奖**（基准约 `大经验果×1 + 金币 100–150` / 局，不死星试炼实装为 `大经验果×1 + 金币 150`），保持正反馈且不架空野外战斗与专项资源小游戏。
+  2. **B 类 · 专项资源小游戏**（赚金币、经验狂爆等）：按局内得分阶梯产出金币或经验果，与打野形成互补。
+  3. **C 类 · 纯休闲 GameKing**：怀旧娱乐 + 最高分纪录 + 轻量分数段金币/果实奖励。
 
 ---
 
-## 2. 现役双层架构（已落地）
+## 2. 现役分工与入口
 
-坚持**「底层通用挑战服务 + 通用战前准备 + 表现层 1:1 定制外壳」**，新增挑战严禁另造平行状态服务或重复写战前选阵界面：
+| 层次 | 代码与职责 |
+|---|---|
+| 活动入口 | [WorldLoopHost](../../Assets/_Project/Scripts/Runtime/UI/WorldLoopHost.cs) 绑定地图热区、阿修与修尔互跳、不死星引导和战后路由。地图连通见 [world-maps.json](../../Assets/_Project/Configs/world-maps.json) |
+| 面板 | [FiveKingPanel 与阿修](../../Assets/_Project/Scripts/Runtime/Challenge/AxiuGetPanelController.cs)、[小不](../../Assets/_Project/Scripts/Runtime/Challenge/LittleStrongMinigameController.cs)、[修尔](../../Assets/_Project/Scripts/Runtime/Challenge/XiuErTestPanelController.cs) 处理交互与显示。三份 `*-1to1-layout.json` 位于 `Assets/_Project/Configs/`，从外部包 `ui/minigames/`、`ui/challenges/` 读图 |
+| 规则与存档 | [模型](../../Assets/_Project/Scripts/Data/ChallengeCoreModels.cs)、[ChallengeCoreService](../../Assets/_Project/Scripts/Data/ChallengeCoreService.cs) 和 [xiuer-chain.json](../../Assets/_Project/Configs/challenges/xiuer-chain.json) 管理资格、发奖和挑战进化。小游戏里程碑在服务中定义。节点写 `ClearedChallengeIds`，一次性领取与进化写 `ClaimedRewardFlags`，参见[存档契约](../progression/save-and-progression.md) |
+| 战斗 | 修尔经 `GameFlowManager.CreateBattleRequestFromSave` 进入现役桥接与 `BattleEngineV1`。Runtime 显示结果，战斗数值由引擎结算。通用 [PreBattlePrepModal](../../Assets/_Project/Scripts/Runtime/UI/PreBattlePrepModal.cs) 与 `PreBattleLoadoutService` 提供海报、场地等战前装扮设置。修尔使用自己的布阵页 |
 
-### 2.1 纯逻辑底层底座（`Aoqi.Data` — 零 Unity 依赖，可跑 EditMode 单测）
-- **数据模型**：[ChallengeCoreModels.cs](../../Assets/_Project/Scripts/Data/ChallengeCoreModels.cs)
-  - 统一节点枚举 `ChallengeNodeKind`：`TrialDuel`、`FormationBreak`、`GiantBoss`、`ClaimPet`、`EvolvePet`
-  - 链式配置模型：`FiveKingChainConfig`、`TrialDuelNodeDef`、`XiuErTestConfigDef`、`FormationTrialStageDef`、`ChallengeUnitSlotDef`（支持精确 `Slot` / `FlashPos`、`IsBoss`、`BossHpMultiplierBP`）
-  - 配置文件统一放在 `Assets/_Project/Configs/challenges/*.json`（现役首包：`challenges/xiuer-chain.json`；旧占位 `pet-challenges.json` 已清空不再使用）。
-- **核心服务**：[ChallengeCoreService.cs](../../Assets/_Project/Scripts/Data/ChallengeCoreService.cs)
-  - 全部进度安全持久化在 `PlayerSaveProfile.ClearedChallengeIds`、`ClaimedRewardFlags` 与 `ExtData` 中，不破坏旧存档兼容。
-  - 覆盖：前置持有校验（如 `HasOwnedBusixing`）、漫画剧情记录、小游戏里程碑奖励结算（`LittleStrongWinReward`）、领宠、多阵破阵计数、敌方官方阵型战力实时换算（`ComputeEnemyFormationPower`）与**无损保留培养数据的挑战进化**（`TryEvolveAxiuToXiuEr`，保留等级/天赋/星神/潜能）。
-- **统一战斗桥接**：通过 `BattleSaveBridge` / `BattleV1Bridge` 直接跑进现役 `BattleEngineV1`（支持 25×25 神属克制矩阵与精确 9 宫格敌方站位）。
+### 2.1 星树禁地与解封
 
-### 2.2 共享战前准备与表现层（`Aoqi.Runtime`）
-- **通用战前准备模态框**：`PreBattlePrepModal` + `PreBattleLoadoutService` + `TacticsDockMenu`（`Assets/_Project/Scripts/Runtime/UI/`）——集中处理敌方 9 宫格阵型预览、阵型切换（含阵型匹配要求提示）、快捷换宠与一键开战；后续所有新挑战与王者之路破阵战斗统一复用此模块。
-- **表现层 1:1 定制外壳**：`Assets/_Project/Scripts/Runtime/Challenge/`（继承官方 1:1 面板基类 `FiveKingPanel`，坐标由对应 `*-1to1-layout.json` 驱动，素材存于 `ExternalData/packs/base/ui/{challenges,minigames}/`）：
-  - `LittleStrongMinigameController.cs` + `littlestrong-1to1-layout.json`
-  - `AxiuGetPanelController.cs` + `axiuget-1to1-layout.json`
-  - `XiuErTestPanelController.cs` + `xiuertest-1to1-layout.json`
-- **回归单测**：[ChallengeAndGodElementTests.cs](../../Assets/_Project/Tests/EditMode/ChallengeAndGodElementTests.cs)（9 项单测，覆盖双向前置传送门、小不 5 胜里程碑、阿修获取流程、25×25 神属矩阵、修尔 7 阵 + 1v1 试用战 V1 实跑、无损保留培养进化）。
+`mijing ↔ xingshenjiejindi`，地图热区 `littlestrong`。阿修提示另有直达入口。局内按画圈手势与必杀操作，倒计时归零时存活获胜。胜利结果的关闭和确认都走 `Claim`，由 `RecordLittleStrongWin` 结算，保存后显示到账反馈。失败回主面板。
 
----
+| 获胜次数 | 发放或资格 |
+|---|---|
+| 1、2 | 分别自动发大经验果 ×1、×2 |
+| 3 | 一次性获得 Lv.10 小不 `598`，升到 Lv.30 后按等级进化为不死星 `599` |
+| 4 | 自动发大经验果 ×2 和金币 100 |
+| 5 | 获得解封资格。缺 `599` 时保留资格，满足后重进面板可继续 |
+| 第 6 次及以后 | 每胜大经验果 ×1 和金币 150，包含五胜后仍未解封的情况 |
 
-## 3. 已实装闭环与后续推进路线
+`littlestrong_win_1` 至 `littlestrong_win_5` 记录进度。`TryUnlockLittleStrongStarSkill` 成功后同一只 `599` 变为星·不死星 `600`，写 `littlestrong_star_skill_unlocked`。赠星神长生诀 `18` 独立防重，已装备同种或无空位时保留在库存。详见[小不案例](../../.agents/skills/aoqi-challenge-minigame/examples/littlestrong.md)。
 
-### 已实装（端到端验收通过）
-1. **星树禁地 · 小不 / 不死星小游戏线**（地图 `xingshenjiejindi`，自 `stargod_hall` 连通）：
-   - `LittleStrongMinigameController` 原味复刻 5 胜里程碑：1 胜大经验果×1、2 胜大经验果×2、**3 胜获 Lv.10 小不 (`598`，30 级进化不死星 `599`)**、4 胜大经验果×2 + 金币 100、**5 胜解封星力技能进化为星·不死星 (`600`)**。
-2. **五王圣殿 → 阿修塔 · 阿修获取 → 修尔进化闭环**（地图 `wuwangsquare` ↔ `axiutower`，自 `aoqi_square` 双向连通）：
-   - **前置获得 (`AxiuGetPanelController`)**：校验持有不死星系 → 官方漫画剧情 + 1v1 试用阿修 vs 星·不死星试炼战 → 领取小五王 **阿修 (`511`)**。
-   - **进化挑战 (`XiuErTestPanelController`)**：1:1 复刻「修尔的考验」7 大官方硬编码 5v5 全明星阵（按官方阵型挑战，通 4 阵以上获「修尔之心」，含首只初代神草宠 **`1243 泰坦撒古特`**）→ 将 **阿修 (`511`)** 无损进化为大五王 **修尔 (`1002` / official `512`)**。
-   - 同步按「挑战驱动查漏补缺」原则，将上述敌阵涉及的 26 只经典精灵与神草泰坦撒古特完整接入名册（120 → **146 宠**）、`cultivation-v1` 与外部表现包。
+### 2.2 阿修塔与漫画领宠
 
-### 后续排期
-1. **王者之路第一页接入 `ChallengeCore` + `PreBattlePrepModal`**：补齐 5 只守关宠打包与 `kingroad-stages.json`，打通普通 7 关破阵与精魄换蛋。
-2. **其余四王获取 → 进化线**：依托既有 `ChallengeCore` 逐条复刻诺亚、帝释天、龙炎、神盾阿瑞斯原版挑战，并按缺口定向补宠与补图。
-3. **进阶 · 70xxx 巨型 BOSS 与经典小游戏**：实现 `GiantBoss` 多轮累计血条结算（黄金圣龙 / 诺亚超进化）与通用 `IMinigameRunner` 接入高人气 GameKing 玩法。
+`aoqi_square ↔ wuwangsquare ↔ axiutower`。热区 `axiu_get` 打开获取面板。`btn_story` 供故事回看。`btn_pk` 核验未放生的 `600` 或兼容 ID `1584/1818/1819`，背包和仓库均可。缺前置时可前往星树禁地。
+
+满足条件后打开三页漫画。末页关闭调用 `TryCompleteAxiuPkComic`，再次验宠并写 `AxiuGet.NodeId`。领取动作另查已完成且未领取，成功后获得 Lv.30 阿修 `511` 并记录图鉴和 `ClaimFlagId`。经典获得框显示实际存放位置，下一任务提示可转到修尔。
+
+**保留的试用战**　配置中仍有 `TrialDuel` 双方阵容，单测也覆盖这场 1v1。当前 PK 按钮只播放漫画，没有试用战胜利条件。详见[阿修案例](../../.agents/skills/aoqi-challenge-minigame/examples/axiuget.md)。
+
+### 2.3 修尔的考验与挑战进化
+
+热区 `xiuer_test` 或阿修下一任务进入。七阵顺序为 `G P D S M C E`，每阵 5v5。该线推动名册从 120 扩至 146，包含神草泰坦撒古特。后续补宠也按实际阵容缺口推进。
+
+1. 预览按 `flashPos`，请求按 `slot`，战斗站位再按 V1 阵型映射。敌方战力优先由 `ComputeEnemyFormationPower` 换算，`OfficialPower` 为回退值。
+2. `OpenFightPrepPanel` 打开专属布阵。`StartChallenge` 保存本关阵型，校验出战队伍，空阵可前往战术。首通金币 2000 用 `clear_` 加节点 ID 防重。仅 `GiantBoss` 分支传入逐槽 Boss 标志与血量倍率。
+3. `ChallengeStageIndex`、`ReturnToPanel`、`ChallengeTopicId` 与返回场景随请求传递。`ResumeAfterBattle` 回到原页签，胜利先展示成功框，关闭后再检查进化提示。失败可在原关重试。
+4. `HasEarnedXiuErHeart` 要求任意 **4 个不同节点** 通关，重复刷同一阵不会多计。修尔之心由资格推导，无单独背包掉落。缺阿修时可引导领取。`TryEvolveAxiuToXiuEr` 优先选活跃背包、再按等级择高，排除已放生。`511 → 1002`（修尔官方 ID `512`）复用原实例，保留等级、天赋、星神、潜能，成功后写 `EvolveClaimFlagId`。详见[修尔案例](../../.agents/skills/aoqi-challenge-minigame/examples/xiuertest.md)。
+
+## 3. 验收范围与后续工作
+
+- 在仓库根运行 `python3 .agents/skills/aoqi-challenge-minigame/scripts/audit_challenge_dependencies.py --require-assets` 检查[修尔线样例](../../.agents/skills/aoqi-challenge-minigame/examples/xiuer.json)。换活动时先读[巡检范围](../../.agents/skills/aoqi-challenge-minigame/references/integration-checklist.md)。
+- [ChallengeAndGodElementTests](../../Assets/_Project/Tests/EditMode/ChallengeAndGodElementTests.cs) 覆盖地图、布局、部分里程碑、漫画资格、战斗与进化。画圈手感、弹窗顺序、布阵操作与回流需按[实机清单](../../.agents/skills/aoqi-challenge-minigame/references/acceptance-checklist.md)另验。
+- [王者之路第一页](kingroad-page1.md) 已接预览与调阵跳转，普通七关开战、五只守关宠打包和精魄换蛋待接。其余四王按各自入口取证。多轮累计 Boss、通用 `IMinigameRunner` 暂列储备。

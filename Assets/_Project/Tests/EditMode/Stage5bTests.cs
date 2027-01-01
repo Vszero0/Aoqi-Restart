@@ -64,17 +64,21 @@ namespace Aoqi.Tests.EditMode
             StringAssert.Contains("ui/cultivation_v1/item_", UI("RewardModalController"));
         }
 
-        [TestCase(1, 0, 1, 0, 1, 1)]
-        [TestCase(3, 0, 1, 0, 3, 1)]
-        [TestCase(6, 0, 1, 0, 6, 1)]
-        [TestCase(7, 0, 1, 0, 7, 2)]
-        [TestCase(11, 0, 1, 0, 11, 2)]
-        [TestCase(12, 0, 1, 0, 12, 2)]
-        [TestCase(17, 0, 2, 0, 12, 2)]
-        [TestCase(17, 1, 2, 12, 5, 1)]
-        [TestCase(25, 8, 3, 24, 1, 1)]
+        [TestCase(1, 0, 1, 0, 1, 1, 0, 600f, 504f)]
+        [TestCase(2, 0, 1, 0, 2, 1, 0, 600f, 504f)]
+        [TestCase(3, 0, 1, 0, 3, 1, 1, 820f, 504f)]
+        [TestCase(4, 0, 1, 0, 4, 1, 1, 820f, 504f)]
+        [TestCase(5, 0, 1, 0, 5, 1, 2, 1060f, 504f)]
+        [TestCase(6, 0, 1, 0, 6, 1, 2, 1060f, 504f)]
+        [TestCase(7, 0, 1, 0, 7, 2, 3, 1060f, 676f)]
+        [TestCase(11, 0, 1, 0, 11, 2, 3, 1060f, 676f)]
+        [TestCase(12, 0, 1, 0, 12, 2, 3, 1060f, 676f)]
+        [TestCase(17, 0, 2, 0, 12, 2, 4, 1060f, 740f)]
+        [TestCase(17, 1, 2, 12, 5, 1, 4, 1060f, 740f)]
+        [TestCase(25, 8, 3, 24, 1, 1, 4, 1060f, 740f)]
         public void RewardPagesKeepFixedSizesAndClearBakedTitleAndControls(
-            int total, int page, int pages, int start, int count, int rows)
+            int total, int page, int pages, int start, int count, int rows,
+            int expectedTier, float expectedWidth, float expectedHeight)
         {
             // EditMode asmdef deliberately has no Runtime reference.
             var pagination = Type.GetType("Aoqi.Runtime.UI.RewardPagination, Aoqi.Runtime", true);
@@ -82,6 +86,7 @@ namespace Aoqi.Tests.EditMode
             var type = layout.GetType();
             float Size(string key) => (float)type.GetField(key).GetValue(layout);
             int Value(string key) => (int)type.GetField(key).GetValue(layout);
+            string Text(string key) => (string)type.GetField(key).GetValue(layout);
             float Position(string key, int i) => (float)type.GetMethod(key).Invoke(layout, new object[] { i });
 
             Assert.AreEqual(pages, Value("PageCount"));
@@ -89,34 +94,46 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual(start, Value("Start"));
             Assert.AreEqual(count, Value("Count"));
             Assert.AreEqual(rows, Value("Rows"));
-            Assert.AreEqual(1062.4f, Size("PanelWidth"));
-            Assert.AreEqual(776f, Size("PanelHeight"));
+            Assert.AreEqual(expectedTier, Value("TierIndex"));
+            Assert.AreEqual(expectedWidth, Size("PanelWidth"));
+            Assert.AreEqual(expectedHeight, Size("PanelHeight"));
             Assert.AreEqual(112f, Size("FrameSize"));
             Assert.AreEqual(96f, Size("IconSize"));
             Assert.AreEqual(22f, Size("NameSize"));
             Assert.AreEqual(24f, Size("AmountSize"));
             Assert.AreEqual(150f, Size("CellWidth"));
 
-            float scale = Size("PanelHeight") / 485f;
+            const string extBase = "ExternalData/packs/base/";
+            if (Directory.Exists(extBase))
+                Assert.True(File.Exists(extBase + Text("BgAssetPath")), Text("BgAssetPath"));
+
             float top = Position("SlotTop", 0);
             float height = Size("FrameSize") + Size("NameGap") + Size("NameHeight");
             float bottom = Position("SlotTop", count - 1) + height;
-            Assert.GreaterOrEqual(top - 128 * scale, 24f);
-            Assert.LessOrEqual(bottom, 344 * scale);
-            Assert.AreEqual((128 * scale + 24 + 344 * scale) / 2, (top + bottom) / 2, 0.001f);
+            Assert.GreaterOrEqual(top - Size("TitleBottom"), 20f);
+            Assert.LessOrEqual(bottom, Size("SafeBottom"));
+            Assert.LessOrEqual(bottom, Size("CoreBottom") - 16f);
+            Assert.AreEqual((Size("SafeTop") + Size("SafeBottom")) / 2f, (top + bottom) / 2f, 0.001f);
             Assert.GreaterOrEqual(Size("ConfirmTop") - bottom, 20f);
+            // The hover effect restores a zero offset, even after switching from a paged reward to graduation.
+            float confirmCenter = (1f - Size("ConfirmAnchorY")) * expectedHeight;
+            float halfButton = Size("ConfirmHeight") / 2f;
+            Assert.AreEqual(Size("ConfirmTop"), confirmCenter - halfButton, .001f);
+            Assert.Greater(confirmCenter - 1.5f - halfButton * 1.07f, Size("CoreBottom"));
+            Assert.Less(confirmCenter + halfButton * 1.07f, expectedHeight);
             if (pages > 1)
             {
                 Assert.GreaterOrEqual(Size("PagerTop") - bottom, 20f);
+                Assert.LessOrEqual(Size("PagerTop") + Size("PagerHeight"), Size("CoreBottom"));
                 Assert.Less(Size("PagerTop") + Size("PagerHeight"), Size("ConfirmTop"));
             }
             for (int i = 0; i < count; i++)
             {
                 int inRow = Math.Min(6, count - i / 6 * 6);
-                float x = Position("SlotX", i) + Size("PanelWidth") / 2;
-                Assert.AreEqual(332.5f * scale + (i % 6 - (inRow - 1) / 2f) * 150, x, 0.001f);
-                Assert.GreaterOrEqual(x - 75, 29 * scale);
-                Assert.LessOrEqual(x + 75, 636 * scale);
+                float x = Position("SlotX", i) + Size("PanelWidth") / 2f;
+                Assert.AreEqual(Size("PanelWidth") / 2f + (i % 6 - (inRow - 1) / 2f) * 150f, x, 0.001f);
+                Assert.GreaterOrEqual(x - 75f, Size("CoreLeft"));
+                Assert.LessOrEqual(x + 75f, Size("CoreRight"));
                 Assert.AreEqual(Position("SlotTop", i / 6 * 6), Position("SlotTop", i));
                 if (i >= 6) Assert.Greater(Position("SlotTop", i), top + height);
             }
@@ -360,10 +377,21 @@ namespace Aoqi.Tests.EditMode
                 var team = BattleSaveBridge.BuildPreviewTeamV1(save, catalog, v1, fid);
                 Assert.IsNotNull(team, fid);
                 Assert.AreEqual(5, team.Members.Length, fid);
-                Assert.AreEqual(team.Members.Sum(m => m.Power + m.HeroIncrement), team.Power, fid);
+                Assert.AreEqual(FormationSaveData.DefaultFormationLevel, team.FormationLevel, fid);
+                Assert.AreEqual(team.Members.Sum(m => m.Power + m.HeroIncrement), team.BasePower, fid);
+                Assert.AreEqual(PetStatCalculatorV1.ApplyFormationLevelPower(team.BasePower, team.FormationLevel), team.Power, fid);
                 Assert.IsTrue(team.Members.All(m => m.Panel[7] > 0), fid);
                 Assert.IsNotEmpty(BattleSaveBridge.FormationBonusText(v1, fid), fid);
             }
+
+            // Per-formation level persistence & exact ×(100 + Lv)/100 scaling (prepares for future Lv.1 upgrade gameplay)
+            save.SetFormationLevel("G", 1);
+            var reloaded = PlayerSaveProfile.FromJson(save.ToJson());
+            Assert.AreEqual(1, reloaded.GetFormationLevel("G"));
+            Assert.AreEqual(10, reloaded.GetFormationLevel("P"));
+            var gTeam = BattleSaveBridge.BuildPreviewTeamV1(reloaded, catalog, v1, "G");
+            Assert.AreEqual(1, gTeam.FormationLevel);
+            Assert.AreEqual(PetStatCalculatorV1.ApplyFormationLevelPower(gTeam.BasePower, 1), gTeam.Power);
         }
 
         [Test]
@@ -376,7 +404,9 @@ namespace Aoqi.Tests.EditMode
             var team = BattleSaveBridge.BuildSandboxTeamV1(catalog, v1, "P", ids, 50);
             Assert.IsNotNull(team);
             Assert.AreEqual(5, team.Members.Length);
-            Assert.AreEqual(team.Members.Sum(m => m.Power + m.HeroIncrement), team.Power);
+            Assert.AreEqual(FormationSaveData.DefaultFormationLevel, team.FormationLevel);
+            Assert.AreEqual(team.Members.Sum(m => m.Power + m.HeroIncrement), team.BasePower);
+            Assert.AreEqual(PetStatCalculatorV1.ApplyFormationLevelPower(team.BasePower, team.FormationLevel), team.Power);
             if (team.HeroId != 0)
             {
                 Assert.IsNotNull(team.Leader);
@@ -398,7 +428,8 @@ namespace Aoqi.Tests.EditMode
             int inc = PetStatCalculatorV1.HeroIncrement(snap, hero.Rules, roundOnce: true);
             Assert.GreaterOrEqual(inc, 0);
             int team = PetStatCalculatorV1.TeamPower(new[] { (snap, hero.Rules) });
-            Assert.AreEqual(snap.CurrentPower + inc, team);
+            Assert.AreEqual(PetStatCalculatorV1.ApplyFormationLevelPower(snap.CurrentPower + inc, FormationSaveData.DefaultFormationLevel), team);
+            Assert.AreEqual(snap.CurrentPower + inc, PetStatCalculatorV1.TeamPower(new[] { (snap, hero.Rules) }, formationLevel: 0));
         }
 
         // === Deliverable 3: default battle entry runs v1 with potentials, adapts for legacy playback ===
@@ -473,8 +504,26 @@ namespace Aoqi.Tests.EditMode
             StringAssert.Contains("英雄技增量", tac);
             StringAssert.Contains("阵容总战力", tac);
             StringAssert.Contains("FormationBonusText", tac);
-            StringAssert.Contains("ToastWithDelta", tac);
+            StringAssert.Contains("HideLegacyToastBanner", tac);
+            StringAssert.Contains("TacticsDragRelay", tac);
+            StringAssert.Contains("ShowNotice", tac);
+            StringAssert.Contains("tab_boss_on.png", tac);
+            StringAssert.Contains("top_tab_boss_on.png", tac);
+            StringAssert.Contains("Tab_ArenaTactics", tac);
+            StringAssert.Contains("badge_boss_ribbon.png", tac);
+            StringAssert.Contains("GetBossBagPets", tac);
+            StringAssert.Contains("Btn_SwitchNewVersion", tac);
+            StringAssert.DoesNotContain("ShowToast(", tac);
             StringAssert.Contains("03_Modern_Optional", tac);
+
+            string bag = UI("PetBagPanelController");
+            StringAssert.Contains("GetBossBagPets", bag);
+            StringAssert.Contains("tab_boss_on.png", bag);
+            StringAssert.Contains("badge_boss_ribbon.png", bag);
+
+            string wh = UI("PetWarehousePanelController");
+            StringAssert.Contains("badge_boss_ribbon.png", wh);
+            StringAssert.Contains("BOSS克星专属背包", wh);
 
             string pres = UI("FormationSetupPresenter");
             StringAssert.Contains("prep.TeamA", pres);

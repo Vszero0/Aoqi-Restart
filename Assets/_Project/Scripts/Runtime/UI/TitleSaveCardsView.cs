@@ -368,7 +368,7 @@ namespace Aoqi.Runtime.UI
                     for (int i = 0; i < data.OwnedPets.Count && shown.Count < 5; i++)
                     {
                         var p = data.OwnedPets[i];
-                        if (p != null && p.StorageZone == PetStorageZone.Bag)
+                        if (p != null && PlayerSaveProfile.IsActiveBagZone(p.StorageZone))
                             shown.Add(p);
                     }
                 }

@@ -148,7 +148,7 @@ namespace Aoqi.Core
 
         void OnImpact(int hit, FighterV1 a, FighterV1 t, SkillV1 s, bool alternate, long hpLoss)
         {
-            if (s.Technique == Technique.DrainLife) Heal(hit,a,a,Scale(hpLoss,s.Parameter));
+            if (s.Technique == Technique.DrainLife) Heal(hit,a,a,Scale(hpLoss,s.Parameter),technique:s.Technique);
             if (!t.Alive) return;
             void Transfer(int i, int amount)
             {
@@ -192,10 +192,10 @@ namespace Aoqi.Core
                                                         new[] { Stat.PDef, Stat.MDef, Stat.SDef })
                         Weaken(stat,-10000);
                     break;
-                case Technique.DragonChill when Chance(7000):
+                case Technique.DragonChill when Chance(s.Parameter > 3000 ? 8000 : 7000):
                     Weaken(Stat.MDef,-3000);
                     // Three max-level star gods add 1050 power. The curve is a local tuning choice.
-                    int blockLoss = 3000 + (s.Parameter - 3000)*Math.Clamp(a.Entry.StarPower,0,1050)/1050;
+                    int blockLoss = 3000 + (s.Parameter - 3000)*StarPowerV1.Capped(a.Entry.StarPower)/StarPowerV1.Maximum;
                     Weaken(Stat.Block,-blockLoss);
                     break;
                 case Technique.BossTransform when Boss(t) && Spend(a,s,1): ControlHit(StatusV1.RoastFish); break;
@@ -210,6 +210,10 @@ namespace Aoqi.Core
                 Apply(cast,a,a,new BuffV1 { Kind=kind, Value=value, Turns=turns, Family=family ?? s.Id });
             switch (s.Technique)
             {
+                case Technique.GuardianStarHeal:
+                    if (units.Count(u => u.Alive && u.Side == a.Side && u.Entry.GuardianStar) >= 3)
+                        Heal(cast,a,a,Scale(a.MaxHp,s.Parameter),technique:s.Technique);
+                    break;
                 case Technique.ConvertGuard:
                     int bp = 3500 + 1000*Math.Clamp(Sum(a,StatusV1.Drumstick),1,4);
                     foreach (int i in new[] { 0,4 })

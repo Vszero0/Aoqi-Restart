@@ -36,8 +36,8 @@
       "file": "btn_auto_deploy.png"
     },
     "fight_power_bg": {
-      "x": 605,
-      "y": 881,
+      "x": 477,
+      "y": 866,
       "w": 476,
       "h": 132,
       "file": "fight_power_bg.png"
@@ -407,12 +407,6 @@
       "w": 68,
       "h": 51
     },
-    "bag_vip_local": {
-      "x": 22,
-      "y": 40,
-      "w": 103,
-      "h": 67
-    },
     "bag_attr_local": {
       "x": 6,
       "y": 9,
@@ -420,16 +414,16 @@
       "h": 50
     },
     "power_digits": {
-      "x": 839,
-      "y": 893,
+      "x": 711,
+      "y": 878,
       "w": 41,
       "h": 49,
       "stepX": 34,
       "count": 6
     },
     "speed_digits": {
-      "x": 838,
-      "y": 966,
+      "x": 710,
+      "y": 951,
       "w": 42,
       "h": 49,
       "stepX": 35,
@@ -445,8 +439,8 @@
       "file": "btn_switch_new.png"
     },
     "btn_power_help": {
-      "x": 1048,
-      "y": 884,
+      "x": 920,
+      "y": 869,
       "w": 55,
       "h": 58,
       "file": "btn_power_help.png"
@@ -473,17 +467,17 @@
       "file": "opt_transform.png"
     },
     "opt_summon": {
-      "x": 861,
+      "x": 743,
       "y": 163,
       "w": 221,
       "h": 56,
       "file": "opt_summon.png"
     },
     "opt_hero": {
-      "x": 347,
-      "y": 889,
-      "w": 248,
-      "h": 64,
+      "x": 488,
+      "y": 163,
+      "w": 221,
+      "h": 56,
       "file": "opt_hero.png"
     },
     "opt_ride": {

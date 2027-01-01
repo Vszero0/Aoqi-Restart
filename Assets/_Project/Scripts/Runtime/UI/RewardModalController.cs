@@ -12,23 +12,30 @@ namespace Aoqi.Runtime.UI
 {
     internal static class RewardPagination
     {
-        // Top-left PNG coordinates, exclusive right/bottom edges. The last title
-        // outline pixel is on row 127. Keep the entire name box inside the inset.
+        // 5 adaptive native-1:1 official Flash vector tiers (Scale = 1.0f, zero 9-slice distortion):
+        //   Tier 0 (1-2 items,  compact 1-row):  panel_bg_1_2.png   ( 600 x 504)
+        //   Tier 1 (3-4 items,  medium  1-row):  panel_bg_3_4.png   ( 820 x 504)
+        //   Tier 2 (5-6 items,  wide    1-row):  panel_bg_5_6.png   (1060 x 504)
+        //   Tier 3 (7-12 items, 2-row no pager): panel_bg_7_12.png  (1060 x 676)
+        //   Tier 4 (>12 items,  2-row + pager):  panel_bg.png       (1060 x 740, locked across all pages)
         public readonly struct PageLayout
         {
-            public const float Scale = 1.6f;
-            public const float PanelWidth = 664 * Scale, PanelHeight = 485 * Scale;
-            public const float SafeTop = 128 * Scale + 24f, SafeBottom = 344 * Scale;
-            public const float CenterX = (29 + 636 - 664) * Scale / 2;
+            public const float Scale = 1f;
+            public const float CenterX = 0f;
+            public const float ConfirmHeight = 84f;
             public const float FrameSize = 112f, IconSize = 96f, CellWidth = 150f;
             public const float NameSize = 22f, AmountSize = 24f;
             public const float NameGap = 4f, NameHeight = 32f;
             public const float CardHeight = FrameSize + NameGap + NameHeight;
             public const float RowPitch = CardHeight + 14f;
-            public const float PagerTop = SafeBottom + 22f, PagerHeight = 48f;
-            public const float ConfirmTop = PanelHeight - 122f;
             public const int Columns = 6, Capacity = Columns * 2;
 
+            public readonly int TierIndex;
+            public readonly string BgAssetPath;
+            public readonly float PanelWidth, PanelHeight, HeaderHeight;
+            public readonly float CoreLeft, CoreRight, CoreTop, CoreBottom, TitleBottom;
+            public readonly float SafeTop, SafeBottom;
+            public readonly float PagerTop, PagerHeight, ConfirmTop, ConfirmAnchorY;
             public readonly int PageCount, PageIndex, Start, Count, Rows;
             public readonly float FirstTop;
 
@@ -40,6 +47,46 @@ namespace Aoqi.Runtime.UI
                 Start = PageIndex * Capacity;
                 Count = Math.Min(Capacity, total - Start);
                 Rows = (Count + Columns - 1) / Columns;
+
+                // Tier is determined strictly by totalCount so multi-page rewards (>12) stay locked
+                // at 1060x740 across every page (preventing pager & confirm button jump on partial last pages).
+                if (total <= 2)
+                {
+                    TierIndex = 0; BgAssetPath = "ui/reward_modal/panel_bg_1_2.png";
+                    PanelWidth = 600f; PanelHeight = 504f; HeaderHeight = 64f;
+                    CoreLeft = 24f; CoreRight = 576f; CoreTop = 74f; CoreBottom = 372f; TitleBottom = 135f;
+                    SafeTop = 160f; SafeBottom = 352f; PagerTop = 0f; PagerHeight = 0f; ConfirmTop = 396f;
+                }
+                else if (total <= 4)
+                {
+                    TierIndex = 1; BgAssetPath = "ui/reward_modal/panel_bg_3_4.png";
+                    PanelWidth = 820f; PanelHeight = 504f; HeaderHeight = 64f;
+                    CoreLeft = 26f; CoreRight = 794f; CoreTop = 74f; CoreBottom = 372f; TitleBottom = 135f;
+                    SafeTop = 160f; SafeBottom = 352f; PagerTop = 0f; PagerHeight = 0f; ConfirmTop = 396f;
+                }
+                else if (total <= 6)
+                {
+                    TierIndex = 2; BgAssetPath = "ui/reward_modal/panel_bg_5_6.png";
+                    PanelWidth = 1060f; PanelHeight = 504f; HeaderHeight = 64f;
+                    CoreLeft = 28f; CoreRight = 1032f; CoreTop = 74f; CoreBottom = 372f; TitleBottom = 135f;
+                    SafeTop = 160f; SafeBottom = 352f; PagerTop = 0f; PagerHeight = 0f; ConfirmTop = 396f;
+                }
+                else if (total <= Capacity)
+                {
+                    TierIndex = 3; BgAssetPath = "ui/reward_modal/panel_bg_7_12.png";
+                    PanelWidth = 1060f; PanelHeight = 676f; HeaderHeight = 68f;
+                    CoreLeft = 28f; CoreRight = 1032f; CoreTop = 80f; CoreBottom = 536f; TitleBottom = 141f;
+                    SafeTop = 164f; SafeBottom = 516f; PagerTop = 0f; PagerHeight = 0f; ConfirmTop = 564f;
+                }
+                else
+                {
+                    TierIndex = 4; BgAssetPath = "ui/reward_modal/panel_bg.png";
+                    PanelWidth = 1060f; PanelHeight = 740f; HeaderHeight = 71f;
+                    CoreLeft = 28f; CoreRight = 1032f; CoreTop = 83f; CoreBottom = 593f; TitleBottom = 144f;
+                    SafeTop = 166f; SafeBottom = 540f; PagerTop = 546f; PagerHeight = 44f; ConfirmTop = 626f;
+                }
+
+                ConfirmAnchorY = 1f - (ConfirmTop + ConfirmHeight * .5f) / PanelHeight;
                 float height = Rows == 0 ? 0 : CardHeight + (Rows - 1) * RowPitch;
                 FirstTop = (SafeTop + SafeBottom - height) / 2;
             }
@@ -123,7 +170,8 @@ namespace Aoqi.Runtime.UI
 
         bool isBound;
         bool officialViewBuilt;
-        RectTransform officialPanelRt, sparkleLayer;
+        RectTransform officialPanelRt, sparkleLayer, haloBackRt, closeRt, okRt, noteRt;
+        Image panelImg;
         OfficialCelebrationFxLayer celebrationFx;
         RewardGrantResult currentResult;
         int currentPage;
@@ -135,6 +183,7 @@ namespace Aoqi.Runtime.UI
         readonly List<SlotView> slotViews = new();
         ItemHoverTooltip tooltip;
         Sprite panelBgSprite;
+        readonly Sprite[] tierBgSprites = new Sprite[5];
         Sprite slotBlueSprite;
         Sprite slotPurpleSprite;
         Sprite slotGoldSprite;
@@ -160,6 +209,11 @@ namespace Aoqi.Runtime.UI
                 assetCache = GetComponentInParent<PetAssetCache>() ?? FindObjectOfType<PetAssetCache>();
 
             panelBgSprite = assetCache?.LoadExternalSprite("ui/reward_modal/panel_bg.png");
+            tierBgSprites[0] = assetCache?.LoadExternalSprite("ui/reward_modal/panel_bg_1_2.png");
+            tierBgSprites[1] = assetCache?.LoadExternalSprite("ui/reward_modal/panel_bg_3_4.png");
+            tierBgSprites[2] = assetCache?.LoadExternalSprite("ui/reward_modal/panel_bg_5_6.png");
+            tierBgSprites[3] = assetCache?.LoadExternalSprite("ui/reward_modal/panel_bg_7_12.png");
+            tierBgSprites[4] = panelBgSprite;
             slotBlueSprite = assetCache?.LoadExternalSprite("ui/reward_modal/slot_blue.png");
             slotPurpleSprite = assetCache?.LoadExternalSprite("ui/reward_modal/slot_purple.png");
             slotGoldSprite = assetCache?.LoadExternalSprite("ui/reward_modal/slot_gold.png");
@@ -169,20 +223,22 @@ namespace Aoqi.Runtime.UI
             for (int i = 0; i < modalRoot.transform.childCount; i++)
                 modalRoot.transform.GetChild(i).gameObject.SetActive(false);
 
-            // Build official 1:1 golden reward panel (664x485 at uniform scale)
+            var defaultLayout = ComputePageLayout(13, 0);
+
+            // Build official 1:1 golden reward panel (dynamically sized per tier in RenderPage)
             var panelGo = new GameObject("OfficialRewardPanel", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             panelGo.transform.SetParent(modalRoot.transform, false);
             officialPanelRt = (RectTransform)panelGo.transform;
             officialPanelRt.anchorMin = officialPanelRt.anchorMax = new Vector2(0.5f, 0.5f);
             officialPanelRt.pivot = new Vector2(0.5f, 0.5f);
             officialPanelRt.anchoredPosition = Vector2.zero;
-            officialPanelRt.sizeDelta = new Vector2(PageLayout.PanelWidth, PageLayout.PanelHeight);
-            var panelImg = panelGo.GetComponent<Image>();
+            officialPanelRt.sizeDelta = new Vector2(defaultLayout.PanelWidth, defaultLayout.PanelHeight);
+            panelImg = panelGo.GetComponent<Image>();
             if (panelBgSprite != null)
             {
                 panelImg.sprite = panelBgSprite;
                 panelImg.color = Color.white;
-                panelImg.preserveAspect = true;
+                panelImg.preserveAspect = false;
             }
             else
             {
@@ -192,19 +248,19 @@ namespace Aoqi.Runtime.UI
                 titleLabel = titleGo.GetComponent<TextMeshProUGUI>();
                 titleLabel.rectTransform.anchorMin = titleLabel.rectTransform.anchorMax = new Vector2(0.5f, 1f);
                 titleLabel.rectTransform.anchoredPosition = new Vector2(0f, -54f);
-                titleLabel.rectTransform.sizeDelta = new Vector2(650f, 50f);
+                titleLabel.rectTransform.sizeDelta = new Vector2(560f, 50f);
                 titleLabel.fontSize = 30f;
                 titleLabel.color = new Color32(92, 48, 20, 255);
                 titleLabel.alignment = TextAlignmentOptions.Center;
                 RuntimeChineseFont.ApplyCrispStyle(titleLabel, useBoldFace: true, withOutline: false, withShadow: false);
             }
 
-            // Proportional hit target aligned to the official baked top-right X button on panel_bg.png.
+            // Proportional hit target aligned to the official baked top-right X button (updated per tier in RenderPage).
             var closeGo = new GameObject("CloseHitBtn", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
             closeGo.transform.SetParent(officialPanelRt, false);
-            var closeRt = (RectTransform)closeGo.transform;
-            closeRt.anchorMin = new Vector2(558f / 664f, 1f - 53f / 485f);
-            closeRt.anchorMax = new Vector2(635f / 664f, 1f);
+            closeRt = (RectTransform)closeGo.transform;
+            closeRt.anchorMin = new Vector2((defaultLayout.PanelWidth - 110f) / defaultLayout.PanelWidth, 1f - 56f / defaultLayout.PanelHeight);
+            closeRt.anchorMax = new Vector2((defaultLayout.PanelWidth - 27f) / defaultLayout.PanelWidth, 1f);
             closeRt.offsetMin = closeRt.offsetMax = Vector2.zero;
             var closeImg = closeGo.GetComponent<Image>();
             closeImg.color = new Color(1f, 1f, 1f, 0f);
@@ -216,28 +272,30 @@ namespace Aoqi.Runtime.UI
             pager = new GameObject("RewardPager", typeof(RectTransform)).GetComponent<RectTransform>();
             pager.SetParent(officialPanelRt, false);
             pager.anchorMin = pager.anchorMax = new Vector2(0.5f, 1f);
-            pager.sizeDelta = new Vector2(244f, PageLayout.PagerHeight);
-            pager.anchoredPosition = new Vector2(0f, -PageLayout.PagerTop - PageLayout.PagerHeight / 2);
-            previousPage = BuildArrow("left", -1);
-            nextPage = BuildArrow("right", 1);
+            pager.sizeDelta = new Vector2(244f, defaultLayout.PagerHeight);
+            pager.anchoredPosition = new Vector2(0f, -defaultLayout.PagerTop - defaultLayout.PagerHeight / 2f);
+            previousPage = BuildArrow("left", -1, defaultLayout.PagerHeight);
+            nextPage = BuildArrow("right", 1, defaultLayout.PagerHeight);
             pageLabel = new GameObject("Page", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
             pageLabel.rectTransform.SetParent(pager, false);
-            pageLabel.rectTransform.sizeDelta = new Vector2(140f, PageLayout.PagerHeight);
+            pageLabel.rectTransform.sizeDelta = new Vector2(140f, defaultLayout.PagerHeight);
             pageLabel.fontSize = 24f;
             pageLabel.alignment = TextAlignmentOptions.Center;
             pageLabel.color = new Color32(77, 40, 18, 255);
             pageLabel.raycastTarget = false;
             RuntimeChineseFont.ApplyCrispStyle(pageLabel, useBoldFace: true, withOutline: false, withShadow: false);
 
-            // Optional compact note for warehouse overflow or extra items
+            // Optional compact note for warehouse overflow or extra items (centered inside top white header bar)
             var noteGo = new GameObject("OverflowNote", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
             noteGo.transform.SetParent(officialPanelRt, false);
-            var noteRt = (RectTransform)noteGo.transform;
+            noteRt = (RectTransform)noteGo.transform;
             noteRt.anchorMin = noteRt.anchorMax = new Vector2(0.5f, 1f);
-            noteRt.anchoredPosition = new Vector2(0f, -72f * PageLayout.Scale / 2);
-            noteRt.sizeDelta = new Vector2(640f, 34f);
+            noteRt.anchoredPosition = new Vector2(-36f, -36f);
+            noteRt.sizeDelta = new Vector2(680f, 34f);
             overflowNoteLbl = noteGo.GetComponent<TextMeshProUGUI>();
-            overflowNoteLbl.fontSize = 20f;
+            overflowNoteLbl.enableAutoSizing = true;
+            overflowNoteLbl.fontSizeMin = 14f;
+            overflowNoteLbl.fontSizeMax = 20f;
             overflowNoteLbl.color = new Color32(120, 56, 12, 255);
             overflowNoteLbl.alignment = TextAlignmentOptions.Center;
             overflowNoteLbl.raycastTarget = false;
@@ -247,11 +305,11 @@ namespace Aoqi.Runtime.UI
             // Preserve user's favorite "太棒了" confirmation button!
             var okGo = new GameObject("GreatOkBtn", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
             okGo.transform.SetParent(officialPanelRt, false);
-            var okRt = (RectTransform)okGo.transform;
-            okRt.anchorMin = okRt.anchorMax = new Vector2(0.5f, 1f);
+            okRt = (RectTransform)okGo.transform;
             okRt.pivot = new Vector2(0.5f, 0.5f);
-            okRt.anchoredPosition = new Vector2(0f, -PageLayout.ConfirmTop - 46f);
-            okRt.sizeDelta = new Vector2(226f, 92f);
+            // UiHoverJuicyButton caches this offset. RenderPage moves the anchor, leaving the offset for hover.
+            okRt.anchoredPosition = Vector2.zero;
+            okRt.sizeDelta = new Vector2(208f, PageLayout.ConfirmHeight);
             var okImg = okGo.GetComponent<Image>();
             if (okSprite != null)
             {
@@ -268,23 +326,26 @@ namespace Aoqi.Runtime.UI
             okBtn.onClick.AddListener(Close);
             OfficialUiHoverManager.AttachJuicyButton(okBtn, 1.07f, 0.95f, 1.5f, null, centerPivot: true, brightOnHover: true, preserveAspect: true);
 
-            tooltip = new ItemHoverTooltip(officialPanelRt, assetCache);
+            // Parent tooltip to full-screen modalRoot so compact 600px tiers never clip or overlap hovered slots!
+            tooltip = new ItemHoverTooltip((RectTransform)modalRoot.transform, assetCache);
 
-            var back = (RectTransform)new GameObject("Halo", typeof(RectTransform)).transform;
-            back.SetParent(modalRoot.transform, false);
-            back.SetSiblingIndex(officialPanelRt.GetSiblingIndex());
+            // Keep both rotating Halo starburst AND sparkles strictly BEHIND officialPanelRt so celebration FX
+            // radiates cleanly from under the opaque panel without overlapping or bleeding onto reward items!
+            haloBackRt = (RectTransform)new GameObject("Halo", typeof(RectTransform)).transform;
+            haloBackRt.SetParent(modalRoot.transform, false);
+            haloBackRt.SetSiblingIndex(officialPanelRt.GetSiblingIndex());
             sparkleLayer = (RectTransform)new GameObject("Sparkles", typeof(RectTransform)).transform;
-            sparkleLayer.SetParent(officialPanelRt, false);
+            sparkleLayer.SetParent(haloBackRt, false);
             celebrationFx = modalRoot.AddComponent<OfficialCelebrationFxLayer>();
-            celebrationFx.Mount(back, sparkleLayer, Vector2.one * 1720, officialPanelRt.sizeDelta + new Vector2(160, 100));
+            celebrationFx.Mount(haloBackRt, sparkleLayer, Vector2.one * 1680, officialPanelRt.sizeDelta + new Vector2(240, 180));
         }
 
-        Button BuildArrow(string direction, int step)
+        Button BuildArrow(string direction, int step, float arrowHeight)
         {
             var go = new GameObject(direction, typeof(RectTransform), typeof(Image), typeof(Button));
             var image = go.GetComponent<Image>();
             image.rectTransform.SetParent(pager, false);
-            image.rectTransform.sizeDelta = new Vector2(48f, PageLayout.PagerHeight);
+            image.rectTransform.sizeDelta = new Vector2(48f, arrowHeight);
             image.rectTransform.anchoredPosition = new Vector2(step * 96f, 0f);
             image.sprite = assetCache?.LoadExternalSprite($"ui/geniusreform/btn_{direction}.png");
             image.preserveAspect = true;
@@ -410,14 +471,41 @@ namespace Aoqi.Runtime.UI
             HideTooltip();
             var layout = ComputePageLayout(currentResult.Granted.Count, pageIndex);
             currentPage = layout.PageIndex;
+
+            // Apply adaptive tier frame & geometry (locked across pages when totalCount > 12)
+            officialPanelRt.sizeDelta = new Vector2(layout.PanelWidth, layout.PanelHeight);
+            var tierSprite = tierBgSprites[layout.TierIndex] ?? panelBgSprite;
+            if (tierSprite != null) panelImg.sprite = tierSprite;
+            if (closeRt != null)
+            {
+                closeRt.anchorMin = new Vector2((layout.PanelWidth - 110f) / layout.PanelWidth, 1f - 56f / layout.PanelHeight);
+                closeRt.anchorMax = new Vector2((layout.PanelWidth - 27f) / layout.PanelWidth, 1f);
+                closeRt.offsetMin = closeRt.offsetMax = Vector2.zero;
+            }
+            if (okRt != null) okRt.anchorMin = okRt.anchorMax = new Vector2(.5f, layout.ConfirmAnchorY);
+            if (noteRt != null)
+            {
+                noteRt.anchoredPosition = new Vector2(-42f, -layout.HeaderHeight * 0.5f);
+                noteRt.sizeDelta = new Vector2(Mathf.Max(360f, layout.PanelWidth - 160f), 34f);
+            }
+            if (haloBackRt != null)
+            {
+                float haloScale = Mathf.Clamp(Mathf.Max(layout.PanelWidth / 1060f, layout.PanelHeight / 740f), 0.72f, 1f);
+                haloBackRt.localScale = Vector3.one * haloScale;
+            }
+
             pager.gameObject.SetActive(layout.PageCount > 1);
+            if (layout.PageCount > 1)
+            {
+                pager.sizeDelta = new Vector2(244f, layout.PagerHeight);
+                pager.anchoredPosition = new Vector2(0f, -layout.PagerTop - layout.PagerHeight * 0.5f);
+            }
             previousPage.interactable = currentPage > 0;
             nextPage.interactable = currentPage + 1 < layout.PageCount;
             pageLabel.text = $"{currentPage + 1} / {layout.PageCount}";
 
             while (slotViews.Count < layout.Count)
                 slotViews.Add(BuildSlotView(officialPanelRt, slotViews.Count));
-            if (sparkleLayer != null) sparkleLayer.SetAsLastSibling();
             for (int i = 0; i < slotViews.Count; i++)
             {
                 var slot = slotViews[i];
@@ -539,9 +627,12 @@ namespace Aoqi.Runtime.UI
             }
 
             if (src.Type == RewardType.Pet)
-                return rec.PetDestination == PetStorageZone.Warehouse
-                    ? "新伙伴已自动存入【精灵仓库】，可随时调入背包出战。"
-                    : "新伙伴已加入你的精灵背包，快去战术面板安排出战吧！";
+                return rec.PetDestination switch
+                {
+                    PetStorageZone.Warehouse => "新伙伴已自动存入【精灵仓库】，可随时调入背包出战。",
+                    PetStorageZone.BossBag => "新伙伴已存入【BOSS克星专属背包】，快去背包/战术面板查看吧！",
+                    _ => "新伙伴已加入你的精灵背包，快去战术面板安排出战吧！"
+                };
 
             if (src.Type == RewardType.Formation)
                 return "已解锁全新九宫格阵型，可在【战术】面板中切换使用。";

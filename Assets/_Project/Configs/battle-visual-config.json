@@ -14,8 +14,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.28571429],
+      "superHits": [0.125],
+      "normalTimeline": {"frames": 41, "jump": 0, "effect": 22},
+      "superTimeline": {"frames": 41, "jump": 0, "effect": 22}
     },
     {
       "unitId": 2,
@@ -29,8 +31,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.0],
+      "superHits": [0.11111111],
+      "normalTimeline": {"frames": 41, "jump": 27, "effect": 29},
+      "superTimeline": {"frames": 46, "jump": 39, "effect": 41}
     },
     {
       "unitId": 3,
@@ -44,8 +48,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.0],
+      "superHits": [0.125],
+      "normalTimeline": {"frames": 24, "jump": 0, "effect": 15},
+      "superTimeline": {"frames": 12, "jump": 0, "effect": 9}
     },
     {
       "unitId": 4,
@@ -59,8 +65,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.16666667],
+      "superHits": [0.14285714],
+      "normalTimeline": {"frames": 36, "jump": 19, "effect": 23},
+      "superTimeline": {"frames": 36, "jump": 19, "effect": 23}
     },
     {
       "unitId": 5,
@@ -74,8 +82,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.25],
+      "superHits": [0.28571429],
+      "normalTimeline": {"frames": 34, "jump": 0, "effect": 18},
+      "superTimeline": {"frames": 45, "jump": 24, "effect": 26}
     },
     {
       "unitId": 6,
@@ -89,11 +99,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": [
-        0.167,
-        0.5
-      ]
+      "normalHits": [0.33333333],
+      "superHits": [0.16666667, 0.5],
+      "normalTimeline": {"frames": 18, "jump": 0, "effect": 15},
+      "superTimeline": {"frames": 18, "jump": 0, "effect": 15}
     },
     {
       "unitId": 7,
@@ -107,8 +116,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.16666667],
+      "superHits": [0.11111111],
+      "normalTimeline": {"frames": 24, "jump": 0, "effect": 9},
+      "superTimeline": {"frames": 24, "jump": 0, "effect": 9}
     },
     {
       "unitId": 8,
@@ -122,8 +133,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.28571429],
+      "superHits": [0.22222222],
+      "normalTimeline": {"frames": 40, "jump": 0, "effect": 23},
+      "superTimeline": {"frames": 36, "jump": 0, "effect": 25}
     },
     {
       "unitId": 9,
@@ -137,8 +150,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.55555556],
+      "superHits": [0.28571429],
+      "normalTimeline": {"frames": 26, "jump": 0, "effect": 15},
+      "superTimeline": {"frames": 32, "jump": 0, "effect": 9}
     },
     {
       "unitId": 10,
@@ -152,8 +167,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.5],
+      "superHits": [0.28571429],
+      "normalTimeline": {"frames": 22, "jump": 0, "effect": 11},
+      "superTimeline": {"frames": 22, "jump": 0, "effect": 11}
     },
     {
       "unitId": 11,
@@ -167,8 +184,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.4],
+      "superHits": [0.55555556],
+      "normalTimeline": {"frames": 20, "jump": 0, "effect": 11},
+      "superTimeline": {"frames": 20, "jump": 0, "effect": 11}
     },
     {
       "unitId": 12,
@@ -182,8 +201,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.15384615],
+      "superHits": [0.42857143],
+      "normalTimeline": {"frames": 20, "jump": 0, "effect": 11},
+      "superTimeline": {"frames": 20, "jump": 0, "effect": 11}
     },
     {
       "unitId": 13,
@@ -197,8 +218,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.33333333],
+      "superHits": [0.42857143],
+      "normalTimeline": {"frames": 24, "jump": 3, "effect": 13},
+      "superTimeline": {"frames": 24, "jump": 0, "effect": 13}
     },
     {
       "unitId": 14,
@@ -212,8 +235,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.33333333],
+      "superHits": [0.625],
+      "normalTimeline": {"frames": 24, "jump": 3, "effect": 15},
+      "superTimeline": {"frames": 24, "jump": 0, "effect": 15}
     },
     {
       "unitId": 15,
@@ -227,8 +252,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.4],
+      "superHits": [0.28571429],
+      "normalTimeline": {"frames": 24, "jump": 3, "effect": 15},
+      "superTimeline": {"frames": 24, "jump": 0, "effect": 15}
     },
     {
       "unitId": 16,
@@ -242,8 +269,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.5],
+      "superHits": [0.14285714],
+      "normalTimeline": {"frames": 20, "jump": 3, "effect": 11},
+      "superTimeline": {"frames": 20, "jump": 0, "effect": 11}
     },
     {
       "unitId": 17,
@@ -257,8 +286,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.375],
+      "superHits": [0.33333333],
+      "normalTimeline": {"frames": 24, "jump": 3, "effect": 17},
+      "superTimeline": {"frames": 24, "jump": 0, "effect": 17}
     },
     {
       "unitId": 18,
@@ -272,8 +303,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.4],
+      "superHits": [0.125],
+      "normalTimeline": {"frames": 25, "jump": 5, "effect": 17},
+      "superTimeline": {"frames": 25, "jump": 0, "effect": 17}
     },
     {
       "unitId": 25,
@@ -287,8 +320,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.25],
+      "superHits": [0.14285714],
+      "normalTimeline": {"frames": 20, "jump": 5, "effect": 11},
+      "superTimeline": {"frames": 20, "jump": 0, "effect": 11}
     },
     {
       "unitId": 26,
@@ -302,8 +337,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.125],
+      "superHits": [0.57142857],
+      "normalTimeline": {"frames": 20, "jump": 3, "effect": 11},
+      "superTimeline": {"frames": 20, "jump": 0, "effect": 11}
     },
     {
       "unitId": 27,
@@ -317,8 +354,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.25],
+      "superHits": [0.28571429],
+      "normalTimeline": {"frames": 22, "jump": 3, "effect": 15},
+      "superTimeline": {"frames": 22, "jump": 0, "effect": 15}
     },
     {
       "unitId": 28,
@@ -332,8 +371,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.6],
+      "superHits": [0.625],
+      "normalTimeline": {"frames": 24, "jump": 4, "effect": 16},
+      "superTimeline": {"frames": 24, "jump": 0, "effect": 16}
     },
     {
       "unitId": 29,
@@ -347,8 +388,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.42857143],
+      "superHits": [0.625],
+      "normalTimeline": {"frames": 27, "jump": 7, "effect": 22},
+      "superTimeline": {"frames": 27, "jump": 0, "effect": 22}
     },
     {
       "unitId": 30,
@@ -362,8 +405,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.5],
+      "superHits": [0.7],
+      "normalTimeline": {"frames": 24, "jump": 5, "effect": 13},
+      "superTimeline": {"frames": 24, "jump": 0, "effect": 13}
     },
     {
       "unitId": 34,
@@ -377,8 +422,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.28571429],
+      "superHits": [0.22222222],
+      "normalTimeline": {"frames": 27, "jump": 4, "effect": 16},
+      "superTimeline": {"frames": 27, "jump": 0, "effect": 16}
     },
     {
       "unitId": 35,
@@ -392,8 +439,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.42857143],
+      "superHits": [0.25],
+      "normalTimeline": {"frames": 27, "jump": 4, "effect": 19},
+      "superTimeline": {"frames": 27, "jump": 0, "effect": 19}
     },
     {
       "unitId": 36,
@@ -407,8 +456,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.33333333],
+      "superHits": [0.22222222],
+      "normalTimeline": {"frames": 27, "jump": 4, "effect": 19},
+      "superTimeline": {"frames": 27, "jump": 0, "effect": 19}
     },
     {
       "unitId": 53,
@@ -422,8 +473,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.33333333],
+      "superHits": [0.57142857],
+      "normalTimeline": {"frames": 24, "jump": 7, "effect": 16},
+      "superTimeline": {"frames": 24, "jump": 0, "effect": 16}
     },
     {
       "unitId": 54,
@@ -437,8 +490,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.42857143],
+      "superHits": [0.55555556],
+      "normalTimeline": {"frames": 27, "jump": 7, "effect": 19},
+      "superTimeline": {"frames": 27, "jump": 0, "effect": 19}
     },
     {
       "unitId": 55,
@@ -452,8 +507,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.42857143],
+      "superHits": [0.35714286],
+      "normalTimeline": {"frames": 22, "jump": 5, "effect": 15},
+      "superTimeline": {"frames": 22, "jump": 0, "effect": 15}
     },
     {
       "unitId": 56,
@@ -467,8 +524,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.5],
+      "superHits": [0.42857143],
+      "normalTimeline": {"frames": 24, "jump": 4, "effect": 16},
+      "superTimeline": {"frames": 24, "jump": 0, "effect": 16}
     },
     {
       "unitId": 57,
@@ -482,8 +541,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.42857143],
+      "superHits": [0.55555556],
+      "normalTimeline": {"frames": 24, "jump": 4, "effect": 13},
+      "superTimeline": {"frames": 24, "jump": 0, "effect": 13}
     },
     {
       "unitId": 58,
@@ -497,8 +558,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.28571429],
+      "superHits": [0.18181818],
+      "normalTimeline": {"frames": 22, "jump": 5, "effect": 15},
+      "superTimeline": {"frames": 22, "jump": 0, "effect": 15}
     },
     {
       "unitId": 71,
@@ -512,8 +575,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.5],
+      "superHits": [0.55555556],
+      "normalTimeline": {"frames": 21, "jump": 0, "effect": 13},
+      "superTimeline": {"frames": 21, "jump": 0, "effect": 13}
     },
     {
       "unitId": 72,
@@ -527,8 +592,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.44444444],
+      "superHits": [0.33333333],
+      "normalTimeline": {"frames": 27, "jump": 0, "effect": 16},
+      "superTimeline": {"frames": 27, "jump": 0, "effect": 16}
     },
     {
       "unitId": 73,
@@ -542,8 +609,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.44444444],
+      "superHits": [0.375],
+      "normalTimeline": {"frames": 27, "jump": 0, "effect": 16},
+      "superTimeline": {"frames": 27, "jump": 0, "effect": 16}
     },
     {
       "unitId": 77,
@@ -557,8 +626,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.44444444],
+      "superHits": [0.58333333],
+      "normalTimeline": {"frames": 20, "jump": 4, "effect": 19},
+      "superTimeline": {"frames": 20, "jump": 0, "effect": 19}
     },
     {
       "unitId": 78,
@@ -572,8 +643,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.625],
+      "superHits": [0.5],
+      "normalTimeline": {"frames": 30, "jump": 4, "effect": 22},
+      "superTimeline": {"frames": 30, "jump": 0, "effect": 22}
     },
     {
       "unitId": 79,
@@ -587,8 +660,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.33333333],
+      "superHits": [0.6],
+      "normalTimeline": {"frames": 30, "jump": 4, "effect": 25},
+      "superTimeline": {"frames": 30, "jump": 0, "effect": 25}
     },
     {
       "unitId": 89,
@@ -602,8 +677,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.6],
+      "superHits": [0.30769231],
+      "normalTimeline": {"frames": 26, "jump": 3, "effect": 19},
+      "superTimeline": {"frames": 26, "jump": 0, "effect": 19}
     },
     {
       "unitId": 104,
@@ -617,8 +694,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.16666667],
+      "superHits": [0.5],
+      "normalTimeline": {"frames": 21, "jump": 4, "effect": 19},
+      "superTimeline": {"frames": 21, "jump": 0, "effect": 19}
     },
     {
       "unitId": 105,
@@ -632,8 +711,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.5],
+      "superHits": [0.57142857],
+      "normalTimeline": {"frames": 27, "jump": 4, "effect": 19},
+      "superTimeline": {"frames": 27, "jump": 0, "effect": 19}
     },
     {
       "unitId": 106,
@@ -647,8 +728,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.36363636],
+      "superHits": [0.69230769],
+      "normalTimeline": {"frames": 30, "jump": 4, "effect": 19},
+      "superTimeline": {"frames": 30, "jump": 0, "effect": 19}
     },
     {
       "unitId": 110,
@@ -662,8 +745,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.28571429],
+      "superHits": [0.44444444],
+      "normalTimeline": {"frames": 27, "jump": 4, "effect": 13},
+      "superTimeline": {"frames": 27, "jump": 0, "effect": 13}
     },
     {
       "unitId": 111,
@@ -677,8 +762,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.375],
+      "superHits": [0.5],
+      "normalTimeline": {"frames": 27, "jump": 4, "effect": 13},
+      "superTimeline": {"frames": 27, "jump": 0, "effect": 13}
     },
     {
       "unitId": 112,
@@ -692,8 +779,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.28571429],
+      "superHits": [0.375],
+      "normalTimeline": {"frames": 24, "jump": 4, "effect": 13},
+      "superTimeline": {"frames": 24, "jump": 0, "effect": 13}
     },
     {
       "unitId": 116,
@@ -707,8 +796,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.57142857],
+      "superHits": [0.5],
+      "normalTimeline": {"frames": 18, "jump": 0, "effect": 11},
+      "superTimeline": {"frames": 18, "jump": 0, "effect": 11}
     },
     {
       "unitId": 117,
@@ -722,8 +813,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.57142857],
+      "superHits": [0.55555556],
+      "normalTimeline": {"frames": 18, "jump": 0, "effect": 11},
+      "superTimeline": {"frames": 18, "jump": 0, "effect": 11}
     },
     {
       "unitId": 118,
@@ -737,8 +830,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.5],
+      "superHits": [0.5],
+      "normalTimeline": {"frames": 30, "jump": 0, "effect": 15},
+      "superTimeline": {"frames": 30, "jump": 0, "effect": 15}
     },
     {
       "unitId": 119,
@@ -752,8 +847,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.7],
+      "superHits": [0.57142857],
+      "normalTimeline": {"frames": 30, "jump": 0, "effect": 16},
+      "superTimeline": {"frames": 30, "jump": 0, "effect": 16}
     },
     {
       "unitId": 120,
@@ -767,8 +864,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.625],
+      "superHits": [0.625],
+      "normalTimeline": {"frames": 24, "jump": 0, "effect": 16},
+      "superTimeline": {"frames": 24, "jump": 0, "effect": 16}
     },
     {
       "unitId": 121,
@@ -782,8 +881,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.55555556],
+      "superHits": [0.55555556],
+      "normalTimeline": {"frames": 27, "jump": 0, "effect": 16},
+      "superTimeline": {"frames": 27, "jump": 0, "effect": 16}
     },
     {
       "unitId": 128,
@@ -797,8 +898,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.5],
+      "superHits": [0.6],
+      "normalTimeline": {"frames": 24, "jump": 0, "effect": 19},
+      "superTimeline": {"frames": 24, "jump": 0, "effect": 19}
     },
     {
       "unitId": 129,
@@ -812,8 +915,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.54545455],
+      "superHits": [0.54545455],
+      "normalTimeline": {"frames": 27, "jump": 0, "effect": 22},
+      "superTimeline": {"frames": 27, "jump": 0, "effect": 22}
     },
     {
       "unitId": 130,
@@ -827,8 +932,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.5],
+      "superHits": [0.55555556],
+      "normalTimeline": {"frames": 24, "jump": 0, "effect": 16},
+      "superTimeline": {"frames": 24, "jump": 0, "effect": 16}
     },
     {
       "unitId": 137,
@@ -842,8 +949,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.5],
+      "superHits": [0.36363636],
+      "normalTimeline": {"frames": 18, "jump": 3, "effect": 9},
+      "superTimeline": {"frames": 18, "jump": 0, "effect": 9}
     },
     {
       "unitId": 138,
@@ -857,8 +966,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.375],
+      "superHits": [0.375],
+      "normalTimeline": {"frames": 24, "jump": 3, "effect": 15},
+      "superTimeline": {"frames": 24, "jump": 0, "effect": 15}
     },
     {
       "unitId": 139,
@@ -872,8 +983,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.18181818],
+      "superHits": [0.5],
+      "normalTimeline": {"frames": 24, "jump": 3, "effect": 13},
+      "superTimeline": {"frames": 24, "jump": 0, "effect": 13}
     },
     {
       "unitId": 146,
@@ -887,8 +1000,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.42857143],
+      "superHits": [0.57142857],
+      "normalTimeline": {"frames": 24, "jump": 4, "effect": 16},
+      "superTimeline": {"frames": 24, "jump": 0, "effect": 16}
     },
     {
       "unitId": 147,
@@ -902,8 +1017,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.42857143],
+      "superHits": [0.5],
+      "normalTimeline": {"frames": 27, "jump": 4, "effect": 16},
+      "superTimeline": {"frames": 27, "jump": 0, "effect": 16}
     },
     {
       "unitId": 148,
@@ -917,8 +1034,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.42857143],
+      "superHits": [0.625],
+      "normalTimeline": {"frames": 24, "jump": 16, "effect": 17},
+      "superTimeline": {"frames": 24, "jump": 0, "effect": 16}
     },
     {
       "unitId": 191,
@@ -932,8 +1051,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.4],
+      "superHits": [0.57142857],
+      "normalTimeline": {"frames": 27, "jump": 4, "effect": 16},
+      "superTimeline": {"frames": 27, "jump": 0, "effect": 16}
     },
     {
       "unitId": 202,
@@ -947,8 +1068,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.5],
+      "superHits": [0.625],
+      "normalTimeline": {"frames": 27, "jump": 4, "effect": 19},
+      "superTimeline": {"frames": 27, "jump": 0, "effect": 19}
     },
     {
       "unitId": 203,
@@ -962,8 +1085,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.5],
+      "superHits": [0.625],
+      "normalTimeline": {"frames": 27, "jump": 4, "effect": 16},
+      "superTimeline": {"frames": 27, "jump": 0, "effect": 16}
     },
     {
       "unitId": 204,
@@ -977,8 +1102,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.5],
+      "superHits": [0.57142857],
+      "normalTimeline": {"frames": 30, "jump": 3, "effect": 23},
+      "superTimeline": {"frames": 30, "jump": 0, "effect": 23}
     },
     {
       "unitId": 208,
@@ -992,8 +1119,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.36363636],
+      "superHits": [0.27272727],
+      "normalTimeline": {"frames": 28, "jump": 3, "effect": 21},
+      "superTimeline": {"frames": 28, "jump": 0, "effect": 21}
     },
     {
       "unitId": 215,
@@ -1007,11 +1136,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": [
-        0.133,
-        0.467
-      ]
+      "normalHits": [0.23076923],
+      "superHits": [0.13333333, 0.46666667],
+      "normalTimeline": {"frames": 28, "jump": 0, "effect": 9},
+      "superTimeline": {"frames": 28, "jump": 0, "effect": 9}
     },
     {
       "unitId": 237,
@@ -1025,8 +1153,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.5],
+      "superHits": [0.5],
+      "normalTimeline": {"frames": 27, "jump": 4, "effect": 16},
+      "superTimeline": {"frames": 27, "jump": 0, "effect": 16}
     },
     {
       "unitId": 238,
@@ -1040,8 +1170,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.5],
+      "superHits": [0.5],
+      "normalTimeline": {"frames": 22, "jump": 3, "effect": 11},
+      "superTimeline": {"frames": 22, "jump": 0, "effect": 11}
     },
     {
       "unitId": 239,
@@ -1055,8 +1187,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.33333333],
+      "superHits": [0.61538462],
+      "normalTimeline": {"frames": 30, "jump": 4, "effect": 19},
+      "superTimeline": {"frames": 30, "jump": 0, "effect": 13}
     },
     {
       "unitId": 373,
@@ -1070,8 +1204,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.57142857],
+      "superHits": [0.73333333],
+      "normalTimeline": {"frames": 24, "jump": 0, "effect": 16},
+      "superTimeline": {"frames": 24, "jump": 0, "effect": 16}
     },
     {
       "unitId": 374,
@@ -1085,8 +1221,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.75],
+      "superHits": [0.61111111],
+      "normalTimeline": {"frames": 35, "jump": 0, "effect": 19},
+      "superTimeline": {"frames": 35, "jump": 0, "effect": 19}
     },
     {
       "unitId": 377,
@@ -1100,8 +1238,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.66666667],
+      "superHits": [0.76470588],
+      "normalTimeline": {"frames": 24, "jump": 3, "effect": 17},
+      "superTimeline": {"frames": 24, "jump": 0, "effect": 17}
     },
     {
       "unitId": 378,
@@ -1115,13 +1255,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": [
-        0.268,
-        0.446,
-        0.589,
-        0.786
-      ]
+      "normalHits": [0.0],
+      "superHits": [0.26785714, 0.44642857, 0.58928571, 0.78571429],
+      "normalTimeline": {"frames": 41, "jump": 12, "effect": 22},
+      "superTimeline": {"frames": 62, "jump": 4, "effect": 7}
     },
     {
       "unitId": 401,
@@ -1135,12 +1272,14 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.5],
+      "superHits": [0.4],
+      "normalTimeline": {"frames": 27, "jump": 0, "effect": 19},
+      "superTimeline": {"frames": 27, "jump": 0, "effect": 19}
     },
     {
       "unitId": 416,
-      "motionHeights": {"hurt": 264.0, "normal": 208.593, "super": 107.099},
+      "motionHeights": {"hurt": 264.0, "normal": 208.593, "super": 100.38},
       "officialPetId": 416,
       "normalPos": 5,
       "superPos": 5,
@@ -1150,16 +1289,27 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [
-        0.0,
-        0.444
-      ],
-      "superHits": [
-        0.0,
-        0.2,
-        0.4,
-        0.6
-      ]
+      "normalHits": [0.0, 0.44444444],
+      "superHits": [0.0, 0.2, 0.4, 0.6],
+      "normalTimeline": {"frames": 39, "jump": 12, "effect": 13},
+      "superTimeline": {"frames": 61, "jump": 12, "effect": 13}
+    },
+    {
+      "unitId": 511,
+      "motionHeights": {"hurt": 166.0, "normal": 147.898, "super": 135.51},
+      "officialPetId": 511,
+      "normalPos": 5,
+      "superPos": 5,
+      "normalShock": false,
+      "superShock": true,
+      "superBlackScreen": false,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.33333333],
+      "superHits": [0.3],
+      "normalTimeline": {"frames": 22, "jump": 3, "effect": 13},
+      "superTimeline": {"frames": 29, "jump": 0, "effect": 20}
     },
     {
       "unitId": 513,
@@ -1173,8 +1323,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.55555556],
+      "superHits": [0.125],
+      "normalTimeline": {"frames": 36, "jump": 0, "effect": 19},
+      "superTimeline": {"frames": 36, "jump": 0, "effect": 19}
     },
     {
       "unitId": 514,
@@ -1188,19 +1340,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [
-        0.154,
-        0.462,
-        0.615,
-        0.769
-      ],
-      "superHits": [
-        0.062,
-        0.438,
-        0.688,
-        0.75,
-        0.812
-      ]
+      "normalHits": [0.15384615, 0.46153846, 0.61538462, 0.76923077],
+      "superHits": [0.0625, 0.4375, 0.6875, 0.75, 0.8125],
+      "normalTimeline": {"frames": 42, "jump": 0, "effect": 21},
+      "superTimeline": {"frames": 40, "jump": 0, "effect": 9}
     },
     {
       "unitId": 515,
@@ -1214,20 +1357,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [
-        0.083,
-        0.333,
-        0.5,
-        0.667
-      ],
-      "superHits": [
-        0.059,
-        0.235,
-        0.353,
-        0.471,
-        0.588,
-        0.706
-      ]
+      "normalHits": [0.08333333, 0.33333333, 0.5, 0.66666667],
+      "superHits": [0.05882353, 0.23529412, 0.35294118, 0.47058824, 0.58823529, 0.70588235],
+      "normalTimeline": {"frames": 55, "jump": 0, "effect": 23},
+      "superTimeline": {"frames": 50, "jump": 0, "effect": 16}
     },
     {
       "unitId": 587,
@@ -1241,8 +1374,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.45454545],
+      "superHits": [0.23076923],
+      "normalTimeline": {"frames": 30, "jump": 0, "effect": 14},
+      "superTimeline": {"frames": 30, "jump": 0, "effect": 14}
     },
     {
       "unitId": 588,
@@ -1256,8 +1391,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.1],
+      "superHits": [0.1],
+      "normalTimeline": {"frames": 49, "jump": 16, "effect": 17},
+      "superTimeline": {"frames": 53, "jump": 0, "effect": 13}
     },
     {
       "unitId": 589,
@@ -1271,8 +1408,78 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.1],
+      "superHits": [0.2],
+      "normalTimeline": {"frames": 49, "jump": 16, "effect": 17},
+      "superTimeline": {"frames": 53, "jump": 0, "effect": 13}
+    },
+    {
+      "unitId": 597,
+      "motionHeights": {"hurt": 284.0, "normal": 228.629, "super": 238.155},
+      "officialPetId": 597,
+      "normalPos": 5,
+      "superPos": 10,
+      "normalShock": false,
+      "superShock": true,
+      "superBlackScreen": false,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.07692308],
+      "superHits": [0.07692308],
+      "normalTimeline": {"frames": 46, "jump": 0, "effect": 21},
+      "superTimeline": {"frames": 46, "jump": 4, "effect": 21}
+    },
+    {
+      "unitId": 598,
+      "motionHeights": {"hurt": 148.0, "normal": 148.0, "super": 148.0},
+      "officialPetId": 598,
+      "normalPos": 10,
+      "superPos": 10,
+      "normalShock": false,
+      "superShock": true,
+      "superBlackScreen": false,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.4],
+      "superHits": [0.25, 0.375, 0.6875],
+      "normalTimeline": {"frames": 35, "jump": 0, "effect": 9},
+      "superTimeline": {"frames": 35, "jump": 0, "effect": 9}
+    },
+    {
+      "unitId": 599,
+      "motionHeights": {"hurt": 264.0, "normal": 234.667, "super": 195.918},
+      "officialPetId": 599,
+      "normalPos": 10,
+      "superPos": 10,
+      "normalShock": false,
+      "superShock": true,
+      "superBlackScreen": false,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.1, 0.5],
+      "superHits": [0.06666667],
+      "normalTimeline": {"frames": 30, "jump": 4, "effect": 11},
+      "superTimeline": {"frames": 30, "jump": 0, "effect": 19}
+    },
+    {
+      "unitId": 600,
+      "motionHeights": {"hurt": 282.0, "normal": 231.385, "super": 208.503},
+      "officialPetId": 600,
+      "normalPos": 10,
+      "superPos": 10,
+      "normalShock": false,
+      "superShock": true,
+      "superBlackScreen": false,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.1, 0.5],
+      "superHits": [0.06666667],
+      "normalTimeline": {"frames": 30, "jump": 4, "effect": 11},
+      "superTimeline": {"frames": 30, "jump": 0, "effect": 19}
     },
     {
       "unitId": 604,
@@ -1286,8 +1493,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.52941176],
+      "superHits": [0.69230769],
+      "normalTimeline": {"frames": 26, "jump": 0, "effect": 19},
+      "superTimeline": {"frames": 26, "jump": 0, "effect": 19}
     },
     {
       "unitId": 605,
@@ -1301,8 +1510,44 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.15384615],
+      "superHits": [0.76923077],
+      "normalTimeline": {"frames": 32, "jump": 0, "effect": 19},
+      "superTimeline": {"frames": 26, "jump": 0, "effect": 23}
+    },
+    {
+      "unitId": 617,
+      "motionHeights": {"hurt": 278.0, "normal": 218.307, "super": 227.403},
+      "officialPetId": 617,
+      "normalPos": 5,
+      "superPos": 10,
+      "normalShock": false,
+      "superShock": true,
+      "superBlackScreen": false,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.33333333],
+      "superHits": [0.0],
+      "normalTimeline": {"frames": 35, "jump": 0, "effect": 9},
+      "superTimeline": {"frames": 35, "jump": 0, "effect": 9}
+    },
+    {
+      "unitId": 620,
+      "motionHeights": {"hurt": 288.722, "normal": 181.775, "super": 174.15},
+      "officialPetId": 620,
+      "normalPos": 10,
+      "superPos": 5,
+      "normalShock": false,
+      "superShock": true,
+      "superBlackScreen": false,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.0],
+      "superHits": [0.0],
+      "normalTimeline": {"frames": 50, "jump": 3, "effect": 28},
+      "superTimeline": {"frames": 52, "jump": 3, "effect": 21}
     },
     {
       "unitId": 700,
@@ -1316,8 +1561,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.0],
+      "superHits": [0.0],
+      "normalTimeline": {"frames": 30, "jump": 3, "effect": 19},
+      "superTimeline": {"frames": 30, "jump": 3, "effect": 19}
     },
     {
       "unitId": 701,
@@ -1331,12 +1578,14 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.11111111],
+      "superHits": [0.42857143],
+      "normalTimeline": {"frames": 34, "jump": 15, "effect": 17},
+      "superTimeline": {"frames": 55, "jump": 13, "effect": 29}
     },
     {
       "unitId": 750,
-      "motionHeights": {"hurt": 211.298, "normal": 119.562, "super": 123.357},
+      "motionHeights": {"hurt": 211.298, "normal": 113.84, "super": 115.182},
       "officialPetId": 750,
       "normalPos": 5,
       "superPos": 10,
@@ -1346,13 +1595,112 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": [
-        0.0,
-        0.154,
-        0.308,
-        0.41
-      ]
+      "normalHits": [0.47619048],
+      "superHits": [0.0, 0.15384615, 0.30769231, 0.41025641],
+      "normalTimeline": {"frames": 47, "jump": 0, "effect": 21},
+      "superTimeline": {"frames": 55, "jump": 0, "effect": 11}
+    },
+    {
+      "unitId": 804,
+      "motionHeights": {"hurt": 239.733, "normal": 177.375, "super": 161.437},
+      "officialPetId": 804,
+      "normalPos": 5,
+      "superPos": 10,
+      "normalShock": false,
+      "superShock": false,
+      "superBlackScreen": false,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.14285714],
+      "superHits": [0.16666667],
+      "normalTimeline": {"frames": 26, "jump": 5, "effect": 9},
+      "superTimeline": {"frames": 34, "jump": 5, "effect": 19}
+    },
+    {
+      "unitId": 819,
+      "motionHeights": {"hurt": 224.088, "normal": 200.103, "super": 208.44},
+      "officialPetId": 819,
+      "normalPos": 10,
+      "superPos": 10,
+      "normalShock": false,
+      "superShock": true,
+      "superBlackScreen": false,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.09090909, 0.27272727, 0.54545455],
+      "superHits": [0.23076923],
+      "normalTimeline": {"frames": 18, "jump": 15, "effect": 16},
+      "superTimeline": {"frames": 18, "jump": 15, "effect": 16}
+    },
+    {
+      "unitId": 834,
+      "motionHeights": {"hurt": 202.0, "normal": 202.0, "super": 202.0},
+      "officialPetId": 834,
+      "normalPos": 10,
+      "superPos": 10,
+      "normalShock": false,
+      "superShock": false,
+      "superBlackScreen": false,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.57142857],
+      "superHits": [0.46153846],
+      "normalTimeline": {"frames": 27, "jump": 0, "effect": 13},
+      "superTimeline": {"frames": 27, "jump": 0, "effect": 13}
+    },
+    {
+      "unitId": 841,
+      "motionHeights": {"hurt": 236.044, "normal": 183.484, "super": 191.129},
+      "officialPetId": 841,
+      "normalPos": 10,
+      "superPos": 10,
+      "normalShock": false,
+      "superShock": true,
+      "superBlackScreen": false,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.23076923],
+      "superHits": [0.13333333, 0.46666667],
+      "normalTimeline": {"frames": 28, "jump": 0, "effect": 9},
+      "superTimeline": {"frames": 28, "jump": 0, "effect": 9}
+    },
+    {
+      "unitId": 867,
+      "motionHeights": {"hurt": 240.261, "normal": 74.85, "super": 50.681},
+      "officialPetId": 867,
+      "normalPos": 10,
+      "superPos": 10,
+      "normalShock": false,
+      "superShock": true,
+      "superBlackScreen": false,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.0, 0.35714286],
+      "superHits": [0.12765957, 0.23404255, 0.36170213, 0.5106383, 0.70212766],
+      "normalTimeline": {"frames": 40, "jump": 9, "effect": 13},
+      "superTimeline": {"frames": 80, "jump": 11, "effect": 29}
+    },
+    {
+      "unitId": 898,
+      "motionHeights": {"hurt": 270.357, "normal": 119.346, "super": 149.771},
+      "officialPetId": 898,
+      "normalPos": 10,
+      "superPos": 10,
+      "normalShock": false,
+      "superShock": true,
+      "superBlackScreen": true,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.22222222],
+      "superHits": [0.17857143, 0.39285714, 0.71428571],
+      "normalTimeline": {"frames": 52, "jump": 0, "effect": 27},
+      "superTimeline": {"frames": 78, "jump": 0, "effect": 27}
     },
     {
       "unitId": 901,
@@ -1366,8 +1714,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.375],
+      "superHits": [0.26666667],
+      "normalTimeline": {"frames": 26, "jump": 0, "effect": 9},
+      "superTimeline": {"frames": 26, "jump": 0, "effect": 9}
     },
     {
       "unitId": 902,
@@ -1381,8 +1731,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.17647059],
+      "superHits": [0.125],
+      "normalTimeline": {"frames": 48, "jump": 0, "effect": 31},
+      "superTimeline": {"frames": 48, "jump": 0, "effect": 31}
     },
     {
       "unitId": 903,
@@ -1396,16 +1748,14 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": [
-        0.0,
-        0.312,
-        0.688
-      ]
+      "normalHits": [0.0],
+      "superHits": [0.0, 0.3125, 0.6875],
+      "normalTimeline": {"frames": 30, "jump": 7, "effect": 19},
+      "superTimeline": {"frames": 44, "jump": 11, "effect": 13}
     },
     {
       "unitId": 904,
-      "motionHeights": {"hurt": 265.0, "normal": 160.505, "super": 158.921},
+      "motionHeights": {"hurt": 265.0, "normal": 150.756, "super": 158.921},
       "officialPetId": 904,
       "normalPos": 10,
       "superPos": 10,
@@ -1415,12 +1765,44 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": [
-        0.036,
-        0.357,
-        0.75
-      ]
+      "normalHits": [0.16666667],
+      "superHits": [0.03571429, 0.35714286, 0.75],
+      "normalTimeline": {"frames": 77, "jump": 0, "effect": 41},
+      "superTimeline": {"frames": 64, "jump": 5, "effect": 7}
+    },
+    {
+      "unitId": 911,
+      "motionHeights": {"hurt": 291.698, "normal": 248.586, "super": 352.089},
+      "officialPetId": 911,
+      "normalPos": 10,
+      "superPos": 10,
+      "normalShock": false,
+      "superShock": true,
+      "superBlackScreen": false,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.07692308, 0.38461538, 0.69230769],
+      "superHits": [0.0754717, 0.18867925, 0.60377358],
+      "normalTimeline": {"frames": 40, "jump": 0, "effect": 15},
+      "superTimeline": {"frames": 20, "jump": 0, "effect": 15}
+    },
+    {
+      "unitId": 920,
+      "motionHeights": {"hurt": 156.593, "normal": 93.61, "super": 157.546},
+      "officialPetId": 920,
+      "normalPos": 5,
+      "superPos": 10,
+      "normalShock": true,
+      "superShock": true,
+      "superBlackScreen": true,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.03448276, 0.10344828, 0.24137931, 0.37931034, 0.51724138, 0.68965517],
+      "superHits": [0.36111111, 0.625, 0.72222222],
+      "normalTimeline": {"frames": 41, "jump": 16, "effect": 17},
+      "superTimeline": {"frames": 84, "jump": 15, "effect": 16}
     },
     {
       "unitId": 954,
@@ -1434,8 +1816,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.16666667],
+      "superHits": [0.0],
+      "normalTimeline": {"frames": 30, "jump": 0, "effect": 17},
+      "superTimeline": {"frames": 30, "jump": 0, "effect": 17}
     },
     {
       "unitId": 955,
@@ -1449,8 +1833,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.28571429],
+      "superHits": [0.1],
+      "normalTimeline": {"frames": 37, "jump": 0, "effect": 21},
+      "superTimeline": {"frames": 48, "jump": 29, "effect": 41}
     },
     {
       "unitId": 956,
@@ -1464,8 +1850,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.0],
+      "superHits": [0.32258065],
+      "normalTimeline": {"frames": 31, "jump": 10, "effect": 25},
+      "superTimeline": {"frames": 50, "jump": 0, "effect": 37}
     },
     {
       "unitId": 957,
@@ -1479,8 +1867,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.125],
+      "superHits": [0.14285714],
+      "normalTimeline": {"frames": 30, "jump": 15, "effect": 17},
+      "superTimeline": {"frames": 37, "jump": 13, "effect": 23}
     },
     {
       "unitId": 962,
@@ -1494,8 +1884,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.15384615],
+      "superHits": [0.23529412],
+      "normalTimeline": {"frames": 38, "jump": 0, "effect": 17},
+      "superTimeline": {"frames": 38, "jump": 0, "effect": 17}
     },
     {
       "unitId": 963,
@@ -1509,12 +1901,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": [
-        0.032,
-        0.194,
-        0.452
-      ]
+      "normalHits": [0.10526316],
+      "superHits": [0.03225806, 0.19354839, 0.4516129],
+      "normalTimeline": {"frames": 40, "jump": 0, "effect": 22},
+      "superTimeline": {"frames": 51, "jump": 0, "effect": 22}
     },
     {
       "unitId": 964,
@@ -1528,17 +1918,14 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": [
-        0.273,
-        0.455,
-        0.636,
-        0.818
-      ]
+      "normalHits": [0.27272727],
+      "superHits": [0.27272727, 0.45454545, 0.63636364, 0.81818182],
+      "normalTimeline": {"frames": 30, "jump": 4, "effect": 10},
+      "superTimeline": {"frames": 63, "jump": 0, "effect": 41}
     },
     {
       "unitId": 965,
-      "motionHeights": {"hurt": 206.0, "normal": 81.551, "super": 127.95},
+      "motionHeights": {"hurt": 206.0, "normal": 81.551, "super": 124.66},
       "officialPetId": 965,
       "normalPos": 5,
       "superPos": 10,
@@ -1548,8 +1935,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.46153846],
+      "superHits": [0.1],
+      "normalTimeline": {"frames": 22, "jump": 5, "effect": 7},
+      "superTimeline": {"frames": 52, "jump": 29, "effect": 37}
     },
     {
       "unitId": 978,
@@ -1563,8 +1952,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.0],
+      "superHits": [0.09090909],
+      "normalTimeline": {"frames": 26, "jump": 3, "effect": 17},
+      "superTimeline": {"frames": 51, "jump": 25, "effect": 31}
     },
     {
       "unitId": 990,
@@ -1578,12 +1969,14 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.16666667],
+      "superHits": [0.28571429],
+      "normalTimeline": {"frames": 26, "jump": 0, "effect": 11},
+      "superTimeline": {"frames": 26, "jump": 0, "effect": 11}
     },
     {
       "unitId": 1001,
-      "motionHeights": {"hurt": 279.0, "normal": 279.0, "super": 275.556},
+      "motionHeights": {"hurt": 279.0, "normal": 279.0, "super": 274.877},
       "officialPetId": 496,
       "normalPos": 5,
       "superPos": 10,
@@ -1593,14 +1986,14 @@
       "superHideOther": false,
       "superMovie": "battlemovie200496",
       "superMovieTiming": "ssnc",
-      "normalHits": [0.087, 0.348, 0.522],
-      "superHits": [0.0, 0.094, 0.25, 0.375, 0.469, 0.656],
+      "normalHits": [0.08695652, 0.34782609, 0.52173913],
+      "superHits": [0.0, 0.09375, 0.25, 0.375, 0.46875, 0.65625],
       "normalTimeline": {"frames": 40, "jump": 0, "effect": 13},
       "superTimeline": {"frames": 61, "jump": 0, "effect": 28}
     },
     {
       "unitId": 1002,
-      "motionHeights": {"hurt": 286.0, "normal": 282.324, "super": 131.343},
+      "motionHeights": {"hurt": 286.0, "normal": 281.6, "super": 131.343},
       "officialPetId": 512,
       "normalPos": 10,
       "superPos": 10,
@@ -1610,7 +2003,7 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [0.222, 0.5, 0.778],
+      "normalHits": [0.22222222, 0.5, 0.77777778],
       "superHits": [0.04, 0.28, 0.64],
       "normalTimeline": {"frames": 43, "jump": 0, "effect": 17},
       "superTimeline": {"frames": 61, "jump": 2, "effect": 9}
@@ -1628,8 +2021,8 @@
       "superMovie": "battlemovie200714",
       "superMovieTiming": "ssnc",
       "normalHits": [0.2],
-      "superHits": [0.2222],
-      "normalTimeline": {"frames": 43, "jump": 0, "effect": 24},
+      "superHits": [0.22222222],
+      "normalTimeline": {"frames": 43, "jump": 3, "effect": 24},
       "superTimeline": {"frames": 40, "jump": 0, "effect": 23}
     },
     {
@@ -1651,7 +2044,7 @@
     },
     {
       "unitId": 1005,
-      "motionHeights": {"hurt": 292.0, "normal": 143.754, "super": 92.552},
+      "motionHeights": {"hurt": 292.0, "normal": 143.754, "super": 83.014},
       "officialPetId": 739,
       "normalPos": 10,
       "superPos": 10,
@@ -1661,8 +2054,8 @@
       "superHideOther": true,
       "superMovie": "battlemovie200739",
       "superMovieTiming": "bac",
-      "normalHits": [0.1818],
-      "superHits": [0.4286],
+      "normalHits": [0.18181818],
+      "superHits": [0.42857143],
       "normalTimeline": {"frames": 33, "jump": 3, "effect": 11},
       "superTimeline": {"frames": 42, "jump": 11, "effect": 15}
     },
@@ -1678,8 +2071,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.57142857],
+      "superHits": [0.46153846],
+      "normalTimeline": {"frames": 27, "jump": 0, "effect": 22},
+      "superTimeline": {"frames": 27, "jump": 0, "effect": 22}
     },
     {
       "unitId": 1007,
@@ -1693,8 +2088,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.14285714],
+      "superHits": [0.14285714],
+      "normalTimeline": {"frames": 25, "jump": 5, "effect": 9},
+      "superTimeline": {"frames": 32, "jump": 5, "effect": 19}
     },
     {
       "unitId": 1008,
@@ -1708,16 +2105,14 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [
-        0.091,
-        0.273,
-        0.545
-      ],
-      "superHits": []
+      "normalHits": [0.09090909, 0.27272727, 0.54545455],
+      "superHits": [0.23076923],
+      "normalTimeline": {"frames": 18, "jump": 0, "effect": 15},
+      "superTimeline": {"frames": 18, "jump": 0, "effect": 15}
     },
     {
       "unitId": 1009,
-      "motionHeights": {"hurt": 317.796, "normal": 221.265, "super": 117.702},
+      "motionHeights": {"hurt": 317.796, "normal": 221.265, "super": 230.484},
       "officialPetId": 76,
       "normalPos": 10,
       "superPos": 10,
@@ -1727,8 +2122,10 @@
       "superHideOther": false,
       "superMovie": "battlemovie200076",
       "superMovieTiming": "bac",
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.1],
+      "superHits": [0.45454545],
+      "normalTimeline": {"frames": 24, "jump": 0, "effect": 23},
+      "superTimeline": {"frames": 24, "jump": 0, "effect": 22}
     },
     {
       "unitId": 1010,
@@ -1742,8 +2139,10 @@
       "superHideOther": false,
       "superMovie": "battlemovie200316",
       "superMovieTiming": "ssnc",
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.1],
+      "superHits": [0.125],
+      "normalTimeline": {"frames": 41, "jump": 0, "effect": 13},
+      "superTimeline": {"frames": 58, "jump": 0, "effect": 17}
     },
     {
       "unitId": 1011,
@@ -1757,14 +2156,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": [
-        0.0,
-        0.178,
-        0.311,
-        0.489,
-        0.667
-      ]
+      "normalHits": [0.13333333],
+      "superHits": [0.0, 0.17777778, 0.31111111, 0.48888889, 0.66666667],
+      "normalTimeline": {"frames": 30, "jump": 4, "effect": 13},
+      "superTimeline": {"frames": 70, "jump": 3, "effect": 14}
     },
     {
       "unitId": 1012,
@@ -1778,8 +2173,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.375],
+      "superHits": [0.27272727],
+      "normalTimeline": {"frames": 22, "jump": 0, "effect": 13},
+      "superTimeline": {"frames": 31, "jump": 0, "effect": 13}
     },
     {
       "unitId": 1013,
@@ -1793,14 +2190,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": [
-        0.0,
-        0.118,
-        0.235,
-        0.353,
-        0.588
-      ]
+      "normalHits": [0.16666667],
+      "superHits": [0.0, 0.11764706, 0.23529412, 0.35294118, 0.58823529],
+      "normalTimeline": {"frames": 26, "jump": 4, "effect": 11},
+      "superTimeline": {"frames": 52, "jump": 9, "effect": 13}
     },
     {
       "unitId": 1052,
@@ -1814,8 +2207,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.28571429],
+      "superHits": [0.25],
+      "normalTimeline": {"frames": 20, "jump": 0, "effect": 7},
+      "superTimeline": {"frames": 20, "jump": 0, "effect": 7}
     },
     {
       "unitId": 1053,
@@ -1829,8 +2224,197 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.28571429],
+      "superHits": [0.22222222],
+      "normalTimeline": {"frames": 26, "jump": 0, "effect": 13},
+      "superTimeline": {"frames": 39, "jump": 0, "effect": 22}
+    },
+    {
+      "unitId": 1117,
+      "motionHeights": {"hurt": 227.619, "normal": 119.969, "super": 113.539},
+      "officialPetId": 1117,
+      "normalPos": 5,
+      "superPos": 10,
+      "normalShock": false,
+      "superShock": true,
+      "superBlackScreen": true,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.5],
+      "superHits": [0.0625, 0.625],
+      "normalTimeline": {"frames": 37, "jump": 0, "effect": 17},
+      "superTimeline": {"frames": 49, "jump": 0, "effect": 17}
+    },
+    {
+      "unitId": 1123,
+      "motionHeights": {"hurt": 217.773, "normal": 122.994, "super": 111.898},
+      "officialPetId": 1123,
+      "normalPos": 5,
+      "superPos": 10,
+      "normalShock": false,
+      "superShock": true,
+      "superBlackScreen": false,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.0],
+      "superHits": [0.23076923],
+      "normalTimeline": {"frames": 26, "jump": 0, "effect": 15},
+      "superTimeline": {"frames": 48, "jump": 0, "effect": 23}
+    },
+    {
+      "unitId": 1155,
+      "motionHeights": {"hurt": 255.801, "normal": 164.413, "super": 114.72},
+      "officialPetId": 1155,
+      "normalPos": 10,
+      "superPos": 10,
+      "normalShock": false,
+      "superShock": true,
+      "superBlackScreen": false,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.2],
+      "superHits": [0.05555556, 0.5],
+      "normalTimeline": {"frames": 40, "jump": 15, "effect": 31},
+      "superTimeline": {"frames": 34, "jump": 11, "effect": 13}
+    },
+    {
+      "unitId": 1184,
+      "motionHeights": {"hurt": 320.712, "normal": 226.916, "super": 172.3},
+      "officialPetId": 1184,
+      "normalPos": 5,
+      "superPos": 10,
+      "normalShock": true,
+      "superShock": true,
+      "superBlackScreen": true,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.07142857, 0.28571429, 0.57142857],
+      "superHits": [0.12903226, 0.29032258, 0.4516129, 0.64516129, 0.77419355, 0.90322581],
+      "normalTimeline": {"frames": 41, "jump": 0, "effect": 14},
+      "superTimeline": {"frames": 48, "jump": 0, "effect": 19}
+    },
+    {
+      "unitId": 1203,
+      "motionHeights": {"hurt": 267.758, "normal": 194.331, "super": 126.448},
+      "officialPetId": 1203,
+      "normalPos": 10,
+      "superPos": 5,
+      "normalShock": false,
+      "superShock": true,
+      "superBlackScreen": true,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.2],
+      "superHits": [0.23076923],
+      "normalTimeline": {"frames": 22, "jump": 3, "effect": 13},
+      "superTimeline": {"frames": 50, "jump": 0, "effect": 25}
+    },
+    {
+      "unitId": 1236,
+      "motionHeights": {"hurt": 169.0, "normal": 169.0, "super": 169.0},
+      "officialPetId": 1236,
+      "normalPos": 5,
+      "superPos": 5,
+      "normalShock": false,
+      "superShock": true,
+      "superBlackScreen": false,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.42857143],
+      "superHits": [0.375],
+      "normalTimeline": {"frames": 16, "jump": 0, "effect": 11},
+      "superTimeline": {"frames": 16, "jump": 0, "effect": 11}
+    },
+    {
+      "unitId": 1243,
+      "motionHeights": {"hurt": 236.7, "normal": 169.166, "super": 191.971},
+      "officialPetId": 1243,
+      "normalPos": 10,
+      "superPos": 10,
+      "normalShock": false,
+      "superShock": true,
+      "superBlackScreen": false,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.0],
+      "superHits": [0.09090909, 0.18181818, 0.36363636],
+      "normalTimeline": {"frames": 32, "jump": 4, "effect": 19},
+      "superTimeline": {"frames": 36, "jump": 0, "effect": 15}
+    },
+    {
+      "unitId": 1248,
+      "motionHeights": {"hurt": 159.801, "normal": 177.508, "super": 62.789},
+      "officialPetId": 1248,
+      "normalPos": 5,
+      "superPos": 10,
+      "normalShock": true,
+      "superShock": true,
+      "superBlackScreen": true,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.2],
+      "superHits": [0.0, 0.19047619, 0.47619048],
+      "normalTimeline": {"frames": 29, "jump": 14, "effect": 15},
+      "superTimeline": {"frames": 69, "jump": 0, "effect": 36}
+    },
+    {
+      "unitId": 1288,
+      "motionHeights": {"hurt": 242.313, "normal": 211.812, "super": 232.383},
+      "officialPetId": 1288,
+      "normalPos": 10,
+      "superPos": 10,
+      "normalShock": false,
+      "superShock": true,
+      "superBlackScreen": false,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.14285714],
+      "superHits": [0.44444444],
+      "normalTimeline": {"frames": 32, "jump": 0, "effect": 20},
+      "superTimeline": {"frames": 34, "jump": 0, "effect": 17}
+    },
+    {
+      "unitId": 1297,
+      "motionHeights": {"hurt": 193.701, "normal": 190.614, "super": 157.677},
+      "officialPetId": 1297,
+      "normalPos": 10,
+      "superPos": 10,
+      "normalShock": false,
+      "superShock": true,
+      "superBlackScreen": false,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.0],
+      "superHits": [0.0],
+      "normalTimeline": {"frames": 20, "jump": 3, "effect": 9},
+      "superTimeline": {"frames": 20, "jump": 3, "effect": 9}
+    },
+    {
+      "unitId": 1315,
+      "motionHeights": {"hurt": 207.308, "normal": 164.528, "super": 167.391},
+      "officialPetId": 1315,
+      "normalPos": 5,
+      "superPos": 10,
+      "normalShock": false,
+      "superShock": true,
+      "superBlackScreen": false,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.16666667],
+      "superHits": [0.08333333, 0.58333333],
+      "normalTimeline": {"frames": 30, "jump": 5, "effect": 19},
+      "superTimeline": {"frames": 44, "jump": 5, "effect": 23}
     },
     {
       "unitId": 2007,
@@ -1844,12 +2428,14 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.25],
+      "superHits": [0.28571429],
+      "normalTimeline": {"frames": 24, "jump": 9, "effect": 10},
+      "superTimeline": {"frames": 24, "jump": 9, "effect": 10}
     },
     {
       "unitId": 2008,
-      "motionHeights": {"hurt": 210.22, "normal": 142.958, "super": 136.586},
+      "motionHeights": {"hurt": 210.22, "normal": 142.958, "super": 136.05},
       "officialPetId": 1008,
       "normalPos": 5,
       "superPos": 10,
@@ -1859,11 +2445,10 @@
       "superHideOther": false,
       "superMovie": null,
       "superMovieTiming": null,
-      "normalHits": [],
-      "superHits": [
-        0.05,
-        0.45
-      ]
+      "normalHits": [0.14285714],
+      "superHits": [0.05, 0.45],
+      "normalTimeline": {"frames": 25, "jump": 11, "effect": 12},
+      "superTimeline": {"frames": 30, "jump": 10, "effect": 11}
     },
     {
       "unitId": 9001,
@@ -1877,13 +2462,10 @@
       "superHideOther": false,
       "superMovie": "battlemovie200551",
       "superMovieTiming": "ssnc",
-      "normalHits": [
-        0.0,
-        0.214,
-        0.429,
-        0.571
-      ],
-      "superHits": []
+      "normalHits": [0.0, 0.21428571, 0.42857143, 0.57142857],
+      "superHits": [0.07142857],
+      "normalTimeline": {"frames": 52, "jump": 13, "effect": 14},
+      "superTimeline": {"frames": 75, "jump": 0, "effect": 34}
     },
     {
       "unitId": 9002,
@@ -1897,8 +2479,10 @@
       "superHideOther": false,
       "superMovie": "battlemovie200471",
       "superMovieTiming": "ssnc",
-      "normalHits": [],
-      "superHits": []
+      "normalHits": [0.38888889],
+      "superHits": [0.23529412],
+      "normalTimeline": {"frames": 45, "jump": 0, "effect": 17},
+      "superTimeline": {"frames": 45, "jump": 0, "effect": 20}
     },
     {
       "unitId": 9901,

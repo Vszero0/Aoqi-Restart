@@ -61,7 +61,7 @@ namespace Aoqi.Data
             switch (id)
             {
                 // Challenge kits retain the authored channels, targets, coefficients and follow-up effects.
-                case 511: case 597: case 600: case 617: case 620:
+                case 511: case 597: case 617: case 620:
                 case 804: case 819: case 834: case 841:
                 case 867: case 898: case 911: case 920:
                 case 1117: case 1123: case 1155: case 1184: case 1203: case 1236:
@@ -154,7 +154,10 @@ namespace Aoqi.Data
                     : Make("己方射击职业超过一名时提高暴击率。",Technique.Archer);
                 case >= 587 and <= 589: return !super ? Make(id==589 ? "高几率降低目标魔防和格挡率，星力提高时最多降低80%格挡率。"
                         : "高几率降低目标魔防和格挡率。",Technique.DragonChill,id==589 ? 8000 : 3000)
-                    : id==587 ? Strike() : Make("高几率大幅提高伤害。",Technique.DragonBurst);
+                    : id==587 ? Strike() : Make("高几率大幅提高伤害。",Technique.DragonBurst,id==589 ? 8000 : 7000);
+                case 598: case 599: case 600:
+                    return super ? Make(old.LoreDescription,Technique.GuardianStarHeal,3000)
+                        : Make(old.LoreDescription,id==600 ? Technique.UndyingStar : Technique.None);
                 case 604: case 605: return super ? Make("治疗重伤队友，星神精灵获得双倍治疗。",Technique.HealStars,
                     target:Target.AllyLow,power:7000) : Strike();
                 case 750: return super ? Make("等概率使对方三攻或三防归零。",Technique.Verdict)

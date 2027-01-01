@@ -33,7 +33,7 @@ LocalAssets/                              # [Git 忽略] 原始冷库、加工�
 
 ExternalData/packs/base/                  # [Git 忽略] Unity 运行时直接读取的标准表现包
   data/roster.json                        # 可选运行期名册叠加层
-  units/<unitId>/                         # 标准 7 件套（当前现役 152 个单位目录）
+  units/<unitId>/                         # 基础 7 件，名册精灵另含背包待机 2 件
     actions_atlas.{png,json}              # 2× MSAA 动作图集（idle/hurt/normal/super + 帧事件）
     vfx_atlas.{png,json}                  # 普攻/超杀特效图集
     pet_large.{png,json}                  # 背包/仓库 2× MSAA 官方 Flash LARGE 高清待机动画
@@ -49,6 +49,7 @@ ExternalData/packs/base/                  # [Git 忽略] Unity 运行时直接�
     wildpet/                              # 1:1 官方野怪刷新/消失/9 帧拳头、official_pet_shadow.png 与 12 帧行走表
     cultivation_v1/                       # 培养体系 v1（潜能/星神/天赋/战力横幅）官方组件贴图
     challenges/, minigames/, kingroad/    # 阿修/修尔/小不小游戏/王者之路 1:1 官方面板与蛋贴图
+    collection/capture/                   # 战后选球栏的金框与两态卡面（frame、idle、selected）
     classic_popups/, buyball/, itemshop/  # 官方经典通用弹窗、精灵球商店与道具店素材
   quest/                                  # 主线对话立绘、海报与 H.264 MP4 原生播片（quest/movies/*.mp4）
   prologue/                               # 序章过场、引导与禁行素材
@@ -73,11 +74,19 @@ ExternalData/packs/base/                  # [Git 忽略] Unity 运行时直接�
    python .agents/skills/aoqi-asset-pipeline/scripts/audit_local_assets.py
    python .agents/skills/aoqi-asset-pipeline/scripts/audit_local_assets.py --pet 诺亚
    ```
-2. **精灵 7 件套一键打包与战斗动作高度校准**：
+2. **精灵素材打包与战斗动作高度校准**：
    ```bash
    python .agents/skills/aoqi-asset-pipeline/scripts/pack_units.py --ids 10,11,12
    python .agents/skills/aoqi-asset-pipeline/scripts/measure_battle_motion.py
    ```
+   只补背包与仓库待机时，用 `pack_units.py --large-only --ids 598,599` 从本地 `peticon<官方ID>_L` 导出完整 25 fps 时间轴，无需重打战斗动作。用 `audit_local_assets.py` 检查 `Flash LARGE bag idle` 覆盖率。缺少专用图集时，背包可能放大战斗待机帧，导致画面模糊。
+
+   战后选球栏由 `python .agents/skills/aoqi-asset-pipeline/scripts/pack_battle_capture.py` 从本地 `ui_panels/collection_probe/battle__catch_res.swf` 的拾取窗和卡片拆出。同步 `ui/collection/capture/` 和已有的 `ui/battle/settlement/settlement_btn_plate.png`。球图标和蓝色按钮沿用图鉴预绑定素材。概率明细、库存与按钮文字由 `BattleCaptureOverlayController` 填充，投球动画仍读 `collection/catch_fx/`。
+
+   获得经验与升级弹窗由 `python .agents/skills/aoqi-flash-ui-panel/scripts/compile_pet_levelup_1to1.py` 从本地 `materialuse_resource.swf` 第 1 帧导出。同步 `ui/classic_popups/levelup/`、同级 `pet_gainexp_bg.png` 和弹窗配置。经验页使用居中的 FANG 方头像（60×1.328，舞台再放大 2 倍），两行红字按原文本框居中。经验条保留 Flash 的起止进度，在 0.5 秒内按游戏帧率平滑增长，先快后慢。
+   升级与进化分别使用 120×120 和 130×120 的 Flash LARGE 容器，蓝色箭头按各自面板的行距导出。经验果只结算一次，按结果依次显示获得经验、升级、进化，前两页保留原形态。
+
+   进化弹窗由 `python .agents/skills/aoqi-flash-ui-panel/scripts/compile_pet_evolution_1to1.py` 从本地 `battle_gainexp_res.swf` 重新导出。同步 `ui/classic_popups/evolution/` 和同级弹窗配置。背包、挑战和战斗结算共用 `PetGrowthView`，箭头 9 帧循环，翻牌 40 帧只播一次。Flash 把 `showNewIcon` 标签值 25 直接传给从 0 开始的 `addFrameScript`，对应第 26 帧切换形态和属性。背包与挑战在切换时解锁确认，战斗结算在末帧解锁。
 3. **离线可视化资产总控台（`LocalAssets/asset_hub/index.html`）**：
    - 生成命令：`python .agents/skills/aoqi-asset-pipeline/scripts/build_asset_hub.py`（加 `--skip-thumbs` 秒级刷新）。
    - 集成 5 大本地可视化工作台：

@@ -281,9 +281,10 @@ namespace Aoqi.Core
             Hook(PhaseV1.Damage,hit,ctx);
             long total = Calculate(rules,ctx.Attack,ctx.Defense,ctx.PowerBp,roll.ElementBp,
                 roll.Critical,roll.Blocked,ctx.ReductionBp,ctx.DamageBp);
-            if (alternate && skill.Technique == Technique.Execute) total = (long)t.Hp + t.Shield;
+            bool execution = alternate && skill.Technique == Technique.Execute;
+            if (execution) total = (long)t.Hp + t.Shield;
             long mitigated = 0;
-            if ((roll.Blocked || ctx.ReductionBp > 0) && !(alternate && skill.Technique == Technique.Execute))
+            if ((roll.Blocked || ctx.ReductionBp > 0) && !execution)
             {
                 long withoutMitigation = Calculate(rules,ctx.Attack,ctx.Defense,ctx.PowerBp,roll.ElementBp,
                     roll.Critical,false,Math.Min(0,ctx.ReductionBp),ctx.DamageBp);
@@ -296,7 +297,7 @@ namespace Aoqi.Core
                 long part = i == skill.Weights.Length - 1 ? remainder : Scale(total,skill.Weights[i]);
                 remainder -= part;
                 ctx.HpLoss += Hurt(EventV1.Segment,hit,a,t,part,i+1,
-                    extra:new BattleEventV1 { Mitigated = i == 0 ? mitigated : 0 });
+                    extra:new BattleEventV1 { Mitigated = i == 0 ? mitigated : 0 }, execution:execution);
             }
             if (t.Alive)
             {

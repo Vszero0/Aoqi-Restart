@@ -9,11 +9,17 @@ import copy
 import pathlib
 import shutil
 import subprocess
+import sys
 import xml.etree.ElementTree as ET
 from PIL import Image, ImageDraw
 
 ROOT = pathlib.Path(__file__).resolve().parents[4]
 FFDEC = ROOT / "LocalAssets" / "tools" / "ffdec" / "ffdec.jar"
+
+
+def ffdec_java(executable="java"):
+    """Run batch exports without activating a foreground app on macOS."""
+    return [executable, "-Dapple.awt.BackgroundOnly=true"] if sys.platform == "darwin" else [executable]
 
 STAGE_W_TWIPS = 960 * 20
 STAGE_H_TWIPS = 560 * 20
@@ -425,14 +431,14 @@ def export_stage_batch(xml_path, work_dir, batch_name, prepare_fn, specs, zoom=2
 
     tree.write(out_xml, encoding="utf-8", xml_declaration=True)
     res = subprocess.run(
-        ["java", "-Xmx1024m", "-jar", str(FFDEC), "-xml2swf", str(out_xml), str(out_swf)],
+        [*ffdec_java(), "-Xmx1024m", "-jar", str(FFDEC), "-xml2swf", str(out_xml), str(out_swf)],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE,
     )
     if res.returncode != 0:
         raise RuntimeError(f"xml2swf failed for {batch_name}: {res.stderr.decode('utf-8', 'replace')[:500]}")
 
     sel = ",".join(str(w) for w in wrapper_ids.values())
-    cmd = ["java", "-Xmx1024m", "-jar", str(FFDEC)]
+    cmd = [*ffdec_java(), "-Xmx1024m", "-jar", str(FFDEC)]
     if msaa:
         cmd.extend(["-config", f"useMsaaForExport=true,msaaGridForExport={msaa_grid}"])
     cmd.extend(["-zoom", str(zoom), "-format", "sprite:png",

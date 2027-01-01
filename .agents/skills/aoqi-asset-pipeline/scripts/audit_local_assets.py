@@ -38,6 +38,7 @@ EXPECTED_UNIT_FILES = (
     "vfx_atlas.json",
     "vfx_atlas.png",
 )
+BAG_IDLE_FILES = ("pet_large.json", "pet_large.png")
 
 
 def resolve_project_roots(explicit_root: Optional[str]) -> Tuple[Path, Path, Path]:
@@ -230,6 +231,11 @@ def print_summary(repo: Path, local_assets: Path, external_root: Path) -> None:
         else:
             missing_units.append(f"{uid}({u.get('name')}, official={u.get('officialPetId')})")
     print(f"  Direct active visuals: {len(roster) - len(missing_units) - len(fallback_units)}/{len(roster)}")
+    missing_idle = [str(uid) for uid in sorted(roster)
+                    if not all((units_dir / str(uid) / name).is_file() for name in BAG_IDLE_FILES)]
+    print(f"  Flash LARGE bag idle: {len(roster) - len(missing_idle)}/{len(roster)}")
+    if missing_idle:
+        print(f"  WARNING - missing pet_large: {', '.join(missing_idle)}")
     if fallback_units:
         print(f"  Using fallbackVisualUnitId ({len(fallback_units)}): {', '.join(fallback_units)}")
     if missing_units:
@@ -350,7 +356,8 @@ def audit_pet(repo: Path, local_assets: Path, external_root: Path, query: str) -
         if udir.is_dir():
             found_active = True
             present = sorted(f.name for f in udir.iterdir() if f.is_file())
-            missing = [f for f in EXPECTED_UNIT_FILES if f not in present]
+            expected = EXPECTED_UNIT_FILES + (BAG_IDLE_FILES if uid in roster else ())
+            missing = [f for f in expected if f not in present]
             print(f"  units/{uid}/: PRESENT ({len(present)} files)")
             print(f"    files:   {', '.join(present)}")
             print(f"    missing: {', '.join(missing) if missing else 'NONE'}")
@@ -360,6 +367,8 @@ def audit_pet(repo: Path, local_assets: Path, external_root: Path, query: str) -
     # Layer 2: Local raw
     print("\n[2] Local Raw Cold Storage (LocalAssets/raw/)")
     flash_checks = [
+        ("Flash peticon", local_assets / "raw" / "aoqi-flash" / "peticon" / f"peticon{pid}.swf",
+         f"{FLASH_CDN_BASE}peticon/peticon{pid}.swf"),
         ("Flash action", local_assets / "raw" / "aoqi-flash" / "action" / f"action{pid}.swf",
          f"{FLASH_CDN_BASE}battleaction/action{pid}.swf"),
         ("Flash normal VFX", local_assets / "raw" / "aoqi-flash" / "effect_normal" / f"effect{100000 + pid}.swf",

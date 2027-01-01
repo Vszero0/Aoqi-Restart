@@ -679,7 +679,7 @@
     {
       "fromUnitId": 599,
       "toUnitId": 600,
-      "requiredLevel": 1,
+      "requiredLevel": 30,
       "method": "challenge"
     }
   ],

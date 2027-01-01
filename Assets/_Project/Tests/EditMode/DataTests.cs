@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using Aoqi.Core;
 using Aoqi.Data;
@@ -169,6 +170,39 @@ namespace Aoqi.Tests.EditMode
         [TestCase("'fps':1,'frameCount':1")]
         [TestCase("\"fps\":1,/*x*/\"frameCount\":1")]
         public void RejectsInvalidFrames(string fields) => Assert.Throws<FormatException>(() => FrameEventsReader.Parse("{" + fields + "}"));
+
+        [Test]
+        public void BattleResultFlashPackHasCompleteTimelinesAndButtonStates()
+        {
+            const string folder = "ExternalData/packs/base/ui/battle/settlement/flash";
+            if (!Directory.Exists(folder)) return; // External packs are distributed separately.
+
+            SpriteAtlasData Read(string name)
+            {
+                var atlas = AtlasReader.ParseAtlas(File.ReadAllText(Path.Combine(folder, name + ".json")));
+                Assert.IsTrue(File.Exists(Path.Combine(folder, atlas.Image)), atlas.Image);
+                return atlas;
+            }
+
+            var art = Read("panels").Sprites;
+            foreach (string panel in new[] { "win", "lose", "exp", "item" })
+            {
+                string prefix = "result_" + panel + "_";
+                Assert.IsTrue(art.ContainsKey(prefix + "base"));
+                var normal = art[prefix + "ok"];
+                foreach (string state in new[] { "over", "down" })
+                    Assert.AreEqual((normal.W, normal.H), (art[prefix + state].W, art[prefix + state].H));
+            }
+            foreach (string key in new[] { "regular", "level", "empty", "socket", "drop", "blue", "gold" })
+                Assert.IsTrue(art.ContainsKey("result_" + key), key);
+
+            foreach (var (name, pages, fps, frames) in new[] { ("win", 4, 25, 80), ("lose", 1, 24, 53), ("exp", 1, 25, 14) })
+            {
+                var clips = Enumerable.Range(0, pages).Select(i => Read(name + i).Clips["play"]).ToList();
+                Assert.AreEqual(frames, clips.Sum(c => c.Frames.Count), name);
+                Assert.IsTrue(clips.All(c => c.Timing.Fps == fps && c.SourceWidth == 1920 && c.SourceHeight == 1120), name);
+            }
+        }
 
         [Test]
         public void AtlasReaderParsesOptionalMovieLayoutAndPpu()

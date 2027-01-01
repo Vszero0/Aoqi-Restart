@@ -55,6 +55,117 @@ namespace Aoqi.Tests.EditMode
         }
 
         [Test]
+        public void StarLinesMatchTheLegacyRosterAtLevel100()
+        {
+            var order = new[] { Stat.PAtk,Stat.PDef,Stat.MAtk,Stat.MDef,Stat.SAtk,Stat.SDef,Stat.Hp,Stat.Speed };
+            foreach (int id in new[] { 587,588,589,598,599,600 })
+            {
+                var pet = new OwnedPetInstance { UnitId=id, Level=100, TalentValues=new int[8] };
+                CollectionAssert.AreEqual(order.Select(s => catalog[id].BaseStats[(int)s]),
+                    PetStatCalculatorV1.Compute(data,pet).Final,catalog[id].Name);
+            }
+        }
+
+        [Test]
+        public void UndyingStarCapsIndividualPacketsButCannotStopFollowUpsOrExecution()
+        {
+            var a = Team(true,3);
+            var b = Team(true,600);
+            var attacker = a.Members.Single();
+            attacker.Panel[7] = 2000;
+            attacker.Panel[4] = 200000;
+            var hit = attacker.Super = new SkillV1 { Id="test", Channel=Channel.Super };
+            var target = b.Members.Single();
+            BattleEventV1[] FirstHits() => rules.Run(a,b,2013).Events
+                .Where(e => e.Action == 1 && e.Kind == EventV1.Segment).ToArray();
+            var one = FirstHits().Single();
+            Assert.AreEqual((49999L,1), (one.Amount,one.After.Hp));
+            Assert.AreEqual(Technique.UndyingStar,one.TriggeredTechnique);
+            var pop = Replay(a,b).Single(e => e.Action == 1 && e.Kind == EventKind.TechniqueTriggered);
+            Assert.AreEqual(("B1","B1",Technique.UndyingStar),(pop.SourceId,pop.TargetId,(Technique)pop.Payload));
+            target.Hp--;
+            Assert.Zero(FirstHits().Single().After.Hp);
+            target.Hp++;
+            hit.Weights = new[] { 5000,5000 };
+            CollectionAssert.AreEqual(new[] {1,0}, FirstHits().Select(e => e.After.Hp));
+            hit.Weights = new[] { 10000 };
+            hit.Technique = Technique.Execute;
+            hit.Parameter = 10000;
+            Assert.Zero(FirstHits().Single().After.Hp);
+            Assert.AreEqual(Technique.None,FirstHits().Single().TriggeredTechnique);
+            hit.Technique = Technique.None;
+            attacker.Panel[4] = 5000;
+            target.Hp = (int)FirstHits().Single().Amount + 1;
+            var natural = FirstHits().Single();
+            Assert.AreEqual(1,natural.After.Hp);
+            Assert.AreEqual(Technique.None,natural.TriggeredTechnique);
+        }
+
+        [TestCase(239,Technique.DrainLife)]
+        [TestCase(600,Technique.GuardianStarHeal)]
+        public void RecoveryCalloutRequiresAnActualGain(int id, Technique technique)
+        {
+            var a = Team(true,id,597,617);
+            var b = Team(false,3);
+            int Count() => Replay(a,b).Count(e => e.Action == 1 && e.Kind == EventKind.TechniqueTriggered
+                && e.TargetId == "A1" && (Technique)e.Payload == technique);
+            Assert.Zero(Count());
+            a.Members[0].Hp -= 10000;
+            Assert.AreEqual(1,Count());
+        }
+
+        [TestCase(598,597,617,620,15000)]
+        [TestCase(599,597,617,620,15000)]
+        [TestCase(600,597,617,0,15000)]
+        [TestCase(600,597,589,0,0)]
+        public void FirestormCountsLivingGuardianStarsOnly(int id, int ally, int other, int last, int heal)
+        {
+            var a = Team(true,id,ally,other,last);
+            a.Members[0].Hp = 20000;
+            var b = Team(false,3);
+            long Recovery() => rules.Run(a,b,2013).Events.Where(e => e.Action == 1 && e.Kind == EventV1.Heal)
+                .Sum(e => e.Delta.Hp);
+            Assert.AreEqual(heal,Recovery());
+            a.Members[1].Hp = 0;
+            Assert.Zero(Recovery());
+        }
+
+        [TestCase(588,1050,-3000)]
+        [TestCase(589,0,-3000)]
+        [TestCase(589,525,-5500)]
+        [TestCase(589,1050,-8000)]
+        public void DragonChillScalesBlockLossOnlyAfterEvolution(int id, int stars, int loss)
+        {
+            var a = Team(true,id);
+            a.Members[0].Qi = 0;
+            a.Members[0].StarPower = stars;
+            var b = Team(false,3);
+            var proc = rules.Run(a,b,2013).Events.First(e => e.Kind == EventV1.Status &&
+                e.Attribute == Stat.Block && e.Reason == "apply");
+            Assert.AreEqual(loss,proc.Value);
+        }
+
+        [Test]
+        public void StarHpScalesAtEntryOnlyAndPreservesInjuryRatio()
+        {
+            var pet = new OwnedPetInstance { InstanceId="star", UnitId=600, Level=30, TalentValues=new int[8] };
+            var stars = new[] { 29,51,46 }.Select(id => new StarGodInstance { ConfigId=id, Level=6 }).ToArray();
+            foreach (int level in new[] { 30,100 })
+            {
+                pet.Level = level;
+                var snap = PetStatCalculatorV1.Compute(data,pet,stars);
+                int personal = snap.Final[6];
+                var entry = BattleSaveBridge.BuildTeamV1(rules,"P",new[] {
+                    new DeploymentV1 { Cell=data.FormationCells["P"][0], Pet=snap, Hp=personal/2 }
+                }).Members.Single();
+                Assert.AreEqual(personal + (level == 30 ? 210 : 1050),entry.Panel[6]);
+                Assert.AreEqual(personal/2 * entry.Panel[6] / personal,entry.Hp);
+                Assert.AreEqual(personal,entry.PersonalMaxHp);
+                Assert.AreEqual(snap.CurrentPower,entry.Power);
+            }
+        }
+
+        [Test]
         public void EveryLiveFormExecutesBothSkillsWithItsDocumentedTargets()
         {
             int checkedSkills = 0;

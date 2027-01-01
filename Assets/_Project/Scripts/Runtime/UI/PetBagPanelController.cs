@@ -125,11 +125,17 @@ namespace Aoqi.Runtime.UI
         List<OwnedPetInstance> pets = new();
         OwnedPetInstance selected;
         Skill normal, super;
-        int page, mode, tab, devTab, sort;
+        int mode, tab, devTab, sort, bagTab;
+        readonly int[] bagPages = new int[2];
+        int CurrentPage { get => bagPages[bagTab]; set => bagPages[bagTab] = value; }
         bool bound;
         string pending;
         float toastUntil;
-        const int Size = 12;
+        const int Size = PlayerSaveProfile.BagPageSize;
+        Button arenaBagTabBtn, bossBagTabBtn;
+        Image arenaBagTabImg, bossBagTabImg;
+        Sprite tabArenaOn, tabArenaOff, tabBossOn, tabBossOff, bossRibbonSprite;
+        Image[] slotBossRibbons;
 
         public void ConfigureV1(PetAssetCache assets, View view)
         {
@@ -145,8 +151,8 @@ namespace Aoqi.Runtime.UI
             bound = true;
             BindCultivation();
             ui.Close.onClick.AddListener(Close);
-            ui.Prev.onClick.AddListener(() => Page(page - 1));
-            ui.Next.onClick.AddListener(() => Page(page + 1));
+            ui.Prev.onClick.AddListener(() => Page(CurrentPage - 1));
+            ui.Next.onClick.AddListener(() => Page(CurrentPage + 1));
             ui.Warehouse.onClick.AddListener(() => { Hide(); OnOpenWarehouseRequested?.Invoke(); });
             ui.Tactics.onClick.AddListener(() => { Hide(); OnOpenTacticsRequested?.Invoke(); });
             ui.Sort.onClick.AddListener(() =>
@@ -182,7 +188,7 @@ namespace Aoqi.Runtime.UI
                 int local = i;
                 ui.Slots[i].Button.onClick.AddListener(() =>
                 {
-                    int index = page * Size + local;
+                    int index = CurrentPage * Size + local;
                     if (index >= pets.Count) return;
                     selected = pets[index];
                     Refresh();
@@ -234,13 +240,118 @@ namespace Aoqi.Runtime.UI
                     });
             BindHover(ui.NormalCard, false);
             BindHover(ui.SuperCard, true);
+            EnsureBossBagUi();
         }
 
-        public void Open() => Open(0);
+        void EnsureBossBagUi()
+        {
+            if (cache != null)
+            {
+                tabArenaOn = cache.LoadExternalSprite("ui/tactics/tab_arena_on.png");
+                tabArenaOff = cache.LoadExternalSprite("ui/tactics/tab_arena_off.png");
+                tabBossOn = cache.LoadExternalSprite("ui/tactics/tab_boss_on.png");
+                tabBossOff = cache.LoadExternalSprite("ui/tactics/tab_boss_off.png");
+                bossRibbonSprite = cache.LoadExternalSprite("ui/tactics/badge_boss_ribbon.png");
+            }
+
+            var tabParent = (ui.Heal != null ? ui.Heal.transform.parent : transform) as RectTransform;
+            if (tabParent != null && arenaBagTabBtn == null)
+            {
+                (arenaBagTabBtn, arenaBagTabImg) = CreateBagTabButton(tabParent, "Tab_BagArena", new Vector2(376f, -778f), new Vector2(188f, 56f), () => SwitchBagTab(0));
+                (bossBagTabBtn, bossBagTabImg) = CreateBagTabButton(tabParent, "Tab_BagBoss", new Vector2(574f, -778f), new Vector2(188f, 57f), () => SwitchBagTab(1));
+                if (ui.PageExtra != null) ui.PageExtra.gameObject.SetActive(false);
+                if (ui.Summary != null)
+                {
+                    ui.Summary.rectTransform.anchoredPosition = new Vector2(972f, -766f);
+                    ui.Summary.rectTransform.sizeDelta = new Vector2(296f, 55f);
+                }
+            }
+
+            if (slotBossRibbons == null && ui.Slots != null)
+            {
+                slotBossRibbons = new Image[ui.Slots.Length];
+                for (int i = 0; i < ui.Slots.Length; i++)
+                {
+                    var bg = ui.Slots[i]?.Background;
+                    if (bg == null) continue;
+                    var existing = bg.transform.Find("BossKillerRibbon");
+                    Image img;
+                    if (existing != null)
+                    {
+                        img = existing.GetComponent<Image>();
+                    }
+                    else
+                    {
+                        var go = new GameObject("BossKillerRibbon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                        go.transform.SetParent(bg.transform, false);
+                        var rt = go.GetComponent<RectTransform>();
+                        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 1f);
+                        rt.anchoredPosition = new Vector2(2f, 2f);
+                        rt.sizeDelta = new Vector2(68f, 58f);
+                        img = go.GetComponent<Image>();
+                        img.preserveAspect = true;
+                        img.raycastTarget = false;
+                    }
+                    if (img != null)
+                    {
+                        img.sprite = bossRibbonSprite;
+                        img.gameObject.SetActive(false);
+                    }
+                    slotBossRibbons[i] = img;
+                }
+            }
+
+            UpdateBagTabVisuals();
+        }
+
+        static (Button btn, Image img) CreateBagTabButton(RectTransform parent, string name, Vector2 pos, Vector2 size, UnityEngine.Events.UnityAction onClick)
+        {
+            var existing = parent.Find(name);
+            GameObject go = existing != null
+                ? existing.gameObject
+                : new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+            if (existing == null) go.transform.SetParent(parent, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+            var img = go.GetComponent<Image>() ?? go.AddComponent<Image>();
+            img.raycastTarget = true;
+            var btn = go.GetComponent<Button>() ?? go.AddComponent<Button>();
+            btn.targetGraphic = img;
+            btn.transition = Selectable.Transition.None;
+            btn.onClick.AddListener(onClick);
+            return (btn, img);
+        }
+
+        void SwitchBagTab(int next)
+        {
+            int target = next == 1 ? 1 : 0;
+            if (bagTab == target) return;
+            bagTab = target;
+            Page(CurrentPage);
+        }
+
+        void UpdateBagTabVisuals()
+        {
+            bool bossMode = bagTab == 1;
+            if (arenaBagTabImg != null)
+            {
+                var sp = bossMode ? tabArenaOff : tabArenaOn;
+                if (sp != null) arenaBagTabImg.sprite = sp;
+                arenaBagTabImg.rectTransform.sizeDelta = new Vector2(188f, bossMode ? 57f : 56f);
+            }
+            if (bossBagTabImg != null)
+            {
+                var sp = bossMode ? tabBossOn : tabBossOff;
+                if (sp != null) bossBagTabImg.sprite = sp;
+                bossBagTabImg.rectTransform.sizeDelta = new Vector2(188f, bossMode ? 56f : 57f);
+            }
+        }
 
         internal void OpenForPet(OwnedPetInstance pet)
         {
-            Open();
+            Open(0, pet?.StorageZone == PetStorageZone.BossBag ? 1 : 0);
             if (!bound) return;
             selected = pet;
             followSelection = true;
@@ -248,12 +359,18 @@ namespace Aoqi.Runtime.UI
             finally { followSelection = false; }
         }
 
-        public void Open(int initialMode)
+        public void Open() => Open(0, 0);
+
+        public void Open(int initialMode) => Open(initialMode, 0);
+
+        public void Open(int initialMode, int initialBagTab)
         {
             EnsureBound();
             if (!bound) { Debug.LogWarning("请先在 World Flow 菜单更新精灵背包 V1。"); return; }
             gameObject.SetActive(true);
             mode = Mathf.Clamp(initialMode, 0, 1);
+            bagTab = initialBagTab == 1 ? 1 : 0;
+            Array.Clear(bagPages, 0, bagPages.Length);
             tab = 0;
             devTab = itemPage = 0;
             Page(0);
@@ -335,7 +452,7 @@ namespace Aoqi.Runtime.UI
 
         void Page(int index)
         {
-            page = index;
+            CurrentPage = Mathf.Clamp(index, 0, PlayerSaveProfile.BagPageCount - 1);
             selected = null;
             Refresh();
         }
@@ -351,7 +468,9 @@ namespace Aoqi.Runtime.UI
             var flow = GameFlowManager.EnsureInstance();
             flow.EnsureDefaultDevSave();
             var save = flow.ActiveSave;
-            pets = save.GetBagPets();
+            UpdateBagTabVisuals();
+            bool bossMode = bagTab == 1;
+            pets = bossMode ? save.GetBossBagPets() : save.GetBagPets();
             pets = sort switch
             {
                 1 => pets.OrderByDescending(p => SnapshotV1(p).CurrentPower).ToList(),
@@ -361,11 +480,11 @@ namespace Aoqi.Runtime.UI
             };
             if (followSelection && selected != null)
             {
-                int index = pets.IndexOf(selected);
-                if (index >= 0) page = index / Size;
+                int index = pets.FindIndex(p => p.InstanceId == selected.InstanceId);
+                if (index >= 0) CurrentPage = index / Size;
             }
-            int last = Math.Max(0, (save.BagCapacity - 1) / Size);
-            page = Mathf.Clamp(page, 0, last);
+            int capacity = bossMode ? save.BossBagCapacity : save.BagCapacity;
+            int page = CurrentPage;
             int first = page * Size;
             var visible = pets.Skip(first).Take(Size);
             selected = visible.FirstOrDefault(p => p.InstanceId == selected?.InstanceId) ?? visible.FirstOrDefault();
@@ -374,15 +493,11 @@ namespace Aoqi.Runtime.UI
             HighlightCompanion(0, selected != null && doll.FollowPetInstanceId == selected.InstanceId);
             HighlightCompanion(1, selected != null && worldPlayer && doll.ActiveMountSkinId > 0 &&
                 worldPlayer.Catalog?.V1Mounts.Exists(m => m.SkinId == doll.ActiveMountSkinId && m.Matches(selected.UnitId)) == true);
-            ui.Summary.text = $"背包 {pets.Count} / {save.BagCapacity}";
-            ui.PageExtra.text = page >= 5 ? $"{page+1}/{last+1}" : "";
+            ui.Summary.text = bossMode ? $"BOSS克星 {pets.Count} / {capacity}" : $"背包 {pets.Count} / {capacity}";
             ui.Prev.interactable = page > 0;
-            ui.Next.interactable = page < last;
+            ui.Next.interactable = page < PlayerSaveProfile.BagPageCount - 1;
             for (int i = 0; i < ui.Pages.Length; i++)
-            {
                 ui.Pages[i].Show(i == page);
-                ui.Pages[i].Off.interactable = i <= last;
-            }
             for (int i = 0; i < Size; i++)
             {
                 var slot = ui.Slots[i];
@@ -390,6 +505,15 @@ namespace Aoqi.Runtime.UI
                 bool isSel = pet != null && pet == selected;
                 slot.Background.sprite = isSel ? ui.SelectedSlot : ui.NormalSlot;
                 slot.Content.SetActive(pet != null);
+                var ribbon = slotBossRibbons != null && i < slotBossRibbons.Length ? slotBossRibbons[i] : null;
+                if (ribbon != null)
+                {
+                    bool showRibbon = pet != null && bossRibbonSprite != null
+                        && ClassicBossKillerIds.IsBossKiller(pet.UnitId, flow.FullUnitCatalog);
+                    if (showRibbon) ribbon.sprite = bossRibbonSprite;
+                    ribbon.gameObject.SetActive(showRibbon);
+                    if (showRibbon) ribbon.transform.SetAsLastSibling();
+                }
                 if (pet == null) continue;
                 SetIcon(slot.Avatar, cache.GetAvatar(pet.UnitId));
                 slot.Name.text = PetAssetCache.GetPetName(pet);
@@ -405,6 +529,8 @@ namespace Aoqi.Runtime.UI
                 slot.Deployed.SetActive(save.IsPetDeployed(pet.InstanceId));
             }
             bool hasPet = selected != null;
+            if (!hasPet && ui.Empty.TryGetComponent<TMP_Text>(out var emptyText))
+                emptyText.text = pets.Count == 0 ? "背包里还没有精灵" : "本页还没有精灵";
             ui.Empty.SetActive(!hasPet);
             ui.Showcase.SetActive(hasPet);
             if (ui.ModernView != null) ui.ModernView.SetActive(hasPet);

@@ -6,7 +6,7 @@ namespace Aoqi.Data
 {
     public sealed partial class PetCultivationServiceV1
     {
-        static void SetHp(OwnedPetInstance p, int hp)
+        internal static void SetHp(OwnedPetInstance p, int hp)
         {
             p.CurrentHp = p.CurrentHp <= 0 ? 0 :
                 (int)Math.Clamp((long)p.CurrentHp * hp / Math.Max(1,p.MaxHp), 1L, hp);
@@ -66,12 +66,87 @@ namespace Aoqi.Data
             return ok;
         }
 
+        public int FeedFruitBatch(OwnedPetInstance p, int id, int count)
+        {
+            if (count < 1 || !Owned(p) || save.ItemInventory.GetValueOrDefault(id) < count) return 0;
+            int used = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (!FeedFruit(p, id)) break;
+                used++;
+            }
+            return used;
+        }
+
+        public (long ExpGain, int TargetLevel, int TargetUnitId, int MaxUsefulCount) PreviewFruitBatch(
+            OwnedPetInstance p, int id, int count)
+        {
+            if (!Owned(p) || !items.Items.TryGetValue(id, out var item) || item.Value <= 0)
+                return (0, p?.Level ?? 1, p?.UnitId ?? 0, 1);
+            int type = ExpType(p.UnitId), unitId = p.UnitId;
+            if (!levels.ExpTables.TryGetValue(type, out var e) || e.Length < levels.MaxLevel)
+                return (0, p.Level, p.UnitId, 1);
+            var seen = new HashSet<int>();
+            var chain = new List<EvolutionRule>();
+            int last = 0;
+            while (true)
+            {
+                if (!seen.Add(unitId) || !data.Pets.TryGetValue(unitId, out var form) ||
+                    ExpType(unitId) != type || form.MaxLevel < last) break;
+                var next = levels.Evolutions.Where(x => x.FromUnitId == unitId && x.Method == "level").ToList();
+                if (next.Count != 1 || next[0].RequiredLevel <= last || next[0].RequiredLevel > form.MaxLevel) break;
+                chain.Add(next[0]);
+                last = next[0].RequiredLevel;
+                unitId = next[0].ToUnitId;
+            }
+            int cap = Math.Min(levels.MaxLevel, data.Pets[unitId].MaxLevel);
+            int owned = Math.Max(0, save.ItemInventory.GetValueOrDefault(id));
+            long current = Math.Max(p.Exp, e[p.Level - 1]);
+            long needToCap = Math.Max(0L, e[cap - 1] - current);
+            int maxUseful = item.Kind switch
+            {
+                CultivationItemKind.Exp => (int)Math.Min(owned, Math.Max(1L, (needToCap + item.Value - 1) / item.Value)),
+                CultivationItemKind.Level => Math.Min(owned, Math.Max(1, (Math.Max(0, cap - p.Level) + item.Value - 1) / item.Value)),
+                CultivationItemKind.Target => Math.Min(owned, 1),
+                _ => 1
+            };
+            int clamped = Math.Clamp(count, 1, Math.Max(1, maxUseful));
+            long expGain = 0;
+            int level = p.Level;
+            if (item.Kind == CultivationItemKind.Exp)
+            {
+                expGain = (long)item.Value * clamped;
+                long total = current <= long.MaxValue - expGain ? current + expGain : long.MaxValue;
+                while (level < cap && total >= e[level]) level++;
+            }
+            else if (item.Kind == CultivationItemKind.Level)
+            {
+                level = Math.Min(cap, p.Level + item.Value * clamped);
+                expGain = Math.Max(0L, e[level - 1] - current);
+            }
+            else if (item.Kind == CultivationItemKind.Target)
+            {
+                level = Math.Max(p.Level, Math.Min(cap, item.Value));
+                expGain = Math.Max(0L, e[level - 1] - current);
+            }
+            int afterId = p.UnitId;
+            foreach (var rule in chain)
+            {
+                if (level < rule.RequiredLevel) break;
+                afterId = rule.ToUnitId;
+            }
+            return (expGain, level, afterId, Math.Max(1, maxUseful));
+        }
+
         int ExpType(int id) => levels.Units.GetValueOrDefault(id)?.ExpType ??
             (data.Pets[id].ExpType > 0 ? data.Pets[id].ExpType : levels.DefaultExpType);
 
-        public bool EvolveByChallenge(OwnedPetInstance p, int targetUnitId)
+        // Challenge services check activity progress. Only commit a configured, eligible edge.
+        internal bool EvolveByChallenge(OwnedPetInstance p, int targetUnitId)
         {
-            if (!Owned(p) || !data.Pets.TryGetValue(targetUnitId, out var target) || p.Level > target.MaxLevel)
+            if (!Owned(p) || !data.Pets.TryGetValue(targetUnitId, out var target) || p.Level > target.MaxLevel ||
+                !levels.Evolutions.Any(e => e.Method == "challenge" && e.FromUnitId == p.UnitId &&
+                    e.ToUnitId == targetUnitId && p.Level >= e.RequiredLevel))
                 return false;
             int keep = target.OpenSlots(p.Level);
             var slots = p.EquippedStarGodIds.Take(keep).ToList();

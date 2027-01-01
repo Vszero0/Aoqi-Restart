@@ -90,26 +90,35 @@ namespace Aoqi.Core
             Emit(EventV1.Qi,parent,a,t,before,why,e:new BattleEventV1 { PotentialId = potential, BuffId = baseBuff });
         }
 
-        void Heal(int parent, FighterV1 a, FighterV1 t, long amount, ActiveV1 buff = null, int potential = 0, int baseBuff = 0)
+        void Heal(int parent, FighterV1 a, FighterV1 t, long amount, ActiveV1 buff = null, int potential = 0, int baseBuff = 0,
+            Technique technique = Technique.None)
         {
             if (!t.Alive || amount <= 0) return;
             var before = new ValuesV1(t);
             t.Hp = (int)Math.Min(t.MaxHp,t.Hp + amount);
             var meta = Info(buff);
             if (buff == null) { meta.PotentialId = potential; meta.BuffId = baseBuff; }
+            if (t.Hp > before.Hp) meta.TriggeredTechnique = technique;
             Emit(EventV1.Heal,parent,a,t,before,amount:amount,e:meta);
         }
 
         // Secondary damage enters here directly, never through Strike.
-        int Hurt(EventV1 kind, int parent, FighterV1 a, FighterV1 t, long amount, int segment = 0, ActiveV1 buff = null, BattleEventV1 extra = default)
+        int Hurt(EventV1 kind, int parent, FighterV1 a, FighterV1 t, long amount, int segment = 0,
+            ActiveV1 buff = null, BattleEventV1 extra = default, bool execution = false)
         {
             if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount));
+            // Limit each damage packet, not the whole cast or the victim's remaining HP.
+            var meta = buff == null ? extra : Info(buff);
+            if (!execution && t.Entry.Normal.Technique == Technique.UndyingStar && amount >= t.MaxHp)
+            {
+                amount = t.MaxHp - 1L;
+                meta.TriggeredTechnique = Technique.UndyingStar;
+            }
             var before = new ValuesV1(t);
             int absorbed = (int)Math.Min(amount,t.Shield);
             t.Shield -= absorbed;
             int loss = (int)Math.Min(amount-absorbed,t.Hp);
             t.Hp -= loss;
-            var meta = buff == null ? extra : Info(buff);
             meta.Segment = segment;
             int damage = Emit(kind,parent,a,t,before,amount:amount,e:meta);
             if (loss > 0 && kind != EventV1.Dot)

@@ -438,7 +438,7 @@ namespace Aoqi.Runtime.UI
         {
             EnsureBound();
             prices = new Economy(Catalog);
-            pets = Save.GetBagPets();
+            pets = Save.GetAllActiveBagPets();
             pets.AddRange(Save.GetWarehousePets());
             gameObject.SetActive(true);
             if (ui.HelpModal != null) ui.HelpModal.SetActive(false);

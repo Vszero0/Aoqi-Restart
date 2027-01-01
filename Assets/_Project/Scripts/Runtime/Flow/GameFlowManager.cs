@@ -271,6 +271,7 @@ namespace Aoqi.Runtime.Flow
                 string extOverlay = Path.Combine(ResolveExternalBasePackDir(), "data", "roster.json");
                 if (File.Exists(extOverlay))
                     FullUnitCatalog = CatalogReader.Merge(FullUnitCatalog, File.ReadAllText(extOverlay));
+                ClassicBossKillerIds.RegisterFromCatalog(FullUnitCatalog);
             }
             catch (Exception e)
             {
@@ -575,20 +576,28 @@ namespace Aoqi.Runtime.Flow
             return healed;
         }
 
-        internal List<(int SlotIndex, OwnedPetInstance Pet)> GetBattlePets()
+        internal List<(int SlotIndex, OwnedPetInstance Pet)> GetBattlePets(bool bossTactics = false)
         {
             if (ActiveSave == null) return new List<(int, OwnedPetInstance)>();
-            return ActiveSave.GetDeployedPets();
+            return ActiveSave.GetDeployedPets(bossTactics: bossTactics);
         }
 
-        public bool TryValidateActiveFormationForBattle(out string qiqiMessage)
+        internal bool HasLivingBossTacticsTeam()
+        {
+            if (ActiveSave == null) return false;
+            foreach (var (_, pet) in ActiveSave.GetDeployedPets(bossTactics: true))
+                if (pet != null && pet.CurrentHp > 0) return true;
+            return false;
+        }
+
+        public bool TryValidateActiveFormationForBattle(out string qiqiMessage, bool bossTactics = false)
         {
             qiqiMessage = null;
             EnsureDefaultDevSave();
             if (ActiveSave == null) return true;
 
-            string formName = Aoqi.Runtime.UI.PetAssetCache.GetFormationName(ActiveSave.Tactics.ActiveFormationId);
-            var pets = GetBattlePets();
+            string formName = Aoqi.Runtime.UI.PetAssetCache.GetFormationName(ActiveSave.GetActiveFormationId(bossTactics));
+            var pets = GetBattlePets(bossTactics);
             if (pets.Count == 0)
             {
                 qiqiMessage = $"当前出战阵型【{formName}】里还没有放入精灵哦！先点击右下角【战术】放入精灵并设为出战阵型再来战斗吧～";
@@ -637,21 +646,22 @@ namespace Aoqi.Runtime.Flow
 
         public BattleTransitionRequest CreateBattleRequestFromSave(string challengeId, string title, string returnMapId,
             string formationB, int[] enemyUnitIds, int[] enemyLevels = null, uint seed = 2013, string rewardClaimFlagId = null,
-            List<RewardEntry> rewardsOnWin = null, bool simulatedInSandbox = false)
+            List<RewardEntry> rewardsOnWin = null, bool simulatedInSandbox = false, bool preferBossTactics = false)
         {
             EnsureDefaultDevSave();
-            if (!TryValidateActiveFormationForBattle(out string errorMessage))
+            bool useBossTactics = preferBossTactics && HasLivingBossTacticsTeam();
+            if (!TryValidateActiveFormationForBattle(out string errorMessage, useBossTactics))
                 throw new InvalidOperationException(errorMessage);
             var request = new BattleTransitionRequest
             {
                 ChallengeId = challengeId, Title = title, ReturnMapId = returnMapId,
-                FormationA = ActiveSave.Tactics.ActiveFormationId, FormationB = formationB, Seed = seed,
+                FormationA = ActiveSave.GetActiveFormationId(useBossTactics), FormationB = formationB, Seed = seed,
                 RewardClaimFlagId = rewardClaimFlagId, RewardsOnWin = rewardsOnWin ?? new(),
                 IsSimulatedInSandbox = simulatedInSandbox
             };
             enemyUnitIds.CopyTo(request.TeamBUnitIds, 0);
             enemyLevels?.CopyTo(request.TeamBLevels, 0);
-            foreach (var (slot, pet) in GetBattlePets())
+            foreach (var (slot, pet) in GetBattlePets(useBossTactics))
             {
                 if (pet.CurrentHp == 0) continue;
                 request.TeamAPetInstanceIds[slot] = pet.InstanceId;
@@ -816,14 +826,17 @@ namespace Aoqi.Runtime.Flow
                     foreach (string id in request.TeamAPetInstanceIds.Distinct())
                     {
                         var pet = ActiveSave.FindPet(id);
-                        if (pet == null || pet.StorageZone != PetStorageZone.Bag) continue;
+                        if (pet == null || !PlayerSaveProfile.IsActiveBagZone(pet.StorageZone)) continue;
                         int before = pet.UnitId, level = pet.Level;
+                        int[] before8 = PetStatCalculatorV1.ComputeFromSave(CultivationV1, ActiveSave, pet.InstanceId).Final;
                         service.GrantBattleExp(pet, exp);
+                        int[] after8 = PetStatCalculatorV1.ComputeFromSave(CultivationV1, ActiveSave, pet.InstanceId).Final;
                         changes.Add(new PetExpChange
                         {
                             InstanceId = pet.InstanceId, BeforeUnitId = before, AfterUnitId = pet.UnitId,
                             BeforeName = FullUnitCatalog[before].Name, AfterName = FullUnitCatalog[pet.UnitId].Name,
-                            ExpGained = exp, LevelBefore = level, LevelAfter = pet.Level
+                            ExpGained = exp, LevelBefore = level, LevelAfter = pet.Level,
+                            BeforeStats8 = before8, AfterStats8 = after8
                         });
                     }
                     result.ExpChanges = changes;

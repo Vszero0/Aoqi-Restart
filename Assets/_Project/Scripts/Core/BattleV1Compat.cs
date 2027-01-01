@@ -74,6 +74,8 @@ namespace Aoqi.Core
                             e,source:owner,target:owner);
                 }
                 if (e.UpdatedPanel != null) Emit(EventKind.PanelChanged,e.UpdatedPanel,e);
+                if (e.TriggeredTechnique != Technique.None)
+                    Emit(EventKind.TechniqueTriggered, e.TriggeredTechnique, e, source:tgt, target:tgt);
                 switch (e.Kind)
                 {
                     case EventV1.Round:

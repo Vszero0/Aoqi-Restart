@@ -26,7 +26,10 @@ namespace Aoqi.Data
         public const int LittleStrongPetUnitId = 600;
         public const int LittleStrongPetLevel = 10;
         public const string LittleStrongBigExpFruitItemId = "6";
+        public const int LittleStrongReplayFruitCount = 1;
+        public const int LittleStrongReplayGoldAmount = 150;
         public const string LittleStrongSkillFlag = "littlestrong_star_skill_unlocked";
+        internal const string LittleStrongStarFlag = "littlestrong_changsheng_18";
         const string LittleStrongPetFlag = "littlestrong_claim_pet_598";
 
         public static bool HasOwnedBusixing(PlayerSaveProfile save) =>
@@ -57,13 +60,23 @@ namespace Aoqi.Data
             public int FruitCount;
             public int GoldAmount;
             public bool UnlockedStarSkill;
+            public bool IsReplayReward;
         }
 
         public static LittleStrongWinReward RecordLittleStrongWin(PlayerSaveProfile save, CultivationV1Catalog v1Data,
             PetProgressionConfig progCfg, CultivationConfigs cultCfg)
         {
             var reward = new LittleStrongWinReward { NewWinCount = GetLittleStrongWinCount(save) };
-            if (reward.NewWinCount == 5) return reward;
+            if (reward.NewWinCount >= 5)
+            {
+                // A-type challenge minigame post-milestone replay reward (infinite tries, lightweight income)
+                reward.IsReplayReward = true;
+                reward.FruitCount = LittleStrongReplayFruitCount;
+                reward.GoldAmount = LittleStrongReplayGoldAmount;
+                save.AddItem(LittleStrongBigExpFruitItemId, reward.FruitCount);
+                save.AddCurrency(CurrencyIds.Gold, reward.GoldAmount);
+                return reward;
+            }
 
             int win = reward.NewWinCount + 1;
             switch (win)
@@ -98,7 +111,7 @@ namespace Aoqi.Data
 
         public static OwnedPetInstance FindLittleStrongPet(PlayerSaveProfile save, int unitId) =>
             save.OwnedPets.Where(x => x.StorageZone != PetStorageZone.Released && x.UnitId == unitId)
-                .OrderByDescending(x => x.StorageZone == PetStorageZone.Bag).ThenByDescending(x => x.Level).FirstOrDefault();
+                .OrderByDescending(x => PlayerSaveProfile.IsActiveBagZone(x.StorageZone)).ThenByDescending(x => x.Level).FirstOrDefault();
 
         public static bool TryUnlockLittleStrongStarSkill(PlayerSaveProfile save, CultivationV1Catalog v1Data,
             PetProgressionConfig progCfg, CultivationConfigs cultCfg, out OwnedPetInstance evolved, out string error)
@@ -112,17 +125,37 @@ namespace Aoqi.Data
                     ? "小不需先升至 30 级进化为【不死星】，再回来解封星力技能！"
                     : "背包或仓库中没有【不死星】，请先将小不升至 30 级进化为不死星！";
             }
-            else if (!new PetCultivationServiceV1(save, v1Data, progCfg, cultCfg).EvolveByChallenge(pet, LittleStrongPetUnitId))
+            else if (!v1Data.Stars.ContainsKey(18) ||
+                !new PetCultivationServiceV1(save, v1Data, progCfg, cultCfg).EvolveByChallenge(pet, LittleStrongPetUnitId))
                 error = "不死星当前无法解封进化。";
             else
             {
                 evolved = pet;
-                save.RecordCollectedUnit(LittleStrongPetUnitId);
+                GrantLittleStrongStar(save, v1Data, pet);
                 save.ClaimedRewardFlags.Add(LittleStrongSkillFlag);
                 error = null;
                 return true;
             }
             return false;
+        }
+
+        // Once per unlock, including saves from before the bundled star was restored.
+        internal static void GrantLittleStrongStar(PlayerSaveProfile save, CultivationV1Catalog data, OwnedPetInstance pet)
+        {
+            if (save.HasClaimedReward(LittleStrongStarFlag)) return;
+            var gift = new StarGodInstance { InstanceId = LittleStrongStarFlag, ConfigId = 18 };
+            var slots = pet.EquippedStarGodIds;
+            int open = data.Pets[pet.UnitId].OpenSlots(pet.Level);
+            int slot = slots.IndexOf(null);
+            if (slot < 0) slot = slots.Count;
+            bool duplicate = save.OwnedStarGods.Any(s => s.ConfigId == gift.ConfigId && slots.Contains(s.InstanceId));
+            save.OwnedStarGods.Add(gift);
+            save.ClaimedRewardFlags.Add(LittleStrongStarFlag);
+            if (duplicate || slot >= open) return;
+            if (slot == slots.Count) slots.Add(null);
+            slots[slot] = gift.InstanceId;
+            gift.EquippedPetInstanceId = pet.InstanceId;
+            PetCultivationServiceV1.SetHp(pet, PetStatCalculatorV1.ComputeFromSave(data, save, pet.InstanceId).Final[6]);
         }
 
         public static bool HasClearedAxiuPk(PlayerSaveProfile save, FiveKingChainConfig cfg) =>
@@ -171,7 +204,7 @@ namespace Aoqi.Data
 
         public static OwnedPetInstance FindEvolvableAxiu(PlayerSaveProfile save, FiveKingChainConfig cfg) =>
             save.OwnedPets.Where(x => x.StorageZone != PetStorageZone.Released && x.UnitId == cfg.SmallKingUnitId)
-                .OrderByDescending(x => x.StorageZone == PetStorageZone.Bag).ThenByDescending(x => x.Level).FirstOrDefault();
+                .OrderByDescending(x => PlayerSaveProfile.IsActiveBagZone(x.StorageZone)).ThenByDescending(x => x.Level).FirstOrDefault();
 
         public static bool TryEvolveAxiuToXiuEr(PlayerSaveProfile save, FiveKingChainConfig cfg, CultivationV1Catalog v1Data,
             PetProgressionConfig progCfg, CultivationConfigs cultCfg, out OwnedPetInstance evolved, out string error)
@@ -204,7 +237,9 @@ namespace Aoqi.Data
                     BoundPotentialId = pet.RecPotential
                 }).CurrentPower;
             }
-            return power > 0 ? power : stage.OfficialPower;
+            return power > 0
+                ? PetStatCalculatorV1.ApplyFormationLevelPower(power, FormationSaveData.DefaultFormationLevel)
+                : stage.OfficialPower;
         }
     }
 }

@@ -213,7 +213,7 @@ namespace Aoqi.Runtime.UI
                 definitions[id] = new StarGodDefinition { Id = id, Name = Config.Stars[id].Name,
                     Quality = StarQuality.Essence, SupplyExp = essence[i] };
             }
-            pets = Save.GetBagPets();
+            pets = Save.GetAllActiveBagPets();
             pets.AddRange(Save.GetWarehousePets());
             pet = pets.Find(x => x.InstanceId == petId) ?? pets.FirstOrDefault();
             selected = null;

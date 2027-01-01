@@ -716,6 +716,40 @@ def build_index(repo: Path, local_assets: Path, external_root: Path, hub_dir: Pa
                 })
                 ui_group_counts[gid] += 1
 
+    # Synced curated UI picker folders living directly under LocalAssets/asset_hub/ui_picker/*/manifest.json
+    hub_picker_dir = hub_dir / "ui_picker"
+    if hub_picker_dir.is_dir():
+        for mf in sorted(hub_picker_dir.glob("*/manifest.json")):
+            try:
+                mdata = json.loads(mf.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            gid = mdata.get("groupId") or f"work:ui_picker_{mf.parent.name}"
+            glabel = mdata.get("groupLabel") or f"🎨 UI 挑品 · {mf.parent.name}"
+            glayer = mdata.get("layer") or "ref"
+            items_m = mdata.get("items") or []
+            if not items_m:
+                continue
+            add_ui_group(gid, glabel, glayer)
+            for idx_m, entry in enumerate(items_m):
+                fp = mf.parent / entry.get("file", "")
+                if not fp.is_file():
+                    continue
+                w, h = image_size(fp)
+                ui_items.append({
+                    "id": f"hub_pick_{mf.parent.name}_{idx_m}",
+                    "name": fp.name,
+                    "group": gid,
+                    "layer": glayer,
+                    "src": rel_from_hub(fp, hub_dir),
+                    "relPath": rel_from_repo(fp, repo),
+                    "w": w,
+                    "h": h,
+                    "kb": file_kb(fp),
+                    "label": entry.get("label", fp.stem),
+                })
+                ui_group_counts[gid] += 1
+
     # Official Loading Screen Unpacked Showcase — cleanly split into Battle Loading vs Scene/Game Loading
     loading_showcase_dir = local_assets / "work" / "loading_showcase"
     battle_style_labels = {

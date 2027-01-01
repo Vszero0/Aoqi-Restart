@@ -117,6 +117,8 @@ namespace Aoqi.Runtime
 
     internal sealed class ExternalAssetProvider : IDisposable
     {
+        // === SECTION MAP ===
+        // Bundle ownership | Pack discovery | Texture and atlas decoding | Battle preload and eviction | Lookups and disposal
         sealed class Bundle : IDisposable
         {
             internal readonly Dictionary<string, ActionClip> Actions = new();
@@ -145,8 +147,10 @@ namespace Aoqi.Runtime
         }
 
         readonly List<string> roots = new();
-        readonly Dictionary<string, ActionClip> battleMovies = new();
+        readonly Dictionary<string, Bundle> battleMovies = new(StringComparer.Ordinal);
         readonly Bundle shared = new();
+        readonly Bundle resultMovie = new();
+        const string ResultFolder = "ui/battle/settlement/flash/";
         readonly Dictionary<int, Bundle> units = new();
         readonly Dictionary<string, AudioClip> sounds = new();
         readonly Dictionary<Side, ActionClip> placeholders = new();
@@ -156,7 +160,8 @@ namespace Aoqi.Runtime
         internal string LoadedPacks { get; }
         internal PetProgressionConfig Progression { get; }
         internal string Error { get; private set; }
-        internal long TotalVramBytes => shared.Bytes + units.Values.Sum(bundle => bundle.Bytes);
+        internal long TotalVramBytes => shared.Bytes + resultMovie.Bytes + units.Values.Sum(bundle => bundle.Bytes)
+            + battleMovies.Values.Sum(bundle => bundle.Bytes);
         internal Material SpriteMaterial { get; }
         internal Material AdditiveMaterial { get; }
         internal Sprite Pixel { get; }
@@ -342,18 +347,20 @@ namespace Aoqi.Runtime
 
         internal Sprite LoadUiSprite(string relativePath) => Loose(shared, "ui/" + relativePath);
 
-        internal ActionClip LoadUiClip(string relativeAtlasKey, string clipName = "play")
+        // Only load the result actually shown. The victory timeline spans four <=4096px pages.
+        internal ActionClip[] LoadResultMovie(string name)
         {
-            string key = "ui/" + relativeAtlasKey;
-            string cacheKey = clipName + "@" + key;
-            if (!shared.Effects.TryGetValue(cacheKey, out var cached))
+            resultMovie.Dispose();
+            var pages = new ActionClip[name == "win" ? 4 : 1];
+            for (int i = 0; i < pages.Length; i++)
             {
-                var temp = new Dictionary<string, ActionClip>();
-                LoadAtlas(shared, key, temp, compress: false);
-                temp.TryGetValue(clipName, out cached);
-                shared.Effects[cacheKey] = cached;
+                LoadAtlas(resultMovie, ResultFolder + name + i, resultMovie.Effects, compress: name != "exp");
+                if (resultMovie.Effects.Remove("play", out pages[i])) continue;
+                // An incomplete pack must not leave the banner frozen midway through the entrance.
+                resultMovie.Dispose();
+                return Array.Empty<ActionClip>();
             }
-            return cached;
+            return pages;
         }
 
         void LoadAtlas(Bundle owner, string key, Dictionary<string, ActionClip> clips, bool compress = true)
@@ -371,13 +378,21 @@ namespace Aoqi.Runtime
             string image = ResolveFile(dir + data.Image);
             if (image == null) throw new FileNotFoundException("缺少合图: " + key);
             var texture = Decode(owner, image, data, compress);
+            // Held frames share a sprite only when their pivot and density also match.
+            var frames = new Dictionary<(AtlasFrame, float), Sprite>();
+            Sprite Frame(AtlasFrame frame, float ppu)
+            {
+                if (!frames.TryGetValue((frame, ppu), out var sprite))
+                    frames.Add((frame, ppu), sprite = Slice(frame, ppu));
+                return sprite;
+            }
             Sprite Slice(AtlasFrame frame, float pixelsPerUnit = 100f, Vector4 border = default) => owner.Slice(texture, new Rect(frame.X, frame.Y, frame.W, frame.H),
                 new Vector2(frame.PivotX, frame.PivotY), pixelsPerUnit, border);
             foreach (var pair in data.Clips)
             {
                 var clipData = pair.Value;
                 clips[pair.Key] = new ActionClip(clipData,
-                    clipData.Frames.Select(f => Slice(f, clipData.PixelsPerUnit)).ToArray());
+                    clipData.Frames.Select(f => Frame(f, clipData.PixelsPerUnit)).ToArray());
             }
             foreach (var pair in data.Sprites) owner.Sprites[pair.Key] = Slice(pair.Value, 100f, UiBorder(pair.Key));
         }
@@ -392,7 +407,14 @@ namespace Aoqi.Runtime
             _ => Vector4.zero
         };
 
-        internal bool Ready(IEnumerable<int> ids) => commonReady && ids.All(units.ContainsKey);
+        // Match UnitActorView's template ID even when the action atlas uses fallback art.
+        IEnumerable<string> MovieNames(IEnumerable<int> ids) => ids
+            .Select(id => VisualConfig(id).SuperMovie)
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Distinct(StringComparer.Ordinal);
+
+        internal bool Ready(IEnumerable<int> ids) => commonReady && ids.All(units.ContainsKey)
+            && MovieNames(ids).All(battleMovies.ContainsKey);
 
         internal IEnumerator PreloadBattle(IEnumerable<int> unitIds, Action<float, string> onProgress)
         {
@@ -404,7 +426,7 @@ namespace Aoqi.Runtime
             if (!commonReady)
             {
                 LoadAtlas(shared, "ui/battle/hud_atlas", shared.Effects, compress: false);
-                LoadAtlas(shared, "ui/battle/settlement_atlas", shared.Effects);
+                LoadAtlas(shared, ResultFolder + "panels", shared.Effects, compress: false);
                 LoadAtlas(shared, "vfx/common/common_vfx_atlas", shared.Effects);
                 foreach (string key in new[] { "confirm", "hit", "hit_physical", "hit_magic", "crit", "block", "super", "heal", "super_heal", "victory", "defeat", "battle" })
                 {
@@ -422,6 +444,8 @@ namespace Aoqi.Runtime
                 commonReady = true;
             }
             var ids = unitIds.Distinct().ToArray();
+            var movies = MovieNames(ids).Where(name => !battleMovies.ContainsKey(name)).ToArray();
+            int total = ids.Length + movies.Length;
             for (int index = 0; index < ids.Length; index++)
             {
                 int id = ids[index];
@@ -439,17 +463,36 @@ namespace Aoqi.Runtime
                     bundle.Sprites["super_name"] = Loose(bundle, folder + "super_name.png");
                     units.Add(id, bundle);
                 }
-                onProgress?.Invoke((index + 1f) / ids.Length, $"正在预载精灵合图 {index + 1}/{ids.Length}...");
+                onProgress?.Invoke((index + 1f) / total, $"正在预载精灵合图 {index + 1}/{ids.Length}...");
+                yield return null;
+            }
+            // Decode one fullscreen atlas per loading frame. Never read files on the cast path.
+            for (int index = 0; index < movies.Length; index++)
+            {
+                string name = movies[index];
+                var movie = new Bundle();
+                LoadAtlas(movie, "vfx/battlemovies/" + name, movie.Effects, compress: false);
+                // An unavailable optional movie is a resolved miss until its last user leaves.
+                if (!movie.Effects.ContainsKey("play")) movie.Dispose();
+                battleMovies.Add(name, movie);
+                onProgress?.Invoke((ids.Length + index + 1f) / total, $"正在预载超杀演出 {index + 1}/{movies.Length}...");
                 yield return null;
             }
         }
 
         internal void UnloadUnusedUnits(HashSet<int> keepUnitIds)
         {
-            foreach (int id in units.Keys.Where(id => !keepUnitIds.Contains(id)).ToArray())
+            resultMovie.Dispose();
+            ReleaseUnused(units, keepUnitIds);
+            ReleaseUnused(battleMovies, MovieNames(keepUnitIds).ToHashSet(StringComparer.Ordinal));
+        }
+
+        static void ReleaseUnused<TKey>(Dictionary<TKey, Bundle> cache, HashSet<TKey> keep)
+        {
+            foreach (var key in cache.Keys.Where(key => !keep.Contains(key)).ToArray())
             {
-                units[id].Dispose();
-                units.Remove(id);
+                cache[key].Dispose();
+                cache.Remove(key);
             }
         }
 
@@ -485,14 +528,9 @@ namespace Aoqi.Runtime
             return bundle.BossClips.GetValueOrDefault("idle");
         }
 
-        internal ActionClip BattleMovie(string movieName)
-        {
-            if (string.IsNullOrWhiteSpace(movieName)) return null;
-            if (battleMovies.TryGetValue(movieName, out var movie)) return movie;
-            var clips = new Dictionary<string, ActionClip>();
-            LoadAtlas(shared, "vfx/battlemovies/" + movieName, clips, compress: false);
-            return battleMovies[movieName] = clips.GetValueOrDefault("play");
-        }
+        internal ActionClip BattleMovie(string movieName) =>
+            movieName != null && battleMovies.TryGetValue(movieName, out var movie)
+                ? movie.Effects.GetValueOrDefault("play") : null;
 
         internal ActionClip Skill(int id, string key) =>
             units.TryGetValue(id, out var bundle) ? bundle.Effects.GetValueOrDefault(key) : null;
@@ -552,7 +590,9 @@ namespace Aoqi.Runtime
         {
             foreach (var bundle in units.Values) bundle.Dispose();
             units.Clear();
+            foreach (var movie in battleMovies.Values) movie.Dispose();
             battleMovies.Clear();
+            resultMovie.Dispose();
             shared.Dispose();
             placeholders.Clear();
             sounds.Clear();

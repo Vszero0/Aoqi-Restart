@@ -10,6 +10,7 @@ namespace Aoqi.Runtime.UI
         static TMP_FontAsset cachedFallback;
         static TMP_FontAsset cachedBoldUiFont;
         static TMP_FontAsset cachedMapBadgeFont;
+        static TMP_FontAsset cachedSongFont;
         static bool osFallbackProbed;
         static bool osBoldProbed;
         static bool osBadgeProbed;
@@ -37,6 +38,32 @@ namespace Aoqi.Runtime.UI
         {
             if (cachedFallback == null) RegisterFallback();
             return cachedFallback ?? FindExistingProjectFallback();
+        }
+
+        internal static TMP_FontAsset GetSongFont()
+        {
+            if (cachedSongFont != null) return cachedSongFont;
+            cachedSongFont = TryCreateOsSdf(
+                new[] { "SimSun", "宋体", "Songti SC", "STSong", "Noto Serif CJK SC", "PingFang SC", "Microsoft YaHei" },
+                "RuntimeSong64_SDF", 64, 7, .28f, .35f);
+            if (cachedSongFont != null) Object.DontDestroyOnLoad(cachedSongFont);
+            else cachedSongFont = GetUiFont();
+            return cachedSongFont;
+        }
+
+        // Flash outer glows sit behind the glyph. TMP's additive glow also brightens the face.
+        // The owning panel shares this material within a style and destroys it on teardown.
+        internal static Material CreateSoftHalo(TMP_Text label, Color32 color, float dilate, float softness)
+        {
+            var mat = new Material(label.fontSharedMaterial);
+            mat.DisableKeyword("GLOW_ON");
+            mat.EnableKeyword("UNDERLAY_ON");
+            mat.SetColor(ShaderUtilities.ID_UnderlayColor, color);
+            mat.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0f);
+            mat.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, 0f);
+            mat.SetFloat(ShaderUtilities.ID_UnderlayDilate, dilate);
+            mat.SetFloat(ShaderUtilities.ID_UnderlaySoftness, softness);
+            return mat;
         }
 
         /// <summary>

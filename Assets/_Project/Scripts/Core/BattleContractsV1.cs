@@ -31,7 +31,15 @@ namespace Aoqi.Core
         Paralyze, DragonChill, DragonBurst, HealStars, Judgement, Verdict, StealAttack, BossSlayer,
         BossCrit, BossBlock, BossBurst, BossTransform, BossEvasionDown, BossEvade, ExposeBoss, AccurateShot,
         PiercingShot, CannonCharge, CannonBurst, BladeCharge, Execute, WaterCrit, PierceArmor,
-        SacredGuard, Escalate, SlayerBurst
+        SacredGuard, Escalate, SlayerBurst, UndyingStar, GuardianStarHeal
+    }
+
+    public static class StarPowerV1
+    {
+        public const int Maximum = 3 * 350;
+        public static int Capped(int power) => Math.Clamp(power, 0, Maximum);
+        // Local calibration: at level 100 one point of star power adds one entry HP.
+        public static int EntryHp(int power, int level) => Capped(power) * level / 100;
     }
 
     public sealed class SkillV1
@@ -59,7 +67,7 @@ namespace Aoqi.Core
     // Frozen by the Data bridge before each run. Panel uses chapter 2 order.
     public sealed class EntryV1
     {
-        public bool PotentialSuspended, StarSpirit;
+        public bool PotentialSuspended, StarSpirit, GuardianStar;
         public string InstanceId;
         public EncounterV1 Encounter;
         public int Level = 100, StarPower, PersonalMaxHp;
@@ -85,6 +93,7 @@ namespace Aoqi.Core
     {
         public string Formation, Leader;
         public int HeroId;
+        public int FormationLevel;
         public EntryV1[] Members;
         public TeamV1 Copy()
         {
@@ -92,7 +101,9 @@ namespace Aoqi.Core
             copy.Members = Members.Select(u => u.Copy()).ToArray();
             return copy;
         }
-        public int Power => Members.Sum(x => x.Power + x.HeroIncrement);
+        public int BasePower => Members.Sum(x => x.Power + x.HeroIncrement);
+        public int Power => checked((int)((long)BasePower * (100 + Math.Max(0, FormationLevel)) / 100));
+        public int FormationPowerBonus => Power - BasePower;
     }
 
     public sealed class FighterV1
@@ -146,6 +157,8 @@ namespace Aoqi.Core
         public Snapshot<Snapshot<string>> TargetsByEffect;
         public Snapshot<int> UpdatedPanel;
         public long DrawCount, Amount;
+        // Feedback accompanies the resolved packet, never a separate combat action.
+        public Technique TriggeredTechnique;
         // First segment only. Effective loss prevented by block and net reduction, before shield absorption.
         public long Mitigated;
         public int HitRoll, CritRoll, BlockRoll, HitBp, CritBp, BlockBp;

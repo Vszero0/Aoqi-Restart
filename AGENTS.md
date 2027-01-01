@@ -43,9 +43,13 @@
 5. **官方双数据源取舍红线（Flash 绝对优先，防止误用 H5 返工）**：
    - **`LocalAssets/raw/aoqi-flash/` 为视觉、UI、表现与经典交互的第一权威源**：所有 UI 面板/按钮/提示框/图标（`ui_core/`、`ui_panels/`）、场景与大地图（`scenes/`、`map_areas/`）、精灵战斗动作（`action/`）、普攻/超杀/Buff 特效（`effect_normal/`、`effect_super/`、`buffers/`、`common/`）、BGM（`music/`）及客户端交互逻辑（AS3 / `flash_version_manifest.xml` / `ui_core/config_config.swf`），**一律以 Flash 端为准，严禁偷懒用 H5 端的 `.fui` / `*_atlas0.png` / `.mix` 替代 UI、布局或动画**。
    - **`LocalAssets/raw/aoqi-h5/` 仅作为结构化静态表与静态头像补充源**：仅用于批量查询纯 JSON 静态数据（如 `petdictionarydata.json`、`petdata.json`、`petevoconfig.json`、`skill_config.json`、`heroskillconfig.json`、`buffer_config.json`、`ConfigureFormationDefines.json`、`itemdata.json`、`npcconfig.json`、`stargodconfig.json`）以及 `pets/{id}/` 静态图参考；**若 H5 现代改版配置与初代五王 Flash 端冲突，一律以 Flash 端与项目经典定位为准**。
-6. **视觉检查卫生**：
+6. **原版体验还原优先红线（Faithful-First，严禁擅自加戏与发散）**：
+   - **先复刻原版，后克制微调**：核心玩法循环（战斗/培养/挑战）成型前，交互、视听与流程一律以还原官方 Flash 原版为准；现阶段只允许做**单机化去糟粕与必要止痛**（去氪金、去每日体力/次数锁、降重复操作摩擦），禁止在原版复刻到位前自创子系统或大幅魔改体验。
+   - **零 AI 绘美术、零重绘特效、零无据增音效**：严禁引入 AI 绘制/重绘的 UI 图片或特效，严禁给原版无音效的战斗/UI 环节擅自填充非原版音效；单机必需的新增设置/提示控件，**只能复用官方 Flash 原包拆出的底框与按钮样式拼装**，守护怀旧记忆一致性。
+   - **玩法依赖树拉动扩张**：新增地图、精灵、小游戏或机制必须服务于打通当前目标玩法闭环的真实前置依赖（如“阿修挑战 → 补齐不死星玩法 → 回头闭环修尔”），严禁主闭环外横向发散。
+7. **视觉检查卫生**：
    - 批量检视导出图/QA 图时使用拼贴图或交由隔离的子代理查看，避免向主对话直接读入大量图片。
-7. **排查效率与大文件/脚本卫生（防多轮串行空耗）**：
+8. **排查效率与大文件/脚本卫生（防多轮串行空耗）**：
    - **复合取证，禁止挤牙膏**：排查问题时优先用 **1 条复合诊断脚本** 或 **单轮并行多次 `read_file`** 一次性取齐全部证据，禁止连续 10+ 轮单步串行试探。
    - **大文件区块索引**：超过 500 行的核心 C# 文件（如 `Phase2WorldPanelBuilder.cs`、`SaveProfileModels.cs`、`MainHudController.cs`）优先按模块拆分或在顶部维护极简 `// === SECTION MAP ===` 注释，减少分段盲读。
    - **脚本语义化命名**：`LocalAssets/work/` 下可复用的导出/打包脚本统一命名为 `compile_<module>_1to1.py` / `export_<module>.py` / `pack_<module>.py`，避免 `more.py`、`baseq.py` 等无语义临时名。
@@ -64,7 +68,7 @@
 ## 4. 项目文档与 Skill 索引（按需阅读，勿满仓盲搜）
 
 ### 设计与契约文档 (`docs/` — 总索引见 `docs/README.md`)
-- `docs/architecture/project-vision.md` — **项目顶层定位与总纲（SSOT）**：时代边界、四项红线、核心玩法主循环与 M0–M5 里程碑
+- `docs/architecture/project-vision.md` — **项目顶层定位与总纲（SSOT）**：时代边界、五项红线（含原版还原优先）、核心玩法主循环与 M0–M5 里程碑
 - `docs/architecture/system-map.md` — 全项目模块地图、24 场景流转、脚本/测试与 `Assets/_Project/Configs/` 总表、Editor 菜单清单
 - `docs/progression/精灵培养体系v1.md` — **现役默认培养与战斗数值基线（已实装）**：四线养成（等级/天赋/星神/潜能）、25×25 克制矩阵与战力公式（历史对照见 `cultivation.md`）
 - `docs/battle/engine-architecture.md` — `Aoqi.Core` 双引擎架构（现役 `BattleEngineV1` + 兼容旧 `BattleEngine`）、xorshift32 RNG 与回放指纹规范
@@ -75,13 +79,14 @@
 - `docs/progression/save-and-progression.md` — 存档 Schema v2（`PlayerSaveProfile` 含培养 V1 / 纸片人 / 序章 / 挑战进度）、不变量、原子发奖与 `BattleV1Bridge` 往返契约
 - `docs/world/prologue-onboarding.md` — 5–10 分钟序章新手引导（9 拍状态机、三线教学战与 Beat 4 实景奇奇联动，已实装）
 - `docs/world/paperdoll-system.md` — 人物纸片人系统定稿（一代经典魔模、飞行/V1 坐骑/施法/表情、奇奇+跟随宠、人物卡 5 页签、平滑寻路与四层 Y-Sort，Phase 1 已实装）
-- `docs/world/challenge-system.md` & `docs/world/kingroad-page1.md` — `ChallengeCore` 通用挑战底座 + `PreBattlePrepModal`、修尔线与星树禁地小不/不死星实装契约、王者之路第一页（UI 已接，破阵战斗待接）
+- [挑战系统契约](docs/world/challenge-system.md) 与 [王者之路第一页](docs/world/kingroad-page1.md) — 小不五胜与解封、阿修漫画领宠、修尔专属布阵与战后回流。王者之路已接预览，破阵战斗待接。
 - `docs/pipeline/asset-pipeline.md` — `ExternalData/packs/base` 目录协议、资产总控台（含 Syncthing 双机同步面板）、图集/帧事件与安全门
 
 ### 流程型 Skill (`.agents/skills/`)
 - `aoqi-unity-verify` — **唯一权威**的无侵入 Roslyn+MonoRunner 编译单测脚本（任何 C# 改动交付前必跑）与 Worktree 卫生规范（**所有模块适用**）
 - `aoqi-world-scene` — 1:1 大世界场景 6 层建设规范：地形/碰撞/平滑寻路/BGM、分层动态 FX 与 `WorldDepthSort` 四层遮挡、传送门/入场播报/区域小地图、统一 `WorldHoverSign` 悬浮招牌、1:1 官方野外刷怪生态与 `audit_world_scenes.py` 巡检（**大世界场景专项**）
 - `aoqi-flash-ui-panel` — 官方 Flash SWF → 1:1 Stage-Space 0px 导出 → 视觉 QA → 三层减法 Prefab uGUI 面板重建 SOP（**UI 面板专项**）
+- [`aoqi-challenge-minigame`](.agents/skills/aoqi-challenge-minigame/SKILL.md) — 制作、排查或验收活动小游戏、剧情领宠、条件进化、破阵与 Boss 挑战时先读。Codex 与 Antigravity 共用此入口，未自动发现时直接读链接文件。按实际交互选流程，核对前置、发奖、重进和战后回流。
 - `aoqi-pet-battle-content` — 新增/修改精灵、进化链、阵型、英雄技/被动/DOT 时的 25 属性、双表（overlay + `cultivation-v1`）+ `ClassicSkillBook` + 打包 + 单测同步清单（**战斗与数值内容专项**）
 - `aoqi-asset-pipeline` — 四层实时查库（`audit_local_assets.py`）、Flash/H5 官方 CDN 拉取、FFDec 2× MSAA 通用打包（`pack_units.py`）、资产总控台与 Win ↔ macOS 双机 Syncthing 管理 SOP（**外部资源管理专项**）
 
