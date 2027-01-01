@@ -185,11 +185,13 @@ namespace Aoqi.Runtime.UI
         int currentPage;
         int roleFilterIdx;      // 0=全部, 1..6
         int elementFilterIdx;   // 0=全部, 1..11
-        int typeFilterMode;     // 0=全部, 1=初代五王, 2=初代御三家
+        int typeFilterMode;     // 0=全部, 1=初代五王, 2=初代御三家, 3=BOSS克星
         int sortMode;           // 0=默认, 1=等级降序, 2=战力降序
         string selectedInstanceId;
         float toastExpireTime;
         readonly List<OwnedPetInstance> filteredList = new();
+        Sprite bossRibbonSprite;
+        Image[] slotBossRibbons;
 
         static readonly Role[] AllRoles = (Role[])Enum.GetValues(typeof(Role));
         static readonly Element[] AllElements = (Element[])Enum.GetValues(typeof(Element));
@@ -369,6 +371,47 @@ namespace Aoqi.Runtime.UI
                         capsuleSlots[i].Button.onClick.AddListener(() => OnSlotClicked(localIndex));
                 }
             }
+
+            EnsureBossRibbonOverlay();
+        }
+
+        void EnsureBossRibbonOverlay()
+        {
+            if (assetCache != null)
+                bossRibbonSprite = assetCache.LoadExternalSprite("ui/tactics/badge_boss_ribbon.png");
+            if (slotBossRibbons != null || capsuleSlots == null) return;
+            slotBossRibbons = new Image[capsuleSlots.Length];
+            for (int i = 0; i < capsuleSlots.Length; i++)
+            {
+                var bg = capsuleSlots[i]?.SlotBg;
+                if (bg == null) continue;
+                var existing = bg.transform.Find("BossKillerRibbon");
+                Image img;
+                if (existing != null)
+                {
+                    img = existing.GetComponent<Image>();
+                }
+                else
+                {
+                    var go = new GameObject("BossKillerRibbon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                    go.transform.SetParent(bg.transform, false);
+                    var rt = go.GetComponent<RectTransform>();
+                    rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 1f);
+                    rt.anchoredPosition = new Vector2(4f, 4f);
+                    rt.sizeDelta = new Vector2(76f, 65f);
+                    img = go.GetComponent<Image>();
+                    img.preserveAspect = true;
+                    img.raycastTarget = false;
+                    if (capsuleSlots[i].SelectionRing != null)
+                        go.transform.SetSiblingIndex(capsuleSlots[i].SelectionRing.transform.GetSiblingIndex());
+                }
+                if (img != null)
+                {
+                    img.sprite = bossRibbonSprite;
+                    img.gameObject.SetActive(false);
+                }
+                slotBossRibbons[i] = img;
+            }
         }
 
         GameObject ToastContainer => (toastText != null && toastText.transform.parent != null && toastText.transform.parent.name == "ToastBanner")
@@ -483,10 +526,16 @@ namespace Aoqi.Runtime.UI
 
         void CycleTypeFilter()
         {
-            typeFilterMode = (typeFilterMode + 1) % 3;
+            typeFilterMode = (typeFilterMode + 1) % 4;
             currentPage = 0;
             Refresh();
-            string lbl = typeFilterMode == 0 ? "全部精灵" : typeFilterMode == 1 ? "初代五王" : "初代御三家";
+            string lbl = typeFilterMode switch
+            {
+                1 => "初代五王",
+                2 => "初代御三家",
+                3 => "BOSS克星",
+                _ => "全部精灵"
+            };
             ShowToast($"类型筛选：{lbl}");
         }
 
@@ -565,16 +614,21 @@ namespace Aoqi.Runtime.UI
             if (pet == null || pet.StorageZone != PetStorageZone.Warehouse) return;
 
             string name = PetAssetCache.GetPetName(pet);
+            bool isBoss = ClassicBossKillerIds.IsBossKiller(pet.UnitId, flow.FullUnitCatalog);
             if (save.MovePetToBag(pet.InstanceId))
             {
                 flow.SaveActive();
                 selectedInstanceId = null;
                 Refresh();
-                ShowToast($"已将【{name}】放入精灵背包！（背包 {save.GetBagPets().Count}/{save.BagCapacity}）");
+                ShowToast(isBoss
+                    ? $"已将【{name}】放入BOSS克星专属背包！（{save.GetBossBagPets().Count}/{save.BossBagCapacity}）"
+                    : $"已将【{name}】放入精灵背包！（背包 {save.GetBagPets().Count}/{save.BagCapacity}）");
             }
             else
             {
-                ShowToast($"精灵背包已满（{save.GetBagPets().Count}/{save.BagCapacity}），请先在背包中将精灵入库！");
+                ShowToast(isBoss
+                    ? $"BOSS克星背包已满（{save.GetBossBagPets().Count}/{save.BossBagCapacity}），请先在背包中将精灵入库！"
+                    : $"精灵背包已满（{save.GetBagPets().Count}/{save.BagCapacity}），请先在背包中将精灵入库！");
             }
         }
 
@@ -616,6 +670,8 @@ namespace Aoqi.Runtime.UI
                 if (typeFilterMode == 1 && !(pet.UnitId >= 1001 && pet.UnitId <= 1005))
                     continue;
                 if (typeFilterMode == 2 && !ClassicStarterIds.IsValid(pet.UnitId))
+                    continue;
+                if (typeFilterMode == 3 && !ClassicBossKillerIds.IsBossKiller(pet.UnitId, flow.FullUnitCatalog))
                     continue;
                 if (!string.IsNullOrEmpty(query))
                 {
@@ -674,6 +730,13 @@ namespace Aoqi.Runtime.UI
                         if (s.EliteBadge != null) s.EliteBadge.enabled = pet.IsElite;
                         if (s.SelectionRing != null) s.SelectionRing.enabled = isSel;
                         if (s.Button != null) s.Button.interactable = true;
+                        var ribbon = slotBossRibbons != null && i < slotBossRibbons.Length ? slotBossRibbons[i] : null;
+                        if (ribbon != null)
+                        {
+                            bool showRibbon = bossRibbonSprite != null && ClassicBossKillerIds.IsBossKiller(pet.UnitId, flow.FullUnitCatalog);
+                            if (showRibbon) ribbon.sprite = bossRibbonSprite;
+                            ribbon.gameObject.SetActive(showRibbon);
+                        }
                     }
                     else
                     {
@@ -682,6 +745,8 @@ namespace Aoqi.Runtime.UI
                         if (s.EliteBadge != null) s.EliteBadge.enabled = false;
                         if (s.SelectionRing != null) s.SelectionRing.enabled = false;
                         if (s.Button != null) s.Button.interactable = false;
+                        var ribbon = slotBossRibbons != null && i < slotBossRibbons.Length ? slotBossRibbons[i] : null;
+                        if (ribbon != null) ribbon.gameObject.SetActive(false);
                     }
                 }
             }

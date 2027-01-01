@@ -508,9 +508,20 @@ namespace Aoqi.Tests.EditMode
             StringAssert.Contains("TacticsDragRelay", tac);
             StringAssert.Contains("ShowNotice", tac);
             StringAssert.Contains("tab_boss_on.png", tac);
+            StringAssert.Contains("badge_boss_ribbon.png", tac);
+            StringAssert.Contains("GetBossBagPets", tac);
             StringAssert.Contains("Btn_SwitchNewVersion", tac);
             StringAssert.DoesNotContain("ShowToast(", tac);
             StringAssert.Contains("03_Modern_Optional", tac);
+
+            string bag = UI("PetBagPanelController");
+            StringAssert.Contains("GetBossBagPets", bag);
+            StringAssert.Contains("tab_boss_on.png", bag);
+            StringAssert.Contains("badge_boss_ribbon.png", bag);
+
+            string wh = UI("PetWarehousePanelController");
+            StringAssert.Contains("badge_boss_ribbon.png", wh);
+            StringAssert.Contains("BOSS克星专属背包", wh);
 
             string pres = UI("FormationSetupPresenter");
             StringAssert.Contains("prep.TeamA", pres);

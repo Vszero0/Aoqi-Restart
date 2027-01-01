@@ -627,9 +627,12 @@ namespace Aoqi.Runtime.UI
             }
 
             if (src.Type == RewardType.Pet)
-                return rec.PetDestination == PetStorageZone.Warehouse
-                    ? "新伙伴已自动存入【精灵仓库】，可随时调入背包出战。"
-                    : "新伙伴已加入你的精灵背包，快去战术面板安排出战吧！";
+                return rec.PetDestination switch
+                {
+                    PetStorageZone.Warehouse => "新伙伴已自动存入【精灵仓库】，可随时调入背包出战。",
+                    PetStorageZone.BossBag => "新伙伴已存入【BOSS克星专属背包】，快去背包/战术面板查看吧！",
+                    _ => "新伙伴已加入你的精灵背包，快去战术面板安排出战吧！"
+                };
 
             if (src.Type == RewardType.Formation)
                 return "已解锁全新九宫格阵型，可在【战术】面板中切换使用。";

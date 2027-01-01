@@ -421,5 +421,69 @@ namespace Aoqi.Tests.EditMode
             Assert.IsNull(reloaded.GetFormationSlots("P")[0]);
             Assert.AreEqual(second.InstanceId, reloaded.GetFormationSlots("G")[2]);
         }
+
+        [Test]
+        public void BossKillerRoutesToDedicatedBossBagIndependentOfArenaBag()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "训练师");
+            save.BagCapacity = 1; // Arena bag already full with starter
+            save.BossBagCapacity = 2;
+
+            var ninja = save.AddPet(954, level: 20, maxHp: 1800, initialHp: 900);
+            var dagger = save.AddPet(2007, level: 25, maxHp: 2000, initialHp: 2000);
+            var cannon = save.AddPet(1053, level: 30, maxHp: 2400, initialHp: 2400);
+
+            Assert.AreEqual(PetStorageZone.BossBag, ninja.StorageZone);
+            Assert.AreEqual(PetStorageZone.BossBag, dagger.StorageZone);
+            Assert.AreEqual(PetStorageZone.Warehouse, cannon.StorageZone);
+            Assert.AreEqual(1, save.GetBagPets().Count);
+            Assert.AreEqual(2, save.GetBossBagPets().Count);
+
+            // Deploy Boss Killer from BossBag alongside Arena starter and verify round-trip
+            Assert.IsTrue(save.DeployPetToSlot(ninja.InstanceId, 1));
+            Assert.AreEqual(2, save.GetDeployedPets().Count);
+            Assert.AreEqual(954, save.GetTeamUnitIds()[1]);
+
+            // Healing includes injured BossBag pets
+            Assert.AreEqual(1, save.CountInjuredBagPets());
+            Assert.AreEqual(1, save.HealAllBagPets());
+            Assert.AreEqual(ninja.MaxHp, ninja.CurrentHp);
+
+            var reloaded = PlayerSaveProfile.FromJson(save.ToJson());
+            Assert.AreEqual(2, reloaded.GetBossBagPets().Count);
+            Assert.AreEqual(954, reloaded.GetTeamUnitIds()[1]);
+
+            // Move to Warehouse undeploys and frees a BossBag slot for cannon
+            Assert.IsTrue(reloaded.MovePetToWarehouse(ninja.InstanceId));
+            Assert.AreEqual(0, reloaded.GetTeamUnitIds()[1]);
+            Assert.IsTrue(reloaded.MovePetToBag(cannon.InstanceId));
+            Assert.AreEqual(PetStorageZone.BossBag, reloaded.FindPet(cannon.InstanceId).StorageZone);
+            Assert.AreEqual(2, reloaded.GetBossBagPets().Count);
+        }
+
+        [Test]
+        public void LegacySaveMigratesBossKillersFromBagToBossBagPreservingDeployment()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "老玩家");
+            var legacyBoss = new OwnedPetInstance
+            {
+                InstanceId = "pet_0099",
+                UnitId = 955, // 雷冥喵 (BOSS克星)
+                Level = 40,
+                MaxHp = 2200,
+                CurrentHp = 2200,
+                StorageZone = PetStorageZone.Bag
+            };
+            save.OwnedPets.Add(legacyBoss);
+            save.BagOrder.Add(legacyBoss.InstanceId);
+            save.GetFormationSlots("P")[2] = legacyBoss.InstanceId;
+
+            var migrated = PlayerSaveProfile.FromJson(save.ToJson());
+            var moved = migrated.FindPet("pet_0099");
+            Assert.AreEqual(PetStorageZone.BossBag, moved.StorageZone);
+            Assert.IsFalse(migrated.BagOrder.Contains("pet_0099"));
+            Assert.IsTrue(migrated.BossBagOrder.Contains("pet_0099"));
+            Assert.AreEqual("pet_0099", migrated.GetFormationSlots("P")[2]);
+        }
     }
 }

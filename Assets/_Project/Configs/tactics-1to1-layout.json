@@ -36,8 +36,8 @@
       "file": "btn_auto_deploy.png"
     },
     "fight_power_bg": {
-      "x": 605,
-      "y": 881,
+      "x": 477,
+      "y": 866,
       "w": 476,
       "h": 132,
       "file": "fight_power_bg.png"
@@ -420,16 +420,16 @@
       "h": 50
     },
     "power_digits": {
-      "x": 839,
-      "y": 893,
+      "x": 711,
+      "y": 878,
       "w": 41,
       "h": 49,
       "stepX": 34,
       "count": 6
     },
     "speed_digits": {
-      "x": 838,
-      "y": 966,
+      "x": 710,
+      "y": 951,
       "w": 42,
       "h": 49,
       "stepX": 35,
@@ -445,8 +445,8 @@
       "file": "btn_switch_new.png"
     },
     "btn_power_help": {
-      "x": 1048,
-      "y": 884,
+      "x": 920,
+      "y": 869,
       "w": 55,
       "h": 58,
       "file": "btn_power_help.png"

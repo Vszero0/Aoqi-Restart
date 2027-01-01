@@ -123,7 +123,7 @@ namespace Aoqi.Data
             foreach (string id in participantInstanceIds.Distinct())
             {
                 var pet = save.FindPet(id);
-                if (pet == null || pet.StorageZone != PetStorageZone.Bag) continue;
+                if (pet == null || !PlayerSaveProfile.IsActiveBagZone(pet.StorageZone)) continue;
                 changes.Add(GrantExp(save, cfg, catalog, pet, expEach, cultivation));
             }
             return changes;

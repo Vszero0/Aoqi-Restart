@@ -128,7 +128,8 @@ namespace Aoqi.Runtime.UI
         Button bossTabButton;
         Image arenaTabImage;
         Image bossTabImage;
-        Sprite tabArenaOn, tabArenaOff, tabBossOn, tabBossOff;
+        Sprite tabArenaOn, tabArenaOff, tabBossOn, tabBossOff, bossRibbonSprite;
+        Image[] gridBossRibbons;
         OfficialClassicPopupController classicPopup;
         readonly List<OwnedPetInstance> bagCandidates = new();
         Button setActiveFormationButton;
@@ -155,6 +156,16 @@ namespace Aoqi.Runtime.UI
         GameObject v1InfoGo;
 
         // Official FightPower change animation (0.5s smooth digit roll + Up_Res/Down_Res burst VFX)
+        // Bottom stats cluster centered under the 3x3 formation grid (centerX = 726, y = 866..1046)
+        const float BottomPowerBgX = 477f;
+        const float BottomPowerBgY = 866f;
+        const float PowerDigitsStartX = 711f;
+        const float PowerDigitsStartY = 878f;
+        const float SpeedDigitsStartX = 710f;
+        const float SpeedDigitsStartY = 951f;
+        const float PowerHelpX = 920f;
+        const float PowerHelpY = 869f;
+        const float DigitSlotHeight = 49f;
         const float PowerAnimDuration = 0.5f;
         FightPowerEffectPlayer powerEft;
         ItemHoverTooltip hoverTooltip;
@@ -369,6 +380,41 @@ namespace Aoqi.Runtime.UI
                 tabArenaOff = assetCache.LoadExternalSprite("ui/tactics/tab_arena_off.png");
                 tabBossOn = assetCache.LoadExternalSprite("ui/tactics/tab_boss_on.png");
                 tabBossOff = assetCache.LoadExternalSprite("ui/tactics/tab_boss_off.png");
+                bossRibbonSprite = assetCache.LoadExternalSprite("ui/tactics/badge_boss_ribbon.png");
+            }
+
+            if (gridBossRibbons == null && gridCells != null)
+            {
+                gridBossRibbons = new Image[gridCells.Length];
+                for (int i = 0; i < gridCells.Length; i++)
+                {
+                    var occ = gridCells[i]?.PetOccupiedRoot;
+                    if (occ == null) continue;
+                    var existing = occ.transform.Find("BossKillerRibbon");
+                    Image img;
+                    if (existing != null)
+                    {
+                        img = existing.GetComponent<Image>();
+                    }
+                    else
+                    {
+                        var go = new GameObject("BossKillerRibbon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                        go.transform.SetParent(occ.transform, false);
+                        var rt = go.GetComponent<RectTransform>();
+                        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 1f);
+                        rt.anchoredPosition = new Vector2(2f, 2f);
+                        rt.sizeDelta = new Vector2(60f, 51f);
+                        img = go.GetComponent<Image>();
+                        img.preserveAspect = true;
+                        img.raycastTarget = false;
+                    }
+                    if (img != null)
+                    {
+                        img.sprite = bossRibbonSprite;
+                        img.gameObject.SetActive(false);
+                    }
+                    gridBossRibbons[i] = img;
+                }
             }
 
             UpdateCandidateTabVisuals();
@@ -401,11 +447,8 @@ namespace Aoqi.Runtime.UI
             }
         }
 
-        static bool IsBossKillerPet(int unitId)
-        {
-            var tpl = PetAssetCache.GetTemplate(unitId);
-            return tpl != null && string.Equals(tpl.Faction, "BOSS克星", StringComparison.Ordinal);
-        }
+        static bool IsBossKillerPet(int unitId) =>
+            ClassicBossKillerIds.IsBossKiller(unitId, GameFlowManager.Instance?.FullUnitCatalog);
 
         void ApplyClassicDropdownLayout()
         {
@@ -457,8 +500,23 @@ namespace Aoqi.Runtime.UI
                 summonTr.sizeDelta = new Vector2(221f, 56f);
             }
 
+            // Center bottom FightPower/Speed cluster under the 3x3 grid (477..975, centerX = 726)
+            var fpBgTr = FindDescendant(panelRoot.transform, "FightPowerBg") as RectTransform;
+            if (fpBgTr != null)
+            {
+                fpBgTr.anchorMin = fpBgTr.anchorMax = fpBgTr.pivot = new Vector2(0f, 1f);
+                fpBgTr.anchoredPosition = new Vector2(BottomPowerBgX, -BottomPowerBgY);
+                fpBgTr.sizeDelta = new Vector2(476f, 132f);
+            }
+
             // Attach official hover tooltip to '?' help button beside FightPower
             var helpTr = optLayer != null ? optLayer.Find("Btn_PowerHelp") as RectTransform : null;
+            if (helpTr != null)
+            {
+                helpTr.anchorMin = helpTr.anchorMax = helpTr.pivot = new Vector2(0f, 1f);
+                helpTr.anchoredPosition = new Vector2(PowerHelpX, -PowerHelpY);
+                helpTr.sizeDelta = new Vector2(55f, 58f);
+            }
             if (helpTr != null && helpTr.GetComponent<EventTrigger>() == null && assetCache != null)
             {
                 hoverTooltip ??= new ItemHoverTooltip(panelRoot.GetComponent<RectTransform>(), assetCache);
@@ -642,7 +700,7 @@ namespace Aoqi.Runtime.UI
                 if (cur != powerDisplayed)
                 {
                     powerDisplayed = cur;
-                    RenderBitmapNumber(powerDigitImages, powerDigitSprites, cur);
+                    RenderBitmapNumber(powerDigitImages, powerDigitSprites, cur, PowerDigitsStartX, PowerDigitsStartY, 0f, 34f);
                 }
             }
             powerEft?.Tick(Time.unscaledDeltaTime);
@@ -718,17 +776,20 @@ namespace Aoqi.Runtime.UI
             go.transform.SetParent(parent, false);
             var rt = go.GetComponent<RectTransform>();
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = new Vector2(605f, -1016f);
-            rt.sizeDelta = new Vector2(476f, 96f);
+            rt.anchoredPosition = new Vector2(361f, -1002f);
+            rt.sizeDelta = new Vector2(730f, 44f);
             var label = go.GetComponent<TextMeshProUGUI>();
             label.font = toastText != null ? toastText.font
                 : (formationButtons != null && formationButtons.Length > 0 ? formationButtons[0]?.TitleText?.font : null);
             label.alignment = TextAlignmentOptions.Center;
-            label.color = new Color32(10, 42, 97, 255);
+            label.color = new Color32(75, 38, 6, 255);
             label.raycastTarget = false;
+            label.enableWordWrapping = false;
+            label.overflowMode = TextOverflowModes.Overflow;
             label.enableAutoSizing = true;
-            label.fontSizeMin = 12;
-            label.fontSizeMax = 22;
+            label.fontSizeMin = 12f;
+            label.fontSizeMax = 17f;
+            label.lineSpacing = 4f;
             label.text = "";
             v1Info = label;
             v1InfoGo = go;
@@ -797,7 +858,7 @@ namespace Aoqi.Runtime.UI
             int order = FindSlotOrderForScreenPos(viewFid, row, screenCol);
             if (order < 0) return;
             var pet = save.FindPet(save.GetFormationSlots(viewFid)[order]);
-            if (pet == null || pet.StorageZone != PetStorageZone.Bag) return;
+            if (pet == null || !PlayerSaveProfile.IsActiveBagZone(pet.StorageZone)) return;
             StartDragVisual(pet, fromGrid: true, sourceOrder: order, e);
         }
 
@@ -1006,7 +1067,7 @@ namespace Aoqi.Runtime.UI
             if (!string.IsNullOrEmpty(selectedCandidateInstanceId))
             {
                 var chosenPet = save.FindPet(selectedCandidateInstanceId);
-                if (chosenPet == null || chosenPet.StorageZone != PetStorageZone.Bag)
+                if (chosenPet == null || !PlayerSaveProfile.IsActiveBagZone(chosenPet.StorageZone))
                 {
                     selectedCandidateInstanceId = null;
                     Refresh();
@@ -1135,20 +1196,13 @@ namespace Aoqi.Runtime.UI
         {
             var flow = GameFlowManager.EnsureInstance();
             var save = flow.ActiveSave;
-            var allBag = save.GetBagPets();
-            if (allBag.Count == 0)
-            {
-                ShowNotice("精灵背包为空，请先从精灵仓库放入精灵！");
-                return;
-            }
-
             bool bossMode = candidateTab == 1;
-            var bag = allBag.Where(p => IsBossKillerPet(p.UnitId) == bossMode).ToList();
+            var bag = bossMode ? save.GetBossBagPets() : save.GetBagPets();
             if (bag.Count == 0)
             {
                 ShowNotice(bossMode
-                    ? "当前背包中暂无 BOSS克星 精灵，请先获取并放入背包后再布阵！"
-                    : "当前背包中暂无竞技精灵，请先从精灵仓库放入竞技精灵！");
+                    ? "BOSS克星专属背包为空，请先获取或从精灵仓库放入 BOSS克星 精灵！"
+                    : "精灵背包为空，请先从精灵仓库放入精灵！");
                 return;
             }
 
@@ -1203,7 +1257,7 @@ namespace Aoqi.Runtime.UI
                 totalPower = PetStatCalculatorV1.ApplyFormationLevelPower(totalPower, save.GetFormationLevel(viewFid));
             }
             UpdateFightPowerDisplay(totalPower);
-            RenderBitmapNumber(speedDigitImages, speedDigitSprites, totalSpeed);
+            RenderBitmapNumber(speedDigitImages, speedDigitSprites, totalSpeed, SpeedDigitsStartX, SpeedDigitsStartY, -5f, 35f);
             if (v1Info != null)
             {
                 if (team != null)
@@ -1220,7 +1274,7 @@ namespace Aoqi.Runtime.UI
                         var def = catalog != null && catalog.ContainsKey(captainId) ? catalog[captainId].HeroSkill : null;
                         heroName = def?.Name ?? ("英雄技" + team.HeroId);
                     }
-                    v1Info.text = $"个人战力和 {personal} + 英雄技增量 {hero} + 阵型({team.FormationLevel}级) {formBonus} = 阵容总战力 {totalPower}\n队长【{leaderName}】 · 英雄技【{heroName}】";
+                    v1Info.text = $"个人战力和 {personal} + 英雄技增量 {hero} + 阵型({team.FormationLevel}级) {formBonus} = <b>阵容总战力 {totalPower}</b>\n<color=#6B3A0E>队长：{leaderName}   ·   英雄技：{heroName}</color>";
                     v1InfoGo.SetActive(true);
                 }
                 else
@@ -1299,8 +1353,9 @@ namespace Aoqi.Runtime.UI
             // 3. Center 3x3 right-facing tactical grid (shows viewed formation's saved slots)
             if (gridCells != null)
             {
-                foreach (var cell in gridCells)
+                for (int gi = 0; gi < gridCells.Length; gi++)
                 {
+                    var cell = gridCells[gi];
                     if (cell == null) continue;
                     int order = FindSlotOrderForScreenPos(viewFid, cell.Row, cell.ScreenCol);
                     bool active = order >= 0;
@@ -1322,7 +1377,7 @@ namespace Aoqi.Runtime.UI
 
                     string occupantId = viewSlots[order];
                     var pet = save.FindPet(occupantId);
-                    bool hasPet = pet != null && pet.StorageZone == PetStorageZone.Bag;
+                    bool hasPet = pet != null && PlayerSaveProfile.IsActiveBagZone(pet.StorageZone);
 
                     if (cell.SelectionBorder != null) cell.SelectionBorder.enabled = (selectedSlotOrder == order);
 
@@ -1350,6 +1405,14 @@ namespace Aoqi.Runtime.UI
                         {
                             cell.LevelText.text = pet.CurrentHp <= 0 ? $"lv{pet.Level}(伤)" : $"lv{pet.Level}";
                         }
+                        var ribbon = gridBossRibbons != null && gi < gridBossRibbons.Length ? gridBossRibbons[gi] : null;
+                        if (ribbon != null)
+                        {
+                            bool showRibbon = bossRibbonSprite != null && IsBossKillerPet(pet.UnitId);
+                            if (showRibbon) ribbon.sprite = bossRibbonSprite;
+                            ribbon.gameObject.SetActive(showRibbon);
+                            if (showRibbon) ribbon.transform.SetAsLastSibling();
+                        }
                     }
                     else
                     {
@@ -1367,14 +1430,10 @@ namespace Aoqi.Runtime.UI
                 }
             }
 
-            // 4. Right 4x4 candidate list (split by Arena vs BOSS克星 tab)
+            // 4. Right 4x4 candidate list (Arena Bag vs dedicated BOSS克星 Bag)
             bool bossMode = candidateTab == 1;
             bagCandidates.Clear();
-            foreach (var p in save.GetBagPets())
-            {
-                if (IsBossKillerPet(p.UnitId) == bossMode)
-                    bagCandidates.Add(p);
-            }
+            bagCandidates.AddRange(bossMode ? save.GetBossBagPets() : save.GetBagPets());
             if (candidateSortMode == 1)
                 bagCandidates.Sort((a, b) => PetAssetCache.ComputeCombatPower(b).CompareTo(PetAssetCache.ComputeCombatPower(a)));
             else if (candidateSortMode == 2)
@@ -1451,7 +1510,7 @@ namespace Aoqi.Runtime.UI
                 hasPowerBaseline = true;
                 powerTarget = powerAnimStart = powerDisplayed = clamped;
                 powerAnimElapsed = PowerAnimDuration;
-                RenderBitmapNumber(powerDigitImages, powerDigitSprites, clamped);
+                RenderBitmapNumber(powerDigitImages, powerDigitSprites, clamped, PowerDigitsStartX, PowerDigitsStartY, 0f, 34f);
                 return;
             }
             if (clamped != powerTarget)
@@ -1464,25 +1523,42 @@ namespace Aoqi.Runtime.UI
                 {
                     powerEft ??= new FightPowerEffectPlayer(assetCache);
                     int maxSlots = powerDigitImages != null && powerDigitImages.Length > 0 ? powerDigitImages.Length : 6;
-                    int digits = Mathf.Clamp(clamped.ToString().Length, 1, maxSlots);
-                    float anchorX = 839f + digits * 34f;
-                    float anchorY = 918f;
+                    float width = MeasureProportionalNumberWidth(powerDigitSprites, clamped, maxSlots, 0f, 34f);
+                    float anchorX = PowerDigitsStartX + width;
+                    float anchorY = PowerDigitsStartY + DigitSlotHeight * 0.5f;
                     powerEft.Play(isUp, panelRoot.GetComponent<RectTransform>(), anchorX, anchorY);
                 }
                 return;
             }
             if (powerAnimElapsed >= PowerAnimDuration)
-                RenderBitmapNumber(powerDigitImages, powerDigitSprites, powerTarget);
+                RenderBitmapNumber(powerDigitImages, powerDigitSprites, powerTarget, PowerDigitsStartX, PowerDigitsStartY, 0f, 34f);
         }
 
-        static void RenderBitmapNumber(Image[] slots, Sprite[] digits0To9, int value)
+        static float MeasureProportionalNumberWidth(Sprite[] digits0To9, int value, int maxSlots, float spacing, float fallbackStepX)
+        {
+            string s = Math.Max(0, value).ToString();
+            if (s.Length > maxSlots) s = s.Substring(s.Length - maxSlots);
+            float w = 0f;
+            for (int i = 0; i < s.Length; i++)
+            {
+                int d = s[i] - '0';
+                float dw = (digits0To9 != null && d >= 0 && d < digits0To9.Length && digits0To9[d] != null)
+                    ? digits0To9[d].rect.width
+                    : fallbackStepX;
+                w += dw + (i > 0 ? spacing : 0f);
+            }
+            return w;
+        }
+
+        static void RenderBitmapNumber(Image[] slots, Sprite[] digits0To9, int value,
+            float startX, float startY, float spacing, float fallbackStepX)
         {
             if (slots == null || slots.Length == 0 || digits0To9 == null || digits0To9.Length < 10) return;
-            int clamped = Math.Max(0, value);
-            string s = clamped.ToString();
-            // Left-align value cleanly across available bitmap digit slots (matching official FightPower style without overlapping '?')
+            string s = Math.Max(0, value).ToString();
+            // Left-align value cleanly with proportional kerning so narrow '1' leaves no awkward gaps.
             if (s.Length > slots.Length)
                 s = s.Substring(s.Length - slots.Length);
+            float cursorX = startX;
             for (int i = 0; i < slots.Length; i++)
             {
                 var img = slots[i];
@@ -1490,10 +1566,18 @@ namespace Aoqi.Runtime.UI
                 if (i < s.Length)
                 {
                     int d = s[i] - '0';
-                    if (d >= 0 && d <= 9 && digits0To9[d] != null)
+                    var sp = d >= 0 && d <= 9 ? digits0To9[d] : null;
+                    if (sp != null)
                     {
-                        img.sprite = digits0To9[d];
+                        img.sprite = sp;
                         img.enabled = true;
+                        float dw = sp.rect.width > 0f ? sp.rect.width : fallbackStepX;
+                        float dh = sp.rect.height > 0f ? sp.rect.height : DigitSlotHeight;
+                        var rt = img.rectTransform;
+                        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
+                        rt.anchoredPosition = new Vector2(cursorX, -(startY + (DigitSlotHeight - dh) * 0.5f));
+                        rt.sizeDelta = new Vector2(dw, dh);
+                        cursorX += dw + spacing;
                     }
                     else
                     {

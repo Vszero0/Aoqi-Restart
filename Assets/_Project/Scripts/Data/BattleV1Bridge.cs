@@ -142,7 +142,7 @@ namespace Aoqi.Data
             for (int i = 0; i < slots.Length && i < cells.Length; i++)
             {
                 var pet = save.FindPet(slots[i]);
-                if (pet == null || pet.StorageZone != PetStorageZone.Bag
+                if (pet == null || !PlayerSaveProfile.IsActiveBagZone(pet.StorageZone)
                     || !HasTemplate(data, catalog, pet.UnitId)) continue;
                 var snapshot = PetStatCalculatorV1.ComputeFromSave(data, save, pet.InstanceId);
                 deploy.Add(new DeploymentV1

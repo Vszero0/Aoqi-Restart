@@ -111,7 +111,7 @@ namespace Aoqi.Data
 
         public static OwnedPetInstance FindLittleStrongPet(PlayerSaveProfile save, int unitId) =>
             save.OwnedPets.Where(x => x.StorageZone != PetStorageZone.Released && x.UnitId == unitId)
-                .OrderByDescending(x => x.StorageZone == PetStorageZone.Bag).ThenByDescending(x => x.Level).FirstOrDefault();
+                .OrderByDescending(x => PlayerSaveProfile.IsActiveBagZone(x.StorageZone)).ThenByDescending(x => x.Level).FirstOrDefault();
 
         public static bool TryUnlockLittleStrongStarSkill(PlayerSaveProfile save, CultivationV1Catalog v1Data,
             PetProgressionConfig progCfg, CultivationConfigs cultCfg, out OwnedPetInstance evolved, out string error)
@@ -204,7 +204,7 @@ namespace Aoqi.Data
 
         public static OwnedPetInstance FindEvolvableAxiu(PlayerSaveProfile save, FiveKingChainConfig cfg) =>
             save.OwnedPets.Where(x => x.StorageZone != PetStorageZone.Released && x.UnitId == cfg.SmallKingUnitId)
-                .OrderByDescending(x => x.StorageZone == PetStorageZone.Bag).ThenByDescending(x => x.Level).FirstOrDefault();
+                .OrderByDescending(x => PlayerSaveProfile.IsActiveBagZone(x.StorageZone)).ThenByDescending(x => x.Level).FirstOrDefault();
 
         public static bool TryEvolveAxiuToXiuEr(PlayerSaveProfile save, FiveKingChainConfig cfg, CultivationV1Catalog v1Data,
             PetProgressionConfig progCfg, CultivationConfigs cultCfg, out OwnedPetInstance evolved, out string error)

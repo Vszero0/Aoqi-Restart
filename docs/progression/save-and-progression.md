@@ -21,7 +21,7 @@
 |---|---|
 | `CurrencyIds` | `"gold"`（正式新档序章初始 `0`，默认配置常量 `10000`）、`"diamond"`、`"star_shard"` |
 | `ClassicStarterIds` | `1`（小爆）、`4`（小酷）、`7`（小蓝） |
-| `PetStorageZone` | `Bag = 0`（背包）、`Warehouse = 1`（仓库）、`Released = 2`（放生回收区） |
+| `PetStorageZone` | `Bag = 0`（竞技背包）、`Warehouse = 1`（仓库）、`Released = 2`（放生回收区）、`BossBag = 3`（BOSS克星专属背包，与竞技背包独立计数，默认容量 `24`） |
 | `OwnedPetInstance` | 基础：`instanceId`（`pet_0001` 递增永不复用）、`unitId`、`nickname`、`level`、`exp`、`currentHp`、`maxHp`、`storageZone`、`isElite`、`obtainedUtc`、`releasedUtc`、`extensions`；<br>**培养 V1 字段**：`talentValues[8]`、`talentTier`、`talentBP`、`cultivateCount`、`pendingRecompose`、`pendingTalentCandidate`、`boundPotentialId`、`potentialLevel`、`potentialSuspended`、`cultivationRandomCursor`、`cultivationRuleVersion`、`equippedStarGodIds` |
 | `StarGodInstance` | `instanceId`、`configId`、`level`、`exp`、`equippedPetInstanceId`、`locked`、`awaitingPickup`、`cultivationQuarantined` |
 | `FormationSaveData` | `activeFormationId`（默认 `"P"`）、`unlockedFormations`（10 阵：`P, M, G, C, E, H, D, S, W, Q`）、`slotPetInstanceIds[5]`、**`formationSlots`**（按阵型 ID 独立记忆各阵站位）、**`formationLevels`**（各阵型等级 `1..10`，影响全员战力 `× (100 + Lv) / 100`；开发阶段默认 `10`，接入阵型升级玩法后新档再改 `1`）、`activeHeroPetInstanceId`、`extraTacticSlots` |
@@ -30,8 +30,8 @@
 | `PlayerSaveProfile` 其他顶层字段 | `prologue_step`（`PrologueStep`）、`sharedExpPool`、`cultivationRandomCursor`、`litMentorMask`、`activeHuntMentor`、`itemInventory`（数字键走 `Dictionary<int, int>`，命名道具走 `GetItemCount`/`AddItem`）、`ownedStarGods`、`claimedRewardFlags`、`clearedChallengeIds`、`extData`（`Dictionary<string, string>`，如挑战小游戏胜场计数） |
 
 ### 必须维持的数据不变量（Invariants）
-1. **背包与仓库同步**：`BagOrder` 严格与 `StorageZone == Bag` 的精灵一一对应；超出 `BagCapacity` 时 `AddPet()` 或 `MigrateAndNormalize()` 自动转入 `Warehouse`。
-2. **出战阵型唯一性**：`Tactics.SlotPetInstanceIds[0..4]`（以及 `FormationSlots[id]`）中**只能**存放当前处于 `Bag` 的 `instanceId`，且同一只精灵最多占 1 个槽位；`MovePetToWarehouse` / `ReleasePet` 自动下阵并清理跟随宠。
+1. **双背包与仓库同步**：`BagOrder` 严格与 `StorageZone == Bag` 的竞技精灵对应，`BossBagOrder` 严格与 `StorageZone == BossBag` 的 BOSS克星（`ClassicBossKillerIds` / `Faction == "BOSS克星"`）对应；各自超出 `BagCapacity`（默认 12）/ `BossBagCapacity`（默认 24）时自动转入 `Warehouse`；旧档原在 `Bag` 中的 BOSS克星在 `MigrateAndNormalize()` 时自动无损迁入 `BossBag` 并保留布阵槽位。
+2. **出战阵型唯一性**：`Tactics.SlotPetInstanceIds[0..4]`（以及 `FormationSlots[id]`）中**只能**存放当前处于 `Bag` 或 `BossBag`（`IsActiveBagZone`）的 `instanceId`，且同一只精灵最多占 1 个槽位；`MovePetToWarehouse` / `ReleasePet` 自动下阵并清理跟随宠。
 3. **图鉴永久保留**：`CollectedUnitIds` 只增不减；`ReleasePet()` 移入 `Released`、取消精英/下阵/跟随，但**绝不**从 `CollectedUnitIds` 移除，且支持 `RestoreReleasedPet()` 恢复。
 4. **纸片人互斥与奇奇防覆盖**：`ActiveMountSkinId > 0` 时强制 `IsFlying = false`；`QiqiInitialized` 防止重复覆盖玩家手动关闭奇奇跟随。
 5. **修改后持久化**：任何修改 `ActiveSave` 的 UI/任务/挑战/纸片人逻辑，变更后必须调用 `GameFlowManager.Instance.SaveActive()` 落盘并广播 `OnSaveUpdated`。
@@ -51,7 +51,7 @@
 ## 3. 等级、培养体系 v1 与无损进化契约
 
 - **现役权威数值管线**：自 Stage 5b 起，精灵面板计算、天赋洗练、星神吞噬/猎星与潜能激发全部由 **`PetStatCalculatorV1`** + **`PetCultivationServiceV1`**（读取 `Assets/_Project/Configs/cultivation-v1/*.json`）统一驱动，详见 [精灵培养体系v1.md](./精灵培养体系v1.md)；旧 `PetProgressionService` / `PetStatCalculator` 仅保留作经验曲线表、基础进化边与旧测试兼容。
-- **战斗经验与自动进化**：`ApplyBattleExpAndEvolution` 仅对 `StorageZone == Bag` 的参战精灵生效，按 `pet-progression.json` 累计升级并检查 20/50 级等常规进化；**挑战专属进化**（如 `阿修 511 → 修尔 1002`）由 `ChallengeCoreService` 在保留等级、天赋、星神、潜能与挂起兼容规则的前提下原地切换 `UnitId`、记录图鉴并重算 `MaxHp`。
+- **战斗经验与自动进化**：`ApplyBattleExpAndEvolution` 与 V1 战后结算对所有 `IsActiveBagZone`（`Bag` + `BossBag`）的参战精灵生效，按 `pet-progression.json` 累计升级并检查 20/50 级等常规进化；**挑战专属进化**（如 `阿修 511 → 修尔 1002`）由 `ChallengeCoreService` 在保留等级、天赋、星神、潜能与挂起兼容规则的前提下原地切换 `UnitId`、记录图鉴并重算 `MaxHp`。
 - **恢复规则**：精灵医院泉水走免费恢复（`HealAllBagPetsFreeAndSave`）；精灵背包一键回血走金币付费路径（`HealAllBagPetsPaidAndSave`），确保医院在全流程的长期价值。
 
 ---

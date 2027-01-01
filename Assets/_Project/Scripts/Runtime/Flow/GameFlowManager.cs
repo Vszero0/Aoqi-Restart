@@ -197,6 +197,7 @@ namespace Aoqi.Runtime.Flow
                 string extOverlay = Path.Combine(ResolveExternalBasePackDir(), "data", "roster.json");
                 if (File.Exists(extOverlay))
                     FullUnitCatalog = CatalogReader.Merge(FullUnitCatalog, File.ReadAllText(extOverlay));
+                ClassicBossKillerIds.RegisterFromCatalog(FullUnitCatalog);
             }
             catch (Exception e)
             {
@@ -737,7 +738,7 @@ namespace Aoqi.Runtime.Flow
                     foreach (string id in request.TeamAPetInstanceIds.Distinct())
                     {
                         var pet = ActiveSave.FindPet(id);
-                        if (pet == null || pet.StorageZone != PetStorageZone.Bag) continue;
+                        if (pet == null || !PlayerSaveProfile.IsActiveBagZone(pet.StorageZone)) continue;
                         int before = pet.UnitId, level = pet.Level;
                         int[] before8 = PetStatCalculatorV1.ComputeFromSave(CultivationV1, ActiveSave, pet.InstanceId).Final;
                         service.GrantBattleExp(pet, exp);
