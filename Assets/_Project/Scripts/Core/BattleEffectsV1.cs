@@ -101,9 +101,13 @@ namespace Aoqi.Core
         }
 
         // Secondary damage enters here directly, never through Strike.
-        int Hurt(EventV1 kind, int parent, FighterV1 a, FighterV1 t, long amount, int segment = 0, ActiveV1 buff = null, BattleEventV1 extra = default)
+        int Hurt(EventV1 kind, int parent, FighterV1 a, FighterV1 t, long amount, int segment = 0,
+            ActiveV1 buff = null, BattleEventV1 extra = default, bool execution = false)
         {
             if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount));
+            // Limit each damage packet, not the whole cast or the victim's remaining HP.
+            if (!execution && t.Entry.Normal.Technique == Technique.UndyingStar)
+                amount = Math.Min(amount, t.MaxHp - 1L);
             var before = new ValuesV1(t);
             int absorbed = (int)Math.Min(amount,t.Shield);
             t.Shield -= absorbed;

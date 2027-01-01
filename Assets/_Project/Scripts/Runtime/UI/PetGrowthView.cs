@@ -18,7 +18,7 @@ namespace Aoqi.Runtime.UI
         Image pet, arrows, spin;
         Sprite[] arrowFrames, spinFrames;
         TextMeshProUGUI petName, petLevel, powerDelta;
-        Material statMaterial, levelMaterial, deltaMaterial;
+        Material oldStatMaterial, newStatMaterial, levelMaterial, deltaMaterial;
         Vector2 foot, bounds;
         Button ok;
         Sprite normal, disabled;
@@ -77,17 +77,7 @@ namespace Aoqi.Runtime.UI
             arrowFrames = baked ? new Sprite[1] : Frames("arrows");
             fps = (int)panel["fps"];
 
-            Material Glow(TextMeshProUGUI label, Color32 color, float outer = .38f)
-            {
-                var mat = new Material(label.fontSharedMaterial);
-                mat.EnableKeyword("GLOW_ON");
-                mat.SetColor("_GlowColor", color);
-                mat.SetFloat("_GlowOuter", outer);
-                mat.SetFloat("_GlowPower", .75f);
-                return mat;
-            }
-
-            TextMeshProUGUI Label(string key, JToken rect, bool stat = false)
+            TextMeshProUGUI Label(string key, JToken rect)
             {
                 var label = Box(key, rect).gameObject.AddComponent<TextMeshProUGUI>();
                 RuntimeChineseFont.ApplyCrispStyle(label, withOutline: false, withShadow: false);
@@ -97,12 +87,6 @@ namespace Aoqi.Runtime.UI
                 label.enableAutoSizing = true;
                 label.fontSizeMin = 16;
                 label.fontSizeMax = 28;
-                if (stat)
-                {
-                    label.color = new Color32(255, 255, 0, 255);
-                    statMaterial ??= Glow(label, new Color32(255, 153, 0, 255));
-                    label.fontSharedMaterial = statMaterial;
-                }
                 return label;
             }
 
@@ -114,15 +98,22 @@ namespace Aoqi.Runtime.UI
                 powerDelta.fontSizeMax = 32;
                 petName.color = powerDelta.color = new Color32(102, 0, 0, 255);
                 petLevel.color = new Color32(255, 255, 0, 255);
-                levelMaterial = Glow(petLevel, new Color32(51, 0, 0, 255), .55f);
-                deltaMaterial = Glow(powerDelta, new Color32(255, 255, 0, 255));
+                levelMaterial = RuntimeChineseFont.CreateSoftHalo(petLevel, new Color32(51, 0, 0, 220), .44f, .46f);
+                deltaMaterial = RuntimeChineseFont.CreateSoftHalo(powerDelta, new Color32(255, 255, 0, 66), .12f, .40f);
                 petLevel.fontSharedMaterial = levelMaterial;
                 powerDelta.fontSharedMaterial = deltaMaterial;
             }
             for (int i = 0; i < oldStats.Length; i++)
             {
-                oldStats[i] = Label($"Old{i}", panel["oldStatRects"][i], true);
-                newStats[i] = Label($"New{i}", panel["newStatRects"][i], true);
+                var before = oldStats[i] = Label($"Old{i}", panel["oldStatRects"][i]);
+                before.color = new Color32(255, 230, 128, 255);
+                oldStatMaterial ??= RuntimeChineseFont.CreateSoftHalo(before, new Color32(255, 153, 0, 84), .24f, .48f);
+                before.fontSharedMaterial = oldStatMaterial;
+
+                var after = newStats[i] = Label($"New{i}", panel["newStatRects"][i]);
+                after.color = new Color32(255, 255, 0, 255);
+                newStatMaterial ??= RuntimeChineseFont.CreateSoftHalo(after, new Color32(255, 153, 0, 140), .24f, .48f);
+                after.fontSharedMaterial = newStatMaterial;
             }
 
             var image = Picture("btnOk");
@@ -189,7 +180,8 @@ namespace Aoqi.Runtime.UI
 
         void OnDestroy()
         {
-            if (statMaterial != null) Destroy(statMaterial);
+            if (oldStatMaterial != null) Destroy(oldStatMaterial);
+            if (newStatMaterial != null) Destroy(newStatMaterial);
             if (levelMaterial != null) Destroy(levelMaterial);
             if (deltaMaterial != null) Destroy(deltaMaterial);
         }

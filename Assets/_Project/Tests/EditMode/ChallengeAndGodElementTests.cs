@@ -197,6 +197,10 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual((2, 100), (fourth.FruitCount, fourth.GoldAmount));
             Assert.False(ChallengeCoreService.HasLittleStrongStarSkill(save));
             Assert.True(Win().UnlockedStarSkill);
+            var replayBeforeUnlock = Win();
+            Assert.True(replayBeforeUnlock.IsReplayReward);
+            Assert.AreEqual((5, 1, 150), (replayBeforeUnlock.NewWinCount, replayBeforeUnlock.FruitCount, replayBeforeUnlock.GoldAmount));
+            Assert.False(replayBeforeUnlock.UnlockedStarSkill);
             // Still #598 XiaoBu -> cannot unlock star skill until evolved to #599 BuSiXing at Lv.30!
             Assert.False(ChallengeCoreService.TryUnlockLittleStrongStarSkill(save, data, levels, items, out _, out var err598));
             StringAssert.Contains("30", err598);
@@ -208,12 +212,14 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual(600, starPet.UnitId);
             Assert.True(ChallengeCoreService.HasLittleStrongStarSkill(save));
             Assert.True(ChallengeCoreService.HasOwnedBusixing(save));
-            var replay = Win();
-            Assert.AreEqual(5, replay.NewWinCount);
-            Assert.False(replay.UnlockedStarSkill);
+            var replayAfterUnlock = Win();
+            Assert.True(replayAfterUnlock.IsReplayReward);
+            Assert.AreEqual((5, 1, 150), (replayAfterUnlock.NewWinCount, replayAfterUnlock.FruitCount, replayAfterUnlock.GoldAmount));
+            Assert.False(replayAfterUnlock.UnlockedStarSkill);
+            Assert.False(replayAfterUnlock.GrantedPet);
             Assert.AreEqual(1, save.OwnedPets.Count);
-            Assert.AreEqual(5, save.GetItemCount(ChallengeCoreService.LittleStrongBigExpFruitItemId));
-            Assert.AreEqual(gold + 100, save.Gold);
+            Assert.AreEqual(7, save.GetItemCount(ChallengeCoreService.LittleStrongBigExpFruitItemId));
+            Assert.AreEqual(gold + 400, save.Gold);
         }
 
         [OneTimeSetUp]

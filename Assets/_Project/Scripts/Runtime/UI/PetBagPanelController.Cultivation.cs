@@ -268,7 +268,6 @@ namespace Aoqi.Runtime.UI
             var beforeSnap = SnapshotV1(pet);
             int beforeUnit = pet.UnitId, beforeLv = pet.Level;
             long beforeExp = pet.Exp;
-            float beforeProgress = PetProgressDisplay.Calculate(cfg, pet).Experience;
 
             int used = V1.FeedFruitBatch(pet, item.Id, qty);
             if (used <= 0)
@@ -295,14 +294,14 @@ namespace Aoqi.Runtime.UI
             long gained = item.Kind == CultivationItemKind.Exp ? (long)item.Value * used : Math.Max(0L, pet.Exp - beforeExp);
             long nextNeed = level >= cfg.MaxLevel ? 0L
                 : Math.Max(0L, PetProgressionService.GetRequiredTotalExp(cfg, afterUnit, level + 1) - pet.Exp);
-            float progress = PetProgressDisplay.Calculate(cfg, pet).Experience;
+            long currentExp = Math.Max(0L, pet.Exp - PetProgressionService.GetRequiredTotalExp(cfg, afterUnit, level));
 
             void Evolution() => pop.ShowPetEvolution(beforeUnit, afterUnit, level, beforeSnap.Final, afterSnap.Final);
             void LevelUp() => pop.ShowPetLevelUp(beforeUnit, level, beforeSnap.Final, afterSnap.Final,
                 afterSnap.CurrentPower, Math.Max(0, afterSnap.CurrentPower - beforeSnap.CurrentPower),
                 evolved ? Evolution : null);
 
-            pop.ShowGainExp(beforeUnit, level, gained, nextNeed, leveled ? 0f : beforeProgress, progress,
+            pop.ShowGainExp(beforeUnit, level, gained, nextNeed, currentExp,
                 leveled || evolved ? LevelUp : null);
         }
 

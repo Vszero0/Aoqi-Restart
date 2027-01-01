@@ -41,7 +41,7 @@ namespace Aoqi.Data
             {
                 data.DataFingerprint, data.FormationBp, Base = JObject.Parse(rules.Snapshot),
                 PotentialVersion = PotentialBattleV1.Revision,
-                Contract = "4c.2:identity/effect-targets/classic-kits/round-hooks/live-panel"
+                Contract = "4c.3:identity/effect-targets/classic-kits/round-hooks/live-panel/star-power"
             });
             Rules = rules.WithSnapshot(snapshot, RuleSetFactory.Hash(snapshot));
         }
@@ -158,7 +158,9 @@ namespace Aoqi.Data
                     (Enum.TryParse<Stat>(k,true,out var stat) ? rules.Rules.Formations[formation].Modifier(stat) : 0);
                 int Rate(string k) => pet.HiddenBp[k] + Bonus(k);
                 var keys = new[] { "pAtk","pDef","mAtk","mDef","sAtk","sDef","hp","speed" };
-                int[] panel = keys.Select((k,i) => PetStatCalculatorV1.EntryStat(pet.Final[i],
+                bool guardian = template.OfficialPetId is 597 or 600 or 617 or 620;
+                int starHp = template.OfficialPetId == 600 ? StarPowerV1.EntryHp(pet.StarPower, pet.Level) : 0;
+                int[] panel = keys.Select((k,i) => PetStatCalculatorV1.EntryStat(pet.Final[i] + (i == 6 ? starHp : 0),
                     aura.Flat.GetValueOrDefault(k), Bonus(k), 0)).ToArray();
                 panel[6] = checked((int)DamageCalculator.Scale(panel[6], row.HpScaleBp));
                 int hp = (int)((long)(row.Hp ?? pet.Final[6]) * panel[6] / pet.Final[6]);
@@ -166,8 +168,9 @@ namespace Aoqi.Data
                 {
                     Cell = row.Cell, InstanceId = pet.InstanceId, PetId = pet.PetId, Job = template.Job,
                     Level = pet.Level, StarPower = pet.StarPower, PersonalMaxHp = pet.Final[6],
-                    // petdictionarydata column 28 marks only official pet 589 as 星神精灵 in the current roster.
-                    StarSpirit = template.OfficialPetId == 589 || row.Tags.Contains("星神") || row.Tags.Contains("星神精灵"),
+                    // The 2013 Firestorm combo excludes Blue Dragon even though it has the broader tag.
+                    GuardianStar = guardian,
+                    StarSpirit = guardian || template.OfficialPetId == 589 || row.Tags.Contains("星神") || row.Tags.Contains("星神精灵"),
                     Element = Enum.Parse<Element>(template.Element), Encounter = row.Encounter,
                     PotentialId = pet.PotentialId, PotentialLevel = pet.PotentialLevel,
                     Power = Alive(row) ? pet.CurrentPower : 0,

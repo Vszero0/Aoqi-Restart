@@ -6,7 +6,7 @@ namespace Aoqi.Data
 {
     public sealed partial class PetCultivationServiceV1
     {
-        static void SetHp(OwnedPetInstance p, int hp)
+        internal static void SetHp(OwnedPetInstance p, int hp)
         {
             p.CurrentHp = p.CurrentHp <= 0 ? 0 :
                 (int)Math.Clamp((long)p.CurrentHp * hp / Math.Max(1,p.MaxHp), 1L, hp);
@@ -141,9 +141,12 @@ namespace Aoqi.Data
         int ExpType(int id) => levels.Units.GetValueOrDefault(id)?.ExpType ??
             (data.Pets[id].ExpType > 0 ? data.Pets[id].ExpType : levels.DefaultExpType);
 
-        public bool EvolveByChallenge(OwnedPetInstance p, int targetUnitId)
+        // Challenge services check activity progress. Only commit a configured, eligible edge.
+        internal bool EvolveByChallenge(OwnedPetInstance p, int targetUnitId)
         {
-            if (!Owned(p) || !data.Pets.TryGetValue(targetUnitId, out var target) || p.Level > target.MaxLevel)
+            if (!Owned(p) || !data.Pets.TryGetValue(targetUnitId, out var target) || p.Level > target.MaxLevel ||
+                !levels.Evolutions.Any(e => e.Method == "challenge" && e.FromUnitId == p.UnitId &&
+                    e.ToUnitId == targetUnitId && p.Level >= e.RequiredLevel))
                 return false;
             int keep = target.OpenSlots(p.Level);
             var slots = p.EquippedStarGodIds.Take(keep).ToList();

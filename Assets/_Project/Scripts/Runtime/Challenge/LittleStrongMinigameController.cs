@@ -78,12 +78,12 @@ namespace Aoqi.Runtime.UI
             Art(skill, "skill_btn_close", CloseSkillInfo);
             Art(skill, "skill_btn_ok", CloseSkillInfo);
             var left = Label(Box(skill, "LeftDesc", layout["skillLeftDescRect"]),
-                "星力指精灵装备的所有星神的能力的总值！", 24);
+                "星力是精灵装备的所有星神的战力之和！", 24);
             left.color = new Color32(255, 255, 153, 255);
             left.alignment = TextAlignmentOptions.TopLeft;
             left.enableWordWrapping = true;
             var right = Label(Box(skill, "RightDesc", layout["skillRightDescRect"]),
-                "星力越高，增加的生命越多，附加星神、学习力、团队增益后，累计可增加5500生命值", 26);
+                $"入场生命增加星力×等级÷100点\n满级最多增加{Aoqi.Core.StarPowerV1.Maximum}点生命！", 26);
             right.color = new Color32(255, 255, 204, 255);
             right.alignment = TextAlignmentOptions.Center;
             right.enableWordWrapping = true;
@@ -393,9 +393,8 @@ namespace Aoqi.Runtime.UI
             playing = false;
             enemies.Clear();
             arena = null;
-            bool done = GetLittleStrongWinCount(Save) == 5 && HasLittleStrongStarSkill(Save);
-            var result = Modal(!won ? "res_lose_bg" : done ? "res_done_bg" : "res_win_bg");
-            resultAction = won && !done ? Claim : ReturnToMain;
+            var result = Modal(won ? "res_win_bg" : "res_lose_bg");
+            resultAction = won ? Claim : ReturnToMain;
             Art(result, "res_btn_close", resultAction);
             Art(result, "res_btn_ok", resultAction);
         }

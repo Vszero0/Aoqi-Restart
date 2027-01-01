@@ -31,7 +31,15 @@ namespace Aoqi.Core
         Paralyze, DragonChill, DragonBurst, HealStars, Judgement, Verdict, StealAttack, BossSlayer,
         BossCrit, BossBlock, BossBurst, BossTransform, BossEvasionDown, BossEvade, ExposeBoss, AccurateShot,
         PiercingShot, CannonCharge, CannonBurst, BladeCharge, Execute, WaterCrit, PierceArmor,
-        SacredGuard, Escalate, SlayerBurst
+        SacredGuard, Escalate, SlayerBurst, UndyingStar, GuardianStarHeal
+    }
+
+    public static class StarPowerV1
+    {
+        public const int Maximum = 3 * 350;
+        public static int Capped(int power) => Math.Clamp(power, 0, Maximum);
+        // Local calibration: at level 100 one point of star power adds one entry HP.
+        public static int EntryHp(int power, int level) => Capped(power) * level / 100;
     }
 
     public sealed class SkillV1
@@ -59,7 +67,7 @@ namespace Aoqi.Core
     // Frozen by the Data bridge before each run. Panel uses chapter 2 order.
     public sealed class EntryV1
     {
-        public bool PotentialSuspended, StarSpirit;
+        public bool PotentialSuspended, StarSpirit, GuardianStar;
         public string InstanceId;
         public EncounterV1 Encounter;
         public int Level = 100, StarPower, PersonalMaxHp;

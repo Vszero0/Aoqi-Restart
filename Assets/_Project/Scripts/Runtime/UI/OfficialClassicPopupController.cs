@@ -21,9 +21,11 @@ namespace Aoqi.Runtime.UI
         OfficialCelebrationFxLayer fx;
         JToken layout, popup;
         Image chevron, expBarImage;
+        Material expLabelMaterial;
         PetGrowthView growth;
         Sprite[] frames;
-        float frameStart, expBarStart, expBarTarget, expBarAnimStart;
+        const float ExpBarDuration = .5f;
+        float frameStart, expBarAnimStart, expBarStart, expBarTarget;
         Action dismiss;
 
         public bool IsOpen => root != null && root.gameObject.activeSelf;
@@ -38,6 +40,11 @@ namespace Aoqi.Runtime.UI
         }
 
         void Awake() => EnsureBound();
+
+        void OnDestroy()
+        {
+            if (expLabelMaterial != null) Destroy(expLabelMaterial);
+        }
 
         void EnsureBound()
         {
@@ -172,12 +179,18 @@ namespace Aoqi.Runtime.UI
         {
             if (chevron != null)
                 chevron.sprite = frames[(int)((Time.unscaledTime - frameStart) * 16) % frames.Length];
-            if (expBarImage != null)
-            {
-                float t = Mathf.Clamp01((Time.unscaledTime - expBarAnimStart) / 0.36f);
-                expBarImage.fillAmount = Mathf.Lerp(expBarStart, expBarTarget, 1f - Mathf.Pow(1f - t, 3f));
-                if (t >= 1f) expBarImage = null;
-            }
+            if (expBarImage == null) return;
+            float t = Mathf.Clamp01((Time.unscaledTime - expBarAnimStart) / ExpBarDuration);
+            float remaining = 1f - t;
+            expBarImage.fillAmount = Mathf.Lerp(expBarStart, expBarTarget, 1f - remaining * remaining * remaining);
+            if (t >= 1f) expBarImage = null;
+        }
+
+        static float ExpBarFill(long value, long total)
+        {
+            // Keep Flash's 1001-frame mapping at the endpoints only.
+            int index = (int)(value * 1001L / total);
+            return Math.Max(0, index - 1) / 1000f;
         }
 
         void Acquisition(Sprite icon, string title, string subtitle)
@@ -253,22 +266,45 @@ namespace Aoqi.Runtime.UI
         }
 
         public void ShowGainExp(int unitId, int level, long expGained, long nextLevelNeed,
-            float startProgress01, float endProgress01, Action onClosed = null)
+            long currentExp, Action onClosed = null)
         {
             Begin("pet_gainexp", onClosed, onClosed, false);
             Picture("iconRect", cache.GetAvatar(unitId));
-            Label("petNameRect", flow.FullUnitCatalog[unitId].Name, "#5B2B08", TextAlignmentOptions.Left);
-            Label("petLevelRect", $"lv {level}", "#5B2B08");
-            Label("gainExpRect", expGained.ToString(), "#D63200", TextAlignmentOptions.Right);
-            Label("nextExpRect", nextLevelNeed <= 0 ? "已满级" : nextLevelNeed.ToString(), "#D63200", TextAlignmentOptions.Right);
+            void Field(string key, string text, bool amount = false)
+            {
+                var label = Box(key, popup[key]).gameObject.AddComponent<TextMeshProUGUI>();
+                label.font = RuntimeChineseFont.GetSongFont();
+                label.raycastTarget = false;
+                label.enableWordWrapping = false;
+                label.enableAutoSizing = true;
+                label.fontSizeMin = 16;
+                label.fontSizeMax = 28;
+                label.alignment = amount ? TextAlignmentOptions.Center : TextAlignmentOptions.Left;
+                label.color = amount ? new Color32(255, 0, 0, 255) : new Color32(0, 0, 51, 255);
+                if (!amount)
+                {
+                    label.margin = new Vector4(4, 0, 0, 0); // Flash text field inset at 2x
+                    if (expLabelMaterial == null)
+                        expLabelMaterial = RuntimeChineseFont.CreateSoftHalo(label, new Color32(255, 204, 0, 255), .65f, .34f);
+                    label.fontSharedMaterial = expLabelMaterial;
+                }
+                label.text = text;
+            }
+            Field("petNameRect", flow.FullUnitCatalog[unitId].Name);
+            Field("petLevelRect", $"lv {level}");
+            Field("gainExpRect", expGained.ToString(), true);
+            Field("nextExpRect", nextLevelNeed.ToString(), true);
             var bar = Picture("expBarFill");
             bar.type = Image.Type.Filled;
             bar.fillMethod = Image.FillMethod.Horizontal;
-            expBarStart = Mathf.Clamp01(startProgress01);
-            expBarTarget = Mathf.Clamp01(endProgress01);
+            // A level crossing starts at zero. At the cap there is no next interval, so fill the whole bar.
+            bool capped = nextLevelNeed == 0;
+            long total = currentExp + nextLevelNeed;
+            expBarStart = capped ? 0f : ExpBarFill(Math.Max(0L, currentExp - expGained), total);
+            expBarTarget = capped ? 1f : ExpBarFill(currentExp, total);
             bar.fillAmount = expBarStart;
             expBarAnimStart = Time.unscaledTime;
-            expBarImage = bar;
+            expBarImage = expBarStart == expBarTarget ? null : bar;
         }
 
         public void ShowUseQuantity(string title, Sprite itemIcon, string itemName, int ownedCount, int maxUseful,
