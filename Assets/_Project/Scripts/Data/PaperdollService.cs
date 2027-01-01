@@ -107,12 +107,23 @@ namespace Aoqi.Data
                 save.Paperdoll.ActiveMountSkinId == mount.SkinId ? 0 : mount.SkinId, out reason);
         }
 
+        public static bool TrySetUserCardSkin(PlayerSaveProfile save, int skinId, out string reason)
+        {
+            reason = "尚未解锁该形象卡皮肤。";
+            if (skinId < 1 || skinId > 7 || !save.Paperdoll.UnlockedUserCardSkinIds.Contains(skinId))
+                return false;
+            save.Paperdoll.ActiveUserCardSkinId = skinId;
+            reason = "";
+            return true;
+        }
+
         public static void UnlockAllDemoShowcase(PlayerSaveProfile save, PaperdollCatalog catalog)
         {
             var data = save.Paperdoll;
             data.UnlockedClothIds = data.UnlockedClothIds.Union(catalog.Items.Where(i => !i.IsBase).Select(i => i.Id)).ToList();
             data.UnlockedMountSkinIds = data.UnlockedMountSkinIds.Union(catalog.V1Mounts.Select(m => m.SkinId)).ToList();
             data.UnlockedQiqiIds = data.UnlockedQiqiIds.Union(catalog.QiqiForms.Select(q => q.Id)).ToList();
+            data.UnlockedUserCardSkinIds = data.UnlockedUserCardSkinIds.Union(Enumerable.Range(1, 7)).ToList();
         }
     }
 }

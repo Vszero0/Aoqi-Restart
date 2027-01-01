@@ -126,6 +126,37 @@ namespace Aoqi.Tests.EditMode
                 save.Paperdoll.UnlockedClothIds);
             CollectionAssert.AreEquivalent(source.V1Mounts.Select(m => m.SkinId), save.Paperdoll.UnlockedMountSkinIds);
             CollectionAssert.AreEquivalent(source.QiqiForms.Select(q => q.Id), save.Paperdoll.UnlockedQiqiIds);
+            CollectionAssert.AreEquivalent(Enumerable.Range(1, 7), save.Paperdoll.UnlockedUserCardSkinIds);
+        }
+
+        [Test]
+        public void UserCardSkinSelectionAndUnequipAllMaintainInvariants()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "A");
+            Assert.AreEqual(1, save.Paperdoll.ActiveUserCardSkinId);
+            Assert.Contains(1, save.Paperdoll.UnlockedUserCardSkinIds);
+            Assert.IsFalse(PaperdollService.TrySetUserCardSkin(save, 2, out _));
+            Assert.IsFalse(PaperdollService.TrySetUserCardSkin(save, 99, out _));
+
+            save.Paperdoll.UnlockedUserCardSkinIds.Add(2);
+            Assert.IsTrue(PaperdollService.TrySetUserCardSkin(save, 2, out _));
+            Assert.AreEqual(2, save.Paperdoll.ActiveUserCardSkinId);
+
+            // Round-trip serialization preserves ActiveUserCardSkinId, and invalid ID falls back to 1
+            var reloaded = PlayerSaveProfile.FromJson(save.ToJson());
+            Assert.AreEqual(2, reloaded.Paperdoll.ActiveUserCardSkinId);
+            reloaded.Paperdoll.ActiveUserCardSkinId = 99;
+            reloaded.MigrateAndNormalize();
+            Assert.AreEqual(1, reloaded.Paperdoll.ActiveUserCardSkinId);
+
+            // UnequipAllClothes clears equipped clothes and lands flying player
+            save.Paperdoll.UnlockedClothIds.Add(16);
+            PaperdollService.ToggleEquipCloth(save, catalog, 16);
+            Assert.IsTrue(PaperdollService.TrySetFlying(save, catalog, true, "field", out _));
+            Assert.IsTrue(PaperdollService.UnequipAllClothes(save));
+            Assert.AreEqual(0, save.Paperdoll.EquippedClothIds.Count);
+            Assert.IsFalse(save.Paperdoll.IsFlying);
+            Assert.IsFalse(PaperdollService.UnequipAllClothes(save));
         }
 
         [Test]

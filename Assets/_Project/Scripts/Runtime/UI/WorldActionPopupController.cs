@@ -29,7 +29,9 @@ namespace Aoqi.Runtime.UI
             this.font = font;
         }
 
-        internal Sprite DarkPlate() => Store.Slice("ui/usercard/dropdown_bg.png", border: new Vector4(8, 8, 8, 8));
+        internal Sprite DarkPlate() =>
+            Store.Slice("ui/usercard/skins/skin_1/dropdown_bg.png", border: new Vector4(8, 8, 8, 8))
+            ?? Store.Slice("ui/usercard/dropdown_bg.png", border: new Vector4(8, 8, 8, 8));
 
         internal Image Plate(Transform p, string name, float x, float y, float w, float h, Color tint, bool hit = false)
         {

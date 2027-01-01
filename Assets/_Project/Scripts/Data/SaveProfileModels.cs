@@ -156,6 +156,8 @@ namespace Aoqi.Data
         public List<int> UnlockedClothIds { get; set; } = new();
         public List<int> UnlockedMountSkinIds { get; set; } = new();
         public List<int> UnlockedQiqiIds { get; set; } = new();
+        public List<int> UnlockedUserCardSkinIds { get; set; } = new();
+        public int ActiveUserCardSkinId { get; set; } = 1;
         public int ActiveMountSkinId { get; set; }
         public bool IsFlying { get; set; }
         public int FlyForm { get; set; } = 1;
@@ -171,6 +173,10 @@ namespace Aoqi.Data
             EquippedClothIds = Unique(EquippedClothIds);
             UnlockedMountSkinIds = Unique(UnlockedMountSkinIds);
             UnlockedQiqiIds = Unique(UnlockedQiqiIds);
+            UnlockedUserCardSkinIds = Unique(UnlockedUserCardSkinIds);
+            if (!UnlockedUserCardSkinIds.Contains(1)) UnlockedUserCardSkinIds.Insert(0, 1);
+            if (ActiveUserCardSkinId < 1 || ActiveUserCardSkinId > 7 || !UnlockedUserCardSkinIds.Contains(ActiveUserCardSkinId))
+                ActiveUserCardSkinId = 1;
             if (UnlockedClothIds.Count == 0)
             {
                 UnlockedClothIds.AddRange(save.Gender == 1 ? new[] { 12, 13, 14 } : new[] { 8, 10, 11 });
