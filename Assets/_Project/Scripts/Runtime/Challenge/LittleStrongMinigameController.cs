@@ -117,33 +117,46 @@ namespace Aoqi.Runtime.UI
 
         void OpenUnlockSkill()
         {
+            var mid = FindLittleStrongPet(Save, LittleStrongMidPetUnitId);
+            if (mid == null)
+            {
+                var basePet = FindLittleStrongPet(Save, LittleStrongBasePetUnitId);
+                if (basePet == null)
+                {
+                    classicPopup.ShowConfirm(
+                        "恭喜你！帮助不死星试炼成功啦！快把小不或不死星放入背包，解封它的星力技能吧！",
+                        singleButton: true);
+                    return;
+                }
+                bool inWarehouse = basePet.StorageZone == PetStorageZone.Warehouse;
+                string msg = inWarehouse
+                    ? $"只有进化了的不死星才能解封星力技能哦！\n仓库中的【小不】当前 Lv.{basePet.Level}（需升至 30 级进化），是否立即前往精灵仓库取出？"
+                    : $"只有进化了的不死星才能解封星力技能哦！\n背包中的【小不】当前 Lv.{basePet.Level}（需升至 30 级进化），是否立即前往精灵背包培养？";
+                classicPopup.ShowConfirm(msg, () =>
+                {
+                    Close();
+                    if (inWarehouse) hud.OpenPetWarehouse();
+                    else hud.OpenPetBagDevelop();
+                });
+                return;
+            }
+
             var panel = Modal("unlock_bg");
             Art(panel, "unlock_btn_close", ReturnToMain);
-            bool has599 = FindLittleStrongPet(Save, LittleStrongMidPetUnitId) != null;
-            bool has598 = FindLittleStrongPet(Save, LittleStrongBasePetUnitId) != null;
-            Art(panel, has599 ? "unlock_star_3" : has598 ? "unlock_star_2" : "unlock_star_1");
-            if (has599)
+            Art(panel, "unlock_star_3");
+            Art(panel, "unlock_btn_go", () =>
             {
-                Art(panel, "unlock_btn_go", () =>
-                {
-                    var mid = FindLittleStrongPet(Save, LittleStrongMidPetUnitId);
-                    var before8 = PetStatCalculatorV1.ComputeFromSave(flow.CultivationV1, Save, mid.InstanceId).Final;
-                    if (!TryUnlockLittleStrongStarSkill(Save, flow.CultivationV1, flow.ProgressionConfig, flow.Cultivation,
-                        out var evolved, out var error)) { Notice(error); return; }
-                    flow.SaveActive();
-                    ReturnToMain();
-                    var after8 = PetStatCalculatorV1.ComputeFromSave(flow.CultivationV1, Save, evolved.InstanceId).Final;
-                    classicPopup.ShowPetEvolution(evolved.UnitId, evolved.Level, before8, after8, () =>
-                        Notice("已解封星力技能并进化为【星·不死星】！现在可回阿修塔与阿修PK了！"));
-                });
-            }
-            else
-            {
-                var tip = Label(Node(panel, "UnlockHint", 540, 795, 840, 68),
-                    has598 ? "背包/仓库中的【小不】需先升至 30 级进化为【不死星】，再回来解封！"
-                           : "请先将【小不】升至 30 级进化为【不死星】，再回来解封星力技能！", 26);
-                tip.color = new Color32(255, 240, 160, 255);
-            }
+                var target = FindLittleStrongPet(Save, LittleStrongMidPetUnitId);
+                if (target == null) { ReturnToMain(); return; }
+                var before8 = PetStatCalculatorV1.ComputeFromSave(flow.CultivationV1, Save, target.InstanceId).Final;
+                if (!TryUnlockLittleStrongStarSkill(Save, flow.CultivationV1, flow.ProgressionConfig, flow.Cultivation,
+                    out var evolved, out var error)) { Notice(error); return; }
+                flow.SaveActive();
+                ReturnToMain();
+                var after8 = PetStatCalculatorV1.ComputeFromSave(flow.CultivationV1, Save, evolved.InstanceId).Final;
+                classicPopup.ShowPetEvolution(evolved.UnitId, evolved.Level, before8, after8, () =>
+                    Notice("已解封星力技能并进化为【星·不死星】！现在可回阿修塔与阿修PK了！"));
+            });
         }
 
         protected override void Refresh()

@@ -106,10 +106,11 @@ Always disable Windows system proxy in Python (`session.trust_env = False; sessi
   - Export 2× vector sprites: `java -jar LocalAssets/tools/ffdec/ffdec.jar -zoom 2 -export sprite <out_dir> <in.swf>`
 
 ### Target Active Pack Layout (`ExternalData/packs/base/`)
-- **Pet Unit (`units/{unitId}/`)** — Run the bundled parameterized 2× MSAA packer [scripts/pack_units.py](./scripts/pack_units.py) (e.g., `python .agents/skills/aoqi-asset-pipeline/scripts/pack_units.py --ids 10,11,12` or `1001:496`; automatically updates `LocalAssets/id-map.json` without touching other units), then run [scripts/measure_battle_motion.py](./scripts/measure_battle_motion.py) to refresh `battle-visual-config.json` `motionHeights`. Every active unit MUST contain all 7 files:
+- **Pet Unit (`units/{unitId}/`)** — Run the bundled parameterized 2× MSAA packer [scripts/pack_units.py](./scripts/pack_units.py) (e.g., `python .agents/skills/aoqi-asset-pipeline/scripts/pack_units.py --ids 10,11,12` or `1001:496`; automatically updates `LocalAssets/id-map.json` without touching other units), then run [scripts/measure_battle_motion.py](./scripts/measure_battle_motion.py) to refresh `battle-visual-config.json` `motionHeights`. Check the 7 base files plus the 2 bag idle files for roster pets.
   - `actions_atlas.png` + `actions_atlas.json`
   - `vfx_atlas.png` + `vfx_atlas.json`
   - `portrait.png`, `avatar.png`, `super_name.png`
+  - Roster pets also need `pet_large.png` + `pet_large.json` from Flash `peticon<officialPetId>_L` (2× MSAA, 25 fps). For existing bundles, run `pack_units.py --large-only --ids 598,599` with local SWFs. Missing LARGE can double the size of low-resolution battle frames in the bag.
   - Orientation rule: face **right** (Side B flips horizontally at runtime); bottom-center foot pivot `(0.5, 0)`.
 - **Cultivation V1 / Callouts / Asset Hub Scripts**: `scripts/pack_cultivation_v1.py`, `scripts/pack_genius_reform.py`, `scripts/pack_proficient_ui.py`, `scripts/pack_battle_callouts.py`, `scripts/build_challenge_hub.py`, `scripts/build_asset_hub.py` (`--skip-thumbs` for fast refresh), and `scripts/sync_panel/` (Syncthing dual-machine sync panel & cross-platform launchers).
 - **World Maps, FX, Hover Signs & Wild Pets**: See `aoqi-world-scene` skill (`maps/<id>.png`, `maps/<id>_obs.png`, `maps/fx/<id>/`, `maps/signs/sign_<key>_{label,icon}.png`, `ui/wildpet/`, `ui/minimaps/`, `ui/scene_name_movies/`).
@@ -124,6 +125,6 @@ Always disable Windows system proxy in Python (`session.trust_env = False; sessi
 ## 6. Step 5 — Post-Pack Verification & Git Safety Gate
 
 1. Re-run `audit_local_assets.py` (or `--pet <id>`) and confirm:
-   - Target unit shows all 7 files (`missing: NONE`) and `Project Roster Coverage` shows `0` missing visuals.
+   - Check `missing: NONE` for the target, `0` missing visuals and full `Flash LARGE bag idle` coverage for roster pets.
 2. Run `git status --short` and verify **zero** files under `LocalAssets/`, `ExternalData/`, `Assets/StreamingAssets/External/`, or `*.swf` / `*.mix` / `*.zip` are tracked or staged.
 3. If a major new asset category (e.g., new map batch or pet ID range) is fetched, refresh `LocalAssets/OFFICIAL_RESOURCE_MAP.md` (gitignored) so offline notes stay aligned.

@@ -3,7 +3,7 @@
 
 Fetches official Flash SWFs (action, effect_normal, effect_super, peticon) and H5 static/fang
 PNGs for any list of official pet IDs, exports at 2x HD with MSAA (useMsaaForExport=true,
-msaaGridForExport=4), packs all 7 required runtime files into:
+msaaGridForExport=4), packs battle assets and the Flash LARGE bag/warehouse timeline into:
   ExternalData/packs/base/units/<unitId>/
 and updates LocalAssets/id-map.json without touching other units or configs.
 
@@ -11,20 +11,18 @@ Usage:
   python .agents/skills/aoqi-asset-pipeline/scripts/pack_units.py --ids 10,11,12
   python .agents/skills/aoqi-asset-pipeline/scripts/pack_units.py --ids 1001:496
     (format <unitId>:<officialPetId> when project unitId differs from officialPetId)
+  python .agents/skills/aoqi-asset-pipeline/scripts/pack_units.py --large-only --ids 598,599
 """
 import argparse
 import json
 import os
 import struct
 import subprocess
+import tempfile
 import zlib
 from pathlib import Path
 
-import requests
-import urllib3
 from PIL import Image
-
-urllib3.disable_warnings()
 
 PAD = 2
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36"
@@ -33,6 +31,9 @@ H5_REF = "https://aoqi.100bt.com/h5/"
 
 
 def make_session():
+    import requests
+    import urllib3
+    urllib3.disable_warnings()
     s = requests.Session()
     s.trust_env = False
     s.proxies = {}
@@ -244,6 +245,10 @@ def pack_clip_dict(clip_entries, out_png, out_json, anchor_mode="feet"):
             "itemIndices": indices,
         }
 
+    return write_atlas(pack_items, clips_meta, out_png, out_json)
+
+
+def write_atlas(pack_items, clips_meta, out_png, out_json):
     atlas_img, pos = pack_rects(pack_items)
     aw, ah = atlas_img.size
     out_clips = {}
@@ -267,6 +272,40 @@ def pack_clip_dict(clip_entries, out_png, out_json, anchor_mode="feet"):
             "sprites": {},
         }, f, ensure_ascii=False, separators=(",", ":"))
     return aw, ah
+
+
+def pack_pet_large(ffdec, swf, oid, dest):
+    sprites, symbols = parse_swf(swf)
+    cid = next((c for c, name in symbols.items() if name.endswith(f"peticon{oid}_L")), None)
+    if cid is None or sprites[cid][0] < 2:
+        raise ValueError(f"No animated Flash LARGE timeline in {swf}")
+    with tempfile.TemporaryDirectory() as tmp:
+        ffdec_export(ffdec, swf, tmp, select_ids=[cid], zoom=2)
+        paths = list_numbered_pngs(find_sprite_dir(tmp, cid))
+        if len(paths) != sprites[cid][0]:
+            raise ValueError(f"Incomplete LARGE export for {swf}: {len(paths)}/{sprites[cid][0]}")
+        frames = [Image.open(p).convert("RGBA") for p in paths]
+
+    # One crop for the whole loop preserves registration. Keep repeated frames at 25 fps.
+    boxes = [im.getbbox() for im in frames]
+    if not all(boxes) or len({im.size for im in frames}) != 1:
+        raise ValueError(f"Empty or inconsistent LARGE frames for {swf}")
+    left, top, right, bottom = zip(*boxes)
+    bounds = min(left), min(top), max(right), max(bottom)
+    unique, items, indices = {}, [], []
+    for im in frames:
+        cropped = im.crop(bounds)
+        key = cropped.tobytes()
+        if key not in unique:
+            unique[key] = len(items)
+            items.append({"im": cropped, "pivot": [0.5, 0]})
+        indices.append(unique[key])
+    idle = dict(fps=25, frameCount=len(frames), superCutinFrame=None, sfxFrame=None,
+                hitFrame=None, extraHitFrames=[], sourceSize=frames[0].size,
+                refHeight=items[0]["im"].height, itemIndices=indices)
+    write_atlas(items, {"idle": idle}, dest / "pet_large.png", dest / "pet_large.json")
+    print(f"  {dest.name} LARGE: {len(frames)} frames, {len(items)} unique, {items[0]['im'].size}", flush=True)
+    return symbols
 
 
 def save_pad4_png(src_path, dst_path):
@@ -295,7 +334,8 @@ def load_pet_names(repo):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Pack 2x MSAA 7-file unit bundles into ExternalData/packs/base/units/")
+    parser = argparse.ArgumentParser(description="Pack 2x MSAA unit bundles into ExternalData/packs/base/units/")
+    parser.add_argument("--large-only", action="store_true", help="Rebuild only pet_large from local peticon SWFs")
     parser.add_argument("--ids", required=True, help="Comma-separated IDs (e.g. 10,11,12 or 1001:496)")
     args = parser.parse_args()
 
@@ -317,6 +357,10 @@ def main():
     h5_raw = repo / "LocalAssets/raw/aoqi-h5"
     work_dir = repo / "LocalAssets/work/units_render_2x"
     out_base = repo / "ExternalData/packs/base"
+    if args.large_only:
+        for uid, oid in pairs:
+            pack_pet_large(ffdec, flash_raw / "peticon" / f"peticon{oid}.swf", oid, out_base / "units" / str(uid))
+        return
     work_dir.mkdir(parents=True, exist_ok=True)
 
     sess = make_session()
@@ -392,7 +436,7 @@ def main():
         # Flash-first HD vector avatar: export peticon{oid}_A at 3x MSAA (~180x180) instead of blurry 60x60 H5 fang PNG!
         a_sz = None
         if os.path.exists(ico_swf):
-            _, ico_syms = parse_swf(ico_swf)
+            ico_syms = pack_pet_large(ffdec, ico_swf, oid, dst_u)
             av_cid = next((c for c, n in ico_syms.items() if n.endswith("_A")), None)
             if av_cid is not None:
                 av_out = str(pwork / "peticon_avatar_3x")

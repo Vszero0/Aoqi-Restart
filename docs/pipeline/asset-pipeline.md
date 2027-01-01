@@ -33,7 +33,7 @@ LocalAssets/                              # [Git 忽略] 原始冷库、加工�
 
 ExternalData/packs/base/                  # [Git 忽略] Unity 运行时直接读取的标准表现包
   data/roster.json                        # 可选运行期名册叠加层
-  units/<unitId>/                         # 标准 7 件套（当前现役 152 个单位目录）
+  units/<unitId>/                         # 基础 7 件，名册精灵另含背包待机 2 件
     actions_atlas.{png,json}              # 2× MSAA 动作图集（idle/hurt/normal/super + 帧事件）
     vfx_atlas.{png,json}                  # 普攻/超杀特效图集
     pet_large.{png,json}                  # 背包/仓库 2× MSAA 官方 Flash LARGE 高清待机动画
@@ -73,11 +73,12 @@ ExternalData/packs/base/                  # [Git 忽略] Unity 运行时直接�
    python .agents/skills/aoqi-asset-pipeline/scripts/audit_local_assets.py
    python .agents/skills/aoqi-asset-pipeline/scripts/audit_local_assets.py --pet 诺亚
    ```
-2. **精灵 7 件套一键打包与战斗动作高度校准**：
+2. **精灵素材打包与战斗动作高度校准**：
    ```bash
    python .agents/skills/aoqi-asset-pipeline/scripts/pack_units.py --ids 10,11,12
    python .agents/skills/aoqi-asset-pipeline/scripts/measure_battle_motion.py
    ```
+   只补背包与仓库待机时，用 `pack_units.py --large-only --ids 598,599` 从本地 `peticon<官方ID>_L` 导出完整 25 fps 时间轴，无需重打战斗动作。用 `audit_local_assets.py` 检查 `Flash LARGE bag idle` 覆盖率。缺少专用图集时，背包可能放大战斗待机帧，导致画面模糊。
 3. **离线可视化资产总控台（`LocalAssets/asset_hub/index.html`）**：
    - 生成命令：`python .agents/skills/aoqi-asset-pipeline/scripts/build_asset_hub.py`（加 `--skip-thumbs` 秒级刷新）。
    - 集成 5 大本地可视化工作台：

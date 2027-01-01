@@ -64,17 +64,21 @@ namespace Aoqi.Tests.EditMode
             StringAssert.Contains("ui/cultivation_v1/item_", UI("RewardModalController"));
         }
 
-        [TestCase(1, 0, 1, 0, 1, 1)]
-        [TestCase(3, 0, 1, 0, 3, 1)]
-        [TestCase(6, 0, 1, 0, 6, 1)]
-        [TestCase(7, 0, 1, 0, 7, 2)]
-        [TestCase(11, 0, 1, 0, 11, 2)]
-        [TestCase(12, 0, 1, 0, 12, 2)]
-        [TestCase(17, 0, 2, 0, 12, 2)]
-        [TestCase(17, 1, 2, 12, 5, 1)]
-        [TestCase(25, 8, 3, 24, 1, 1)]
+        [TestCase(1, 0, 1, 0, 1, 1, 0, 600f, 504f)]
+        [TestCase(2, 0, 1, 0, 2, 1, 0, 600f, 504f)]
+        [TestCase(3, 0, 1, 0, 3, 1, 1, 820f, 504f)]
+        [TestCase(4, 0, 1, 0, 4, 1, 1, 820f, 504f)]
+        [TestCase(5, 0, 1, 0, 5, 1, 2, 1060f, 504f)]
+        [TestCase(6, 0, 1, 0, 6, 1, 2, 1060f, 504f)]
+        [TestCase(7, 0, 1, 0, 7, 2, 3, 1060f, 676f)]
+        [TestCase(11, 0, 1, 0, 11, 2, 3, 1060f, 676f)]
+        [TestCase(12, 0, 1, 0, 12, 2, 3, 1060f, 676f)]
+        [TestCase(17, 0, 2, 0, 12, 2, 4, 1060f, 740f)]
+        [TestCase(17, 1, 2, 12, 5, 1, 4, 1060f, 740f)]
+        [TestCase(25, 8, 3, 24, 1, 1, 4, 1060f, 740f)]
         public void RewardPagesKeepFixedSizesAndClearBakedTitleAndControls(
-            int total, int page, int pages, int start, int count, int rows)
+            int total, int page, int pages, int start, int count, int rows,
+            int expectedTier, float expectedWidth, float expectedHeight)
         {
             // EditMode asmdef deliberately has no Runtime reference.
             var pagination = Type.GetType("Aoqi.Runtime.UI.RewardPagination, Aoqi.Runtime", true);
@@ -82,6 +86,7 @@ namespace Aoqi.Tests.EditMode
             var type = layout.GetType();
             float Size(string key) => (float)type.GetField(key).GetValue(layout);
             int Value(string key) => (int)type.GetField(key).GetValue(layout);
+            string Text(string key) => (string)type.GetField(key).GetValue(layout);
             float Position(string key, int i) => (float)type.GetMethod(key).Invoke(layout, new object[] { i });
 
             Assert.AreEqual(pages, Value("PageCount"));
@@ -89,35 +94,40 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual(start, Value("Start"));
             Assert.AreEqual(count, Value("Count"));
             Assert.AreEqual(rows, Value("Rows"));
-            Assert.AreEqual(1060f, Size("PanelWidth"));
-            Assert.AreEqual(740f, Size("PanelHeight"));
+            Assert.AreEqual(expectedTier, Value("TierIndex"));
+            Assert.AreEqual(expectedWidth, Size("PanelWidth"));
+            Assert.AreEqual(expectedHeight, Size("PanelHeight"));
             Assert.AreEqual(112f, Size("FrameSize"));
             Assert.AreEqual(96f, Size("IconSize"));
             Assert.AreEqual(22f, Size("NameSize"));
             Assert.AreEqual(24f, Size("AmountSize"));
             Assert.AreEqual(150f, Size("CellWidth"));
 
-            // Baked title ends on row 145; inner cream core inset spans x=[28,1032], y=[83,593]
+            const string extBase = "ExternalData/packs/base/";
+            if (Directory.Exists(extBase))
+                Assert.True(File.Exists(extBase + Text("BgAssetPath")), Text("BgAssetPath"));
+
             float top = Position("SlotTop", 0);
             float height = Size("FrameSize") + Size("NameGap") + Size("NameHeight");
             float bottom = Position("SlotTop", count - 1) + height;
-            Assert.GreaterOrEqual(top - 145f, 20f);
-            Assert.LessOrEqual(bottom, 540f);
-            Assert.AreEqual((166f + 540f) / 2f, (top + bottom) / 2f, 0.001f);
+            Assert.GreaterOrEqual(top - Size("TitleBottom"), 20f);
+            Assert.LessOrEqual(bottom, Size("SafeBottom"));
+            Assert.LessOrEqual(bottom, Size("CoreBottom") - 16f);
+            Assert.AreEqual((Size("SafeTop") + Size("SafeBottom")) / 2f, (top + bottom) / 2f, 0.001f);
             Assert.GreaterOrEqual(Size("ConfirmTop") - bottom, 20f);
             if (pages > 1)
             {
                 Assert.GreaterOrEqual(Size("PagerTop") - bottom, 20f);
-                Assert.LessOrEqual(Size("PagerTop") + Size("PagerHeight"), 593f);
+                Assert.LessOrEqual(Size("PagerTop") + Size("PagerHeight"), Size("CoreBottom"));
                 Assert.Less(Size("PagerTop") + Size("PagerHeight"), Size("ConfirmTop"));
             }
             for (int i = 0; i < count; i++)
             {
                 int inRow = Math.Min(6, count - i / 6 * 6);
-                float x = Position("SlotX", i) + Size("PanelWidth") / 2;
-                Assert.AreEqual(530f + (i % 6 - (inRow - 1) / 2f) * 150, x, 0.001f);
-                Assert.GreaterOrEqual(x - 75, 28f);
-                Assert.LessOrEqual(x + 75, 1032f);
+                float x = Position("SlotX", i) + Size("PanelWidth") / 2f;
+                Assert.AreEqual(Size("PanelWidth") / 2f + (i % 6 - (inRow - 1) / 2f) * 150f, x, 0.001f);
+                Assert.GreaterOrEqual(x - 75f, Size("CoreLeft"));
+                Assert.LessOrEqual(x + 75f, Size("CoreRight"));
                 Assert.AreEqual(Position("SlotTop", i / 6 * 6), Position("SlotTop", i));
                 if (i >= 6) Assert.Greater(Position("SlotTop", i), top + height);
             }
