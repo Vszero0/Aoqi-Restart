@@ -11,7 +11,6 @@ namespace Aoqi.Data
         [JsonProperty("playedSeconds")] public double PlayedSeconds;
         [JsonProperty("battleWins")] public int BattleWins;
         [JsonProperty("peakPower")] public int PeakPower;
-        [JsonProperty("hideTeam")] public bool HideTeam;
         [JsonProperty("titles")] public List<string> Titles = new() { "rookie" };
         [JsonProperty("activeTitle")] public string ActiveTitle = "rookie";
 
@@ -28,6 +27,7 @@ namespace Aoqi.Data
         };
 
         [JsonIgnore] public long Minutes => (long)(PlayedSeconds / 60);
+        [JsonIgnore] public string PlayTime => $"{Minutes / 60:D2}:{Minutes % 60:D2}";
         [JsonIgnore] public string Duration => $"{Minutes / 60}小时{Minutes % 60:D2}分钟";
         [JsonIgnore] public string TitleName => TitleList.FirstOrDefault(t => t.Id == ActiveTitle).Name;
 

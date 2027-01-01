@@ -18,7 +18,7 @@ namespace Aoqi.Runtime.UI
         PetCollectionCatalog collectionCatalog;
         OfficialQuestCatalog questCatalog;
         FiveKingChainConfig challengeChain;
-        TMP_Text titleLabel, timeLabel, titlesCount;
+        TMP_Text timeLabel, titlesCount;
         long displayedMinute;
         bool editingName, showCurrentPower;
         string expandedTitle;
@@ -48,7 +48,7 @@ namespace Aoqi.Runtime.UI
         void DrawInfoTab()
         {
             // MyDetailInfo_1 (#315). The entire card, including both section strips and the
-            // name/slot fields, is one Flash layer. Coordinates are 2x stage coordinates.
+            // name field, is one Flash layer. Coordinates are 2x stage coordinates.
             ui.Art(drawerLayer, skin.Token("profile_card"), 1164, 141, 596, 911, false, "MyDetailInfo");
             var maskNode = Node(drawerLayer, "HeadMask", 1218, 178, 114, 114);
             maskNode.gameObject.AddComponent<RectMask2D>();
@@ -60,21 +60,21 @@ namespace Aoqi.Runtime.UI
 
             var stats = flow.RefreshAdventure();
             var T = skin.Theme;
-            void Field(int row, string key, string value)
+            void Field(int row, string key, string value, float width = 266)
             {
-                float y = 184 + row * 33.2f;
-                ui.Text(drawerLayer, key + "：", 1426, y, 109, 29, 21, T.InkPrimary, TextAlignmentOptions.Left);
-                ui.Text(drawerLayer, value, 1536, y, 198, 29, 21, T.InkPrimary, TextAlignmentOptions.Left);
+                float y = 182 + row * 43;
+                ui.Text(drawerLayer, key + "：", 1380, y, 85, 34, 21, T.InkPrimary, TextAlignmentOptions.Left);
+                ui.Text(drawerLayer, value, 1467, y, width, 34, 21, T.InkPrimary, TextAlignmentOptions.Left);
             }
             Field(0, "称号", Save.Adventure.TitleName ?? "无");
-            Field(1, "冒险龄", $"第 {ComputeAdventureDays()} 天");
-            Field(2, "初始伙伴", ClassicStarterIds.GetDisplayName(Save.StarterUnitId));
-            Field(3, "所在地图", maps?.CurrentMap?.Name ?? Save.CurrentMapId);
-            Field(4, "拥有精灵", $"{Save.OwnedPets.Count(p => p.StorageZone != PetStorageZone.Released)} 只");
-            ProfileHit(drawerLayer, "ChooseTitle", 1390, 181, 346, 35, OpenTitles);
+            ProfileHit(drawerLayer, "ChooseTitle", 1348, 178, 387, 43, OpenTitles);
+            Field(1, "冒险龄", $"{ComputeAdventureDays()} 天", 82);
+            ui.Text(drawerLayer, "游玩时长", 1556, 225, 88, 34, 21, T.InkPrimary, TextAlignmentOptions.Left);
+            timeLabel = ui.Text(drawerLayer, "", 1650, 225, 85, 34, 21, T.InkPrimary, TextAlignmentOptions.Left);
+            Field(2, "存档", $"{Save.SlotIndex:D2} · {(Save.Gender == 1 ? "经典少女" : "经典少年")}");
             DrawRename();
             DrawPower(Node(drawerLayer, "CombatPower", 0, 0, 1920, 1120), stats.Power);
-            DrawTeam(Node(drawerLayer, "Team", 0, 0, 1920, 1120), stats.Power, stats.Team);
+            DrawTeam(drawerLayer, stats.Team);
             DrawShowcase();
             DrawShortcuts();
         }
@@ -82,44 +82,39 @@ namespace Aoqi.Runtime.UI
         void DrawRename()
         {
             var T = skin.Theme;
-            var name = ui.Text(drawerLayer, Save.PlayerName, 1278, 362, 208, 36, 21, T.InkPrimary);
-            var label = ui.Text(drawerLayer, "存档", 1491, 360, 84, 40, 21, Color.white);
-            var number = ui.Text(drawerLayer, $"#{Save.SlotIndex}  {(Save.Gender == 1 ? "少女" : "少年")}",
-                1577, 362, 154, 36, 21, T.InkPrimary);
-
-            var edit = Node(drawerLayer, "Rename", 1187, 360, 304, 40).gameObject.AddComponent<Image>();
+            const float nameWidth = 362;
+            var name = ui.Text(drawerLayer, Save.PlayerName, 1280, 362, nameWidth, 36, 21, T.InkPrimary);
+            var pencil = ui.Art(drawerLayer, skin.Token("name_edit"), 1694, 361, 39, 39);
+            var edit = Node(drawerLayer, "Rename", 1274, 360, 461, 40).gameObject.AddComponent<Image>();
             edit.color = Color.clear;
-            var hover = edit.gameObject.AddComponent<SkillHoverTrigger>();
-            hover.Enter = () => { if (name) { name.text = "点击改名"; name.color = T.AccentPrimary; } };
-            hover.Exit = () => { if (name) { name.text = Save.PlayerName; name.color = T.InkPrimary; } };
             Click(edit, () =>
             {
                 editingName = true;
                 edit.gameObject.SetActive(false);
+                pencil.gameObject.SetActive(false);
                 name.gameObject.SetActive(false);
-                label.text = "确认";
-                number.text = "取消";
-                number.color = T.AccentPrimary;
 
-                var box = Node(drawerLayer, "NameInput", 1278, 362, 208, 36);
+                var box = Node(drawerLayer, "NameInput", 1280, 362, nameWidth, 36);
                 box.gameObject.SetActive(false);
                 box.gameObject.AddComponent<Image>().color = Color.clear;
                 var field = box.gameObject.AddComponent<TMP_InputField>();
                 field.textViewport = box;
-                field.textComponent = ui.Text(box, "", 0, 0, 208, 36, 21, T.InkPrimary);
+                field.textComponent = ui.Text(box, "", 0, 0, nameWidth, 36, 21, T.InkPrimary);
                 field.richText = false;
                 field.characterLimit = 12;
                 field.text = Save.PlayerName;
                 void Confirm()
                 {
+                    if (!editingName || field.wasCanceled) return;
                     string next = field.text.Trim();
                     if (next.Length == 0 || next.Contains('<')) { popup.Notify("请输入有效昵称。"); return; }
                     Save.PlayerName = next;
                     player.ApplyCharacter(next, Save.Gender);
                     Commit();
                 }
-                ProfileHit(drawerLayer, "Confirm", 1491, 360, 84, 40, Confirm);
-                ProfileHit(drawerLayer, "Cancel", 1577, 360, 154, 40, DrawPage);
+                ui.SpriteButton(drawerLayer, "Confirm", skin.Token("title_tick"), null, 1645, 364, 39, 32, Confirm);
+                ui.SpriteButton(drawerLayer, "Cancel", skin.Token("btn_close_up"), skin.Token("btn_close_over"),
+                    1694, 364, 36, 32, DrawPage);
                 field.onSubmit.AddListener(_ => Confirm());
                 box.gameObject.SetActive(true);
                 field.ActivateInputField();
@@ -128,13 +123,18 @@ namespace Aoqi.Runtime.UI
 
         void DrawPower(RectTransform parent, int currentPower)
         {
-            int power = showCurrentPower ? currentPower : Save.Adventure.PeakPower;
+            var currentLabel = skin.Token("zdl_current");
+            bool current = currentLabel && showCurrentPower;
+            int power = current ? currentPower : Save.Adventure.PeakPower;
             var digits = power.ToString(CultureInfo.InvariantCulture).Select(c => zdlDigits[c - '0']).ToArray();
-            if (digits.All(d => d))
+            bool hasDigits = digits.All(d => d);
+            float width = hasDigits ? digits.Sum(d => d.rect.width) + 2 * (digits.Length - 1) : digits.Length * 30;
+            float scale = Mathf.Min(1, 279 / width);
+            float total = width * scale + 24 + 151 + (currentLabel ? 14 + 33 : 0);
+            float x = 1460 - total / 2;
+            float labelX = x + width * scale + 24;
+            if (hasDigits)
             {
-                float width = digits.Sum(d => d.rect.width) + 2 * (digits.Length - 1);
-                float scale = Mathf.Min(1, 279 / width);
-                float x = 1325 - width * scale / 2;
                 foreach (var digit in digits)
                 {
                     var size = digit.rect.size * scale;
@@ -142,14 +142,11 @@ namespace Aoqi.Runtime.UI
                     x += size.x + 2 * scale;
                 }
             }
-            else ui.Text(parent, power.ToString(), 1180, 429, 290, 62, 46, skin.Theme.PowerNumber);
-            ui.Art(parent, skin.Token("view_team"), 1485, 450, 31, 36);
-            ProfileHit(parent, "Formation", 1470, 430, 60, 66, OpenFormation);
-            if (showCurrentPower)
-                ui.Text(parent, "/阵容战斗力", 1540, 445, 151, 40, 24, skin.Theme.InkSecondary, TextAlignmentOptions.Left, true);
-            else ui.Art(parent, skin.Token("zdl_mark"), 1540, 452, 151, 26);
-            ui.Art(parent, skin.Token("view_swap"), 1705, 447, 33, 33);
-            ProfileHit(parent, "ChangeZDLType", 1533, 427, 214, 70, () =>
+            else ui.Text(parent, power.ToString(), x, 429, width * scale, 62, 46, skin.Theme.PowerNumber);
+            ui.Art(parent, current ? currentLabel : skin.Token("zdl_mark"), labelX, 447, 151, 26);
+            if (!currentLabel) return;
+            ui.Art(parent, skin.Token("view_swap"), labelX + 165, 443.5f, 33, 33);
+            ProfileHit(parent, "ChangeZDLType", labelX - 8, 427, 214, 70, () =>
             {
                 showCurrentPower = !showCurrentPower;
                 ClearChildren(parent);
@@ -157,31 +154,13 @@ namespace Aoqi.Runtime.UI
             });
         }
 
-        void DrawTeam(RectTransform parent, int power, TeamV1 team)
+        void DrawTeam(Transform parent, TeamV1 team)
         {
             var T = skin.Theme;
-            bool hidden = Save.Adventure.HideTeam;
-            ui.Text(parent, "出战精灵", 1188, 519, 109, 48, 25, T.InkPrimary, TextAlignmentOptions.Left, true);
-            // btnShow displays the action available to the player, spHide covers the whole row.
-            ui.Art(parent, skin.Token(hidden ? "eye_closed" : "eye_open"), 1303, 528, 28, 28);
-            void Toggle()
-            {
-                Save.Adventure.HideTeam = !hidden;
-                flow.SaveActive();
-                ClearChildren(parent);
-                DrawTeam(parent, power, team);
-            }
-            ProfileHit(parent, "ShowTeam", 1180, 519, 172, 48, Toggle);
-            if (hidden)
-            {
-                Click(ui.Art(parent, skin.Token("view_hidden"), 1167, 573, 586, 197, false, "Hide"), Toggle);
-                return;
-            }
-
+            ui.Text(parent, "当前出战阵容", 1188, 519, 205, 48, 25, T.InkPrimary, TextAlignmentOptions.Left, true);
             string formation = PetAssetCache.GetFormationName(Save.Tactics.ActiveFormationId);
-            ui.Text(parent, $"{formation}    阵容战力  {power:N0}", 1355, 519, 380, 48, 20,
-                T.InkSecondary, TextAlignmentOptions.Right);
-            ProfileHit(parent, "Tactics", 1355, 519, 380, 48, OpenFormation);
+            ui.Text(parent, formation, 1420, 519, 315, 48, 20, T.InkSecondary, TextAlignmentOptions.Right);
+            ProfileHit(parent, "Tactics", 1180, 519, 555, 48, OpenFormation);
             var deployed = Save.GetDeployedPets();
             for (int i = 0; i < PlayerSaveProfile.FormationSlotCount; i++)
             {
@@ -193,14 +172,11 @@ namespace Aoqi.Runtime.UI
                     ProfileHit(parent, "Arrange", x, 579, 114, 181, OpenFormation);
                     continue;
                 }
-                ui.Art(parent, cache.GetAvatar(pet.UnitId), x + 10, 583, 94, 94, true, "Avatar");
+                ui.Art(parent, cache.GetAvatar(pet.UnitId), x + 6, 589, 102, 102, true, "Avatar");
                 bool leader = team?.Leader == pet.InstanceId;
-                ui.Text(parent, PetAssetCache.GetPetName(pet), x + 2, 678, 110, 27, 19, Color.white);
-                ui.Text(parent, (leader ? "队长 " : "") + $"Lv.{pet.Level}", x, 705, 114, 25, 17,
+                ui.Text(parent, PetAssetCache.GetPetName(pet), x + 2, 698, 110, 27, 19, Color.white);
+                ui.Text(parent, (leader ? "队长 " : "") + $"Lv.{pet.Level}", x, 726, 114, 25, 17,
                     leader ? T.AccentHighlight : Color.white);
-                var member = team?.Members.FirstOrDefault(m => m.InstanceId == pet.InstanceId);
-                int score = member?.Power ?? PetAssetCache.ComputeCombatPower(pet);
-                ui.Text(parent, $"战力 {score}", x, 730, 114, 27, 17, Color.white);
                 ProfileHit(parent, "Pet_" + i, x, 579, 114, 181, () => { Close(); hud.OpenPetDetails(pet); });
             }
         }
@@ -257,23 +233,18 @@ namespace Aoqi.Runtime.UI
 
         void DrawShortcuts()
         {
-            // Keep the six native pedestals. Social counters have no offline source.
-            ui.Art(drawerLayer, skin.Token("foot_stands"), 192, 964, 841, 100, false, "FootStands");
-            void Stand(float cx, string label, Sprite icon, Action open)
+            ui.Art(drawerLayer, skin.Token("foot_pair"), 192, 964, 273, 100, false, "FootStands");
+            void Stand(float cx, string label, int targetTab)
             {
-                if (icon) ui.Art(drawerLayer, icon, cx - 38, 967, 76, 68);
-                var text = ui.Text(drawerLayer, label, cx - 52, 1028, 104, 28, 18, Color.white);
+                var text = ui.Text(drawerLayer, label, cx - 64, 1028, 128, 28, 18, Color.white);
                 text.outlineColor = skin.Theme.NameplateOutline;
                 text.outlineWidth = 0.18f;
-                ProfileHit(drawerLayer, label, cx - 64, 963, 128, 95, open);
+                ProfileHit(drawerLayer, label, cx - 64, 963, 128, 95, () => SwitchTab(targetTab));
             }
-            Stand(255, "图鉴", skin.Token("foot_book"), OpenCollection);
-            DrawMountIcon(drawerLayer, new Rect(355, 968, 98, 65), true);
-            Stand(404, "坐骑", null, () => SwitchTab(2));
-            Stand(554, "布阵", skin.Token("foot_star"), OpenFormation);
-            Stand(694, "伙伴", CompanionThumb(Data.ActiveQiqiId) ?? skin.Token("medal_add"), () => SwitchTab(3));
-            Stand(835, "历程", skin.Token("medal_trophy"), () => SwitchTab(5));
-            Stand(975, "称号", skin.Token("medal_badge"), OpenTitles);
+            ui.Art(drawerLayer, CompanionThumb(Data.ActiveQiqiId) ?? skin.Token("medal_add"), 217, 965, 76, 64);
+            Stand(255, "当前奇奇形象", 3);
+            DrawMountIcon(drawerLayer, new Rect(355, 965, 98, 64), true);
+            Stand(404, "当前坐骑", 2);
         }
 
         string TitleProgress => $"{Save.Adventure.Titles.Count} / {AdventureRecord.TitleList.Length}";
@@ -281,7 +252,7 @@ namespace Aoqi.Runtime.UI
         void RefreshDuration()
         {
             displayedMinute = Save.Adventure.Minutes;
-            if (timeLabel) timeLabel.text = Save.Adventure.Duration;
+            if (timeLabel) timeLabel.text = tab == 0 ? Save.Adventure.PlayTime : Save.Adventure.Duration;
             if (titlesCount) titlesCount.text = (tab == 0 ? "称号：" : "") + TitleProgress;
         }
 
@@ -316,9 +287,13 @@ namespace Aoqi.Runtime.UI
             }
             ui.Art(parent, skin.Token("title_list"), 1166, 138, 586, 294, false, "JourneyHeader");
             ui.Text(parent, "当前主线", 1196, 139, 245, 54, 29, Color.white, TextAlignmentOptions.Left, true);
-            ProfileHit(parent, "Quest", 1166, 195, 586, 170, () => { Close(); hud.OpenQuest(); });
-            ui.Text(parent, task, 1210, 212, 496, 64, 29, T.AccentPrimary, TextAlignmentOptions.Center, true);
-            ui.Text(parent, $"{phase}    {progress.Completed} / {progress.Total}", 1210, 282, 496, 44, 22, T.InkSecondary);
+            ProfileHit(parent, "Quest", 1166, 195, 586, 108, () => { Close(); hud.OpenQuest(); });
+            ui.Text(parent, task, 1210, 209, 496, 49, 29, T.AccentPrimary, TextAlignmentOptions.Center, true);
+            ui.Text(parent, $"{phase}    {progress.Completed} / {progress.Total}", 1210, 260, 496, 36, 22, T.InkSecondary);
+            ui.Text(parent, $"初始伙伴  {ClassicStarterIds.GetDisplayName(Save.StarterUnitId)}",
+                1186, 307, 252, 36, 20, T.InkSecondary);
+            ui.Text(parent, $"所在地图  {maps?.CurrentMap?.Name ?? Save.CurrentMapId}",
+                1440, 307, 288, 36, 20, T.InkSecondary);
             ui.Text(parent, "冒险历程", 1196, 374, 245, 54, 29, Color.white, TextAlignmentOptions.Left, true);
             ui.Text(parent, $"任务完成   {global.Completed} / {global.Total}", 1452, 374, 268, 54, 20, Color.white, TextAlignmentOptions.Right);
 

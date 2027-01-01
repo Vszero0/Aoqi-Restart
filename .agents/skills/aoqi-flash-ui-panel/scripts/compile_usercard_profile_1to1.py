@@ -6,7 +6,7 @@ import swf_stage_compiler as sc
 def prepare(root, specs):
     ids = iter(range(5000, 6000))
 
-    def isolate(parent, keep, remap=None, frame=None):
+    def isolate(parent, keep, remap=None, frame=None, skip_depths=()):
         clone = next(ids)
         sc.clone_sprite(root, parent, clone, frame_idx=frame, strip_edit_text=False)
         tags = sc.find_sprite(root, clone).find("subTags")
@@ -14,28 +14,40 @@ def prepare(root, specs):
             if not tag.get("type", "").startswith("PlaceObject"):
                 continue
             cid = int(tag.get("characterId", "0"))
-            if cid not in keep:
+            if cid not in keep or int(tag.get("depth")) in skip_depths:
                 tags.remove(tag)
             elif remap and cid in remap:
                 tag.set("characterId", str(remap[cid]))
         return clone
 
     # MyDetailInfo_1. Preserve the parent matrices for buttons and multi-frame clips.
-    def info(key, *keep, remap=None):
-        specs.append((key, isolate(315, keep, remap), 567.8, 54.45))
+    def info(key, *keep, remap=None, skip_depths=()):
+        specs.append((key, isolate(315, keep, remap, skip_depths=skip_depths), 567.8, 54.45))
 
-    info("profile_card", 12, 21, 22, 25, 28, 31, 37, 74, 253, 255, 260, 261, 263, 267, 295, 298)
+    # Reposition three native diamond paths, retaining the rule below the name.
+    records = root.find("./tags/item[@shapeId='31']/shapes/shapeRecords")
+    assert records[24].get("moveDeltaX") == "5896"
+    for i, y in enumerate((900, 1330, 1760)):
+        start = records[i * 6]
+        assert start.get("moveDeltaX") == "2751"
+        start.set("moveDeltaX", "2335")
+        start.set("moveDeltaY", str(y))
+    del records[18:24]
+    info("profile_card", 12, 21, 22, 25, 28, 31, 37, 253, 255, 260, 261, 263, 267, 295, 298,
+         skip_depths=(35,))
+    specs.append(("name_edit", isolate(816, [501], {501: isolate(501, [498])}), 0, 0))
     info("zdl_mark", 305)
-    info("view_hidden", 314)
-    info("eye_closed", 276)
-    info("eye_open", 276, remap={276: isolate(276, [275], frame=2)})
-    info("view_team", 312)
+    # Keep the second frame's font, advances, slash and baseline.
+    codes = [int(t.text) for t in root.find("./tags/item[@fontID='69']/codeTable")]
+    entries = root.findall("./tags/item[@characterID='304']/textRecords/item/glyphEntries/item")
+    assert len(entries) == 6
+    for glyph, ch in zip(entries[1:3], "当前"):
+        glyph.set("glyphIndex", str(codes.index(ord(ch))))
+    info("zdl_current", 305, remap={305: isolate(305, [304], frame=2)})
     info("view_swap", 302)
-    info("foot_stands", 83)
-    info("foot_star", 123)
+    info("foot_pair", 83, skip_depths=(112, 122, 142, 152))
     info("foot_book", 246, remap={246: isolate(246, [223], frame=1)})
-    info("medal_trophy", 295)
-    info("medal_badge", 298)
+    specs.append(("stage_profile_frame", isolate(422, [404, 408]), 0, 0))
 
     # Omit the radial animation (#429). Flatten the star's additive blend for uGUI.
     stage = isolate(816, [424, 426, 427, 431, 432, 434, 436, 437, 442, 443, 446, 448, 449, 453])
@@ -76,8 +88,16 @@ def main():
     results = sc.export_stage_batch(xml, work, "profile", lambda root: prepare(root, specs), specs)
     if not (dest / "skin_manifest.json").is_file():
         raise FileNotFoundError("Install the base user card pack before exporting the profile.")
-    if results["profile_card"][1] != {"x": 1164, "y": 141, "w": 596, "h": 911}:
-        raise ValueError("Unexpected MyDetailInfo_1 layout. Check library version and calibration.")
+    expected = {
+        "profile_card": (1164, 141, 596, 911),
+        "stage_profile_frame": (32, 911, 1827, 210),
+        "foot_pair": (192, 964, 273, 100),
+        "zdl_mark": (1540, 452, 151, 26),
+        "zdl_current": (1540, 452, 151, 26),
+    }
+    for key, (x, y, w, h) in expected.items():
+        if results[key][1] != {"x": x, "y": y, "w": w, "h": h}:
+            raise ValueError(f"Unexpected {key} layout. Check library version and calibration.")
     for key, (sprite, rect) in results.items():
         if sprite.width <= 4 or sprite.height <= 4:
             raise ValueError(f"Missing Flash symbol for {key}")

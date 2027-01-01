@@ -42,7 +42,7 @@ namespace Aoqi.Runtime.UI
         RectTransform root, frameLayer, coreLayer, optionalLayer;
         RectTransform actor, companionActor, drawerLayer, tabsLayer, overlayLayer, headAvatarActor;
         Image qiqiLayer, petLayer, takeOffBtn;
-        TMP_Text stageNameText, stageSubText, goldText, diamondText;
+        TMP_Text stageNameText, goldText, diamondText;
 
         // Cached active skin pack & native chrome tokens
         UserCardSkinPack skin;
@@ -159,7 +159,8 @@ namespace Aoqi.Runtime.UI
                 ui.Art(frameLayer, hdrSp, hdr[0], hdr[1], hdr[2], hdr[3], false, "StageTitleHeader");
 
             var sf = L.StageFrame;
-            ui.Art(frameLayer, skin.Token("stage_frame"), sf[0], sf[1], sf[2], sf[3], false, "StageFrame");
+            var stageFrame = skin.SkinId == 1 ? skin.Token("stage_profile_frame") : null;
+            ui.Art(frameLayer, stageFrame ?? skin.Token("stage_frame"), sf[0], sf[1], sf[2], sf[3], false, "StageFrame");
 
             var cb = L.CurrencyBar;
             float shift = L.Drawer[0] + L.Drawer[2] - cb[2] - cb[0];
@@ -203,17 +204,10 @@ namespace Aoqi.Runtime.UI
                 Click(dAdd, () => popup.Notify("可通过图鉴收集、成就里程碑与五王挑战获得钻石。"));
             }
 
-            // mcNameBg uses two fields. The adventure title takes the original account field.
             var np = L.NameplateRect;
             stageNameText = ui.Text(coreLayer, "", np[0] + 12, np[1], np[2] - 24, np[3], 22, T.InkOnNameplate);
-            titleLabel = ui.Text(coreLayer, "", np[0] + np[2] / 2, np[1], np[2] / 2 - 12, np[3], 21, T.InkOnNameplate);
-            ProfileHit(coreLayer, "AdventureTitle", np[0], np[1], np[2], np[3], OpenTitles);
-            stageSubText = ui.Text(coreLayer, "", 285, 1061, 626, 32, 20, Color.white);
-            foreach (var label in new[] { stageNameText, titleLabel, stageSubText })
-            {
-                label.outlineColor = T.NameplateOutline;
-                label.outlineWidth = 0.14f;
-            }
+            stageNameText.outlineColor = T.NameplateOutline;
+            stageNameText.outlineWidth = 0.14f;
 
             // Official Close button (top-right)
             var cl = L.BtnClose;
@@ -280,11 +274,6 @@ namespace Aoqi.Runtime.UI
             if (goldText) goldText.text = $"{Save.Gold:N0}";
             if (diamondText) diamondText.text = $"{Save.GetCurrency(CurrencyIds.Diamond):N0}";
             if (stageNameText) stageNameText.text = Save.PlayerName;
-            string title = Save.Adventure.TitleName;
-            titleLabel.text = title ?? "";
-            var np = skin.Layout.NameplateRect;
-            stageNameText.rectTransform.sizeDelta = new Vector2(title == null ? np[2] - 24 : np[2] / 2 - 12, np[3]);
-            stageSubText.text = $"当前存档    {Save.SlotIndex}    ·    {(Save.Gender == 1 ? "经典少女" : "经典少年")}";
         }
 
         void HandleOneKeyTakeOff()
@@ -681,10 +670,11 @@ namespace Aoqi.Runtime.UI
             var sc = highlighted ? new Color32(190, 240, 255, 255) : locked ? new Color32(210, 218, 230, 220) : T.InkSecondary;
             if (string.IsNullOrEmpty(sub))
             {
-                // Keep seven-character names legible at 720p. Longer names are available on hover.
+                // Fit the full name, including the colour suffix, before reducing font height.
                 var label = ui.Text(band.transform, title, 2f, 0, w - 14f, 39f, 22, tc, TextAlignmentOptions.Center, true);
-                label.fontSizeMin = 20;
-                label.overflowMode = TextOverflowModes.Ellipsis;
+                label.characterWidthAdjustment = 15f;
+                label.fontSizeMin = 19f;
+                label.overflowMode = TextOverflowModes.Overflow;
             }
             else
             {

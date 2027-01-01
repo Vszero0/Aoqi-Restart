@@ -34,8 +34,7 @@ namespace Aoqi.Tests.EditMode
             var record = save.Adventure;
             Assert.AreEqual("初来奥奇", record.TitleName);
             Assert.AreEqual("0小时00分钟", record.Duration);
-            Assert.IsFalse(record.HideTeam);
-            record.HideTeam = true;
+            Assert.AreEqual("00:00", record.PlayTime);
             record.PlayedSeconds = 25 * 3600 + 4 * 60 + 59.9;
             record.BattleWins = 10;
             record.Refresh(save, 10500, 1);
@@ -46,7 +45,7 @@ namespace Aoqi.Tests.EditMode
             record.Refresh(save, 100, 0);
 
             var restored = PlayerSaveProfile.FromJson(save.ToJson());
-            Assert.IsTrue(restored.Adventure.HideTeam);
+            Assert.AreEqual("25:04", restored.Adventure.PlayTime);
             Assert.AreEqual("25小时04分钟", restored.Adventure.Duration);
             Assert.AreEqual(10, restored.Adventure.BattleWins);
             Assert.AreEqual(10500, restored.Adventure.PeakPower);
@@ -57,6 +56,14 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual(0, other.BattleWins);
             Assert.AreEqual(0, other.PeakPower);
             Assert.IsFalse(other.Equip("trainer"));
+        }
+
+        [Test]
+        public void LegacyHiddenTeamSettingIsIgnoredWithoutLosingAdventureTime()
+        {
+            var save = PlayerSaveProfile.FromJson("{\"adventure\":{\"hideTeam\":true,\"playedSeconds\":360120}}");
+            Assert.AreEqual("100:02", save.Adventure.PlayTime);
+            StringAssert.DoesNotContain("hideTeam", save.ToJson());
         }
 
         [Test]
