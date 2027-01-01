@@ -46,7 +46,8 @@ namespace Aoqi.Runtime.UI
         internal static string ReadConfig(string file, string folder)
         {
             string path = Path.Combine(Application.dataPath, "_Project", "Configs", file);
-            if (!Application.isEditor || !File.Exists(path))
+            // Desktop builds also ship _Project/Configs under Application.dataPath.
+            if (!File.Exists(path))
             {
                 string pack = GameFlowManager.ResolveExternalBasePackDir();
                 path = Path.Combine(pack, folder, Path.GetFileName(file));
