@@ -20,12 +20,18 @@ namespace Aoqi.Runtime
     internal sealed class BattleResultView : PassiveView
     {
         readonly CanvasGroup fade;
-        readonly RectTransform bannerGroup, expGroup;
+        readonly RectTransform bannerGroup, expGroup, evolveGroup;
         readonly RectTransform card;
         readonly Image win, lose, winRibbon, loseRibbon, portrait;
         readonly Text subtitle, name, contribution, stats, fallback, rematch, back;
         readonly BattleResultConfirm bannerOk;
         readonly GameObject replayBtnObj;
+
+        // Official Flash EvolutionPanelRes (battle_gainexp_res / classic_popups/pet_evolve)
+        readonly Image evolveBg, evolvePortrait, evolveOkImg;
+        readonly TextMeshProUGUI evolveName, evolveLevel;
+        readonly TextMeshProUGUI[] evolveOldStats = new TextMeshProUGUI[8];
+        readonly TextMeshProUGUI[] evolveNewStats = new TextMeshProUGUI[8];
 
         // Official Flash GainExpPanelRes and six card slots.
         const int ExpSlotCount = 6;
@@ -199,6 +205,51 @@ namespace Aoqi.Runtime
             CreateOkButton(expGroup, -168, confirmSheet);
 
             expGroup.gameObject.SetActive(false);
+
+            // --- Group 3: 1:1 Official Flash EvolutionPanelRes (pet_evolve_bg.png 878x892 scaled to 960x540) ---
+            const float evoScale = 0.5f;
+            const float bgX = 520f, bgY = 113f, bgW = 878f, bgH = 892f;
+            float evoW = bgW * evoScale, evoH = bgH * evoScale;
+            evolveGroup = ui.Box(root, "EvolutionPanel", 0, 0, evoW, evoH);
+            evolveBg = ui.Panel(evolveGroup, Color.white, 0, 0, evoW, evoH);
+            evolveBg.preserveAspect = true;
+            evolveBg.raycastTarget = false;
+
+            Vector2 EvoPos(float x, float y, float w, float h) =>
+                new(((x - bgX + w * 0.5f) - bgW * 0.5f) * evoScale,
+                    (bgH * 0.5f - (y - bgY + h * 0.5f)) * evoScale);
+
+            var portPos = EvoPos(596f, 408f, 352f, 340f);
+            evolvePortrait = ui.Panel(evolveGroup, Color.white, portPos.x, portPos.y, 352f * evoScale, 340f * evoScale);
+            evolvePortrait.preserveAspect = true;
+
+            TextMeshProUGUI EvoText(float x, float y, float w, float h, float sz, Color32 col, TextAlignmentOptions align)
+            {
+                var pos = EvoPos(x, y, w, h);
+                var lbl = ExpLabel(evolveGroup, "", pos.y, w * evoScale, h * evoScale, sz, col, bold: true, minSize: 9f);
+                lbl.rectTransform.anchoredPosition = pos;
+                lbl.alignment = align;
+                return lbl;
+            }
+
+            evolveName = EvoText(652f, 346f, 244f, 40f, 17f, new Color32(255, 240, 140, 255), TextAlignmentOptions.Center);
+            evolveLevel = EvoText(680f, 788f, 184f, 40f, 16f, new Color32(255, 240, 160, 255), TextAlignmentOptions.Center);
+            float[] statYs = { 390f, 440f, 492f, 543f, 592f, 643f, 695f, 747f };
+            for (int i = 0; i < 8; i++)
+            {
+                evolveOldStats[i] = EvoText(1044f, statYs[i], 112f, 36f, 14f, new Color32(255, 244, 210, 255), TextAlignmentOptions.Center);
+                evolveNewStats[i] = EvoText(1222f, statYs[i], 144f, 36f, 14f, new Color32(124, 255, 91, 255), TextAlignmentOptions.MidlineLeft);
+            }
+
+            var okPos = EvoPos(841f, 860f, 235f, 75f);
+            evolveOkImg = ui.Panel(evolveGroup, Color.white, okPos.x, okPos.y, 235f * evoScale, 75f * evoScale);
+            evolveOkImg.preserveAspect = true;
+            evolveOkImg.raycastTarget = true;
+            var evoBtn = evolveOkImg.gameObject.AddComponent<Button>();
+            evoBtn.targetGraphic = evolveOkImg;
+            evoBtn.navigation = new Navigation { mode = Navigation.Mode.None };
+            evoBtn.onClick.AddListener(() => ui.Dispatch(() => Back?.Invoke()));
+            evolveGroup.gameObject.SetActive(false);
         }
 
         internal override void ApplySprites(ExternalAssetProvider assets)
@@ -225,12 +276,20 @@ namespace Aoqi.Runtime
                 expTitleFallback.gameObject.SetActive(true);
             }
 
+            var evoBgSp = assets.LoadUiSprite("classic_popups/pet_evolve_bg.png");
+            if (evoBgSp != null) evolveBg.sprite = evoBgSp;
+            else evolveBg.color = new Color32(74, 12, 10, 245);
+            var evoOkSp = assets.LoadUiSprite("classic_popups/pet_evolve_ok.png");
+            if (evoOkSp != null) evolveOkImg.sprite = evoOkSp;
+            else evolveOkImg.color = new Color32(42, 166, 248, 255);
+
         }
 
         internal void RenderBanner(bool victory, string caption, bool showMvpCard, Sprite pet, string mvp, string score,
             string totals, string rematchLabel, string backLabel, bool showReplay)
         {
             expGroup.gameObject.SetActive(false);
+            evolveGroup.gameObject.SetActive(false);
             bannerGroup.gameObject.SetActive(true);
             activeAnimRoot = bannerGroup;
             activeBaseScale = 1f;
@@ -274,6 +333,7 @@ namespace Aoqi.Runtime
         internal void RenderExpPanel(IReadOnlyList<BattleExpCardData> cards, string rewardsSummary)
         {
             bannerGroup.gameObject.SetActive(false);
+            evolveGroup.gameObject.SetActive(false);
             expGroup.gameObject.SetActive(true);
             activeAnimRoot = expGroup;
             activeBaseScale = ExpPanelScale;
@@ -303,6 +363,32 @@ namespace Aoqi.Runtime
             if (rewardFont != null) expRewardText.font = rewardFont;
             expRewardText.fontSizeMax = empty ? 15 : 17;
             expRewardText.text = empty ? "本次未获得物品" : rewardsSummary;
+            age = 0;
+            Tick(0);
+        }
+
+        internal void RenderEvolution(Sprite petPortrait, string petName, int level, int[] beforeStats8, int[] afterStats8)
+        {
+            bannerGroup.gameObject.SetActive(false);
+            expGroup.gameObject.SetActive(false);
+            evolveGroup.gameObject.SetActive(true);
+            activeAnimRoot = evolveGroup;
+            activeBaseScale = 1f;
+
+            evolvePortrait.sprite = petPortrait;
+            evolvePortrait.enabled = petPortrait != null;
+            evolveName.text = petName ?? "";
+            evolveLevel.text = $"Lv.{level}";
+            var cream = new Color32(255, 244, 210, 255);
+            var green = new Color32(124, 255, 91, 255);
+            for (int i = 0; i < 8; i++)
+            {
+                int oldVal = beforeStats8 != null && i < beforeStats8.Length ? beforeStats8[i] : 0;
+                int newVal = afterStats8 != null && i < afterStats8.Length ? afterStats8[i] : 0;
+                evolveOldStats[i].text = oldVal.ToString();
+                evolveNewStats[i].text = newVal.ToString();
+                evolveNewStats[i].color = oldVal == newVal ? cream : green;
+            }
             age = 0;
             Tick(0);
         }

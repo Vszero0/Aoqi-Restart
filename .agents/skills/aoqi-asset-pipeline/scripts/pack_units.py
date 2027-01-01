@@ -389,7 +389,26 @@ def main():
                                 str(dst_u / "vfx_atlas.png"), str(dst_u / "vfx_atlas.json"), anchor_mode="center")
 
         p_sz = save_pad4_png(str(h5_dir / f"static_{oid}.png"), str(dst_u / "portrait.png"))
-        a_sz = save_pad4_png(str(h5_dir / f"fang_{oid}.png"), str(dst_u / "avatar.png"))
+        # Flash-first HD vector avatar: export peticon{oid}_A at 3x MSAA (~180x180) instead of blurry 60x60 H5 fang PNG!
+        a_sz = None
+        if os.path.exists(ico_swf):
+            _, ico_syms = parse_swf(ico_swf)
+            av_cid = next((c for c, n in ico_syms.items() if n.endswith("_A")), None)
+            if av_cid is not None:
+                av_out = str(pwork / "peticon_avatar_3x")
+                if not os.path.isdir(av_out) or not os.listdir(av_out):
+                    ffdec_export(ffdec, ico_swf, av_out, select_ids=[av_cid], zoom=3)
+                av_pngs = list_numbered_pngs(find_sprite_dir(av_out, av_cid))
+                if av_pngs:
+                    av_im = Image.open(av_pngs[0]).convert("RGBA")
+                    bb = av_im.getbbox()
+                    if bb:
+                        av_im = av_im.crop(bb)
+                    os.makedirs(str(dst_u), exist_ok=True)
+                    av_im.save(str(dst_u / "avatar.png"), "PNG", optimize=True)
+                    a_sz = av_im.size
+        if a_sz is None:
+            a_sz = save_pad4_png(str(h5_dir / f"fang_{oid}.png"), str(dst_u / "avatar.png"))
         sname_pngs = list_numbered_pngs(find_sprite_dir(sfx_out, sname_cid)) if sname_cid else []
         s_sz = save_pad4_png(sname_pngs[0], str(dst_u / "super_name.png")) if sname_pngs else None
 

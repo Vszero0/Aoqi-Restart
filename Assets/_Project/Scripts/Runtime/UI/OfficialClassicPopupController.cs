@@ -20,9 +20,9 @@ namespace Aoqi.Runtime.UI
         RectTransform root, core, content;
         OfficialCelebrationFxLayer fx;
         JToken layout, popup;
-        Image chevron;
+        Image chevron, expBarImage;
         Sprite[] frames;
-        float frameStart;
+        float frameStart, expBarStart, expBarTarget, expBarAnimStart;
         Action dismiss;
 
         public bool IsOpen => root != null && root.gameObject.activeSelf;
@@ -75,7 +75,7 @@ namespace Aoqi.Runtime.UI
             return image;
         }
 
-        void Label(string key, string text, string color, TextAlignmentOptions align = TextAlignmentOptions.Center,
+        TextMeshProUGUI Label(string key, string text, string color, TextAlignmentOptions align = TextAlignmentOptions.Center,
             JToken rect = null)
         {
             var box = Box(key, rect ?? popup[key]);
@@ -90,9 +90,10 @@ namespace Aoqi.Runtime.UI
             label.fontSizeMax = Mathf.Min(34, box.sizeDelta.y * .8f);
             label.raycastTarget = false;
             label.text = text;
+            return label;
         }
 
-        void ButtonArt(string key, Action callback, bool center = false)
+        Button ButtonArt(string key, Action callback, bool center = false, bool closeOnClick = true)
         {
             var image = Picture(key);
             if (center)
@@ -105,8 +106,10 @@ namespace Aoqi.Runtime.UI
             image.raycastTarget = true;
             var button = image.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
-            button.onClick.AddListener(() => Finish(callback));
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            button.onClick.AddListener(() => { if (closeOnClick) Finish(callback); else callback?.Invoke(); });
             OfficialUiHoverManager.AttachJuicyButton(button, 1.06f, .96f, 2, null, true, true, false);
+            return button;
         }
 
         void Begin(string key, Action ok, Action cancel, bool celebrate, bool singleButton = false)
@@ -129,6 +132,7 @@ namespace Aoqi.Runtime.UI
         {
             dismiss = null;
             chevron = null;
+            expBarImage = null;
             if (content == null) return;
             content.gameObject.SetActive(false);
             Destroy(content.gameObject);
@@ -161,6 +165,12 @@ namespace Aoqi.Runtime.UI
         {
             if (chevron != null)
                 chevron.sprite = frames[(int)((Time.unscaledTime - frameStart) * 16) % frames.Length];
+            if (expBarImage != null)
+            {
+                float t = Mathf.Clamp01((Time.unscaledTime - expBarAnimStart) / 0.36f);
+                expBarImage.fillAmount = Mathf.Lerp(expBarStart, expBarTarget, 1f - Mathf.Pow(1f - t, 3f));
+                if (t >= 1f) expBarImage = null;
+            }
         }
 
         void Acquisition(Sprite icon, string title, string subtitle)
@@ -205,6 +215,91 @@ namespace Aoqi.Runtime.UI
                 Label($"New{i}", afterStats8[i].ToString(), beforeStats8[i] == afterStats8[i] ? "#FFF4D2" : "#7CFF5B",
                     TextAlignmentOptions.Left, popup["newStatRects"][i]);
             }
+        }
+
+        public void ShowPetLevelUp(int unitId, int level, int[] beforeStats8, int[] afterStats8,
+            int newPower, int powerDelta, Action onClosed = null)
+        {
+            Begin("pet_levelup", onClosed, onClosed, true);
+            Picture("petPortraitRect", cache.GetPortrait(unitId));
+            Label("petNameRect", flow.FullUnitCatalog[unitId].Name, "#5B2B08");
+            Label("petLevelRect", $"Lv.{level}", "#5B2B08");
+            for (int i = 0; i < 8; i++)
+            {
+                Label($"Old{i}", beforeStats8[i].ToString(), "#FFF4D2", rect: popup["oldStatRects"][i]);
+                Label($"New{i}", afterStats8[i].ToString(), beforeStats8[i] == afterStats8[i] ? "#FFF4D2" : "#7CFF5B",
+                    TextAlignmentOptions.Left, popup["newStatRects"][i]);
+            }
+            var area = popup["bpAreaRect"];
+            var digitFiles = (JArray)popup["bpDigits"];
+            string text = Math.Max(0, newPower).ToString();
+            float areaX = (float)area["x"], areaY = (float)area["y"], areaW = (float)area["w"], areaH = (float)area["h"];
+            float spacing = -4f, totalW = 0f;
+            var glyphs = new Sprite[text.Length];
+            for (int i = 0; i < text.Length; i++)
+            {
+                glyphs[i] = Art((string)digitFiles[text[i] - '0']);
+                if (glyphs[i] != null) totalW += glyphs[i].rect.width;
+            }
+            totalW += spacing * Math.Max(0, text.Length - 1);
+            float scale = totalW > areaW ? areaW / Mathf.Max(1f, totalW) : 1f;
+            float x = areaX;
+            for (int i = 0; i < glyphs.Length; i++)
+            {
+                var sp = glyphs[i];
+                if (sp == null) continue;
+                float w = sp.rect.width * scale, h = sp.rect.height * scale;
+                var img = Node(content, $"BpDigit{i}", x, areaY + (areaH - h) * 0.5f, w, h).gameObject.AddComponent<Image>();
+                img.sprite = sp;
+                img.raycastTarget = false;
+                x += w + spacing * scale;
+            }
+            Label("bpDeltaRect", $"+{Math.Max(0, powerDelta)}", "#D93800", TextAlignmentOptions.Left);
+        }
+
+        public void ShowGainExp(int unitId, int level, long expGained, long nextLevelNeed,
+            float startProgress01, float endProgress01, Action onClosed = null)
+        {
+            Begin("pet_gainexp", onClosed, onClosed, false);
+            Picture("iconRect", cache.GetAvatar(unitId));
+            Label("petNameRect", flow.FullUnitCatalog[unitId].Name, "#5B2B08", TextAlignmentOptions.Left);
+            Label("petLevelRect", $"Lv.{level}", "#5B2B08");
+            Label("gainExpRect", expGained.ToString(), "#D63200", TextAlignmentOptions.Right);
+            Label("nextExpRect", nextLevelNeed <= 0 ? "已满级" : nextLevelNeed.ToString(), "#D63200", TextAlignmentOptions.Right);
+            var bar = Picture("expBarFill");
+            bar.type = Image.Type.Filled;
+            bar.fillMethod = Image.FillMethod.Horizontal;
+            expBarStart = Mathf.Clamp01(startProgress01);
+            expBarTarget = Mathf.Clamp01(endProgress01);
+            bar.fillAmount = expBarStart;
+            expBarAnimStart = Time.unscaledTime;
+            expBarImage = bar;
+        }
+
+        public void ShowUseQuantity(string title, Sprite itemIcon, string itemName, int ownedCount, int maxUseful,
+            Func<int, string> previewBuilder, Action<int> onConfirm, Action onCancel = null)
+        {
+            int limit = Math.Max(1, Math.Min(ownedCount, maxUseful));
+            int quantity = 1;
+            Begin("use_qty", () => onConfirm?.Invoke(quantity), onCancel, false);
+            Picture("iconRect", itemIcon);
+            Label("titleRect", title, "#5B2B08");
+            Label("nameRect", itemName, "#FFF3A0");
+            Label("ownRect", ownedCount.ToString(), "#FFFFFF");
+            var countLbl = Label("countRect", "1", "#FFFFFF");
+            var previewLbl = Label("previewRect", "", "#7A3408");
+            Button decBtn = null, incBtn = null;
+            void RefreshQty()
+            {
+                countLbl.text = quantity.ToString();
+                if (previewLbl != null) previewLbl.text = previewBuilder?.Invoke(quantity) ?? "";
+                if (decBtn != null) decBtn.interactable = quantity > 1;
+                if (incBtn != null) incBtn.interactable = quantity < limit;
+            }
+            decBtn = ButtonArt("btnDec", () => { if (quantity > 1) { quantity--; RefreshQty(); } }, closeOnClick: false);
+            incBtn = ButtonArt("btnInc", () => { if (quantity < limit) { quantity++; RefreshQty(); } }, closeOnClick: false);
+            ButtonArt("btnCancel", onCancel);
+            RefreshQty();
         }
 
         public void ShowHatchResult(int unitId, string talentTier, string storageText, Action onClosed = null)

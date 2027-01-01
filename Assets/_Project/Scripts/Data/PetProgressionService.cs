@@ -59,6 +59,8 @@ namespace Aoqi.Data
         public long ExpGained { get; set; }
         public int LevelBefore { get; set; }
         public int LevelAfter { get; set; }
+        public int[] BeforeStats8 { get; set; }
+        public int[] AfterStats8 { get; set; }
         public bool Evolved => BeforeUnitId != AfterUnitId;
     }
 

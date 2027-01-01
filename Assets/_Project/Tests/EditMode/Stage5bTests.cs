@@ -89,34 +89,35 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual(start, Value("Start"));
             Assert.AreEqual(count, Value("Count"));
             Assert.AreEqual(rows, Value("Rows"));
-            Assert.AreEqual(1062.4f, Size("PanelWidth"));
-            Assert.AreEqual(776f, Size("PanelHeight"));
+            Assert.AreEqual(1060f, Size("PanelWidth"));
+            Assert.AreEqual(740f, Size("PanelHeight"));
             Assert.AreEqual(112f, Size("FrameSize"));
             Assert.AreEqual(96f, Size("IconSize"));
             Assert.AreEqual(22f, Size("NameSize"));
             Assert.AreEqual(24f, Size("AmountSize"));
             Assert.AreEqual(150f, Size("CellWidth"));
 
-            float scale = Size("PanelHeight") / 485f;
+            // Baked title ends on row 145; inner cream core inset spans x=[28,1032], y=[83,593]
             float top = Position("SlotTop", 0);
             float height = Size("FrameSize") + Size("NameGap") + Size("NameHeight");
             float bottom = Position("SlotTop", count - 1) + height;
-            Assert.GreaterOrEqual(top - 128 * scale, 24f);
-            Assert.LessOrEqual(bottom, 344 * scale);
-            Assert.AreEqual((128 * scale + 24 + 344 * scale) / 2, (top + bottom) / 2, 0.001f);
+            Assert.GreaterOrEqual(top - 145f, 20f);
+            Assert.LessOrEqual(bottom, 540f);
+            Assert.AreEqual((166f + 540f) / 2f, (top + bottom) / 2f, 0.001f);
             Assert.GreaterOrEqual(Size("ConfirmTop") - bottom, 20f);
             if (pages > 1)
             {
                 Assert.GreaterOrEqual(Size("PagerTop") - bottom, 20f);
+                Assert.LessOrEqual(Size("PagerTop") + Size("PagerHeight"), 593f);
                 Assert.Less(Size("PagerTop") + Size("PagerHeight"), Size("ConfirmTop"));
             }
             for (int i = 0; i < count; i++)
             {
                 int inRow = Math.Min(6, count - i / 6 * 6);
                 float x = Position("SlotX", i) + Size("PanelWidth") / 2;
-                Assert.AreEqual(332.5f * scale + (i % 6 - (inRow - 1) / 2f) * 150, x, 0.001f);
-                Assert.GreaterOrEqual(x - 75, 29 * scale);
-                Assert.LessOrEqual(x + 75, 636 * scale);
+                Assert.AreEqual(530f + (i % 6 - (inRow - 1) / 2f) * 150, x, 0.001f);
+                Assert.GreaterOrEqual(x - 75, 28f);
+                Assert.LessOrEqual(x + 75, 1032f);
                 Assert.AreEqual(Position("SlotTop", i / 6 * 6), Position("SlotTop", i));
                 if (i >= 6) Assert.Greater(Position("SlotTop", i), top + height);
             }

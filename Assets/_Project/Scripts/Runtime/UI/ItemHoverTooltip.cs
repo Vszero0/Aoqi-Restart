@@ -29,7 +29,7 @@ namespace Aoqi.Runtime.UI
             if (tooltipBgSprite != null)
             {
                 bg.sprite = tooltipBgSprite;
-                bg.color = new Color(1f, 1f, 1f, 0.96f);
+                bg.color = Color.white;
             }
             else
             {

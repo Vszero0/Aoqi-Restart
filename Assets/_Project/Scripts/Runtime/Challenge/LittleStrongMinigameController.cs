@@ -174,7 +174,7 @@ namespace Aoqi.Runtime.UI
         {
             var game = Modal("game_bg");
             arena = Full(game, "Actors");
-            hero = CreateActor("littlestrong", Center, 648, 1);
+            hero = CreateActor("littlestrong", Center, 648, 1, 2f);
             hero.Play("idle");
             Art(game, "game_btn_leave", Leave);
             healthBar = Bar("game_blood_fill");
@@ -394,8 +394,7 @@ namespace Aoqi.Runtime.UI
             if (reward.GrantedPet)
             {
                 var get = Modal("get_bg");
-                Art(get, "get_btn_close", ReturnToMain);
-                Art(get, "get_btn_ok", () =>
+                void ShowPetPopup()
                 {
                     Dismiss();
                     string storage = reward.Pet.StorageZone == PetStorageZone.Warehouse
@@ -405,7 +404,25 @@ namespace Aoqi.Runtime.UI
                         ReturnToMain();
                         Notice("获得 Lv.10 小不！升至 30 级进化为不死星，再通关至 5 胜即可解封星力进化为星·不死星！");
                     });
-                });
+                }
+                Art(get, "get_btn_close", ShowPetPopup);
+                Art(get, "get_btn_ok", ShowPetPopup);
+                return;
+            }
+            if (reward.FruitCount > 0 || reward.GoldAmount > 0)
+            {
+                var grant = new RewardGrantResult();
+                if (reward.FruitCount > 0)
+                    grant.Granted.Add(new GrantedRewardRecord
+                    {
+                        Source = RewardEntry.Item(LittleStrongBigExpFruitItemId, reward.FruitCount, "大经验果")
+                    });
+                if (reward.GoldAmount > 0)
+                    grant.Granted.Add(new GrantedRewardRecord
+                    {
+                        Source = RewardEntry.Currency(CurrencyIds.Gold, reward.GoldAmount, "金币")
+                    });
+                hud.ShowRewardModal(grant);
                 return;
             }
             if (reward.NewWinCount == 5 && !HasLittleStrongStarSkill(Save))
@@ -459,7 +476,7 @@ namespace Aoqi.Runtime.UI
             }
         }
 
-        Actor CreateActor(string key, float x, float y, int side)
+        Actor CreateActor(string key, float x, float y, int side, float scale = 1f)
         {
             if (!animations.TryGetValue(key, out var clips))
             {
@@ -487,7 +504,7 @@ namespace Aoqi.Runtime.UI
                 }
             }
             var node = Node(arena, key, x, y, 0, 0);
-            node.localScale = new Vector3(side, 1, 1);
+            node.localScale = new Vector3(side * scale, scale, 1);
             return new Actor { View = Picture(node, null), Clips = clips };
         }
 

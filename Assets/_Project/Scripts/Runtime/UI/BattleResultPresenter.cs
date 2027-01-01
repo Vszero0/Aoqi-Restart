@@ -12,6 +12,8 @@ namespace Aoqi.Runtime
         readonly BattleResultView view;
         readonly ExternalAssetProvider assets;
         readonly BattleAudio audio;
+        readonly Action onBack;
+        readonly Queue<PetExpChange> pendingEvolutions = new();
 
         internal BattleResultPresenter(BattleResultView view, ExternalAssetProvider assets, BattleAudio audio,
             Action rematch, Action back, Action replay)
@@ -19,9 +21,23 @@ namespace Aoqi.Runtime
             this.view = view;
             this.assets = assets;
             this.audio = audio;
+            onBack = back;
             view.Rematch += rematch;
-            view.Back += back;
+            view.Back += HandleBack;
             view.Replay += replay;
+        }
+
+        void HandleBack()
+        {
+            if (pendingEvolutions.Count > 0)
+            {
+                var evo = pendingEvolutions.Dequeue();
+                view.RenderEvolution(assets.Portrait(evo.AfterUnitId, Side.A), evo.AfterName, evo.LevelAfter,
+                    evo.BeforeStats8, evo.AfterStats8);
+                audio.Play("victory");
+                return;
+            }
+            onBack?.Invoke();
         }
 
         static string FormatRewards(BattleTransitionResult result)
@@ -79,8 +95,16 @@ namespace Aoqi.Runtime
 
         internal void Show(BattleResultSummary result, BattleTransitionResult transition = null, bool canReturnToMap = false)
         {
+            pendingEvolutions.Clear();
             bool victory = result.Winner == Winner.A;
             bool campaign = transition != null;
+
+            if (victory && campaign && transition.ExpChanges != null)
+            {
+                foreach (var ch in transition.ExpChanges)
+                    if (ch != null && ch.Evolved && ch.BeforeStats8 != null && ch.AfterStats8 != null)
+                        pendingEvolutions.Enqueue(ch);
+            }
 
             // Mode 1: Campaign victory where at least one active pet is under max level -> Official GainExpPanel!
             if (victory && campaign)

@@ -130,6 +130,7 @@ namespace Aoqi.Runtime.UI
             classicPopup = stageRoot.gameObject.AddComponent<OfficialClassicPopupController>();
             classicPopup.Bind(cache, cnFont, flow, hud);
             classicPopup.OnClosed += hud.RefreshMovementLock;
+            hud.BindClassicPopup(classicPopup);
             shopPanel.Bind(stageRoot, cnFont, flow, HandleSaveChanged, () =>
                 classicPopup.ShowNotEnoughGold(() => classicPopup.ShowConfirm(
                     "挑战【王者之路】、完成主线任务或首通五王考验均可获得大量金币！\n是否立刻打开【王者之路】？",

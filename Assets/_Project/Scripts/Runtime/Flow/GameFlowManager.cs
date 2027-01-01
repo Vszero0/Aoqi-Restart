@@ -739,12 +739,15 @@ namespace Aoqi.Runtime.Flow
                         var pet = ActiveSave.FindPet(id);
                         if (pet == null || pet.StorageZone != PetStorageZone.Bag) continue;
                         int before = pet.UnitId, level = pet.Level;
+                        int[] before8 = PetStatCalculatorV1.ComputeFromSave(CultivationV1, ActiveSave, pet.InstanceId).Final;
                         service.GrantBattleExp(pet, exp);
+                        int[] after8 = PetStatCalculatorV1.ComputeFromSave(CultivationV1, ActiveSave, pet.InstanceId).Final;
                         changes.Add(new PetExpChange
                         {
                             InstanceId = pet.InstanceId, BeforeUnitId = before, AfterUnitId = pet.UnitId,
                             BeforeName = FullUnitCatalog[before].Name, AfterName = FullUnitCatalog[pet.UnitId].Name,
-                            ExpGained = exp, LevelBefore = level, LevelAfter = pet.Level
+                            ExpGained = exp, LevelBefore = level, LevelAfter = pet.Level,
+                            BeforeStats8 = before8, AfterStats8 = after8
                         });
                     }
                     result.ExpChanges = changes;

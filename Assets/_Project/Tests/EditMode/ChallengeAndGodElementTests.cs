@@ -20,16 +20,55 @@ namespace Aoqi.Tests.EditMode
         CultivationConfigs items;
 
         [Test]
-        public void ClassicPopupsLayout_HasAllSixOfficialPopupsAndChevronFrames()
+        public void ClassicPopupsLayout_HasAllOfficialPopupsAndChevronFrames()
         {
             var layout = JObject.Parse(Config("classic-popups-1to1-layout"));
             var popups = layout["popups"];
-            foreach (var key in new[] { "pet_get", "pet_egg", "pet_evolve", "pet_hatch", "no_gold", "confirm" })
+            foreach (var key in new[] { "pet_get", "pet_egg", "pet_evolve", "pet_hatch", "no_gold", "confirm", "pet_levelup", "pet_gainexp", "use_qty" })
                 Assert.IsNotNull(popups[key], key);
             Assert.AreEqual(8, popups["pet_evolve"]["oldStatRects"].Count());
             Assert.AreEqual(8, popups["pet_evolve"]["newStatRects"].Count());
+            Assert.AreEqual(8, popups["pet_levelup"]["oldStatRects"].Count());
+            Assert.AreEqual(8, popups["pet_levelup"]["newStatRects"].Count());
+            CollectionAssert.AreEqual(Enumerable.Range(0, 10).Select(i => $"levelup_bp_{i}.png"),
+                popups["pet_levelup"]["bpDigits"].Values<string>());
             CollectionAssert.AreEqual(Enumerable.Range(0, 10).Select(i => $"chevron_{i:D2}.png"),
                 layout["chevronFrames"].Values<string>());
+        }
+
+        [Test]
+        public void FruitBatchPreviewAndFeed_PredictsLevelUpEvolutionAndStopsAtCap()
+        {
+            var save = new PlayerSaveProfile { Schema = 2 };
+            var svc = new PetCultivationServiceV1(save, data, levels, items);
+            var pet = svc.AcquirePet(598, PetSourceV1.UniqueFirstClear, 10);
+            save.AddItem("6", 30); // 大经验果 (3000 exp each)
+            save.AddItem("974", 5); // 十万经验果 (100000 exp each)
+
+            // 1 big fruit at Lv.10: preview matches actual feed
+            var pv1 = svc.PreviewFruitBatch(pet, 6, 1);
+            Assert.AreEqual(3000, pv1.ExpGain);
+            Assert.Greater(pv1.MaxUsefulCount, 1);
+            Assert.AreEqual(1, svc.FeedFruitBatch(pet, 6, 1));
+            Assert.AreEqual(pv1.TargetLevel, pet.Level);
+            Assert.AreEqual(pv1.TargetUnitId, pet.UnitId);
+
+            // Feed 100k fruit to cross Lv.30 -> evolves #598 小不 to #599 不死星
+            var pvEvo = svc.PreviewFruitBatch(pet, 974, 1);
+            Assert.GreaterOrEqual(pvEvo.TargetLevel, 30);
+            Assert.AreEqual(599, pvEvo.TargetUnitId);
+            Assert.AreEqual(1, svc.FeedFruitBatch(pet, 974, 1));
+            Assert.AreEqual(599, pet.UnitId);
+            Assert.AreEqual(pvEvo.TargetLevel, pet.Level);
+
+            // Full-level fruit stops at cap and never wastes extra fruits in batch
+            save.AddItem("1197", 3);
+            var pvCap = svc.PreviewFruitBatch(pet, 1197, 3);
+            Assert.AreEqual(1, pvCap.MaxUsefulCount);
+            Assert.AreEqual(100, pvCap.TargetLevel);
+            Assert.AreEqual(1, svc.FeedFruitBatch(pet, 1197, 3));
+            Assert.AreEqual(100, pet.Level);
+            Assert.AreEqual(2, save.GetItemCount("1197"));
         }
 
         [Test]

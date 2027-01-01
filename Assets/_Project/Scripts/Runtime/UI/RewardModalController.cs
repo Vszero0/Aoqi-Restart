@@ -12,21 +12,24 @@ namespace Aoqi.Runtime.UI
 {
     internal static class RewardPagination
     {
-        // Top-left PNG coordinates, exclusive right/bottom edges. The last title
-        // outline pixel is on row 127. Keep the entire name box inside the inset.
+        // Native 1:1 1060x740 official vector panel_bg.png coordinates (Scale = 1.0f):
+        // - Top white header + X button: y = 0..71   (9.6%)
+        // - Inner cream core inset card: x = 28..1032, y = 83..593 (68.9% height, dominant focus)
+        // - Baked title "恭喜你获得以下奖励：": y = 98..145
+        // - Bottom yellow footer ("太棒了" + star): y = 593..740 (19.9%)
         public readonly struct PageLayout
         {
-            public const float Scale = 1.6f;
-            public const float PanelWidth = 664 * Scale, PanelHeight = 485 * Scale;
-            public const float SafeTop = 128 * Scale + 24f, SafeBottom = 344 * Scale;
-            public const float CenterX = (29 + 636 - 664) * Scale / 2;
+            public const float Scale = 1f;
+            public const float PanelWidth = 1060f, PanelHeight = 740f;
+            public const float SafeTop = 166f, SafeBottom = 540f;
+            public const float CenterX = 0f;
             public const float FrameSize = 112f, IconSize = 96f, CellWidth = 150f;
             public const float NameSize = 22f, AmountSize = 24f;
             public const float NameGap = 4f, NameHeight = 32f;
             public const float CardHeight = FrameSize + NameGap + NameHeight;
             public const float RowPitch = CardHeight + 14f;
-            public const float PagerTop = SafeBottom + 22f, PagerHeight = 48f;
-            public const float ConfirmTop = PanelHeight - 122f;
+            public const float PagerTop = 546f, PagerHeight = 44f;
+            public const float ConfirmTop = 626f;
             public const int Columns = 6, Capacity = Columns * 2;
 
             public readonly int PageCount, PageIndex, Start, Count, Rows;
@@ -199,12 +202,12 @@ namespace Aoqi.Runtime.UI
                 RuntimeChineseFont.ApplyCrispStyle(titleLabel, useBoldFace: true, withOutline: false, withShadow: false);
             }
 
-            // Proportional hit target aligned to the official baked top-right X button on panel_bg.png.
+            // Proportional hit target aligned to the official baked top-right X button on 1060x740 panel_bg.png.
             var closeGo = new GameObject("CloseHitBtn", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
             closeGo.transform.SetParent(officialPanelRt, false);
             var closeRt = (RectTransform)closeGo.transform;
-            closeRt.anchorMin = new Vector2(558f / 664f, 1f - 53f / 485f);
-            closeRt.anchorMax = new Vector2(635f / 664f, 1f);
+            closeRt.anchorMin = new Vector2(950f / 1060f, 1f - 56f / 740f);
+            closeRt.anchorMax = new Vector2(1033f / 1060f, 1f);
             closeRt.offsetMin = closeRt.offsetMax = Vector2.zero;
             var closeImg = closeGo.GetComponent<Image>();
             closeImg.color = new Color(1f, 1f, 1f, 0f);
@@ -229,13 +232,13 @@ namespace Aoqi.Runtime.UI
             pageLabel.raycastTarget = false;
             RuntimeChineseFont.ApplyCrispStyle(pageLabel, useBoldFace: true, withOutline: false, withShadow: false);
 
-            // Optional compact note for warehouse overflow or extra items
+            // Optional compact note for warehouse overflow or extra items (centered inside top white header bar)
             var noteGo = new GameObject("OverflowNote", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
             noteGo.transform.SetParent(officialPanelRt, false);
             var noteRt = (RectTransform)noteGo.transform;
             noteRt.anchorMin = noteRt.anchorMax = new Vector2(0.5f, 1f);
-            noteRt.anchoredPosition = new Vector2(0f, -72f * PageLayout.Scale / 2);
-            noteRt.sizeDelta = new Vector2(640f, 34f);
+            noteRt.anchoredPosition = new Vector2(0f, -36f);
+            noteRt.sizeDelta = new Vector2(680f, 34f);
             overflowNoteLbl = noteGo.GetComponent<TextMeshProUGUI>();
             overflowNoteLbl.fontSize = 20f;
             overflowNoteLbl.color = new Color32(120, 56, 12, 255);
@@ -250,8 +253,8 @@ namespace Aoqi.Runtime.UI
             var okRt = (RectTransform)okGo.transform;
             okRt.anchorMin = okRt.anchorMax = new Vector2(0.5f, 1f);
             okRt.pivot = new Vector2(0.5f, 0.5f);
-            okRt.anchoredPosition = new Vector2(0f, -PageLayout.ConfirmTop - 46f);
-            okRt.sizeDelta = new Vector2(226f, 92f);
+            okRt.anchoredPosition = new Vector2(0f, -PageLayout.ConfirmTop - 42f);
+            okRt.sizeDelta = new Vector2(208f, 84f);
             var okImg = okGo.GetComponent<Image>();
             if (okSprite != null)
             {
@@ -270,13 +273,15 @@ namespace Aoqi.Runtime.UI
 
             tooltip = new ItemHoverTooltip(officialPanelRt, assetCache);
 
+            // Keep both rotating Halo starburst AND sparkles strictly BEHIND officialPanelRt so celebration FX
+            // radiates cleanly from under the opaque panel without overlapping or bleeding onto reward items!
             var back = (RectTransform)new GameObject("Halo", typeof(RectTransform)).transform;
             back.SetParent(modalRoot.transform, false);
             back.SetSiblingIndex(officialPanelRt.GetSiblingIndex());
             sparkleLayer = (RectTransform)new GameObject("Sparkles", typeof(RectTransform)).transform;
-            sparkleLayer.SetParent(officialPanelRt, false);
+            sparkleLayer.SetParent(back, false);
             celebrationFx = modalRoot.AddComponent<OfficialCelebrationFxLayer>();
-            celebrationFx.Mount(back, sparkleLayer, Vector2.one * 1720, officialPanelRt.sizeDelta + new Vector2(160, 100));
+            celebrationFx.Mount(back, sparkleLayer, Vector2.one * 1680, officialPanelRt.sizeDelta + new Vector2(240, 180));
         }
 
         Button BuildArrow(string direction, int step)
@@ -417,7 +422,6 @@ namespace Aoqi.Runtime.UI
 
             while (slotViews.Count < layout.Count)
                 slotViews.Add(BuildSlotView(officialPanelRt, slotViews.Count));
-            if (sparkleLayer != null) sparkleLayer.SetAsLastSibling();
             for (int i = 0; i < slotViews.Count; i++)
             {
                 var slot = slotViews[i];

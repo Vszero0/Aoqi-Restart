@@ -496,10 +496,17 @@ namespace Aoqi.Runtime.UI
         {
             // The task finish animation owns its reward popup and consumes its own ESC.
             if (worldLoopHost != null && worldLoopHost.QuestOpen) return;
+            ShowRewardModal(result);
+        }
+
+        internal void ShowRewardModal(RewardGrantResult result)
+        {
             if (result != null && !result.AlreadyClaimed && result.Granted.Count > 0 && rewardModal != null)
                 rewardModal.Show(result);
             RefreshMovementLock();
         }
+
+        internal void BindClassicPopup(OfficialClassicPopupController popup) => petBagPanel?.BindClassicPopup(popup);
 
         bool CloseActivePhase2Panels()
         {
