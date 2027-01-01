@@ -148,9 +148,11 @@ namespace Aoqi.Data
         public static readonly string[] ClassicFormationIds = { "P", "M", "G", "C", "E", "H", "D", "S", "W", "Q" };
 
         [JsonProperty("activeFormationId")] public string ActiveFormationId { get; set; } = "P";
+        [JsonProperty("bossActiveFormationId")] public string BossActiveFormationId { get; set; } = "P";
         [JsonProperty("unlockedFormations", ObjectCreationHandling = ObjectCreationHandling.Replace)] public List<string> UnlockedFormations { get; set; } = new(ClassicFormationIds);
         [JsonProperty("slotPetInstanceIds")] public string[] SlotPetInstanceIds { get; set; } = new string[PlayerSaveProfile.FormationSlotCount];
         [JsonProperty("formationSlots")] public Dictionary<string, string[]> FormationSlots { get; set; } = new(StringComparer.Ordinal);
+        [JsonProperty("bossFormationSlots")] public Dictionary<string, string[]> BossFormationSlots { get; set; } = new(StringComparer.Ordinal);
         [JsonProperty("formationLevels")] public Dictionary<string, int> FormationLevels { get; set; } = new(StringComparer.Ordinal);
         [JsonProperty("activeHeroPetInstanceId")] public string ActiveHeroPetInstanceId { get; set; }
         [JsonProperty("extraTacticSlots")] public Dictionary<string, string> ExtraTacticSlots { get; set; } = new();
@@ -468,6 +470,8 @@ namespace Aoqi.Data
             }
             if (string.IsNullOrWhiteSpace(Tactics.ActiveFormationId) || !Tactics.UnlockedFormations.Contains(Tactics.ActiveFormationId))
                 Tactics.ActiveFormationId = Tactics.UnlockedFormations[0];
+            if (string.IsNullOrWhiteSpace(Tactics.BossActiveFormationId) || !Tactics.UnlockedFormations.Contains(Tactics.BossActiveFormationId))
+                Tactics.BossActiveFormationId = Tactics.UnlockedFormations[0];
             if (Tactics.SlotPetInstanceIds == null || Tactics.SlotPetInstanceIds.Length != FormationSlotCount)
             {
                 var fixedSlots = new string[FormationSlotCount];
@@ -476,6 +480,7 @@ namespace Aoqi.Data
                 Tactics.SlotPetInstanceIds = fixedSlots;
             }
             Tactics.FormationSlots ??= new Dictionary<string, string[]>(StringComparer.Ordinal);
+            Tactics.BossFormationSlots ??= new Dictionary<string, string[]>(StringComparer.Ordinal);
             if (!Tactics.FormationSlots.ContainsKey(Tactics.ActiveFormationId))
             {
                 var copy = new string[FormationSlotCount];
@@ -608,6 +613,20 @@ namespace Aoqi.Data
             }
             Tactics.FormationSlots = normalizedMap;
             Tactics.SlotPetInstanceIds = Tactics.FormationSlots[Tactics.ActiveFormationId];
+
+            var normalizedBossMap = new Dictionary<string, string[]>(StringComparer.Ordinal);
+            foreach (var kv in Tactics.BossFormationSlots)
+            {
+                if (string.IsNullOrWhiteSpace(kv.Key)) continue;
+                var fixedArr = new string[FormationSlotCount];
+                if (kv.Value != null)
+                    Array.Copy(kv.Value, fixedArr, Math.Min(kv.Value.Length, FormationSlotCount));
+                NormalizeSlots(fixedArr);
+                normalizedBossMap[kv.Key] = fixedArr;
+            }
+            if (!normalizedBossMap.ContainsKey(Tactics.BossActiveFormationId))
+                normalizedBossMap[Tactics.BossActiveFormationId] = new string[FormationSlotCount];
+            Tactics.BossFormationSlots = normalizedBossMap;
 
             // Deduplicate progression lists
             (Paperdoll ??= new()).Normalize(this);
@@ -912,38 +931,56 @@ namespace Aoqi.Data
         }
 
         // --- Tactics / Formation Operations ---
-        public string[] GetFormationSlots(string formationId = null)
+        public string GetActiveFormationId(bool bossTactics = false)
         {
             Tactics ??= new FormationSaveData();
-            Tactics.FormationSlots ??= new Dictionary<string, string[]>(StringComparer.Ordinal);
-            string fid = string.IsNullOrWhiteSpace(formationId) ? Tactics.ActiveFormationId : formationId;
+            string fid = bossTactics ? Tactics.BossActiveFormationId : Tactics.ActiveFormationId;
+            return string.IsNullOrWhiteSpace(fid) ? "P" : fid;
+        }
+
+        public string[] GetFormationSlots(string formationId = null, bool bossTactics = false)
+        {
+            Tactics ??= new FormationSaveData();
+            var map = bossTactics
+                ? (Tactics.BossFormationSlots ??= new Dictionary<string, string[]>(StringComparer.Ordinal))
+                : (Tactics.FormationSlots ??= new Dictionary<string, string[]>(StringComparer.Ordinal));
+            string activeFid = GetActiveFormationId(bossTactics);
+            string fid = string.IsNullOrWhiteSpace(formationId) ? activeFid : formationId;
             if (string.IsNullOrWhiteSpace(fid)) fid = "P";
 
-            if (!Tactics.FormationSlots.TryGetValue(fid, out var slots) || slots == null || slots.Length != FormationSlotCount)
+            if (!map.TryGetValue(fid, out var slots) || slots == null || slots.Length != FormationSlotCount)
             {
                 var fixedSlots = new string[FormationSlotCount];
                 if (slots != null)
                     Array.Copy(slots, fixedSlots, Math.Min(slots.Length, FormationSlotCount));
-                else if (string.Equals(fid, Tactics.ActiveFormationId, StringComparison.Ordinal) && Tactics.SlotPetInstanceIds != null)
+                else if (!bossTactics && string.Equals(fid, Tactics.ActiveFormationId, StringComparison.Ordinal) && Tactics.SlotPetInstanceIds != null)
                     Array.Copy(Tactics.SlotPetInstanceIds, fixedSlots, Math.Min(Tactics.SlotPetInstanceIds.Length, FormationSlotCount));
                 slots = fixedSlots;
-                Tactics.FormationSlots[fid] = slots;
+                map[fid] = slots;
             }
 
-            if (string.Equals(fid, Tactics.ActiveFormationId, StringComparison.Ordinal))
+            if (!bossTactics && string.Equals(fid, Tactics.ActiveFormationId, StringComparison.Ordinal))
                 Tactics.SlotPetInstanceIds = slots;
 
             return slots;
         }
 
-        public bool SetFormation(string formationId)
+        public bool SetFormation(string formationId, bool bossTactics = false)
         {
             if (string.IsNullOrWhiteSpace(formationId)) return false;
             if (Tactics?.UnlockedFormations == null || !Tactics.UnlockedFormations.Contains(formationId)) return false;
             // Ensure current active formation's slots are preserved before switching
-            GetFormationSlots(Tactics.ActiveFormationId);
-            Tactics.ActiveFormationId = formationId;
-            Tactics.SlotPetInstanceIds = GetFormationSlots(formationId);
+            GetFormationSlots(GetActiveFormationId(bossTactics), bossTactics);
+            if (bossTactics)
+            {
+                Tactics.BossActiveFormationId = formationId;
+                GetFormationSlots(formationId, bossTactics: true);
+            }
+            else
+            {
+                Tactics.ActiveFormationId = formationId;
+                Tactics.SlotPetInstanceIds = GetFormationSlots(formationId, bossTactics: false);
+            }
             return true;
         }
 
@@ -983,15 +1020,15 @@ namespace Aoqi.Data
             Tactics.FormationLevels[formationId] = Math.Clamp(level, FormationSaveData.MinFormationLevel, FormationSaveData.MaxFormationLevel);
         }
 
-        public bool DeployPetToSlot(string instanceId, int slotIndex, string formationId = null)
+        public bool DeployPetToSlot(string instanceId, int slotIndex, string formationId = null, bool bossTactics = false)
         {
             if (slotIndex < 0 || slotIndex >= FormationSlotCount) return false;
             var pet = FindPet(instanceId);
             if (pet == null || !IsActiveBagZone(pet.StorageZone)) return false;
 
-            var slots = GetFormationSlots(formationId);
+            var slots = GetFormationSlots(formationId, bossTactics);
             // Remove from any previous slot in this formation so one pet instance never occupies two slots
-            int prevSlot = GetDeployedSlotIndex(instanceId, formationId);
+            int prevSlot = GetDeployedSlotIndex(instanceId, formationId, bossTactics);
             if (prevSlot == slotIndex) return true;
             if (prevSlot >= 0)
             {
@@ -1003,28 +1040,28 @@ namespace Aoqi.Data
             return true;
         }
 
-        public bool SwapFormationSlots(int slotA, int slotB, string formationId = null)
+        public bool SwapFormationSlots(int slotA, int slotB, string formationId = null, bool bossTactics = false)
         {
             if (slotA < 0 || slotA >= FormationSlotCount || slotB < 0 || slotB >= FormationSlotCount || slotA == slotB)
                 return false;
-            var slots = GetFormationSlots(formationId);
+            var slots = GetFormationSlots(formationId, bossTactics);
             string tmp = slots[slotA];
             slots[slotA] = slots[slotB];
             slots[slotB] = tmp;
             return true;
         }
 
-        public void ClearFormationSlots(string formationId = null)
+        public void ClearFormationSlots(string formationId = null, bool bossTactics = false)
         {
-            var slots = GetFormationSlots(formationId);
+            var slots = GetFormationSlots(formationId, bossTactics);
             for (int i = 0; i < FormationSlotCount; i++)
                 slots[i] = null;
         }
 
-        public bool UndeploySlot(int slotIndex, string formationId = null)
+        public bool UndeploySlot(int slotIndex, string formationId = null, bool bossTactics = false)
         {
             if (slotIndex < 0 || slotIndex >= FormationSlotCount) return false;
-            var slots = GetFormationSlots(formationId);
+            var slots = GetFormationSlots(formationId, bossTactics);
             if (string.IsNullOrEmpty(slots[slotIndex])) return false;
             slots[slotIndex] = null;
             return true;
@@ -1060,13 +1097,28 @@ namespace Aoqi.Data
                     }
                 }
             }
+            if (Tactics.BossFormationSlots != null)
+            {
+                foreach (var slots in Tactics.BossFormationSlots.Values)
+                {
+                    if (slots == null) continue;
+                    for (int i = 0; i < slots.Length; i++)
+                    {
+                        if (string.Equals(slots[i], instanceId, StringComparison.Ordinal))
+                        {
+                            slots[i] = null;
+                            removed = true;
+                        }
+                    }
+                }
+            }
             return removed;
         }
 
-        public int GetDeployedSlotIndex(string instanceId, string formationId = null)
+        public int GetDeployedSlotIndex(string instanceId, string formationId = null, bool bossTactics = false)
         {
             if (string.IsNullOrEmpty(instanceId) || Tactics == null) return -1;
-            var slots = GetFormationSlots(formationId);
+            var slots = GetFormationSlots(formationId, bossTactics);
             for (int i = 0; i < slots.Length; i++)
             {
                 if (string.Equals(slots[i], instanceId, StringComparison.Ordinal))
@@ -1075,13 +1127,14 @@ namespace Aoqi.Data
             return -1;
         }
 
-        public bool IsPetDeployed(string instanceId, string formationId = null) => GetDeployedSlotIndex(instanceId, formationId) >= 0;
+        public bool IsPetDeployed(string instanceId, string formationId = null, bool bossTactics = false) =>
+            GetDeployedSlotIndex(instanceId, formationId, bossTactics) >= 0;
 
-        public List<(int SlotIndex, OwnedPetInstance Pet)> GetDeployedPets(string formationId = null)
+        public List<(int SlotIndex, OwnedPetInstance Pet)> GetDeployedPets(string formationId = null, bool bossTactics = false)
         {
             var list = new List<(int, OwnedPetInstance)>();
             if (Tactics == null) return list;
-            var slots = GetFormationSlots(formationId);
+            var slots = GetFormationSlots(formationId, bossTactics);
             for (int i = 0; i < slots.Length; i++)
             {
                 string id = slots[i];
@@ -1093,11 +1146,11 @@ namespace Aoqi.Data
             return list;
         }
 
-        public int[] GetTeamUnitIds(string formationId = null)
+        public int[] GetTeamUnitIds(string formationId = null, bool bossTactics = false)
         {
             var ids = new int[FormationSlotCount];
             if (Tactics == null) return ids;
-            var slots = GetFormationSlots(formationId);
+            var slots = GetFormationSlots(formationId, bossTactics);
             for (int i = 0; i < FormationSlotCount; i++)
             {
                 var pet = FindPet(slots[i]);

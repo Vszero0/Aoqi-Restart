@@ -132,12 +132,12 @@ namespace Aoqi.Data
         // Formation/tactics preview: a full-HP v1 team for the saved formation, exposing personal
         // power, hero increment and bonus-adjusted entry panel without running a battle.
         public static TeamV1 BuildPreviewTeamV1(PlayerSaveProfile save, UnitCatalog catalog,
-            BattleRuleSetV1 v1, string formation)
+            BattleRuleSetV1 v1, string formation, bool bossTactics = false)
         {
             var data = v1.Data;
             if (save == null || catalog == null || !data.FormationCells.ContainsKey(formation)) return null;
             var cells = data.FormationCells[formation];
-            var slots = save.GetFormationSlots(formation);
+            var slots = save.GetFormationSlots(formation, bossTactics);
             var deploy = new List<DeploymentV1>();
             for (int i = 0; i < slots.Length && i < cells.Length; i++)
             {

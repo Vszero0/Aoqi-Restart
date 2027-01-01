@@ -508,6 +508,8 @@ namespace Aoqi.Tests.EditMode
             StringAssert.Contains("TacticsDragRelay", tac);
             StringAssert.Contains("ShowNotice", tac);
             StringAssert.Contains("tab_boss_on.png", tac);
+            StringAssert.Contains("top_tab_boss_on.png", tac);
+            StringAssert.Contains("Tab_ArenaTactics", tac);
             StringAssert.Contains("badge_boss_ribbon.png", tac);
             StringAssert.Contains("GetBossBagPets", tac);
             StringAssert.Contains("Btn_SwitchNewVersion", tac);

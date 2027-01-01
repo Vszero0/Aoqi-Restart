@@ -485,5 +485,30 @@ namespace Aoqi.Tests.EditMode
             Assert.IsTrue(migrated.BossBagOrder.Contains("pet_0099"));
             Assert.AreEqual("pet_0099", migrated.GetFormationSlots("P")[2]);
         }
+
+        [Test]
+        public void BossTacticsFormationsPersistIndependentlyFromArenaTactics()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "训练师");
+            var starter = save.OwnedPets[0];
+            var ninja = save.AddPet(954, level: 30);
+
+            Assert.IsTrue(save.SetFormation("G", bossTactics: true));
+            Assert.IsTrue(save.DeployPetToSlot(ninja.InstanceId, 0, "G", bossTactics: true));
+            Assert.AreEqual("P", save.GetActiveFormationId(bossTactics: false));
+            Assert.AreEqual("G", save.GetActiveFormationId(bossTactics: true));
+            Assert.AreEqual(starter.InstanceId, save.GetFormationSlots("P", bossTactics: false)[0]);
+            Assert.AreEqual(ninja.InstanceId, save.GetFormationSlots("G", bossTactics: true)[0]);
+            Assert.IsNull(save.GetFormationSlots("G", bossTactics: false)[0]);
+
+            var reloaded = PlayerSaveProfile.FromJson(save.ToJson());
+            Assert.AreEqual("P", reloaded.GetActiveFormationId(bossTactics: false));
+            Assert.AreEqual("G", reloaded.GetActiveFormationId(bossTactics: true));
+            Assert.AreEqual(ninja.InstanceId, reloaded.GetFormationSlots("G", bossTactics: true)[0]);
+
+            // Moving to warehouse cleans up BOSS战术 deployment too
+            Assert.IsTrue(reloaded.MovePetToWarehouse(ninja.InstanceId));
+            Assert.IsNull(reloaded.GetFormationSlots("G", bossTactics: true)[0]);
+        }
     }
 }
