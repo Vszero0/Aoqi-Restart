@@ -63,7 +63,6 @@ namespace Aoqi.Runtime.UI
             public TMP_Text LevelText;
             public GameObject DeployedBadge;
             public Image SelectionBorder;
-            public GameObject VipPlaceholderObject;
         }
 
         [System.Serializable]
@@ -293,6 +292,13 @@ namespace Aoqi.Runtime.UI
                     int localIdx = i;
                     if (candidateSlots[i]?.Button != null)
                     {
+                        // Frozen panels still contain the old lock overlay on the last row.
+                        var legacyLock = candidateSlots[i].Button.transform.Find("VipPlaceholder_Optional");
+                        if (legacyLock != null)
+                        {
+                            legacyLock.gameObject.SetActive(false);
+                            Destroy(legacyLock.gameObject);
+                        }
                         candidateSlots[i].Button.onClick.AddListener(() => OnCandidateClicked(localIdx));
                         AttachDragRelay(candidateSlots[i].Button.gameObject,
                             e => BeginCandidateDrag(localIdx, e),
@@ -1199,13 +1205,7 @@ namespace Aoqi.Runtime.UI
         {
             if (isDragging || suppressClickFrame == Time.frameCount) return;
             int idx = currentPage * CandidatesPerPage + localIdx;
-            if (idx < 0 || idx >= bagCandidates.Count)
-            {
-                // Empty slot (e.g. VIP 1/2 placeholder on bottom row of Arena tab)
-                if (candidateTab == 0 && currentPage == 0 && localIdx >= 12)
-                    ShowNotice("背包基础容量为 12 只，底行 4 格为官方 VIP 扩展槽位占位。");
-                return;
-            }
+            if (idx < 0 || idx >= bagCandidates.Count) return;
 
             var flow = GameFlowManager.EnsureInstance();
             var save = flow.ActiveSave;
@@ -1519,6 +1519,7 @@ namespace Aoqi.Runtime.UI
                     if (s == null) continue;
                     int idx = currentPage * CandidatesPerPage + i;
                     bool hasPet = idx < bagCandidates.Count;
+                    if (s.Button != null) s.Button.interactable = hasPet;
                     if (hasPet)
                     {
                         var pet = bagCandidates[idx];
@@ -1542,8 +1543,6 @@ namespace Aoqi.Runtime.UI
                         if (s.DeployedBadge != null) s.DeployedBadge.SetActive(save.IsPetDeployed(pet.InstanceId, viewFid, bossTacticsMode));
                         if (s.SelectionBorder != null)
                             s.SelectionBorder.enabled = string.Equals(selectedCandidateInstanceId, pet.InstanceId, StringComparison.Ordinal);
-                        if (s.VipPlaceholderObject != null) s.VipPlaceholderObject.SetActive(false);
-                        if (s.Button != null) s.Button.interactable = true;
                     }
                     else
                     {
@@ -1553,9 +1552,6 @@ namespace Aoqi.Runtime.UI
                         if (s.LevelText != null) s.LevelText.text = "";
                         if (s.DeployedBadge != null) s.DeployedBadge.SetActive(false);
                         if (s.SelectionBorder != null) s.SelectionBorder.enabled = false;
-                        bool showVipPlaceholder = !bossMode && currentPage == 0 && i >= 12 && s.VipPlaceholderObject != null;
-                        if (s.VipPlaceholderObject != null) s.VipPlaceholderObject.SetActive(showVipPlaceholder);
-                        if (s.Button != null) s.Button.interactable = showVipPlaceholder;
                     }
                 }
             }

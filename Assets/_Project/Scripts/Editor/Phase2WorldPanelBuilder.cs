@@ -419,7 +419,7 @@ namespace Aoqi.Editor
             ui.TopModes[0].Show(true);
             ui.TopModes[1].Show(false);
             ui.Tabs = Switches("tab", 3);
-            ui.Pages = Switches("page", 5);
+            ui.Pages = Switches("page", PlayerSaveProfile.BagPageCount);
             ui.Prev = Btn(core, "btnL");
             ui.Next = Btn(core, "btnR");
             ui.Sort = Btn(core, "btnSort");
@@ -534,7 +534,7 @@ namespace Aoqi.Editor
             var list = CreateLayerGroup("ListModule", core);
             ui.NormalSlot = sprites["slot"];
             ui.SelectedSlot = sprites["selected"];
-            ui.Slots = new PetBagPanelController.Slot[12];
+            ui.Slots = new PetBagPanelController.Slot[PlayerSaveProfile.BagPageSize];
             for (int i = 0; i < ui.Slots.Length; i++)
             {
                 var ball = CreateLayerGroup("ball"+i, list);
@@ -1458,10 +1458,7 @@ namespace Aoqi.Editor
 
             var bagSlotSp = LoadTacticsSprite("bag_slot_bg.png");
             var fightBadgeSp = LoadTacticsSprite("bag_fight_badge.png");
-            var vip1Sp = LoadTacticsSprite("vip_lock_1.png");
-            var vip2Sp = LoadTacticsSprite("vip_lock_2.png");
             var fightLocal = (JObject)coreSec["bag_fight_local"];
-            var vipLocal = (JObject)coreSec["bag_vip_local"];
             var bagAttrLocal = (JObject)coreSec["bag_attr_local"];
             var slotsArr = (JArray)coreSec["bag_slots"];
             var candSlots = new TacticsPanelController.CandidateSlotRefs[slotsArr.Count];
@@ -1506,17 +1503,6 @@ namespace Aoqi.Editor
                 candSel.raycastTarget = false;
                 candSel.enabled = false;
 
-                // Official VIP 1/2 placeholder badge on bottom row (slots 12..15) when unoccupied!
-                GameObject vipObj = null;
-                if (i >= 12 && vipLocal != null)
-                {
-                    var vipSp = i < 14 ? vip1Sp : vip2Sp;
-                    var vipImg = CreateRectImage("VipPlaceholder_Optional", slotImg.rectTransform, vipSp, vipLocal);
-                    vipImg.preserveAspect = true;
-                    vipImg.raycastTarget = false;
-                    vipObj = vipImg.gameObject;
-                }
-
                 candSlots[i] = new TacticsPanelController.CandidateSlotRefs
                 {
                     Button = btn,
@@ -1526,8 +1512,7 @@ namespace Aoqi.Editor
                     ElementIconImage = elemImg,
                     LevelText = lvTxt,
                     DeployedBadge = badgeImg.gameObject,
-                    SelectionBorder = candSel,
-                    VipPlaceholderObject = vipObj
+                    SelectionBorder = candSel
                 };
             }
 

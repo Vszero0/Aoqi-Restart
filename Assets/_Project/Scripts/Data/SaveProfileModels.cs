@@ -234,9 +234,11 @@ namespace Aoqi.Data
 
         // Missing in pre-prologue saves, which already have access to the world.
         [JsonProperty("prologue_step")] public PrologueStep PrologueStep { get; set; } = PrologueStep.Completed;
-        public const int DefaultBagCapacity = 12;
-        public const int DefaultBossBagCapacity = 24;
-        public const int MaxBagCapacity = 84;
+        public const int BagPageSize = 12;
+        public const int BagPageCount = 5;
+        public const int MaxBagCapacity = BagPageSize * BagPageCount;
+        public const int DefaultBagCapacity = MaxBagCapacity;
+        public const int DefaultBossBagCapacity = MaxBagCapacity;
         public const int FormationSlotCount = 5;
 
         public static bool IsActiveBagZone(PetStorageZone zone) =>
@@ -457,8 +459,9 @@ namespace Aoqi.Data
             OwnedStarGods ??= new List<StarGodInstance>();
             ExtData ??= new Dictionary<string, string>();
 
-            BagCapacity = Math.Max(1, Math.Min(MaxBagCapacity, BagCapacity <= 0 ? DefaultBagCapacity : BagCapacity));
-            BossBagCapacity = Math.Max(1, Math.Min(MaxBagCapacity, BossBagCapacity <= 0 ? DefaultBossBagCapacity : BossBagCapacity));
+            // Older saves serialized the former 12/24 limits. Both tabs now have five full pages.
+            BagCapacity = DefaultBagCapacity;
+            BossBagCapacity = DefaultBossBagCapacity;
             if (NextPetSeq <= 0) NextPetSeq = 1;
 
             Tactics ??= new FormationSaveData();
@@ -545,14 +548,7 @@ namespace Aoqi.Data
                 if (pet != null && pet.StorageZone == PetStorageZone.Bag && seenBag.Add(pet.InstanceId))
                     validBag.Add(pet.InstanceId);
             }
-            // Enforce bag capacity overflow -> move extras to Warehouse
-            while (validBag.Count > BagCapacity)
-            {
-                string overflowId = validBag[validBag.Count - 1];
-                validBag.RemoveAt(validBag.Count - 1);
-                if (petById.TryGetValue(overflowId, out var overflowPet))
-                    overflowPet.StorageZone = PetStorageZone.Warehouse;
-            }
+            TrimOverflow(validBag, BagCapacity);
             BagOrder = validBag;
 
             // Rebuild canonical BossBagOrder matching StorageZone == BossBag
@@ -568,14 +564,32 @@ namespace Aoqi.Data
                 if (pet != null && pet.StorageZone == PetStorageZone.BossBag && seenBossBag.Add(pet.InstanceId))
                     validBossBag.Add(pet.InstanceId);
             }
-            while (validBossBag.Count > BossBagCapacity)
-            {
-                string overflowId = validBossBag[validBossBag.Count - 1];
-                validBossBag.RemoveAt(validBossBag.Count - 1);
-                if (petById.TryGetValue(overflowId, out var overflowPet))
-                    overflowPet.StorageZone = PetStorageZone.Warehouse;
-            }
+            TrimOverflow(validBossBag, BossBagCapacity);
             BossBagOrder = validBossBag;
+
+            // Legacy saves allowed up to 84. Prefer both active teams, then saved formations,
+            // keeping the original relative order of the pets that remain in the bag.
+            void TrimOverflow(List<string> order, int capacity)
+            {
+                if (order.Count <= capacity) return;
+                var active = new HashSet<string>(StringComparer.Ordinal);
+                var assigned = new HashSet<string>(StringComparer.Ordinal);
+                void Include(Dictionary<string, string[]> formations, string activeId)
+                {
+                    foreach (var entry in formations)
+                    {
+                        if (entry.Value == null) continue;
+                        assigned.UnionWith(entry.Value);
+                        if (entry.Key == activeId) active.UnionWith(entry.Value);
+                    }
+                }
+                Include(Tactics.FormationSlots, Tactics.ActiveFormationId);
+                Include(Tactics.BossFormationSlots, Tactics.BossActiveFormationId);
+                var overflow = order.OrderByDescending(active.Contains).ThenByDescending(assigned.Contains)
+                    .Skip(capacity).ToHashSet(StringComparer.Ordinal);
+                foreach (string id in overflow) petById[id].StorageZone = PetStorageZone.Warehouse;
+                order.RemoveAll(overflow.Contains);
+            }
 
             // Enforce Tactics invariant across ALL saved formations: only pets currently in Bag/BossBag can be deployed, and each pet at most once per formation
             void NormalizeSlots(string[] slots)

@@ -125,11 +125,13 @@ namespace Aoqi.Runtime.UI
         List<OwnedPetInstance> pets = new();
         OwnedPetInstance selected;
         Skill normal, super;
-        int page, mode, tab, devTab, sort, bagTab;
+        int mode, tab, devTab, sort, bagTab;
+        readonly int[] bagPages = new int[2];
+        int CurrentPage { get => bagPages[bagTab]; set => bagPages[bagTab] = value; }
         bool bound;
         string pending;
         float toastUntil;
-        const int Size = 12;
+        const int Size = PlayerSaveProfile.BagPageSize;
         Button arenaBagTabBtn, bossBagTabBtn;
         Image arenaBagTabImg, bossBagTabImg;
         Sprite tabArenaOn, tabArenaOff, tabBossOn, tabBossOff, bossRibbonSprite;
@@ -149,8 +151,8 @@ namespace Aoqi.Runtime.UI
             bound = true;
             BindCultivation();
             ui.Close.onClick.AddListener(Close);
-            ui.Prev.onClick.AddListener(() => Page(page - 1));
-            ui.Next.onClick.AddListener(() => Page(page + 1));
+            ui.Prev.onClick.AddListener(() => Page(CurrentPage - 1));
+            ui.Next.onClick.AddListener(() => Page(CurrentPage + 1));
             ui.Warehouse.onClick.AddListener(() => { Hide(); OnOpenWarehouseRequested?.Invoke(); });
             ui.Tactics.onClick.AddListener(() => { Hide(); OnOpenTacticsRequested?.Invoke(); });
             ui.Sort.onClick.AddListener(() =>
@@ -186,7 +188,7 @@ namespace Aoqi.Runtime.UI
                 int local = i;
                 ui.Slots[i].Button.onClick.AddListener(() =>
                 {
-                    int index = page * Size + local;
+                    int index = CurrentPage * Size + local;
                     if (index >= pets.Count) return;
                     selected = pets[index];
                     Refresh();
@@ -257,8 +259,7 @@ namespace Aoqi.Runtime.UI
             {
                 (arenaBagTabBtn, arenaBagTabImg) = CreateBagTabButton(tabParent, "Tab_BagArena", new Vector2(376f, -778f), new Vector2(188f, 56f), () => SwitchBagTab(0));
                 (bossBagTabBtn, bossBagTabImg) = CreateBagTabButton(tabParent, "Tab_BagBoss", new Vector2(574f, -778f), new Vector2(188f, 57f), () => SwitchBagTab(1));
-                if (ui.PageExtra != null)
-                    ui.PageExtra.rectTransform.anchoredPosition = new Vector2(778f, -785f);
+                if (ui.PageExtra != null) ui.PageExtra.gameObject.SetActive(false);
                 if (ui.Summary != null)
                 {
                     ui.Summary.rectTransform.anchoredPosition = new Vector2(972f, -766f);
@@ -328,7 +329,7 @@ namespace Aoqi.Runtime.UI
             int target = next == 1 ? 1 : 0;
             if (bagTab == target) return;
             bagTab = target;
-            Page(0);
+            Page(CurrentPage);
         }
 
         void UpdateBagTabVisuals()
@@ -359,6 +360,7 @@ namespace Aoqi.Runtime.UI
             gameObject.SetActive(true);
             mode = Mathf.Clamp(initialMode, 0, 1);
             bagTab = initialBagTab == 1 ? 1 : 0;
+            Array.Clear(bagPages, 0, bagPages.Length);
             tab = 0;
             devTab = itemPage = 0;
             Page(0);
@@ -440,7 +442,7 @@ namespace Aoqi.Runtime.UI
 
         void Page(int index)
         {
-            page = index;
+            CurrentPage = Mathf.Clamp(index, 0, PlayerSaveProfile.BagPageCount - 1);
             selected = null;
             Refresh();
         }
@@ -469,11 +471,10 @@ namespace Aoqi.Runtime.UI
             if (followSelection && selected != null)
             {
                 int index = pets.IndexOf(selected);
-                if (index >= 0) page = index / Size;
+                if (index >= 0) CurrentPage = index / Size;
             }
             int capacity = bossMode ? save.BossBagCapacity : save.BagCapacity;
-            int last = Math.Max(0, (capacity - 1) / Size);
-            page = Mathf.Clamp(page, 0, last);
+            int page = CurrentPage;
             int first = page * Size;
             var visible = pets.Skip(first).Take(Size);
             selected = visible.FirstOrDefault(p => p.InstanceId == selected?.InstanceId) ?? visible.FirstOrDefault();
@@ -483,14 +484,10 @@ namespace Aoqi.Runtime.UI
             HighlightCompanion(1, selected != null && worldPlayer && doll.ActiveMountSkinId > 0 &&
                 worldPlayer.Catalog?.V1Mounts.Exists(m => m.SkinId == doll.ActiveMountSkinId && m.Matches(selected.UnitId)) == true);
             ui.Summary.text = bossMode ? $"BOSS克星 {pets.Count} / {capacity}" : $"背包 {pets.Count} / {capacity}";
-            ui.PageExtra.text = page >= 5 ? $"{page+1}/{last+1}" : "";
             ui.Prev.interactable = page > 0;
-            ui.Next.interactable = page < last;
+            ui.Next.interactable = page < PlayerSaveProfile.BagPageCount - 1;
             for (int i = 0; i < ui.Pages.Length; i++)
-            {
                 ui.Pages[i].Show(i == page);
-                ui.Pages[i].Off.interactable = i <= last;
-            }
             for (int i = 0; i < Size; i++)
             {
                 var slot = ui.Slots[i];
@@ -522,6 +519,8 @@ namespace Aoqi.Runtime.UI
                 slot.Deployed.SetActive(save.IsPetDeployed(pet.InstanceId));
             }
             bool hasPet = selected != null;
+            if (!hasPet && ui.Empty.TryGetComponent<TMP_Text>(out var emptyText))
+                emptyText.text = pets.Count == 0 ? "背包里还没有精灵" : "本页还没有精灵";
             ui.Empty.SetActive(!hasPet);
             ui.Showcase.SetActive(hasPet);
             if (ui.ModernView != null) ui.ModernView.SetActive(hasPet);

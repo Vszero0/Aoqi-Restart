@@ -97,6 +97,55 @@ namespace Aoqi.Tests.EditMode
         }
 
         [Test]
+        public void BothBagsHaveFiveIndependentPagesIncludingOnLegacySaves()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "训练师");
+            Assert.AreEqual(12, PlayerSaveProfile.BagPageSize);
+            Assert.AreEqual(5, PlayerSaveProfile.BagPageCount);
+            Assert.AreEqual((60, 60), (save.BagCapacity, save.BossBagCapacity));
+            var old = Newtonsoft.Json.Linq.JObject.Parse(save.ToJson());
+            old["bagCapacity"] = 12;
+            old["bossBagCapacity"] = 24;
+            save = PlayerSaveProfile.FromJson(old.ToString());
+            Assert.AreEqual((60, 60), (save.BagCapacity, save.BossBagCapacity));
+
+            for (int i = 1; i < 60; i++) save.AddPet(1001);
+            Assert.AreEqual(PetStorageZone.Warehouse, save.AddPet(1001).StorageZone);
+            for (int i = 0; i < 60; i++) save.AddPet(954);
+            Assert.AreEqual(PetStorageZone.Warehouse, save.AddPet(954).StorageZone);
+            Assert.AreEqual((60, 60), (save.BagOrder.Count, save.BossBagOrder.Count));
+            Assert.True(save.DeployPetToSlot(save.BagOrder[59], 1));
+            Assert.True(save.DeployPetToSlot(save.BossBagOrder[59], 1, bossTactics: true));
+            var loaded = PlayerSaveProfile.FromJson(save.ToJson());
+            CollectionAssert.AreEqual(save.BagOrder, loaded.BagOrder);
+            CollectionAssert.AreEqual(save.BossBagOrder, loaded.BossBagOrder);
+            Assert.AreEqual(loaded.BagOrder[59], loaded.GetFormationSlots("P")[1]);
+            Assert.AreEqual(loaded.BossBagOrder[59], loaded.GetFormationSlots("P", true)[1]);
+            Assert.AreEqual(2, loaded.GetWarehousePets().Count);
+        }
+
+        [Test]
+        public void LegacyOversizedBagsKeepDeployedPetsAndStoreOnlyTheExcess()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "训练师");
+            save.BagCapacity = save.BossBagCapacity = 84;
+            for (int i = 0; i < 61; i++)
+            {
+                save.AddPet(1001);
+                save.AddPet(954);
+            }
+            string arena = save.BagOrder[61], boss = save.BossBagOrder[60];
+            save.DeployPetToSlot(arena, 1);
+            save.DeployPetToSlot(boss, 1, bossTactics: true);
+            var loaded = PlayerSaveProfile.FromJson(Newtonsoft.Json.JsonConvert.SerializeObject(save));
+            Assert.AreEqual((60, 60), (loaded.BagOrder.Count, loaded.BossBagOrder.Count));
+            Assert.AreEqual(arena, loaded.GetFormationSlots("P")[1]);
+            Assert.AreEqual(boss, loaded.GetFormationSlots("P", true)[1]);
+            Assert.AreEqual(3, loaded.GetWarehousePets().Count);
+            Assert.AreEqual(123, loaded.OwnedPets.Count);
+        }
+
+        [Test]
         public void BagCapacityOverflowRoutesNewPetsToWarehouse()
         {
             var save = PlayerSaveProfile.CreateNew(1, "小奥奇");
