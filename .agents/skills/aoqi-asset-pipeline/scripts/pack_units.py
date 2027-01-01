@@ -108,7 +108,7 @@ def ffdec_export(ffdec, swf_path, out_dir, select_ids=None, zoom=2):
     cmd = [
         "java",
         # Keep parallel FFDec exports out of the macOS Dock.
-        *(["-Dapple.awt.UIElement=true"] if sys.platform == "darwin" else []),
+        *(["-Dapple.awt.UIElement=true", "-Dapple.awt.BackgroundOnly=true"] if sys.platform == "darwin" else []),
         "-Xmx1024m", "-jar", str(ffdec),
         "-config", "useMsaaForExport=true,msaaGridForExport=4",
         "-zoom", str(zoom), "-format", "sprite:png",

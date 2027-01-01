@@ -133,11 +133,24 @@ namespace Aoqi.Tests.EditMode
             }
             Layout("axiuget", "comic2_p1", "comic2_p2", "comic2_p3", "comic2_btn_next", "comic2_btn_prev",
                 "comic2_btn_close", "bg_next_task", "btn_next_task_ok");
-            var fight = Layout("xiuertest", "bg_fight_prep", "btn_fight_prep_go", "btn_fight_prep_back", "btn_fight_prep_close");
+            var fight = Layout("xiuertest", "bg_fight_prep", "btn_fight_prep_go", "btn_fight_prep_back", "btn_fight_prep_close",
+                "bg_detail", "detail_fg_pet", "detail_skill_normal", "detail_skill_super");
+            Assert.IsNull(fight["hintTextRect"], "Custom hintTextRect should be removed from XiuErTest main panel");
+            Assert.IsNotNull(fight["xiuerHeartRect"]);
+            Assert.IsNotNull(fight["detailAttrRect"]);
+            Assert.IsNotNull(fight["detailRoleRect"]);
+            Assert.AreEqual(61, fight["detailDemo"]?["frames"]?.Count());
             CollectionAssert.AreEqual(Enumerable.Range(0, 7).Select(i => $"fight_form_{i}.png"),
                 fight["fightPrepFormations"].Select(f => (string)f["png"]));
             foreach (string rect in new[] { "fightPrepDescRect", "fightPrepBoardRect", "fightPrepRosterRect" })
                 Assert.True((int)fight[rect]["w"] > 0 && (int)fight[rect]["h"] > 0, rect);
+
+            var xiuerNormal = ClassicSkillBook.Describe(catalog[1002], false);
+            var xiuerSuper = ClassicSkillBook.Describe(catalog[1002], true);
+            Assert.AreEqual("暗刃破袭", xiuerNormal.Name);
+            Assert.AreEqual("末日天星落", xiuerSuper.Name);
+            StringAssert.DoesNotContain("MVP", xiuerNormal.LoreDescription);
+            StringAssert.DoesNotContain("沉睡", xiuerSuper.LoreDescription);
 
             var game = Layout("littlestrong", "main_bg", "main_btn_enter", "get_bg", "skill_bg", "game_bg",
                 "game_start_bg", "game_start_btn_ok", "game_blood_fill", "game_power_fill", "game_power_full",

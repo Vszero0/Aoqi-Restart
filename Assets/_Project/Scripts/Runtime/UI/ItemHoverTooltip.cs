@@ -79,16 +79,19 @@ namespace Aoqi.Runtime.UI
             Show(anchor, def.Name, $"已拥有：{owned}", details);
         }
 
-        internal void Show(RectTransform anchor, string name, string owned, string details)
+        internal void Show(RectTransform anchor, string name, string owned, string details, float width = 316f)
         {
+            float innerW = Mathf.Max(180f, width - 32f);
             tooltipNameLbl.text = name;
             tooltipOwnedLbl.text = owned;
             tooltipDescLbl.text = details;
-            float h = Mathf.Max(56, tooltipDescLbl.GetPreferredValues(details, 284, Mathf.Infinity).y + 2);
-            tooltipDescLbl.rectTransform.sizeDelta = new Vector2(284, h);
+            float h = Mathf.Max(56, tooltipDescLbl.GetPreferredValues(details, innerW, Mathf.Infinity).y + 4);
+            tooltipDescLbl.rectTransform.sizeDelta = new Vector2(innerW, h);
+            tooltipOwnedLbl.rectTransform.sizeDelta = new Vector2(innerW, 30f);
+            tooltipNameLbl.rectTransform.sizeDelta = new Vector2(innerW, 34f);
             tooltipOwnedLbl.rectTransform.anchoredPosition = new Vector2(16, h + 14);
             tooltipNameLbl.rectTransform.anchoredPosition = new Vector2(16, h + 52);
-            tooltipRt.sizeDelta = new Vector2(316, h + 94);
+            tooltipRt.sizeDelta = new Vector2(innerW + 32f, h + 94);
 
             var center = parent.InverseTransformPoint(anchor.TransformPoint(anchor.rect.center));
             var bounds = parent.rect;

@@ -1,0 +1,3 @@
+# Keep Java batch tools launched by Codex in this project in the background.
+[shell_environment_policy.set]
+JDK_JAVA_OPTIONS = "-Dapple.awt.BackgroundOnly=true"

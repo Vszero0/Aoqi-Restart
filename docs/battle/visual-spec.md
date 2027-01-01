@@ -182,3 +182,9 @@ Aoqi.Core（纯战斗数值与只读 BattleEvent[]）
            正式战斗只装载 BattleHudView（RoundRes 顶栏 + 右下播控 + Tooltip）；
            BattleDebugOverlay（文字战报 + 种子/单步/重播）仅沙盒模式挂载。
 ```
+
+## 9. 战斗结算（BattleResultPresenter / BattleResultView）
+
+- 按 Flash 的 `GainExpPanel.as` 和 `ExpCard.as` 选择页面。胜利且有未满级精灵获得经验时显示六格经验页，仅发放物品时显示物品页，其余胜利显示独立横幅。普通升级切换到第 2 帧卡面，进化先展示原头像，确认后再由 `PetGrowthView` 依次播放翻牌。动态文字读取结算记录，沙盒保留 MVP 和三项操作。
+- `ui_panels/battle_gainexp_res.swf` 提供胜利标题（80 帧，25 fps）及经验页和物品页共用的标题（14 帧，25 fps）。`common/battle_pk.swf` 提供失败标题（53 帧，24 fps）。各标题按原舞台锚点播放一次后停在末帧。胜利图集分四页，播放计时从加载完成后开始，下一场准备或退出时释放。
+- 在仓库根目录运行 `python3 .agents/skills/aoqi-flash-ui-panel/scripts/compile_battle_result_1to1.py`，由本地 Flash 原包生成 `ExternalData/packs/base/ui/battle/settlement/flash/` 下的 `panels`、`win0–3`、`lose0` 和 `exp0` 七组 PNG 与 JSON。跨机器同步整个目录。仅调整静态部件且原包未变化时，可以加 `--reuse-frames` 复用已导出的标题帧。

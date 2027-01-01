@@ -88,6 +88,7 @@ namespace Aoqi.Runtime.UI
         protected abstract void Build(RectTransform modern);
         protected abstract void Refresh();
         protected virtual void OnOpened() { }
+        protected virtual void OnDismissed() { }
         public void RefreshIfOpen() { if (IsOpen) Refresh(); }
 
         public void Open()
@@ -188,6 +189,7 @@ namespace Aoqi.Runtime.UI
             Destroy(popup.gameObject);
             popup = null;
             if (optional != null) optional.gameObject.SetActive(true);
+            OnDismissed();
         }
 
         protected RectTransform Modal(string background = null, bool black = false)

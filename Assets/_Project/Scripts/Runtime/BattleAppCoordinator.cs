@@ -313,12 +313,12 @@ namespace Aoqi.Runtime
                         () =>
                         {
                             // Capture hid the settlement root while the session stayed in Settlement.
-                            result.Show(summary, flow.LastBattleResult, canReturnToMap: !request.IsSimulatedInSandbox);
+                            result.Show(summary, flow.LastBattleResult);
                             resultView.SetVisible(true);
                         });
                     return;
                 }
-                result.Show(summary, flow.LastBattleResult, canReturnToMap: !request.IsSimulatedInSandbox);
+                result.Show(summary, flow.LastBattleResult);
             }
             else result.Show(summary);
             SetState(BattleFlowState.Settlement);
@@ -446,7 +446,6 @@ namespace Aoqi.Runtime
         {
             trialReport?.Dispose();
             hudView?.Dispose();
-            resultView?.Dispose();
         }
 
         internal void Tick(float delta)
@@ -490,7 +489,7 @@ namespace Aoqi.Runtime
                     break;
                 case BattleFlowState.Settlement:
                     stage.Tick(delta);
-                    if (trialReport == null) resultView.Tick(delta);
+                    if (trialReport == null) resultView.Tick();
                     break;
             }
             if (session.State is BattleFlowState.FormationSetup or BattleFlowState.InBattle)

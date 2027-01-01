@@ -149,6 +149,8 @@ namespace Aoqi.Runtime
         readonly List<string> roots = new();
         readonly Dictionary<string, Bundle> battleMovies = new(StringComparer.Ordinal);
         readonly Bundle shared = new();
+        readonly Bundle resultMovie = new();
+        const string ResultFolder = "ui/battle/settlement/flash/";
         readonly Dictionary<int, Bundle> units = new();
         readonly Dictionary<string, AudioClip> sounds = new();
         readonly Dictionary<Side, ActionClip> placeholders = new();
@@ -158,7 +160,7 @@ namespace Aoqi.Runtime
         internal string LoadedPacks { get; }
         internal PetProgressionConfig Progression { get; }
         internal string Error { get; private set; }
-        internal long TotalVramBytes => shared.Bytes + units.Values.Sum(bundle => bundle.Bytes)
+        internal long TotalVramBytes => shared.Bytes + resultMovie.Bytes + units.Values.Sum(bundle => bundle.Bytes)
             + battleMovies.Values.Sum(bundle => bundle.Bytes);
         internal Material SpriteMaterial { get; }
         internal Material AdditiveMaterial { get; }
@@ -345,18 +347,20 @@ namespace Aoqi.Runtime
 
         internal Sprite LoadUiSprite(string relativePath) => Loose(shared, "ui/" + relativePath);
 
-        internal ActionClip LoadUiClip(string relativeAtlasKey, string clipName = "play")
+        // Only load the result actually shown. The victory timeline spans four <=4096px pages.
+        internal ActionClip[] LoadResultMovie(string name)
         {
-            string key = "ui/" + relativeAtlasKey;
-            string cacheKey = clipName + "@" + key;
-            if (!shared.Effects.TryGetValue(cacheKey, out var cached))
+            resultMovie.Dispose();
+            var pages = new ActionClip[name == "win" ? 4 : 1];
+            for (int i = 0; i < pages.Length; i++)
             {
-                var temp = new Dictionary<string, ActionClip>();
-                LoadAtlas(shared, key, temp, compress: false);
-                temp.TryGetValue(clipName, out cached);
-                shared.Effects[cacheKey] = cached;
+                LoadAtlas(resultMovie, ResultFolder + name + i, resultMovie.Effects, compress: name != "exp");
+                if (resultMovie.Effects.Remove("play", out pages[i])) continue;
+                // An incomplete pack must not leave the banner frozen midway through the entrance.
+                resultMovie.Dispose();
+                return Array.Empty<ActionClip>();
             }
-            return cached;
+            return pages;
         }
 
         void LoadAtlas(Bundle owner, string key, Dictionary<string, ActionClip> clips, bool compress = true)
@@ -422,7 +426,7 @@ namespace Aoqi.Runtime
             if (!commonReady)
             {
                 LoadAtlas(shared, "ui/battle/hud_atlas", shared.Effects, compress: false);
-                LoadAtlas(shared, "ui/battle/settlement_atlas", shared.Effects);
+                LoadAtlas(shared, ResultFolder + "panels", shared.Effects, compress: false);
                 LoadAtlas(shared, "vfx/common/common_vfx_atlas", shared.Effects);
                 foreach (string key in new[] { "confirm", "hit", "hit_physical", "hit_magic", "crit", "block", "super", "heal", "super_heal", "victory", "defeat", "battle" })
                 {
@@ -478,6 +482,7 @@ namespace Aoqi.Runtime
 
         internal void UnloadUnusedUnits(HashSet<int> keepUnitIds)
         {
+            resultMovie.Dispose();
             ReleaseUnused(units, keepUnitIds);
             ReleaseUnused(battleMovies, MovieNames(keepUnitIds).ToHashSet(StringComparer.Ordinal));
         }
@@ -587,6 +592,7 @@ namespace Aoqi.Runtime
             units.Clear();
             foreach (var movie in battleMovies.Values) movie.Dispose();
             battleMovies.Clear();
+            resultMovie.Dispose();
             shared.Dispose();
             placeholders.Clear();
             sounds.Clear();
