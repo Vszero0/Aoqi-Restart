@@ -21,8 +21,8 @@ namespace Aoqi.Tests.EditMode
             NoFlyMaps = { "pet_hospital" },
             V1Mounts =
             {
-                new() { SkinId = 100551, LinkedUnitId = 9001, OfficialPetId = 551 },
-                new() { SkinId = 100990, OfficialPetId = 990 }
+                new() { SkinId = 100551, LinkedUnitId = 9001, OfficialPetId = 551, AutoUnlockByPet = true },
+                new() { SkinId = 100990, OfficialPetId = 990, AutoUnlockByPet = true }
             },
             QiqiForms = { new() { Id = 30001 }, new() { Id = 30002 } }
         };
@@ -369,6 +369,44 @@ namespace Aoqi.Tests.EditMode
         }
 
         [Test]
+        public void MountRequiresRosterLinkOrSeparateGrantEvenIfArtIdMatches()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "A");
+            var source = new PaperdollCatalog();
+            var mount = new PaperdollMountDef { SkinId = 100024, OfficialPetId = 24, Name = "迈克风" };
+            source.V1Mounts.Add(mount);
+            source.V1Mounts.Add(catalog.V1Mounts[0]);
+            var pet = save.AddPet(24);
+            save.CollectedUnitIds.Add(551); // The local unit for Golden Dragon is 9001.
+            Assert.AreEqual(0, PaperdollService.SyncOwnedPetMounts(save, source));
+            Assert.IsFalse(PaperdollService.TryToggleMountByPet(save, source, pet, out _));
+            Assert.IsFalse(PaperdollService.TrySetMount(save, source, mount.SkinId, out _));
+            var reward = RewardEntry.Mount(mount);
+            Assert.AreEqual(1, RewardService.GrantRewards(save, new[] { reward, reward }).Granted.Count);
+            Assert.IsTrue(PaperdollService.TrySetMount(save, source, mount.SkinId, out _));
+            Assert.AreEqual(mount.SkinId, PlayerSaveProfile.FromJson(save.ToJson()).Paperdoll.ActiveMountSkinId);
+        }
+
+        [Test]
+        public void QiqiChangeRequiresOwnershipAndUnfollowPreservesForm()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "A");
+            Assert.IsFalse(PaperdollService.TrySetQiqi(save, catalog, 30002));
+            Assert.AreEqual(30001, save.Paperdoll.ActiveQiqiId);
+            var grant = RewardEntry.Qiqi(catalog.QiqiForms[1]);
+            Assert.AreEqual("蓝翼奇奇", grant.DisplayName);
+            RewardService.GrantRewards(save, new[] { grant });
+            Assert.IsTrue(PaperdollService.TrySetQiqi(save, catalog, 30002));
+            Assert.IsTrue(save.Paperdoll.QiqiFollowing);
+            Assert.IsTrue(PaperdollService.TrySetQiqi(save, catalog, 0));
+            save = PlayerSaveProfile.FromJson(save.ToJson());
+            Assert.IsFalse(save.Paperdoll.QiqiFollowing);
+            Assert.AreEqual(30002, save.Paperdoll.ActiveQiqiId);
+            Assert.IsTrue(PaperdollService.TrySetQiqi(save, catalog, 30002));
+            Assert.IsTrue(save.Paperdoll.QiqiFollowing);
+        }
+
+        [Test]
         public void LinkedAndCollectedPetsUnlockOnceAndReleaseClearsFollow()
         {
             var save = PlayerSaveProfile.CreateNew(1, "A");
@@ -389,6 +427,28 @@ namespace Aoqi.Tests.EditMode
             save.MigrateAndNormalize();
             Assert.AreEqual("", save.Paperdoll.FollowPetInstanceId);
             Assert.IsFalse(PaperdollService.TryToggleFollowPet(save, catalog, pet.InstanceId, out _));
+        }
+
+        [Test]
+        public void InstalledCollectionHasBothStatesForEveryRideLayerAndQiqi()
+        {
+            const string root = "ExternalData/packs/base/paperdoll/";
+            const string ui = root + "ui/collections/";
+            if (!Directory.Exists(ui)) return;
+            var source = PaperdollCatalogReader.Parse(File.ReadAllText(root + "paperdoll_catalog.json"));
+            void CheckPair(string key)
+            {
+                Assert.IsTrue(File.Exists(ui + key + ".png"), key);
+                Assert.IsTrue(File.Exists(ui + key + "_locked.png"), key);
+            }
+            foreach (var mount in source.V1Mounts)
+            {
+                var skin = PaperdollCatalogReader.ParseSkinMeta(File.ReadAllText(root + "skins/" + mount.SkinKey + ".json"));
+                Assert.AreEqual(mount.SkinId, skin.Id);
+                foreach (var part in skin.Parts)
+                    if (part.Rows[6][0] != null) CheckPair(part.No);
+            }
+            foreach (var form in source.QiqiForms) CheckPair(form.Id.ToString());
         }
 
         [Test]

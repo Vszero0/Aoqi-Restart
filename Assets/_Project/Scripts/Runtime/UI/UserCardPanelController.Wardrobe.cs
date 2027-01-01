@@ -319,7 +319,7 @@ namespace Aoqi.Runtime.UI
             FitPreview(group, area);
         }
 
-        void DrawWorldPreview(Transform parent, int[] ids, Motion motion, Rect area, Color tint)
+        void DrawWorldPreview(Transform parent, int[] ids, Motion motion, Rect area, Color tint, int previewMount = 0)
         {
             var group = Node(parent, "Preview", 0, 0, 0, 0);
             var layers = new SortedDictionary<int, (PaperdollSkinMeta skin, PaperdollSkinPart part)>();
@@ -331,7 +331,10 @@ namespace Aoqi.Runtime.UI
             }
             foreach (var layer in layers.Values.Reverse())
             {
-                var sprite = ui.Store.Cell(layer.skin, layer.part, (int)motion * 2, 0, out var offset);
+                Vector3 offset;
+                var sprite = previewMount != 0 && layer.skin.Id == previewMount
+                    ? MountLayer(layer.skin, layer.part, out offset)
+                    : ui.Store.Cell(layer.skin, layer.part, (int)motion * 2, 0, out offset);
                 if (!sprite) continue;
                 var img = CreateLayer(group, layer.part.No);
                 PlaceFallbackLayer(img, sprite, offset);

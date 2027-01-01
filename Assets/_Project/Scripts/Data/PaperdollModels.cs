@@ -40,13 +40,25 @@ namespace Aoqi.Data
         public int SkinId, OfficialPetId, LinkedUnitId;
         public string SkinKey, Name;
         public bool AutoUnlockByPet;
-        public bool Matches(int id) => id > 0 && (LinkedUnitId == id || OfficialPetId == id);
+        // Official art IDs can collide with unrelated unit IDs in a local roster.
+        public int UnlockUnitId => AutoUnlockByPet ? (LinkedUnitId > 0 ? LinkedUnitId : OfficialPetId) : 0;
+        public bool Matches(int id) => id > 0 && UnlockUnitId == id;
     }
 
     public sealed class PaperdollQiqiDef
     {
         public int Id;
         public string SkinKey, Name, Desc;
+
+        // The original catalog names include online membership tiers.
+        public string DisplayName => Id switch
+        {
+            30001 => "经典奇奇",
+            30002 => "蓝翼奇奇",
+            30003 => "金翼奇奇",
+            30004 => "皇冠奇奇",
+            _ => Name
+        };
     }
 
     public sealed class PaperdollFollowPetDef

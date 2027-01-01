@@ -15,7 +15,7 @@ namespace Aoqi.Data
             var unlocked = save.Paperdoll.UnlockedMountSkinIds;
             int before = unlocked.Count;
             foreach (var mount in catalog.V1Mounts)
-                if ((ids.Contains(mount.LinkedUnitId) || ids.Contains(mount.OfficialPetId)) && !unlocked.Contains(mount.SkinId))
+                if (ids.Contains(mount.UnlockUnitId) && !unlocked.Contains(mount.SkinId))
                     unlocked.Add(mount.SkinId);
             return unlocked.Count - before;
         }
@@ -110,6 +110,17 @@ namespace Aoqi.Data
             data.ActiveMountSkinId = mountSkinId;
             if (mountSkinId != 0) data.IsFlying = false;
             reason = "";
+            return true;
+        }
+
+        public static bool TrySetQiqi(PlayerSaveProfile save, PaperdollCatalog catalog, int id)
+        {
+            var data = save.Paperdoll;
+            if (id != 0 && (!data.UnlockedQiqiIds.Contains(id) || !catalog.QiqiForms.Exists(q => q.Id == id)))
+                return false;
+            data.QiqiInitialized = true;
+            data.QiqiFollowing = id != 0;
+            if (id != 0) data.ActiveQiqiId = id;
             return true;
         }
 

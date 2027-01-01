@@ -29,7 +29,7 @@ namespace Aoqi.Runtime.UI
             public Sprite Icon;
         }
 
-        static readonly string[] TabVerticalLabels = { "信\n息", "服\n装", "坐\n骑", "伙\n伴", "称\n号", "历\n程", "背\n包" };
+        static readonly string[] TabVerticalLabels = { "信\n息", "服\n装", "称\n号", "历\n程", "背\n包" };
         static readonly string[] BagCategoryLabels = { "全部", "通用道具", "精灵养成", "精灵孵化", "农场家园" };
 
         readonly WorldPaperdollView.Pose fallbackPose = new();
@@ -40,8 +40,8 @@ namespace Aoqi.Runtime.UI
         readonly Sprite[] zdlDigits = new Sprite[10];
 
         RectTransform root, frameLayer, coreLayer, optionalLayer;
-        RectTransform actor, companionActor, drawerLayer, tabsLayer, overlayLayer, headAvatarActor;
-        Image qiqiLayer, petLayer, takeOffBtn;
+        RectTransform actor, drawerLayer, tabsLayer, overlayLayer, headAvatarActor;
+        Image takeOffBtn;
         TMP_Text stageNameText, goldText, diamondText;
 
         // Cached active skin pack & native chrome tokens
@@ -50,7 +50,6 @@ namespace Aoqi.Runtime.UI
         Sprite spFilterBar, spDropdownBg, spDropdownRowUp, spDropdownRowOver;
         Sprite spTabOff, spTabOn;
 
-        PaperdollSkinMeta qSkin, pSkin;
         PaperdollUi ui;
         WorldActionPopupController popup;
         WorldPlayerController player;
@@ -62,12 +61,11 @@ namespace Aoqi.Runtime.UI
         PaperdollSaveData Data => Save.Paperdoll;
         PaperdollCatalog Catalog => ui.Store.Catalog;
 
-        int tab;              // 0=信息, 1=服装, 2=坐骑, 3=伙伴, 4=称号, 5=历程, 6=背包
+        int tab;              // 0=信息, 1=服装, 2=称号, 3=历程, 4=背包
         BagCategory bagCat = BagCategory.All;
         string selectedBagKey = "";
         int page;
         bool usingHdSkinView;
-        Motion stageMotion = Motion.Stand;
         float elapsed, previewScale;
 
         public bool IsOpen => root && root.gameObject.activeSelf;
@@ -172,15 +170,10 @@ namespace Aoqi.Runtime.UI
             ui.Art(frameLayer, skin.Token("drawer_frame"), dr[0], dr[1], dr[2], dr[3], false, "DrawerFrame");
 
             // 02_Core_Classic: Serene HD paperdoll anchored at official avatarContainer (634, 756)
-            companionActor = Node(coreLayer, "CompanionPreview", L.AvatarAnchor[0], L.AvatarAnchor[1], 0, 0);
-            petLayer = CreateLayer(companionActor, "FollowPet");
-
             var stage = Node(coreLayer, "AvatarViewport", 0, 0, dr[0], L.NameplateRect[1]);
             stage.gameObject.AddComponent<RectMask2D>();
             actor = Node(stage, "AvatarPreview", L.AvatarAnchor[0], L.AvatarAnchor[1], 0, 0);
             for (int i = 62; i >= 0; i--) stageLayers[i] = CreateLayer(actor, $"Part_{i:D2}");
-
-            qiqiLayer = CreateLayer(companionActor, "Qiqi");
 
             // Top Gold & Diamond currency readouts — centered 0.00px between coin/diamond icon and '+' button!
             var gr = L.GoldTextRect;
@@ -247,6 +240,8 @@ namespace Aoqi.Runtime.UI
             int wantSkin = Save?.Paperdoll?.ActiveUserCardSkinId ?? 1;
             if (skin == null || (skin.SkinId != wantSkin && UserCardSkinPack.IsInstalled(ui.Store, wantSkin)))
                 RebuildSkinChrome(wantSkin);
+            if (Save != null && Catalog != null && PaperdollService.SyncOwnedPetMounts(Save, Catalog) > 0)
+                flow.SaveActive();
             root.SetAsLastSibling();
             root.gameObject.SetActive(true);
             tab = page = 0;
@@ -296,19 +291,17 @@ namespace Aoqi.Runtime.UI
         /// <summary>
         /// Composes razor-sharp 2x MSAA pure-vector `skinviews/` for the standing character (identical to official Flash
         /// AlbumAvatarProxy — 440px native vector resolution, zero upscaling blur!). Falls back seamlessly to `skins/`
-        /// when previewing V1 mounts on the 坐骑 tab or if any item lacks a skinview.
+        /// when any item lacks a skinview.
         /// </summary>
         void RefreshStageAppearance()
         {
             elapsed = 0f;
-            bool previewMount = tab == 2 && Data.ActiveMountSkinId > 0;
-            stageMotion = previewMount ? Motion.Ride : Motion.Stand;
 
             Array.Clear(svMetas, 0, svMetas.Length);
             Array.Clear(svParts, 0, svParts.Length);
             usingHdSkinView = false;
 
-            if (!previewMount && TryComposeHdSkinView(Catalog.BaseClassic.Values.Concat(Data.EquippedClothIds), svMetas, svParts))
+            if (TryComposeHdSkinView(Catalog.BaseClassic.Values.Concat(Data.EquippedClothIds), svMetas, svParts))
             {
                 usingHdSkinView = true;
                 FitHdSkinViewScale();
@@ -317,27 +310,13 @@ namespace Aoqi.Runtime.UI
             {
                 fallbackPose.Compose(ui.Store, new PaperdollSaveData
                 {
-                    EquippedClothIds = Data.EquippedClothIds,
-                    ActiveMountSkinId = previewMount ? Data.ActiveMountSkinId : 0
+                    EquippedClothIds = Data.EquippedClothIds
                 });
                 previewScale = 3.2f;
-                foreach (int id in Data.EquippedClothIds) FitFallbackSkin(id, stageMotion);
-                if (previewMount) FitFallbackSkin(Data.ActiveMountSkinId, Motion.Ride);
+                foreach (int id in Data.EquippedClothIds) FitFallbackSkin(id, Motion.Stand);
             }
 
             SyncStageMotions();
-            qSkin = tab == 3 && Data.QiqiFollowing ? ui.Store.Skin(Data.ActiveQiqiId) : null;
-            if (tab == 3)
-            {
-                var owned = Save.FindPet(Data.FollowPetInstanceId);
-                var def = owned == null ? null : Catalog.FollowPets.Find(f => f.UnitId == owned.UnitId)
-                    ?? Catalog.FollowPets.Find(f => f.OfficialPetId == owned.UnitId);
-                pSkin = def != null ? ui.Store.Skin(def.SkinId) : null;
-            }
-            else
-            {
-                pSkin = null;
-            }
             Animate();
         }
 
@@ -411,7 +390,7 @@ namespace Aoqi.Runtime.UI
         void Update()
         {
             if (!IsOpen) return;
-            if (tab == 4 && displayedTitleCount != Save.Adventure.Titles.Count) DrawPage();
+            if (tab == 2 && displayedTitleCount != Save.Adventure.Titles.Count) DrawPage();
             if (timeLabel && (displayedMinute != Save.Adventure.Minutes || displayedWins != Save.Adventure.BattleWins))
                 RefreshCounters();
             elapsed += Time.unscaledDeltaTime;
@@ -472,10 +451,10 @@ namespace Aoqi.Runtime.UI
             }
             else
             {
-                int frame = (int)(elapsed * (stageMotion == Motion.Ride ? 8 : 6));
+                int frame = (int)(elapsed * 6);
                 for (int i = 62; i >= 0; i--)
                 {
-                    var sprite = fallbackPose.Sample(i, stageMotion, false, frame, out var offset);
+                    var sprite = fallbackPose.Sample(i, Motion.Stand, false, frame, out var offset);
                     PlaceFallbackLayer(stageLayers[i], sprite, offset);
                     if (headAvatarActor && headAvatarLayers[i])
                     {
@@ -483,22 +462,6 @@ namespace Aoqi.Runtime.UI
                         PlaceFallbackLayer(headAvatarLayers[i], showInHead ? sprite : null, offset);
                     }
                 }
-            }
-
-            // Companions live on companionActor at crisp dedicated scale (independent of avatar/wing scale!)
-            if (companionActor)
-            {
-                companionActor.localScale = Vector3.one * 2.15f;
-                int step = (int)(elapsed * 8);
-                void PlaceFriend(Image img, PaperdollSkinMeta meta, float x, float y, int col)
-                {
-                    if (!img) return;
-                    if (meta == null || meta.Parts.Length == 0) { img.enabled = false; return; }
-                    var sprite = ui.Store.Cell(meta, meta.Parts[0], 0, col, out var offset);
-                    PlaceFallbackLayer(img, sprite, offset + new Vector3(x, y));
-                }
-                PlaceFriend(qiqiLayer, qSkin, 1.05f, 1.25f + 0.06f * Mathf.Sin(Time.time * 3f), step % 4);
-                PlaceFriend(petLayer, pSkin, -1.10f, -0.04f, 4 + step % 2);
             }
         }
 
@@ -595,7 +558,7 @@ namespace Aoqi.Runtime.UI
             {
                 int idx = i;
                 bool active = tab == i;
-                string key = i switch { 0 => "info", 1 => "clothes", 4 => "title", 6 => "bag", _ => null };
+                string key = i switch { 0 => "info", 1 => "clothes", 2 => "title", 4 => "bag", _ => null };
                 var native = key != null ? skin.Token($"native_{key}{(active ? 2 : 1)}") : null;
                 var img = ui.Art(tabsLayer, native ?? (active ? spTabOn : spTabOff),
                     tl.X, tl.Y0 + i * tl.PitchY, tl.W, tl.H, false, "Tab_" + i);
@@ -636,11 +599,9 @@ namespace Aoqi.Runtime.UI
             {
                 case 0: DrawInfoTab(); break;
                 case 1: DrawClothesTab(); break;
-                case 2: DrawMountsTab(); break;
-                case 3: DrawCompanionsTab(); break;
-                case 4: DrawTitles(); break;
-                case 5: DrawJourney(flow.RefreshAdventure().MaxLevel); break;
-                case 6: DrawBagTab(); break;
+                case 2: DrawTitles(); break;
+                case 3: DrawJourney(flow.RefreshAdventure().MaxLevel); break;
+                case 4: DrawBagTab(); break;
             }
         }
 
@@ -704,14 +665,12 @@ namespace Aoqi.Runtime.UI
         }
 
         void DrawOfficialSlot(float x, float y, float w, float h, string name, string sub, Sprite icon,
-            bool active, bool locked, Action onClick, int mountSkinId = 0)
+            bool active, bool locked, Action onClick)
         {
             var content = CreateSlotContent(x, y, w, h, name, active, out var bg);
             var iconRect = new Rect(14f, 10f, w - 28f, h - 58f);
             Color tint = locked ? (Color)new Color32(130, 136, 146, 215) : Color.white;
-            if (mountSkinId > 0)
-                DrawWorldPreview(content, new[] { mountSkinId }, Motion.Ride, iconRect, tint);
-            else if (icon != null)
+            if (icon != null)
             {
                 var pic = ui.Art(content, icon, iconRect.x, iconRect.y, iconRect.width, iconRect.height, true, "Thumb");
                 pic.color = tint;
@@ -758,116 +717,7 @@ namespace Aoqi.Runtime.UI
             return meta?.Parts?.Length > 0 ? ui.Store.Cell(meta, meta.Parts[0], 0, 0, out _) : null;
         }
 
-        // ==================== TAB 2: 坐骑 ====================
-        void Mount(int id)
-        {
-            if (player.TryToggleMount(id, out var msg))
-            {
-                player.RefreshAppearanceFromSave();
-                RefreshStageAppearance();
-                DrawPage();
-            }
-            else popup.Notify(msg);
-        }
-
-        void DrawMountsTab()
-        {
-            var L = skin.Layout;
-            var T = skin.Theme;
-            DrawDrawerTitle("经典坐骑", $"已解锁 {Data.UnlockedMountSkinIds.Count} / {Catalog.V1Mounts.Count}");
-
-            if (Data.ActiveMountSkinId > 0)
-            {
-                var offBtn = Node(drawerLayer, "BtnUnmount", 1602f, 224f, 152f, 40f).gameObject.AddComponent<Image>();
-                offBtn.color = T.AccentPrimary;
-                ui.Text(offBtn.transform, "解除骑乘", 0, 0, 152, 40, 19, Color.white, TextAlignmentOptions.Center, true);
-                Click(offBtn, () => Mount(0));
-            }
-            else
-            {
-                ui.Text(drawerLayer, "点击已解锁坐骑即可在大世界骑乘", 1172f, 232f, 420f, 30f, 18, T.InkSecondary, TextAlignmentOptions.Left, false);
-            }
-
-            var list = Catalog.V1Mounts
-                .OrderByDescending(m => Data.ActiveMountSkinId == m.SkinId)
-                .ThenByDescending(m => Data.UnlockedMountSkinIds.Contains(m.SkinId))
-                .ToList();
-            DrawPagination(list.Count, 12);
-            for (int i = 0; i < 12 && page * 12 + i < list.Count; i++)
-            {
-                var m = list[page * 12 + i];
-                var gr = L.GridSlots[i];
-                bool riding = Data.ActiveMountSkinId == m.SkinId;
-                bool unlocked = Data.UnlockedMountSkinIds.Contains(m.SkinId);
-                DrawOfficialSlot(gr[0], gr[1], gr[2], gr[3], m.Name,
-                    riding ? "骑乘中 · 下马" : unlocked ? "点击骑乘" : m.AutoUnlockByPet ? "收服对应精灵解锁" : "暂未获取",
-                    null, riding, !unlocked,
-                    unlocked ? () => Mount(m.SkinId) : null, mountSkinId: m.SkinId);
-            }
-        }
-
-        // ==================== TAB 3: 伙伴 (身边奇奇 + 大世界跟随精灵) ====================
-        void DrawCompanionsTab()
-        {
-            var T = skin.Theme;
-            DrawDrawerTitle("身边伙伴");
-
-            var qHit = Node(drawerLayer, "ToggleQiqi", 1560f, 144f, 206f, 38f).gameObject.AddComponent<Image>();
-            qHit.color = Color.clear;
-            ui.Art(qHit.transform, Data.QiqiFollowing ? spCheckOn : spCheckOff, 0f, 3f, 32f, 32f, true, "Box");
-            ui.Text(qHit.transform, Data.QiqiFollowing ? "奇奇跟随中" : "开启奇奇跟随",
-                40f, 0f, 164f, 38f, 20, T.InkPrimary, TextAlignmentOptions.Left, Data.QiqiFollowing);
-            Click(qHit, () =>
-            {
-                Data.QiqiInitialized = true;
-                Data.QiqiFollowing = !Data.QiqiFollowing;
-                Commit();
-            });
-
-            for (int i = 0; i < Catalog.QiqiForms.Count && i < 10; i++)
-            {
-                var q = Catalog.QiqiForms[i];
-                bool selected = Data.ActiveQiqiId == q.Id;
-                bool unlocked = Data.UnlockedQiqiIds.Contains(q.Id);
-                float x = 1170f + (i % 5) * 120f;
-                float y = 198f + (i / 5) * 122f;
-                DrawOfficialSlot(x, y, 114f, 112f, q.Name,
-                    selected ? "已选用" : unlocked ? "切换" : "未解锁",
-                    CompanionThumb(q.Id), selected, !unlocked,
-                    unlocked ? () =>
-                    {
-                        Data.ActiveQiqiId = q.Id;
-                        Data.QiqiInitialized = Data.QiqiFollowing = true;
-                        Commit();
-                    } : null);
-            }
-
-            DrawSectionHeading(460f, "大世界跟随精灵", "点击设为主角身后跟随");
-            var pets = Save.OwnedPets
-                .Where(p => p.StorageZone != PetStorageZone.Released)
-                .OrderByDescending(p => Data.FollowPetInstanceId == p.InstanceId)
-                .ThenByDescending(p => p.Level)
-                .ToList();
-            DrawPagination(pets.Count, 6);
-            if (pets.Count == 0)
-            {
-                ui.Text(drawerLayer, "暂无可跟随的精灵", 1172f, 680f, 590f, 48f, 22, T.InkSecondary, TextAlignmentOptions.Center, false);
-                return;
-            }
-            for (int i = 0; i < 6 && page * 6 + i < pets.Count; i++)
-            {
-                var p = pets[page * 6 + i];
-                bool following = Data.FollowPetInstanceId == p.InstanceId;
-                float x = 1180f + (i % 3) * 193.5f;
-                float y = 524f + (i / 3) * 196f;
-                DrawOfficialSlot(x, y, 161f, 159f, PetAssetCache.GetPetName(p),
-                    following ? $"Lv.{p.Level} · 跟随中" : $"Lv.{p.Level} · 设为跟随",
-                    cache.GetAvatar(p.UnitId), following, false,
-                    () => { if (PaperdollService.TryToggleFollowPet(Save, Catalog, p.InstanceId, out _)) Commit(); });
-            }
-        }
-
-        // ==================== TAB 6: 背包 (CROSS-SUBSYSTEM UNIFIED ITEM INSPECTION) ====================
+        // ==================== TAB 4: 背包 (CROSS-SUBSYSTEM UNIFIED ITEM INSPECTION) ====================
         Sprite ResolveBagItemIcon(string assetKey)
         {
             if (cache == null || string.IsNullOrEmpty(assetKey)) return null;

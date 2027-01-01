@@ -43,7 +43,7 @@ namespace Aoqi.Runtime.UI
             Click(hit, action);
         }
 
-        void OpenTitles() => SwitchTab(4);
+        void OpenTitles() => SwitchTab(2);
         void OpenFormation() { Close(); hud.OpenTactics(); }
         void OpenCollection() { Close(); hud.OpenPetDictionary(); }
 
@@ -244,7 +244,7 @@ namespace Aoqi.Runtime.UI
             var T = skin.Theme;
             ui.Text(drawerLayer, "收集展示", 1188, 777, 160, 48, 25, T.InkPrimary, TextAlignmentOptions.Left, true);
             ui.Text(drawerLayer, "冒险历程  〉", 1496, 777, 245, 48, 20, T.InkSecondary, TextAlignmentOptions.Right);
-            ProfileHit(drawerLayer, "Journey", 1165, 777, 585, 48, () => SwitchTab(5));
+            ProfileHit(drawerLayer, "Journey", 1165, 777, 585, 48, () => SwitchTab(3));
             Transform Entry(int index, string text, int count, int total, Action open)
             {
                 var slot = Node(drawerLayer, text, 1166 + index * 146, 831, 146, 151);
@@ -263,16 +263,16 @@ namespace Aoqi.Runtime.UI
             });
             DrawWardrobePreview(wardrobe, Catalog.BaseClassic.Values.Concat(Data.EquippedClothIds).ToArray(),
                 new Rect(12, 6, 122, 85), Color.white);
-            var mount = Entry(2, "经典坐骑", MountCount, Catalog.V1Mounts.Count, () => SwitchTab(2));
+            var mount = Entry(2, "经典坐骑", MountCount, Catalog.V1Mounts.Count, OpenMounts);
             if (Data.ActiveMountSkinId > 0)
                 DrawWorldPreview(mount, new[] { Data.ActiveMountSkinId }, Motion.Ride, new Rect(13, 9, 120, 79), Color.white);
             else ui.Art(mount, skin.Token("medal_add"), 55, 30, 36, 36);
-            var partner = Entry(3, "奇奇形态", QiqiCount, Catalog.QiqiForms.Count, () => SwitchTab(3));
+            var partner = Entry(3, "奇奇形态", QiqiCount, Catalog.QiqiForms.Count, OpenQiqi);
             ui.Art(partner, CompanionThumb(Data.ActiveQiqiId) ?? skin.Token("medal_add"), 31, 10, 84, 78);
 
             winsLabel = ui.Text(drawerLayer, "", 1242, 993, 205, 52, 21,
                 T.InkPrimary, TextAlignmentOptions.Left);
-            ProfileHit(drawerLayer, "Record", 1165, 990, 292, 62, () => SwitchTab(5));
+            ProfileHit(drawerLayer, "Record", 1165, 990, 292, 62, () => SwitchTab(3));
             titlesCount = ui.Text(drawerLayer, "", 1540, 993, 205, 52, 21,
                 T.InkPrimary, TextAlignmentOptions.Left);
             RefreshCounters();
