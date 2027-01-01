@@ -30,12 +30,29 @@ def prepare(root, specs):
     for i, y in enumerate((900, 1330, 1760)):
         start = records[i * 6]
         assert start.get("moveDeltaX") == "2751"
-        start.set("moveDeltaX", "2335")
+        start.set("moveDeltaX", "2275")
         start.set("moveDeltaY", str(y))
+    for rule in (records[24], records[30]):
+        rule.set("moveDeltaY", "2871")
     del records[18:24]
-    info("profile_card", 12, 21, 22, 25, 28, 31, 37, 253, 255, 260, 261, 263, 267, 295, 298,
-         skip_depths=(35,))
-    specs.append(("name_edit", isolate(816, [501], {501: isolate(501, [498])}), 0, 0))
+    info("profile_card", 12, 21, 31, 37, 253, 255, 260, 261, 263, 267, 295, 298)
+
+    # Keep the name plate independent so the right edge can move when editing.
+    field = isolate(315, [22, 25, 28], skip_depths=(35,))
+    for tag in sc.find_sprite(root, field).find("subTags"):
+        if not tag.get("type", "").startswith("PlaceObject"):
+            continue
+        sx, sy, x, y = {
+            "22": (1, 1.425, 0, -1413),        # field outline
+            "25": (1.15, 1.425, -79, -1413),  # label background
+            "28": (1.15, 1.15, 597, 2303),    # original label
+        }[tag.get("characterId")]
+        tag.find("matrix").attrib.update(hasScale="true", scaleX=str(sx), scaleY=str(sy),
+                                         translateX=str(x), translateY=str(y))
+    specs.append(("name_field", field, 567.8, 54.45))
+    # User card action button and outlined secondary button, without baked captions.
+    specs.append(("name_action", isolate(962, [684, 689, 32]), 200, 200))
+    specs.append(("name_cancel", isolate(72, [71]), 200, 200))
     info("zdl_mark", 305)
     # Keep the second frame's font, advances, slash and baseline.
     codes = [int(t.text) for t in root.find("./tags/item[@fontID='69']/codeTable")]
@@ -45,7 +62,6 @@ def prepare(root, specs):
         glyph.set("glyphIndex", str(codes.index(ord(ch))))
     info("zdl_current", 305, remap={305: isolate(305, [304], frame=2)})
     info("view_swap", 302)
-    info("foot_pair", 83, skip_depths=(112, 122, 142, 152))
     info("foot_book", 246, remap={246: isolate(246, [223], frame=1)})
     specs.append(("stage_profile_frame", isolate(422, [404, 408]), 0, 0))
 
@@ -91,7 +107,7 @@ def main():
     expected = {
         "profile_card": (1164, 141, 596, 911),
         "stage_profile_frame": (32, 911, 1827, 210),
-        "foot_pair": (192, 964, 273, 100),
+        "name_field": (1186, 325, 550, 57),
         "zdl_mark": (1540, 452, 151, 26),
         "zdl_current": (1540, 452, 151, 26),
     }

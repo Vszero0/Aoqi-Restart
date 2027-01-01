@@ -504,7 +504,7 @@ namespace Aoqi.Runtime.UI
         internal void HandleEscape()
         {
             if (overlayLayer) CloseOverlay();
-            else if (editingName) DrawPage();
+            else if (cancelRename != null) cancelRename();
             else Close();
         }
 
@@ -616,7 +616,7 @@ namespace Aoqi.Runtime.UI
         {
             CloseOverlay();
             RefreshHeader();
-            editingName = false;
+            cancelRename = null;
             timeLabel = titlesCount = null;
             if (takeOffBtn) takeOffBtn.gameObject.SetActive(tab == 0 || tab == 1);
             DrawTabs();
