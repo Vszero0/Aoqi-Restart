@@ -539,6 +539,36 @@ def infer_era_year(name: str, ver: str) -> int:
     return 0
 
 
+def load_picker_folders(repo: Path, hub_dir: Path) -> Tuple[List[dict], List[dict]]:
+    """Keep locally curated UI groups on refresh, independently of the bulk exporter."""
+    groups, items = [], []
+    for path in sorted((hub_dir / "ui_picker").glob("*/manifest.json")):
+        try:
+            manifest = json.loads(path.read_text(encoding="utf-8"))
+        except (ValueError, OSError) as exc:
+            print(f"[UI picker] {path}: {exc}")
+            continue
+        gid = manifest.get("groupId", "")
+        if not re.fullmatch(r"work:ui_picker_[a-z0-9_]+", gid) or not manifest.get("groupLabel"):
+            continue
+        start = len(items)
+        for i, entry in enumerate(manifest.get("items", [])):
+            fp = path.parent / entry["file"]
+            if fp.parent != path.parent or fp.suffix.lower() not in IMAGE_EXTS or not fp.is_file():
+                continue
+            w, h = image_size(fp)
+            items.append({
+                "id": f"work_pick_{gid[len('work:ui_picker_'):]}_{i}",
+                "name": fp.name, "group": gid, "layer": "ref",
+                "src": rel_from_hub(fp, hub_dir), "relPath": rel_from_repo(fp, repo),
+                "w": w, "h": h, "kb": file_kb(fp), "label": entry.get("label", fp.stem),
+            })
+        if len(items) > start:
+            groups.append({"id": gid, "label": manifest["groupLabel"], "layer": "ref",
+                           "count": len(items) - start})
+    return groups, items
+
+
 def build_index(repo: Path, local_assets: Path, external_root: Path, hub_dir: Path, skip_thumbs: bool, max_workers: int, thumb_width: int) -> dict:
     base_pack = external_root / "packs" / "base"
     meta = load_cn_metadata(repo, local_assets)
@@ -656,6 +686,7 @@ def build_index(repo: Path, local_assets: Path, external_root: Path, hub_dir: Pa
         except Exception:
             picker_meta = {}
         picker_groups = [
+            ("usercard", "usercard_showcase", "work:ui_picker_usercard", "👤 官方多版本人物面板精选 · 7套主题皮肤+迷你卡+试衣间"),
             ("getpet", "getpet_showcase", "work:ui_picker_getpet", "🎁 官方获得精灵与进化精选 · 新旧版+动态GIF"),
             ("dialog", "dialog_showcase", "work:ui_picker_dialog", "💬 官方通用弹窗与奖励汇总 · 新旧版+动态GIF"),
             ("scenes", "fiveking_scenes_showcase", "work:ui_picker_fiveking_scenes", "👑 五王经典地图与场景入口原画"),
@@ -854,6 +885,11 @@ def build_index(repo: Path, local_assets: Path, external_root: Path, hub_dir: Pa
         for gid in ui_group_meta
         if ui_group_counts[gid] > 0
     ]
+
+    # Prepend after indexing so existing items keep their selection IDs.
+    local_groups, local_items = load_picker_folders(repo, hub_dir)
+    ui_groups[:0] = local_groups
+    ui_items[:0] = local_items
 
     # 4. Scenes & Minimaps
     scene_items: List[dict] = []

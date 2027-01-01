@@ -22,9 +22,12 @@ namespace Aoqi.Runtime.World
         }
 
         readonly Dictionary<int, PaperdollSkinMeta> skins = new();
+        readonly Dictionary<int, PaperdollSkinViewMeta> skinViews = new();
+        readonly Dictionary<PaperdollSkinViewPart, PaperdollMotion> motions = new();
         readonly Dictionary<float[], Sprite> cells = new();
+        readonly Dictionary<PaperdollSkinViewPart, Sprite> svCells = new();
         readonly Dictionary<string, Texture2D> textures = new();
-        readonly Dictionary<(Texture2D, Rect, Vector2, float), Sprite> sprites = new();
+        readonly Dictionary<(Texture2D, Rect, Vector2, float, Vector4), Sprite> sprites = new();
         readonly Dictionary<string, Strip> strips = new();
         string root;
         PaperdollCatalog catalog;
@@ -41,12 +44,55 @@ namespace Aoqi.Runtime.World
             }
         }
 
+        public string ReadText(string relativePath)
+        {
+            if (Catalog == null || string.IsNullOrEmpty(relativePath)) return null;
+            string full = Path.Combine(root, relativePath);
+            return File.Exists(full) ? File.ReadAllText(full) : null;
+        }
+
         public PaperdollSkinMeta Skin(int id)
         {
             if (skins.TryGetValue(id, out var skin)) return skin;
             if (Catalog == null) return null;
             var file = Path.Combine(root, "skins", $"a{id:D6}.json");
             return skins[id] = File.Exists(file) ? PaperdollCatalogReader.ParseSkinMeta(File.ReadAllText(file)) : null;
+        }
+
+        public PaperdollSkinViewMeta SkinView(int id)
+        {
+            if (skinViews.TryGetValue(id, out var sv)) return sv;
+            if (Catalog == null) return null;
+            var file = Path.Combine(root, "skinviews", $"a{id:D6}.json");
+            return skinViews[id] = File.Exists(file) ? PaperdollCatalogReader.ParseSkinViewMeta(File.ReadAllText(file)) : null;
+        }
+
+        internal string MotionPath(PaperdollSkinViewMeta sv, PaperdollSkinViewPart part) =>
+            Path.Combine(root, "skinmotion", $"a{sv.Id:D6}_{part.No}");
+
+        internal PaperdollMotion MotionFor(PaperdollSkinViewMeta sv, PaperdollSkinViewPart part)
+        {
+            if (motions.TryGetValue(part, out var clip)) return clip;
+            string file = MotionPath(sv, part) + ".json";
+            if (!File.Exists(file)) return motions[part] = null;
+            clip = PaperdollMotion.Parse(File.ReadAllText(file));
+            if (clip.Poster != null && !File.Exists(MotionPath(sv, part) + "_pose.png")) clip.Poster = null;
+            return motions[part] = clip;
+        }
+
+        public Sprite SkinViewPart(PaperdollSkinViewMeta sv, PaperdollSkinViewPart part, out Vector2 flashOffset)
+        {
+            var pose = MotionFor(sv, part)?.Poster;
+            flashOffset = pose == null ? new Vector2(part.Ox, -part.Oy) : new Vector2(pose[0], -pose[1]) * .5f;
+            if (!svCells.TryGetValue(part, out var sprite))
+            {
+                var r = part.Rect;
+                // Keep 100 ppu so sprite.rect.size equals exact 2x HD canvas pixels (zero blur!)
+                svCells[part] = sprite = pose == null
+                    ? Slice("skinviews/" + sv.Image, new Rect(r[0], r[1], r[2], r[3]), Vector2.up, 100f)
+                    : Slice($"skinmotion/a{sv.Id:D6}_{part.No}_pose.png", pivot: Vector2.up);
+            }
+            return sprite;
         }
 
         Texture2D Texture(string path)
@@ -60,16 +106,17 @@ namespace Aoqi.Runtime.World
         }
 
         // Rect uses top-left PNG coordinates. Pivot uses Unity normalized coordinates.
-        public Sprite Slice(string path, Rect? rect = null, Vector2? pivot = null, float ppu = 100f)
+        public Sprite Slice(string path, Rect? rect = null, Vector2? pivot = null, float ppu = 100f, Vector4? border = null)
         {
             var tex = Texture(path);
             if (!tex) return null;
             Rect r = rect ?? new Rect(0, 0, tex.width, tex.height);
             r.y = tex.height - r.y - r.height;
             var anchor = pivot ?? Vector2.one * .5f;
-            var key = (tex, r, anchor, ppu);
+            var pad = border ?? Vector4.zero;
+            var key = (tex, r, anchor, ppu, pad);
             if (!sprites.TryGetValue(key, out var sprite))
-                sprites[key] = sprite = Sprite.Create(tex, r, anchor, ppu, 0, SpriteMeshType.FullRect);
+                sprites[key] = sprite = Sprite.Create(tex, r, anchor, ppu, 0, SpriteMeshType.FullRect, pad);
             return sprite;
         }
 

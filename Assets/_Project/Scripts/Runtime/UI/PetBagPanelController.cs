@@ -349,6 +349,16 @@ namespace Aoqi.Runtime.UI
             }
         }
 
+        internal void OpenForPet(OwnedPetInstance pet)
+        {
+            Open(0, pet?.StorageZone == PetStorageZone.BossBag ? 1 : 0);
+            if (!bound) return;
+            selected = pet;
+            followSelection = true;
+            try { Refresh(); }
+            finally { followSelection = false; }
+        }
+
         public void Open() => Open(0, 0);
 
         public void Open(int initialMode) => Open(initialMode, 0);
@@ -470,7 +480,7 @@ namespace Aoqi.Runtime.UI
             };
             if (followSelection && selected != null)
             {
-                int index = pets.IndexOf(selected);
+                int index = pets.FindIndex(p => p.InstanceId == selected.InstanceId);
                 if (index >= 0) CurrentPage = index / Size;
             }
             int capacity = bossMode ? save.BossBagCapacity : save.BagCapacity;

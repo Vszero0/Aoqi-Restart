@@ -10,7 +10,9 @@ namespace Aoqi.Data
         Item = 1,
         Pet = 2,
         StarGod = 3,
-        Formation = 4
+        Formation = 4,
+        Mount = 5,
+        Qiqi = 6
     }
 
     [Serializable]
@@ -33,6 +35,12 @@ namespace Aoqi.Data
 
         public static RewardEntry StarGod(int starGodConfigId, int level = 1, string displayName = "") =>
             new() { Type = RewardType.StarGod, AssetId = starGodConfigId.ToString(CultureInfo.InvariantCulture), Amount = 1, Level = level, DisplayName = displayName };
+
+        public static RewardEntry Mount(PaperdollMountDef mount) =>
+            new() { Type = RewardType.Mount, AssetId = mount.SkinId.ToString(CultureInfo.InvariantCulture), DisplayName = mount.Name };
+
+        public static RewardEntry Qiqi(PaperdollQiqiDef form) =>
+            new() { Type = RewardType.Qiqi, AssetId = form.Id.ToString(CultureInfo.InvariantCulture), DisplayName = form.DisplayName };
 
         public static RewardEntry Formation(string formationId, string displayName = "") =>
             new() { Type = RewardType.Formation, AssetId = formationId, Amount = 1, DisplayName = displayName };
@@ -146,6 +154,17 @@ namespace Aoqi.Data
                                     CreatedInstanceId = sgInstanceId
                                 });
                             }
+                            break;
+
+                        case RewardType.Mount:
+                        case RewardType.Qiqi:
+                            if (!int.TryParse(entry.AssetId, NumberStyles.None, CultureInfo.InvariantCulture, out int skinId) || skinId <= 0)
+                                break;
+                            var unlocked = entry.Type == RewardType.Mount
+                                ? profile.Paperdoll.UnlockedMountSkinIds : profile.Paperdoll.UnlockedQiqiIds;
+                            if (unlocked.Contains(skinId)) break;
+                            unlocked.Add(skinId);
+                            result.Granted.Add(new GrantedRewardRecord { Source = entry, IsNewCollection = true });
                             break;
 
                         case RewardType.Formation:

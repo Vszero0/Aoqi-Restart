@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -14,37 +15,75 @@ namespace Aoqi.Data
             var unlocked = save.Paperdoll.UnlockedMountSkinIds;
             int before = unlocked.Count;
             foreach (var mount in catalog.V1Mounts)
-                if ((ids.Contains(mount.LinkedUnitId) || ids.Contains(mount.OfficialPetId)) && !unlocked.Contains(mount.SkinId))
+                if (ids.Contains(mount.UnlockUnitId) && !unlocked.Contains(mount.SkinId))
                     unlocked.Add(mount.SkinId);
             return unlocked.Count - before;
         }
 
-        static bool Equip(PaperdollSaveData data, PaperdollCatalog catalog, int id, bool toggle)
+        public static bool RemoveBaseItems(PaperdollSaveData data, PaperdollCatalog catalog)
         {
-            var item = catalog.Items.Find(i => i.Id == id);
-            if (item == null || item.IsBase || !data.UnlockedClothIds.Contains(id)) return false;
-            var worn = data.EquippedClothIds;
-            if (toggle && worn.Remove(id)) return true;
-            worn.RemoveAll(other => catalog.Items.Find(i => i.Id == other)?.AvatarType == item.AvatarType);
-            worn.Add(id);
-            return true;
+            bool removed = false;
+            foreach (var item in catalog.Items)
+            {
+                if (!item.IsBase) continue;
+                removed |= data.EquippedClothIds.Remove(item.Id);
+                removed |= data.UnlockedClothIds.Remove(item.Id);
+            }
+            return removed;
         }
 
-        public static bool ToggleEquipCloth(PlayerSaveProfile save, PaperdollCatalog catalog, int clothId)
+        static bool Conflicts(PaperdollCatalog catalog, int a, int b, Func<int, PaperdollSkinMeta> skin)
         {
-            if (!Equip(save.Paperdoll, catalog, clothId, true)) return false;
+            if (a == b) return true;
+            // Use world layers, including hidden parts that can be absent in a static HD pose.
+            if (skin?.Invoke(a)?.Parts is { Length: > 0 } left && skin(b)?.Parts is { Length: > 0 } right)
+                return left.Any(x => right.Any(y => x.Pos == y.Pos));
+            return catalog.Items.Find(i => i.Id == a)?.AvatarType == catalog.Items.Find(i => i.Id == b)?.AvatarType;
+        }
+
+        public static bool ToggleEquipCloth(PlayerSaveProfile save, PaperdollCatalog catalog, int clothId,
+            Func<int, PaperdollSkinMeta> skin = null)
+        {
+            var data = save.Paperdoll;
+            if (!data.UnlockedClothIds.Contains(clothId) || !catalog.Items.Exists(i => i.Id == clothId && !i.IsBase))
+                return false;
+            if (!data.EquippedClothIds.Remove(clothId))
+            {
+                data.EquippedClothIds.RemoveAll(id => Conflicts(catalog, clothId, id, skin));
+                data.EquippedClothIds.Add(clothId);
+            }
             if (!HasFlyingGear(save, catalog)) save.Paperdoll.IsFlying = false;
             return true;
         }
 
-        public static bool EquipSuit(PlayerSaveProfile save, PaperdollCatalog catalog, int suitId)
+        public static bool EquipSuit(PlayerSaveProfile save, PaperdollCatalog catalog, int suitId,
+            Func<int, PaperdollSkinMeta> skin = null)
         {
-            var suit = catalog.Suits.Find(s => s.SuitId == suitId);
-            if (suit == null) return false;
-            bool changed = false;
-            foreach (int id in suit.ItemIds) changed |= Equip(save.Paperdoll, catalog, id, false);
-            if (!HasFlyingGear(save, catalog)) save.Paperdoll.IsFlying = false;
-            return changed;
+            var ids = catalog.Suits.Find(s => s.SuitId == suitId)?.ItemIds;
+            var data = save.Paperdoll;
+            if (ids == null || ids.Length == 0 || ids.All(data.EquippedClothIds.Contains)) return false;
+            // Check the whole set before touching the old outfit or changing flight state.
+            for (int i = 0; i < ids.Length; i++)
+            {
+                int id = ids[i];
+                if (!data.UnlockedClothIds.Contains(id) || !catalog.Items.Exists(x => x.Id == id && !x.IsBase))
+                    return false;
+                for (int j = 0; j < i; j++)
+                    if (Conflicts(catalog, id, ids[j], skin)) return false;
+            }
+            data.EquippedClothIds.RemoveAll(old => ids.Any(id => Conflicts(catalog, id, old, skin)));
+            data.EquippedClothIds.AddRange(ids);
+            if (!HasFlyingGear(save, catalog)) data.IsFlying = false;
+            return true;
+        }
+
+        public static bool UnequipAllClothes(PlayerSaveProfile save)
+        {
+            var data = save.Paperdoll;
+            if (data.EquippedClothIds.Count == 0 && !data.IsFlying) return false;
+            data.EquippedClothIds.Clear();
+            data.IsFlying = false;
+            return true;
         }
 
         public static bool HasFlyingGear(PlayerSaveProfile save, PaperdollCatalog catalog) =>
@@ -74,6 +113,17 @@ namespace Aoqi.Data
             return true;
         }
 
+        public static bool TrySetQiqi(PlayerSaveProfile save, PaperdollCatalog catalog, int id)
+        {
+            var data = save.Paperdoll;
+            if (id != 0 && (!data.UnlockedQiqiIds.Contains(id) || !catalog.QiqiForms.Exists(q => q.Id == id)))
+                return false;
+            data.QiqiInitialized = true;
+            data.QiqiFollowing = id != 0;
+            if (id != 0) data.ActiveQiqiId = id;
+            return true;
+        }
+
         public static bool TryToggleFollowPet(PlayerSaveProfile save, PaperdollCatalog catalog,
             string petInstanceId, out string reason)
         {
@@ -98,12 +148,23 @@ namespace Aoqi.Data
                 save.Paperdoll.ActiveMountSkinId == mount.SkinId ? 0 : mount.SkinId, out reason);
         }
 
+        public static bool TrySetUserCardSkin(PlayerSaveProfile save, int skinId, out string reason)
+        {
+            reason = "尚未解锁该形象卡皮肤。";
+            if (skinId < 1 || skinId > 7 || !save.Paperdoll.UnlockedUserCardSkinIds.Contains(skinId))
+                return false;
+            save.Paperdoll.ActiveUserCardSkinId = skinId;
+            reason = "";
+            return true;
+        }
+
         public static void UnlockAllDemoShowcase(PlayerSaveProfile save, PaperdollCatalog catalog)
         {
             var data = save.Paperdoll;
             data.UnlockedClothIds = data.UnlockedClothIds.Union(catalog.Items.Where(i => !i.IsBase).Select(i => i.Id)).ToList();
             data.UnlockedMountSkinIds = data.UnlockedMountSkinIds.Union(catalog.V1Mounts.Select(m => m.SkinId)).ToList();
             data.UnlockedQiqiIds = data.UnlockedQiqiIds.Union(catalog.QiqiForms.Select(q => q.Id)).ToList();
+            data.UnlockedUserCardSkinIds = data.UnlockedUserCardSkinIds.Union(Enumerable.Range(1, 7)).ToList();
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Aoqi.Data;
@@ -13,34 +13,72 @@ using static Aoqi.Runtime.UI.PaperdollUi;
 
 namespace Aoqi.Runtime.UI
 {
-    public sealed class UserCardPanelController : MonoBehaviour
+    // Shared Flash stage and drawer. Profile and wardrobe content live in their own partials.
+    public sealed partial class UserCardPanelController : MonoBehaviour
     {
-        readonly WorldPaperdollView.Pose pose = new();
-        readonly Image[] layers = new Image[63];
-        readonly string[] tabs = { "档案", "装扮", "坐骑", "伙伴", "背包" };
-        readonly string[] filters = { "套装", "全部", "头部", "服装", "鞋靴", "手持", "翅膀(飞)", "豪车" };
-        RectTransform root, core, controls, drawer, actor;
-        Image qiqi, pet;
-        PaperdollSkinMeta qSkin, pSkin;
+        enum BagCategory { All = 0, General = 1, Cultivation = 2, Hatch = 3, Farm = 4 }
+
+        sealed class BagItemEntry
+        {
+            public string Key;
+            public string Name;
+            public string CountLabel;
+            public BagCategory Category;
+            public string SourceSystem;
+            public string Description;
+            public Sprite Icon;
+        }
+
+        static readonly string[] TabVerticalLabels = { "信\n息", "服\n装", "称\n号", "历\n程", "背\n包" };
+        static readonly string[] BagCategoryLabels = { "全部", "通用道具", "精灵养成", "精灵孵化", "农场家园" };
+
+        readonly WorldPaperdollView.Pose fallbackPose = new();
+        readonly PaperdollSkinViewMeta[] svMetas = new PaperdollSkinViewMeta[63];
+        readonly PaperdollSkinViewPart[] svParts = new PaperdollSkinViewPart[63];
+        readonly Image[] stageLayers = new Image[63];
+        readonly Image[] headAvatarLayers = new Image[63];
+        readonly Sprite[] zdlDigits = new Sprite[10];
+
+        RectTransform root, frameLayer, coreLayer, optionalLayer;
+        RectTransform actor, drawerLayer, tabsLayer, overlayLayer, headAvatarActor;
+        Image takeOffBtn;
+        TMP_Text stageNameText, goldText, diamondText;
+
+        // Cached active skin pack & native chrome tokens
+        UserCardSkinPack skin;
+        Sprite spSlotOff, spSlotOn, spCheckOff, spCheckOn, spArrowUp, spArrowOver;
+        Sprite spFilterBar, spDropdownBg, spDropdownRowUp, spDropdownRowOver;
+        Sprite spTabOff, spTabOn;
+
         PaperdollUi ui;
         WorldActionPopupController popup;
         WorldPlayerController player;
         WorldMapController maps;
         GameFlowManager flow;
         PetAssetCache cache;
+
         PlayerSaveProfile Save => flow.ActiveSave;
         PaperdollSaveData Data => Save.Paperdoll;
         PaperdollCatalog Catalog => ui.Store.Catalog;
-        int tab, filter, page, direction;
-        bool showFriends = true;
-        Motion motion;
+
+        int tab;              // 0=信息, 1=服装, 2=称号, 3=历程, 4=背包
+        BagCategory bagCat = BagCategory.All;
+        string selectedBagKey = "";
+        int page;
+        bool usingHdSkinView;
         float elapsed, previewScale;
+
         public bool IsOpen => root && root.gameObject.activeSelf;
         public event Action OnClosed;
 
         internal void Bind(WorldActionPopupController actions, WorldPlayerController controller,
-            WorldMapController map, PetAssetCache assets)
+            WorldMapController map, PetAssetCache assets, MainHudController mainHud,
+            PetCollectionCatalog collection, OfficialQuestCatalog quests, FiveKingChainConfig trials)
         {
+            hud = mainHud;
+            collectionCatalog = collection;
+            questCatalog = quests;
+            challengeChain = trials;
             popup = actions;
             ui = actions.Ui;
             player = controller;
@@ -57,29 +95,140 @@ namespace Aoqi.Runtime.UI
             if (ui == null || root) return;
             root = Node(transform, "UserCardPanel", 0, 0, 1920, 1120);
             root.gameObject.SetActive(false);
-            var frame = Node(root, "01_Frame_Static", 0, 0, 1920, 1120);
-            core = Node(root, "02_Core_Classic", 0, 0, 1920, 1120);
-            Node(root, "03_Modern_Optional", 0, 0, 1920, 1120);
-            Sprite Skin(string key) => ui.Store.Slice("ui/usercard/" + key + ".png");
-            // The full export includes account controls, server text and a placeholder username.
-            var backdrop = ui.Store.Slice("ui/usercard/stage_bg.png", new Rect(284, 278, 1632, 952));
-            var bg = ui.Art(frame, backdrop, 0, 0, 1920, 1120);
-            bg.preserveAspect = false;
-            bg.raycastTarget = true;
-            var bar = ui.Store.Slice("ui/usercard/stage_top_bar.png", new Rect(920, 100, 790, 109));
-            ui.Art(frame, bar, 0, 0, 1920, 109).preserveAspect = false;
-            ui.Text(frame, "经典形象", 65, 22, 750, 76, 38, true);
-            Click(ui.Art(core, Skin("btn_close"), 1814, 18, 81, 71), Close);
-            ui.Box(frame, "Drawer", 875, 113, 900, 965, Pale);
-            actor = Node(core, "Preview", 450, 615, 0, 0);
-            pet = Layer("FollowPet");
-            for (int i = 62; i >= 0; i--) layers[i] = Layer($"Part_{i:D2}");
-            qiqi = Layer("Qiqi");
+            RebuildSkinChrome(Save?.Paperdoll?.ActiveUserCardSkinId ?? 1);
         }
 
-        Image Layer(string id)
+        void ClearChildren(Transform parent)
         {
-            var img = Node(actor, id, 0, 0, 0, 0).gameObject.AddComponent<Image>();
+            if (!parent) return;
+            for (int i = parent.childCount - 1; i >= 0; i--)
+            {
+                var child = parent.GetChild(i).gameObject;
+                child.SetActive(false);
+                Destroy(child);
+            }
+        }
+
+        /// <summary>
+        /// Hot-rebuilds the entire panel chrome from `ui/usercard/skins/skin_{skinId}/`.
+        /// All adapted single-player tabs, text layers, and layouts switch automatically with zero code edits.
+        /// </summary>
+        void RebuildSkinChrome(int skinId)
+        {
+            ClearStageMotions();
+            CloseOverlay();
+            ClearChildren(root);
+            Array.Clear(stageLayers, 0, stageLayers.Length);
+            Array.Clear(headAvatarLayers, 0, headAvatarLayers.Length);
+            headAvatarActor = null;
+            drawerLayer = tabsLayer = overlayLayer = null;
+
+            skin = UserCardSkinPack.Load(ui.Store, skinId);
+            var L = skin.Layout;
+            var T = skin.Theme;
+
+            // Load pure native tokens from the active skin pack (with automatic fallback to skin_1)
+            spSlotOff = skin.Token("slot_off");
+            spSlotOn = skin.Token("slot_on");
+            spCheckOff = skin.Token("checkbox_off");
+            spCheckOn = skin.Token("checkbox_on");
+            spArrowUp = skin.Token("btn_arrow_up");
+            spArrowOver = skin.Token("btn_arrow_over") ?? spArrowUp;
+            spFilterBar = skin.Token("filter_bar");
+            spDropdownBg = skin.Token("dropdown_bg", new Vector4(8, 8, 8, 8));
+            spDropdownRowUp = skin.Token("dropdown_row_up");
+            spDropdownRowOver = skin.Token("dropdown_row_over") ?? spDropdownRowUp;
+            spTabOff = skin.Token("tab_blank_off");
+            spTabOn = skin.Token("tab_blank_on");
+            for (int d = 0; d < 10; d++) zdlDigits[d] = skin.Token($"zdl_{d}");
+
+            // 3-layer subtraction hierarchy: 01_Frame_Static / 02_Core_Classic / 03_Modern_Optional
+            frameLayer = Node(root, "01_Frame_Static", 0, 0, 1920, 1120);
+            coreLayer = Node(root, "02_Core_Classic", 0, 0, 1920, 1120);
+            optionalLayer = Node(root, "03_Modern_Optional", 0, 0, 1920, 1120);
+
+            // 01_Frame_Static: Full 1920x1120 stage + official top-left "个人信息" header + nameplate capsule + currency pills + frosted drawer
+            var background = skin.SkinId == 1 ? skin.Token("stage_calm") : null;
+            var bg = ui.Art(frameLayer, background ?? skin.Token("stage_bg"), 0, 0, 1920, 1120, false, "StageBg");
+            bg.raycastTarget = true;
+
+            var hdr = L.StageTitleHeader;
+            var hdrSp = skin.Token("stage_title_header");
+            if (hdrSp != null && hdr != null && hdr.Length >= 4)
+                ui.Art(frameLayer, hdrSp, hdr[0], hdr[1], hdr[2], hdr[3], false, "StageTitleHeader");
+
+            var sf = L.StageFrame;
+            var stageFrame = skin.SkinId == 1 ? skin.Token("stage_profile_frame") : null;
+            ui.Art(frameLayer, stageFrame ?? skin.Token("stage_frame"), sf[0], sf[1], sf[2], sf[3], false, "StageFrame");
+
+            var cb = L.CurrencyBar;
+            float shift = L.Drawer[0] + L.Drawer[2] - cb[2] - cb[0];
+            var currency = Node(coreLayer, "Currency", shift, 0, 1920, 1120);
+            ui.Art(frameLayer, skin.Token("currency_bar"), cb[0] + shift, cb[1], cb[2], cb[3], false, "CurrencyBar");
+
+            var dr = L.Drawer;
+            ui.Art(frameLayer, skin.Token("drawer_frame"), dr[0], dr[1], dr[2], dr[3], false, "DrawerFrame");
+
+            // 02_Core_Classic: Serene HD paperdoll anchored at official avatarContainer (634, 756)
+            var stage = Node(coreLayer, "AvatarViewport", 0, 0, dr[0], L.NameplateRect[1]);
+            stage.gameObject.AddComponent<RectMask2D>();
+            actor = Node(stage, "AvatarPreview", L.AvatarAnchor[0], L.AvatarAnchor[1], 0, 0);
+            for (int i = 62; i >= 0; i--) stageLayers[i] = CreateLayer(actor, $"Part_{i:D2}");
+
+            // Top Gold & Diamond currency readouts — centered 0.00px between coin/diamond icon and '+' button!
+            var gr = L.GoldTextRect;
+            goldText = ui.Text(currency, "0", gr[0], gr[1], gr[2], gr[3], 23, Color.white, TextAlignmentOptions.Center, true);
+            goldText.outlineColor = T.NameplateOutline;
+            goldText.outlineWidth = 0.18f;
+
+            var dmr = L.DiamondTextRect;
+            diamondText = ui.Text(currency, "0", dmr[0], dmr[1], dmr[2], dmr[3], 23, Color.white, TextAlignmentOptions.Center, true);
+            diamondText.outlineColor = T.NameplateOutline;
+            diamondText.outlineWidth = 0.18f;
+
+            // Clickable '+' hints over official btnAdd0 / btnAdd1
+            if (L.GoldAddBtn != null && L.GoldAddBtn.Length >= 4)
+            {
+                var gAdd = Node(currency, "GoldAddHit", L.GoldAddBtn[0], L.GoldAddBtn[1], L.GoldAddBtn[2], L.GoldAddBtn[3]).gameObject.AddComponent<Image>();
+                gAdd.color = Color.clear;
+                Click(gAdd, () => popup.Notify("可通过大世界对战、主线任务与挑战奖励获得金币。"));
+            }
+            if (L.DiamondAddBtn != null && L.DiamondAddBtn.Length >= 4)
+            {
+                var dAdd = Node(currency, "DiamondAddHit", L.DiamondAddBtn[0], L.DiamondAddBtn[1], L.DiamondAddBtn[2], L.DiamondAddBtn[3]).gameObject.AddComponent<Image>();
+                dAdd.color = Color.clear;
+                Click(dAdd, () => popup.Notify("可通过图鉴收集、成就里程碑与五王挑战获得钻石。"));
+            }
+
+            var np = L.NameplateRect;
+            stageNameText = ui.Text(coreLayer, "", np[0] + 12, np[1], np[2] - 24, np[3], 22, T.InkOnNameplate);
+            stageNameText.outlineColor = T.NameplateOutline;
+            stageNameText.outlineWidth = 0.14f;
+
+            // Official Close button (top-right)
+            var cl = L.BtnClose;
+            ui.SpriteButton(coreLayer, "BtnClose", skin.Token("btn_close_up"), skin.Token("btn_close_over"),
+                cl[0], cl[1], cl[2], cl[3], Close);
+
+            // Official One-Click TakeOff button
+            var to = L.BtnTakeOff;
+            takeOffBtn = ui.SpriteButton(coreLayer, "BtnTakeOff", skin.Token("btn_takeoff_up"), skin.Token("btn_takeoff_over"),
+                to[0], to[1], to[2], to[3], HandleOneKeyTakeOff);
+
+            // 03_Modern_Optional: Official Left-Side「形象卡皮肤」Multi-Skin Switcher Entry (deletable safely in Hierarchy)
+            var sk = L.BtnSkinSwitch;
+            var skinUp = skin.Token("btn_skin_up");
+            var skinOver = skin.Token("btn_skin_over") ?? skinUp;
+            if (skinUp != null)
+            {
+                ui.SpriteButton(optionalLayer, "BtnSkinSwitch", skinUp, skinOver,
+                    sk[0], sk[1], sk[2], sk[3], OpenSkinSwitcherModal);
+            }
+        }
+
+        static Image CreateLayer(Transform parent, string id)
+        {
+            var img = Node(parent, id, 0, 0, 0, 0).gameObject.AddComponent<Image>();
             img.raycastTarget = false;
             img.enabled = false;
             return img;
@@ -88,16 +237,25 @@ namespace Aoqi.Runtime.UI
         public void Open()
         {
             EnsureBound();
+            int wantSkin = Save?.Paperdoll?.ActiveUserCardSkinId ?? 1;
+            if (skin == null || (skin.SkinId != wantSkin && UserCardSkinPack.IsInstalled(ui.Store, wantSkin)))
+                RebuildSkinChrome(wantSkin);
+            if (Save != null && Catalog != null && PaperdollService.SyncOwnedPetMounts(Save, Catalog) > 0)
+                flow.SaveActive();
             root.SetAsLastSibling();
             root.gameObject.SetActive(true);
-            tab = page = direction = 0;
-            SyncMotion();
+            tab = page = 0;
+            showCurrentPower = false;
+            CloseOverlay();
+            RefreshStageAppearance();
             DrawPage();
         }
 
         public void Close()
         {
             if (!IsOpen) return;
+            ClearStageMotions();
+            CloseOverlay();
             root.gameObject.SetActive(false);
             OnClosed?.Invoke();
         }
@@ -106,57 +264,125 @@ namespace Aoqi.Runtime.UI
         {
             flow.SaveActive();
             player.RefreshAppearanceFromSave();
-            SyncMotion();
+            RefreshStageAppearance();
             DrawPage();
         }
 
-        void SyncMotion() => Preview(Data.IsFlying ? Motion.Fly : Data.ActiveMountSkinId > 0 ? Motion.Ride : Motion.Stand);
-
-        void Preview(Motion next)
+        void RefreshHeader()
         {
-            motion = next;
-            elapsed = 0;
-            int mount = Data.ActiveMountSkinId;
-            if (mount == 0) mount = Data.UnlockedMountSkinIds.FirstOrDefault();
-            if (mount == 0) mount = Catalog.V1Mounts[0].SkinId;
-            pose.Compose(ui.Store, new PaperdollSaveData
+            if (goldText) goldText.text = $"{Save.Gold:N0}";
+            if (diamondText) diamondText.text = $"{Save.GetCurrency(CurrencyIds.Diamond):N0}";
+            if (stageNameText) stageNameText.text = Save.PlayerName;
+        }
+
+        void HandleOneKeyTakeOff()
+        {
+            if (PaperdollService.UnequipAllClothes(Save))
             {
-                EquippedClothIds = Data.EquippedClothIds,
-                ActiveMountSkinId = motion == Motion.Ride ? mount : 0
-            });
-            // Fit both directions and all frames once, so wide wings and mounts never resize mid-loop.
-            previewScale = 3.6f;
-            foreach (int id in Data.EquippedClothIds) FitSkin(id);
-            if (motion == Motion.Ride) FitSkin(mount);
-            qSkin = showFriends && Data.QiqiFollowing ? ui.Store.Skin(Data.ActiveQiqiId) : null;
-            var owned = Save.FindPet(Data.FollowPetInstanceId);
-            var def = owned == null ? null : Catalog.FollowPets.Find(f => f.UnitId == owned.UnitId)
-                ?? Catalog.FollowPets.Find(f => f.OfficialPetId == owned.UnitId);
-            pSkin = showFriends && def != null ? ui.Store.Skin(def.SkinId) : null;
-            DrawControls();
+                popup.Notify("已一键脱下当前装扮。");
+                Commit();
+            }
+            else
+            {
+                popup.Notify("当前已是素体状态。");
+            }
+        }
+
+        /// <summary>
+        /// Composes razor-sharp 2x MSAA pure-vector `skinviews/` for the standing character (identical to official Flash
+        /// AlbumAvatarProxy — 440px native vector resolution, zero upscaling blur!). Falls back seamlessly to `skins/`
+        /// when any item lacks a skinview.
+        /// </summary>
+        void RefreshStageAppearance()
+        {
+            elapsed = 0f;
+
+            Array.Clear(svMetas, 0, svMetas.Length);
+            Array.Clear(svParts, 0, svParts.Length);
+            usingHdSkinView = false;
+
+            if (TryComposeHdSkinView(Catalog.BaseClassic.Values.Concat(Data.EquippedClothIds), svMetas, svParts))
+            {
+                usingHdSkinView = true;
+                FitHdSkinViewScale();
+            }
+            else
+            {
+                fallbackPose.Compose(ui.Store, new PaperdollSaveData
+                {
+                    EquippedClothIds = Data.EquippedClothIds
+                });
+                previewScale = 3.2f;
+                foreach (int id in Data.EquippedClothIds) FitFallbackSkin(id, Motion.Stand);
+            }
+
+            SyncStageMotions();
             Animate();
         }
 
-        void FitSkin(int id)
+        bool TryComposeHdSkinView(IEnumerable<int> ids, PaperdollSkinViewMeta[] metas, PaperdollSkinViewPart[] parts)
         {
-            var skin = ui.Store.Skin(id);
-            if (skin == null) return;
-            float invScale = 1f / Mathf.Max(1, skin.Scale);
-            foreach (var part in skin.Parts)
-            for (int side = 0; side < 2; side++)
+            foreach (int id in ids)
             {
-                int row = (int)motion * 2 + side;
-                if (row >= part.Rows.Length) row = part.Rows.Length == 1 ? 0 : side;
+                if (id == 2) continue; // World shadow
+                var sv = ui.Store.SkinView(id);
+                if (sv?.Parts == null || sv.Parts.Length == 0) return false;
+                foreach (var p in sv.Parts)
+                {
+                    metas[p.Pos] = sv;
+                    parts[p.Pos] = p;
+                }
+            }
+            return true;
+        }
+
+        void FitHdSkinViewScale()
+        {
+            // Native 1.0f = exact 1:1 2x vector pixels (~440px tall, matching official screenshot!).
+            // Never upscale > 1.0f (zero blur); only scale down gently if giant wings/mecha exceed stage bounds.
+            previewScale = 1.0f;
+            float ax = skin.Layout.AvatarAnchor[0], ay = skin.Layout.AvatarAnchor[1];
+            float maxLeft = ax - 150f;    // Leave room for left "形象卡皮肤" button
+            float maxRight = 1095f - ax;  // Clear of right frosted drawer (x=1138)
+            float maxUp = ay - 108f;      // Clear of top currency bar
+            float maxDown = 892f - ay;    // Clear of bottom blue nameplate capsule (y=911)
+
+            for (int pos = 0; pos < 63; pos++)
+            {
+                var p = svParts[pos];
+                if (p == null) continue;
+                var poster = ui.Store.MotionFor(svMetas[pos], p)?.Poster;
+                float x0 = poster == null ? p.Ox * 2f : poster[0];
+                float y0 = poster == null ? p.Oy * 2f : poster[1];
+                float x1 = x0 + (poster == null ? p.Rect[2] : poster[2]);
+                float y1 = y0 + (poster == null ? p.Rect[3] : poster[3]);
+                if (x0 < -1f) previewScale = Mathf.Min(previewScale, maxLeft / -x0);
+                if (x1 > 1f) previewScale = Mathf.Min(previewScale, maxRight / x1);
+                if (y0 < -1f) previewScale = Mathf.Min(previewScale, maxUp / -y0);
+                if (y1 > 1f) previewScale = Mathf.Min(previewScale, maxDown / y1);
+            }
+            previewScale = Mathf.Clamp(previewScale, 0.55f, 1.0f);
+        }
+
+        void FitFallbackSkin(int id, Motion m)
+        {
+            var s = ui.Store.Skin(id);
+            if (s == null) return;
+            float invScale = 1f / Mathf.Max(1, s.Scale);
+            foreach (var part in s.Parts)
+            {
+                int row = (int)m * 2;
+                if (row >= part.Rows.Length) row = 0;
                 foreach (var cell in part.Rows[row])
                 {
                     if (cell == null) continue;
                     float w1x = cell[2] * invScale;
                     float h1x = cell[3] * invScale;
                     float halfWidth = Mathf.Max(-cell[4], cell[4] + w1x);
-                    float height = -cell[5] + (motion == Motion.Fly ? 27 : 0);
-                    previewScale = Mathf.Min(previewScale, 415 / Mathf.Max(1, halfWidth));
-                    previewScale = Mathf.Min(previewScale, 500 / Mathf.Max(1, height));
-                    previewScale = Mathf.Min(previewScale, 150 / Mathf.Max(1, cell[5] + h1x));
+                    float height = -cell[5];
+                    previewScale = Mathf.Min(previewScale, 390f / Mathf.Max(1f, halfWidth));
+                    previewScale = Mathf.Min(previewScale, 540f / Mathf.Max(1f, height));
+                    previewScale = Mathf.Min(previewScale, 150f / Mathf.Max(1f, cell[5] + h1x));
                 }
             }
         }
@@ -164,291 +390,541 @@ namespace Aoqi.Runtime.UI
         void Update()
         {
             if (!IsOpen) return;
+            if (tab == 2 && displayedTitleCount != Save.Adventure.Titles.Count) DrawPage();
+            if (timeLabel && (displayedMinute != Save.Adventure.Minutes || displayedWins != Save.Adventure.BattleWins))
+                RefreshCounters();
             elapsed += Time.unscaledDeltaTime;
             Animate();
         }
 
-        static void Place(Image img, Sprite sprite, Vector3 offset)
+        static void PlaceFallbackLayer(Image img, Sprite sprite, Vector3 offset)
         {
-            img.enabled = sprite;
+            if (!img) return;
+            img.enabled = sprite != null;
             if (!sprite) return;
             if (img.sprite != sprite)
             {
                 img.sprite = sprite;
                 img.rectTransform.sizeDelta = sprite.rect.size * (100f / Mathf.Max(1f, sprite.pixelsPerUnit));
             }
-            img.rectTransform.anchoredPosition = offset * 100;
+            img.rectTransform.anchoredPosition = offset * 100f;
+        }
+
+        static void PlaceHdLayer(Image img, Sprite sprite, Vector2 flashOffset)
+        {
+            if (!img) return;
+            img.enabled = sprite != null;
+            if (!sprite) return;
+            if (img.sprite != sprite)
+            {
+                img.sprite = sprite;
+                img.rectTransform.sizeDelta = sprite.rect.size;
+            }
+            img.rectTransform.anchoredPosition = flashOffset * 2f;
         }
 
         void Animate()
         {
-            bool back = direction >= 2;
-            actor.localScale = new Vector3(direction % 2 == 1 ? -previewScale : previewScale, previewScale, 1);
-            int frame = (int)(elapsed * (motion switch { Motion.Stand => 6, Motion.Walk or Motion.Shoot => 10, _ => 8 }));
-            float lift = motion == Motion.Fly ? .22f + .045f * Mathf.Sin(Time.time * 4) : 0;
-            for (int i = 62; i >= 0; i--)
+            if (!actor) return;
+            actor.localScale = new Vector3(previewScale, previewScale, 1f);
+
+            if (usingHdSkinView)
             {
-                var sprite = pose.Sample(i, motion, back, frame, out var offset);
-                if (!pose.IsShadow(i)) offset.y += lift;
-                Place(layers[i], sprite, offset);
+                for (int i = 62; i >= 0; i--)
+                {
+                    var p = svParts[i];
+                    if (p == null)
+                    {
+                        if (stageLayers[i]) stageLayers[i].enabled = false;
+                        if (headAvatarLayers[i]) headAvatarLayers[i].enabled = false;
+                        continue;
+                    }
+                    var sp = ui.Store.SkinViewPart(svMetas[i], p, out var off);
+                    if (stageMotions[i]?.Draw() != true) PlaceHdLayer(stageLayers[i], sp, off);
+                    if (headAvatarActor && headAvatarLayers[i])
+                    {
+                        // Exclude large back wings/auras (pos >= 55) from the tight head portrait box!
+                        bool showInHead = i < 55 && i != 10;
+                        PlaceHdLayer(headAvatarLayers[i], showInHead ? sp : null, off);
+                    }
+                }
             }
-            void Friend(Image img, PaperdollSkinMeta skin, float x, float y, int col)
+            else
             {
-                if (skin == null) { img.enabled = false; return; }
-                var sprite = ui.Store.Cell(skin, skin.Parts[0], back ? 1 : 0, col, out var offset);
-                Place(img, sprite, offset + new Vector3(x, y));
+                int frame = (int)(elapsed * 6);
+                for (int i = 62; i >= 0; i--)
+                {
+                    var sprite = fallbackPose.Sample(i, Motion.Stand, false, frame, out var offset);
+                    PlaceFallbackLayer(stageLayers[i], sprite, offset);
+                    if (headAvatarActor && headAvatarLayers[i])
+                    {
+                        bool showInHead = !fallbackPose.IsShadow(i) && i != 10 && i != 58;
+                        PlaceFallbackLayer(headAvatarLayers[i], showInHead ? sprite : null, offset);
+                    }
+                }
             }
-            int step = (int)(elapsed * 8);
-            Friend(qiqi, qSkin, .78f, .07f * Mathf.Sin(Time.time * 3), step % 4);
-            Friend(pet, pSkin, -.78f, -.08f, motion == Motion.Walk ? step % 4 : 4 + step % 2);
         }
 
-        RectTransform Replace(RectTransform old, string name, int x, int y, int w, int h)
+        RectTransform Replace(RectTransform parent, RectTransform old, string name, float x, float y, float w, float h)
         {
             if (old) { old.gameObject.SetActive(false); Destroy(old.gameObject); }
-            return Node(core, name, x, y, w, h);
+            return Node(parent, name, x, y, w, h);
         }
 
-        void DrawControls()
+        internal void HandleEscape()
         {
-            controls = Replace(controls, "Controls", 65, 775, 750, 288);
-            ui.Box(controls, "Plate", 0, 0, 750, 288, Pale);
-            string[] arrows = { "↙", "↘", "↖", "↗" };
-            for (int i = 0; i < 4; i++)
-            {
-                int d = i;
-                ui.ButtonAt(controls, arrows[i], 140 + i * 120, 16, 108, 64,
-                    () => { direction = d; DrawControls(); }, direction == d);
-            }
-            string[] names = { "站立", "行走", "施法", "骑乘", "飞行" };
-            for (int i = 0; i < names.Length; i++)
-            {
-                var m = (Motion)i;
-                ui.ButtonAt(controls, names[i], 20 + i * 144, 98, 134, 66, () => Preview(m), motion == m);
-            }
-            ui.ButtonAt(controls, Data.IsFlying ? "降落" : "起飞", 20, 192, 154, 68,
-                () => { if (popup.ToggleFlying()) { SyncMotion(); DrawPage(); } });
-            ui.ButtonAt(controls, "下坐骑", 186, 192, 154, 68, () => Mount(0));
-            ui.ButtonAt(controls, (showFriends ? "☑" : "☐") + " 预览奇奇 / 跟随宠", 352, 192, 375, 68,
-                () => { showFriends = !showFriends; Preview(motion); }, showFriends);
+            if (overlayLayer) CloseOverlay();
+            else if (cancelRename != null) cancelRename();
+            else Close();
         }
 
-        void Mount(int id)
+        void CloseOverlay()
         {
-            if (player.TryToggleMount(id, out var msg))
+            if (overlayLayer) { overlayLayer.gameObject.SetActive(false); Destroy(overlayLayer.gameObject); overlayLayer = null; }
+        }
+
+        // ==================== MULTI-SKIN SWITCHER MODAL ====================
+        void OpenSkinSwitcherModal()
+        {
+            CloseOverlay();
+            var T = skin.Theme;
+            overlayLayer = Node(coreLayer, "SkinSwitcherOverlay", 0, 0, 1920, 1120);
+
+            var dim = Node(overlayLayer, "Dim", 0, 0, 1920, 1120).gameObject.AddComponent<Image>();
+            dim.color = new Color32(8, 14, 26, 155);
+            Click(dim, CloseOverlay);
+
+            var modal = ui.Art(overlayLayer, skin.Token("drawer_frame"), 480f, 180f, 960f, 760f, false, "SkinModal");
+            modal.raycastTarget = true;
+
+            ui.Text(modal.transform, "形象卡主题皮肤", 36f, 26f, 400f, 44f, 30, T.InkPrimary, TextAlignmentOptions.Left, true);
+            ui.Text(modal.transform, "所有单机页面布局与文本层均自动适配多套官方皮肤", 36f, 72f, 740f, 28f, 18, T.InkSecondary, TextAlignmentOptions.Left, false);
+            ui.SpriteButton(modal.transform, "CloseModal", skin.Token("btn_close_up"), skin.Token("btn_close_over"),
+                874f, 16f, 70f, 62f, CloseOverlay);
+
+            var reg = UserCardSkinPack.LoadRegistry(ui.Store);
+            for (int i = 0; i < reg.Count && i < 8; i++)
             {
-                player.RefreshAppearanceFromSave();
-                SyncMotion();
-                DrawPage();
+                var entry = reg[i];
+                bool installed = UserCardSkinPack.IsInstalled(ui.Store, entry.Id);
+                bool unlocked = Data.UnlockedUserCardSkinIds.Contains(entry.Id);
+                bool active = skin.SkinId == entry.Id;
+
+                float x = 36f + (i % 4) * 224f;
+                float y = 124f + (i / 4) * 290f;
+                float w = 210f, h = 264f;
+
+                var card = ui.Art(modal.transform, active ? spSlotOn : spSlotOff, x, y, w, h, false, "Skin_" + entry.Id);
+                ui.Text(card.transform, $"主题 {entry.Id}", 14f, 22f, w - 28f, 26f, 18, T.InkSecondary, TextAlignmentOptions.Center, false);
+                ui.Text(card.transform, entry.Name, 14f, 58f, w - 28f, 40f, 26, T.InkPrimary, TextAlignmentOptions.Center, true);
+                var descLbl = ui.Text(card.transform, entry.Desc, 16f, 108f, w - 32f, 76f, 17, T.InkSecondary, TextAlignmentOptions.Center, false);
+                descLbl.enableWordWrapping = true;
+
+                string status = active ? "当前使用" : !installed ? "皮肤包待装配" : unlocked ? "点击切换" : "暂未解锁";
+                var band = Node(card.transform, "StatusBg", 14f, h - 54f, w - 28f, 38f).gameObject.AddComponent<Image>();
+                band.color = active ? T.AccentPrimary : installed && unlocked ? new Color32(42, 130, 210, 230) : T.CardDarkSurface;
+                band.raycastTarget = false;
+                ui.Text(band.transform, status, 4f, 0f, w - 36f, 38f, 19, Color.white, TextAlignmentOptions.Center, true);
+
+                if (installed && unlocked && !active)
+                {
+                    var hit = Node(card.transform, "Hit", 0, 0, w, h).gameObject.AddComponent<Image>();
+                    hit.color = Color.clear;
+                    int targetId = entry.Id;
+                    Click(hit, () =>
+                    {
+                        if (PaperdollService.TrySetUserCardSkin(Save, targetId, out var msg))
+                        {
+                            flow.SaveActive();
+                            RebuildSkinChrome(targetId);
+                            RefreshStageAppearance();
+                            DrawPage();
+                            popup.Notify($"已切换人物面板主题：{entry.Name}");
+                        }
+                        else popup.Notify(msg);
+                    });
+                }
             }
-            else popup.Notify(msg);
+        }
+
+        // ==================== UNIFIED RIGHT-EDGE VERTICAL TABS ====================
+        void DrawTabs()
+        {
+            tabsLayer = Replace(coreLayer, tabsLayer, "RightTabs", 0, 0, 1920, 1120);
+            var tl = skin.Layout.Tabs;
+            var T = skin.Theme;
+
+            for (int i = 0; i < TabVerticalLabels.Length; i++)
+            {
+                int idx = i;
+                bool active = tab == i;
+                string key = i switch { 0 => "info", 1 => "clothes", 2 => "title", 4 => "bag", _ => null };
+                var native = key != null ? skin.Token($"native_{key}{(active ? 2 : 1)}") : null;
+                var img = ui.Art(tabsLayer, native ?? (active ? spTabOn : spTabOff),
+                    tl.X, tl.Y0 + i * tl.PitchY, tl.W, tl.H, false, "Tab_" + i);
+                if (!native)
+                {
+                    var label = ui.Text(img.transform, TabVerticalLabels[i], 3, 14, tl.W - 6, tl.H - 28,
+                        25, active ? T.InkOnTabOn : T.InkOnTabOff, TextAlignmentOptions.Center, true);
+                    label.lineSpacing = -8f;
+                }
+                Click(img, () => SwitchTab(idx));
+            }
+        }
+
+        void SwitchTab(int index)
+        {
+            if (tab == index) return;
+            tab = index;
+            expandedTitle = null;
+            page = tab == 1 && suitMode ? WornSuitPage() : 0;
+            RefreshStageAppearance();
+            DrawPage();
         }
 
         void DrawPage()
         {
-            drawer = Replace(drawer, "DrawerContent", 895, 134, 860, 920);
-            for (int i = 0; i < tabs.Length; i++)
-            {
-                int index = i;
-                ui.ButtonAt(drawer, tabs[i], 896, 46 + i * 151, 106, 132,
-                    () => { tab = index; page = 0; DrawPage(); }, tab == i);
-            }
+            CloseOverlay();
+            RefreshHeader();
+            cancelRename = null;
+            timeLabel = titlesCount = winsLabel = null;
+            if (takeOffBtn) takeOffBtn.gameObject.SetActive(tab == 0 || tab == 1);
+            DrawTabs();
+
+            headAvatarActor = null;
+            Array.Clear(headAvatarLayers, 0, headAvatarLayers.Length);
+            drawerLayer = Replace(coreLayer, drawerLayer, "DrawerContent", 0, 0, 1920, 1120);
+
             switch (tab)
             {
-                case 0: Info(); break;
-                case 1: Clothes(); break;
-                case 2: Mounts(); break;
-                case 3: Companions(); break;
-                case 4: Bag(); break;
+                case 0: DrawInfoTab(); break;
+                case 1: DrawClothesTab(); break;
+                case 2: DrawTitles(); break;
+                case 3: DrawJourney(flow.RefreshAdventure().MaxLevel); break;
+                case 4: DrawBagTab(); break;
             }
         }
 
-        void Info()
+        void DrawDrawerTitle(string title, string subtitle = null)
         {
-            ui.Text(drawer, "人物档案", 0, 12, 860, 72, 40);
-            ui.Text(drawer, "昵称", 22, 116, 125, 72);
-            var box = ui.Box(drawer, "Name", 150, 116, 464, 72, Color.white, true);
-            box.gameObject.SetActive(false);
-            var text = ui.Text(box.transform, "", 12, 0, 440, 72, 30);
-            var input = box.gameObject.AddComponent<TMP_InputField>();
-            input.textViewport = box.rectTransform;
-            input.textComponent = text;
-            input.characterLimit = 12;
-            input.richText = false;
-            input.text = Save.PlayerName;
-            box.gameObject.SetActive(true);
-            ui.ButtonAt(drawer, "确认改名", 632, 116, 190, 72, () =>
+            var T = skin.Theme;
+            ui.Text(drawerLayer, title, 1172f, 140f, 280f, 44f, 29, T.InkPrimary, TextAlignmentOptions.Left, true);
+            if (!string.IsNullOrEmpty(subtitle))
+                ui.Text(drawerLayer, subtitle, 1420f, 144f, 344f, 36f, 20, T.InkSecondary, TextAlignmentOptions.Right, false);
+        }
+
+        void DrawSectionHeading(float y, string title, string rightNote = null)
+        {
+            var T = skin.Theme;
+            var bar = Node(drawerLayer, "SecBar_" + title, 1172f, y + 6f, 6f, 24f).gameObject.AddComponent<Image>();
+            bar.color = T.SectionAccent;
+            bar.raycastTarget = false;
+            ui.Text(drawerLayer, title, 1186f, y, 240f, 34f, 23, T.InkPrimary, TextAlignmentOptions.Left, true);
+            if (!string.IsNullOrEmpty(rightNote))
+                ui.Text(drawerLayer, rightNote, 1410f, y + 3f, 354f, 28f, 18, T.InkSecondary, TextAlignmentOptions.Right, false);
+            var rule = Node(drawerLayer, "Rule_" + title, 1172f, y + 36f, 592f, 2f).gameObject.AddComponent<Image>();
+            rule.color = T.Divider;
+            rule.raycastTarget = false;
+        }
+
+        // ==================== SHARED OFFICIAL SLOT & PAGINATION ====================
+        void DrawSlotCaption(Transform slotRoot, float w, float h, string title, string sub, bool highlighted, bool locked)
+        {
+            var T = skin.Theme;
+            var band = Node(slotRoot, "CapBg", 5f, h - 44f, w - 10f, 39f).gameObject.AddComponent<Image>();
+            band.color = highlighted ? T.AccentPrimary : locked ? T.CardDarkSurface : new Color32(255, 255, 255, 224);
+            band.raycastTarget = false;
+            var tc = highlighted || locked ? Color.white : T.InkPrimary;
+            var sc = highlighted ? new Color32(190, 240, 255, 255) : locked ? new Color32(210, 218, 230, 220) : T.InkSecondary;
+            if (string.IsNullOrEmpty(sub))
             {
-                string name = input.text.Trim();
-                if (name.Length == 0 || name.Contains('<')) { popup.Notify("请输入有效昵称。"); return; }
-                Save.PlayerName = name;
-                player.ApplyCharacter(name, Save.Gender);
-                Commit();
-            });
-            void Row(int y, string left, string right)
-            {
-                ui.Box(drawer, "Row", 28, y, 804, 84, Color.white);
-                ui.Text(drawer, left, 38, y, 370, 84, 29);
-                ui.Text(drawer, right, 416, y, 404, 84, 29);
+                // Fit the full name, including the colour suffix, before reducing font height.
+                var label = ui.Text(band.transform, title, 2f, 0, w - 14f, 39f, 22, tc, TextAlignmentOptions.Center, true);
+                label.characterWidthAdjustment = 15f;
+                label.fontSizeMin = 19f;
+                label.overflowMode = TextOverflowModes.Overflow;
             }
-            Row(229, Save.Gender == 1 ? "性别   女" : "性别   男", "地图   " + (maps.CurrentMap?.Name ?? Save.CurrentMapId));
-            Row(329, $"已解锁装扮   {Data.UnlockedClothIds.Count}", $"已解锁坐骑   {Data.UnlockedMountSkinIds.Count}");
-            Row(429, $"图鉴收集   {Save.CollectedUnitIds.Count}", $"钻石   {Save.GetCurrency(CurrencyIds.Diamond)}");
-            ui.Text(drawer, $"金币   {Save.Gold:N0}", 0, 525, 860, 78, 32);
-            ui.Text(drawer, "出战精灵", 0, 620, 860, 70, 34);
-            for (int i = 0; i < 5; i++)
+            else
             {
-                var unit = Save.FindPet(Save.Tactics.SlotPetInstanceIds[i]);
-                int x = 5 + i * 170;
-                ui.Box(drawer, "Team", x, 706, 160, 196, Color.white);
-                if (unit != null) ui.Art(drawer, cache.GetAvatar(unit.UnitId), x + 20, 718, 120, 120);
-                ui.Text(drawer, unit == null ? "空位" : $"{PetAssetCache.GetPetName(unit)} Lv.{unit.Level}", x + 4, 846, 152, 42);
+                ui.Text(band.transform, title, 4f, 1f, w - 18f, 19f, 16, tc, TextAlignmentOptions.Center, true);
+                ui.Text(band.transform, sub, 4f, 19f, w - 18f, 18f, 14, sc, TextAlignmentOptions.Center, false);
             }
         }
 
-        void Grid<T>(List<T> list, Action<T, int> draw, int count = 16)
+        RectTransform CreateSlotContent(float x, float y, float w, float h, string name, bool active, out Image bg)
         {
-            int pages = Mathf.Max(1, (list.Count + count - 1) / count);
-            page = Mathf.Min(page, pages - 1);
-            for (int i = 0; i < count && page * count + i < list.Count; i++) draw(list[page * count + i], i);
-            if (list.Count == 0) ui.Text(drawer, tab == 4 ? "背包空空的，去冒险收集道具吧！" : "暂无可展示的内容", 0, 684, 860, 70);
-            if (pages <= 1) return;
-            if (page > 0) ui.ButtonAt(drawer, "上一页", 194, 864, 146, 56, () => { page--; DrawPage(); });
-            ui.Text(drawer, $"{page + 1} / {pages}", 344, 864, 172, 56);
-            if (page + 1 < pages) ui.ButtonAt(drawer, "下一页", 520, 864, 146, 56, () => { page++; DrawPage(); });
+            var L = skin.Layout;
+            float sw = L.SlotOffSize[0], sh = L.SlotOffSize[1];
+            float scaleX = w / sw, scaleY = h / sh;
+            float onW = L.SlotOnSize[0] * scaleX, onH = L.SlotOnSize[1] * scaleY;
+            float dx = active ? (onW - w) * 0.5f : 0f;
+            float dy = active ? (onH - h) * 0.5f : 0f;
+
+            bg = ui.Art(drawerLayer, active ? spSlotOn : spSlotOff, x - dx, y - dy, active ? onW : w, active ? onH : h, false, "Slot_" + name);
+            return Node(bg.transform, "Inner", dx, dy, w, h);
         }
 
-        Sprite Thumb(int id, int row = 0)
+        void DrawOfficialSlot(float x, float y, float w, float h, string name, string sub, Sprite icon,
+            bool active, bool locked, Action onClick)
         {
-            var skin = ui.Store.Skin(id);
-            if (skin == null) return null;
-            Sprite largest = null;
-            foreach (var part in skin.Parts)
+            var content = CreateSlotContent(x, y, w, h, name, active, out var bg);
+            var iconRect = new Rect(14f, 10f, w - 28f, h - 58f);
+            Color tint = locked ? (Color)new Color32(130, 136, 146, 215) : Color.white;
+            if (icon != null)
             {
-                var sprite = ui.Store.Cell(skin, part, row, 0, out _);
-                if (sprite && (!largest || sprite.rect.size.sqrMagnitude > largest.rect.size.sqrMagnitude)) largest = sprite;
+                var pic = ui.Art(content, icon, iconRect.x, iconRect.y, iconRect.width, iconRect.height, true, "Thumb");
+                pic.color = tint;
             }
-            return largest;
-        }
 
-        void Tile(int index, string name, string status, Sprite icon, bool active, Action action, bool small = false)
-        {
-            int cols = small ? 5 : 4, step = 860 / cols, w = step - 10;
-            int y = (small ? 86 : tab == 3 ? 530 : 112) + index / cols * 186;
-            var cell = ui.Box(drawer, name, index % cols * step + 5, y, w, 176,
-                active ? Gold : action == null ? new Color32(198, 211, 222, 255) : Color.white);
-            var image = ui.Art(cell.transform, icon, 8, 5, w - 16, 91);
-            if (action == null) image.color = Color.gray;
-            else Click(cell, action);
-            ui.Text(cell.transform, name, 6, 98, w - 12, 36, 24);
-            ui.Text(cell.transform, status, 5, 134, w - 10, 36, 22);
-        }
+            DrawSlotCaption(content, w, h, name, sub, active, locked);
 
-        void Clothes()
-        {
-            for (int i = 0; i < filters.Length; i++)
+            if (onClick != null)
             {
-                int n = i;
-                ui.ButtonAt(drawer, filters[i], 4 + i * 107, 16, 102, 70,
-                    () => { filter = n; page = 0; DrawPage(); }, filter == i);
+                var hit = Node(content, "Hit", 0, 0, w, h).gameObject.AddComponent<Image>();
+                hit.color = Color.clear;
+                Click(hit, onClick);
+                var hover = hit.gameObject.AddComponent<SkillHoverTrigger>();
+                hover.Enter = () => { if (bg) bg.rectTransform.localScale = Vector3.one * 1.03f; };
+                hover.Exit = () => { if (bg) bg.rectTransform.localScale = Vector3.one; };
             }
-            if (filter == 0)
-            {
-                Grid(Catalog.Suits, (s, i) =>
-                {
-                    bool unlocked = s.ItemIds.All(Data.UnlockedClothIds.Contains);
-                    bool worn = s.ItemIds.All(Data.EquippedClothIds.Contains);
-                    Tile(i, s.Name, worn ? "已穿戴" : unlocked ? "穿戴套装" : "暂未获取",
-                        Thumb(s.ItemIds[0]), worn, unlocked ? () =>
-                        { if (PaperdollService.EquipSuit(Save, Catalog, s.SuitId)) Commit(); } : null);
-                });
-                return;
-            }
-            bool Matches(PaperdollItemDef item) => filter switch
-            {
-                2 => item.AvatarTypeName.StartsWith("头"),
-                3 => item.AvatarTypeName is "服装" or "披风",
-                4 => item.AvatarTypeName == "鞋靴",
-                5 => item.AvatarTypeName.Contains("手持"),
-                6 => item.CanFly,
-                7 => item.Cat == "car",
-                _ => true
-            };
-            Grid(Catalog.Items.Where(i => !i.IsBase && Matches(i)).OrderByDescending(i => Data.UnlockedClothIds.Contains(i.Id)).ToList(), (item, i) =>
-            {
-                bool unlocked = Data.UnlockedClothIds.Contains(item.Id);
-                bool worn = Data.EquippedClothIds.Contains(item.Id);
-                Tile(i, item.Name, item.AvatarTypeName + (worn ? " · 已穿戴" : unlocked ? " · 穿戴" : " · 暂未获取"),
-                    Thumb(item.Id), worn, unlocked ? () =>
-                    { if (PaperdollService.ToggleEquipCloth(Save, Catalog, item.Id)) Commit(); } : null);
-            });
         }
 
-        void Mounts()
+        void DrawPagination(int totalCount, int perPage)
         {
-            ui.Text(drawer, $"经典坐骑   {Data.UnlockedMountSkinIds.Count} / {Catalog.V1Mounts.Count}", 0, 12, 860, 76, 36);
-            Grid(Catalog.V1Mounts, (m, i) =>
-            {
-                bool riding = Data.ActiveMountSkinId == m.SkinId;
-                bool unlocked = Data.UnlockedMountSkinIds.Contains(m.SkinId);
-                Tile(i, m.Name, riding ? "骑乘中 · 下马" : unlocked ? "骑乘" : m.AutoUnlockByPet ? "收服对应精灵解锁" : "暂未获取",
-                    Thumb(m.SkinId, 6), riding, unlocked ? () => Mount(m.SkinId) : null);
-            });
+            int pages = Mathf.Max(1, (totalCount + perPage - 1) / perPage);
+            page = Mathf.Clamp(page, 0, pages - 1);
+
+            var bl = skin.Layout.PageBtnL;
+            var br = skin.Layout.PageBtnR;
+
+            var leftBtn = ui.SpriteButton(drawerLayer, "PagePrev", spArrowUp, spArrowOver, bl[0], bl[1], bl[2], bl[3],
+                () => { if (page > 0) { page--; DrawPage(); } });
+            leftBtn.color = page > 0 ? Color.white : new Color32(255, 255, 255, 95);
+
+            var rightBtn = ui.SpriteButton(drawerLayer, "PageNext", spArrowUp, spArrowOver, br[0], br[1], br[2], br[3],
+                () => { if (page + 1 < pages) { page++; DrawPage(); } }, flipX: true);
+            rightBtn.color = page + 1 < pages ? Color.white : new Color32(255, 255, 255, 95);
+
+            float textX = bl[0] + bl[2] + 8f;
+            float textW = Mathf.Max(60f, br[0] - textX - 8f);
+            ui.Text(drawerLayer, $"{page + 1} / {pages}", textX, bl[1] - 2f, textW, bl[3] + 4f,
+                24, skin.Theme.InkPrimary, TextAlignmentOptions.Center, true);
         }
 
-        void Companions()
+        Sprite CompanionThumb(int id)
         {
-            ui.Text(drawer, "身边跟随的奇奇", 15, 8, 460, 66, 32);
-            ui.ButtonAt(drawer, Data.QiqiFollowing ? "跟随中" : "已隐藏", 572, 8, 260, 64, () =>
-            {
-                Data.QiqiInitialized = true;
-                Data.QiqiFollowing = !Data.QiqiFollowing;
-                Commit();
-            }, Data.QiqiFollowing);
-            int n = 0;
-            foreach (var q in Catalog.QiqiForms)
-            {
-                bool selected = Data.ActiveQiqiId == q.Id, unlocked = Data.UnlockedQiqiIds.Contains(q.Id);
-                Tile(n++, q.Name, selected ? "已选择" : unlocked ? "切换" : "暂未获取", Thumb(q.Id), selected,
-                    unlocked ? () => { Data.ActiveQiqiId = q.Id; Data.QiqiInitialized = Data.QiqiFollowing = true; Commit(); } : null, true);
-            }
-            ui.Text(drawer, "大世界跟随精灵", 0, 458, 860, 64, 32);
-            Grid(Save.OwnedPets.Where(p => p.StorageZone != PetStorageZone.Released).ToList(), (p, i) =>
-            {
-                bool following = Data.FollowPetInstanceId == p.InstanceId;
-                Tile(i, $"{PetAssetCache.GetPetName(p)} Lv.{p.Level}", following ? "跟随中 · 取消" : "跟随",
-                    cache.GetAvatar(p.UnitId), following, () =>
-                    { if (PaperdollService.TryToggleFollowPet(Save, Catalog, p.InstanceId, out _)) Commit(); });
-            }, 4);
+            var meta = ui.Store.Skin(id);
+            return meta?.Parts?.Length > 0 ? ui.Store.Cell(meta, meta.Parts[0], 0, 0, out _) : null;
         }
 
-        void Bag()
+        // ==================== TAB 4: 背包 (CROSS-SUBSYSTEM UNIFIED ITEM INSPECTION) ====================
+        Sprite ResolveBagItemIcon(string assetKey)
         {
-            ui.Text(drawer, "我的背包", 0, 16, 860, 70, 36);
-            var items = new List<string>();
+            if (cache == null || string.IsNullOrEmpty(assetKey)) return null;
+            return cache.LoadExternalSprite($"ui/cultivation_v1/item_{assetKey}.png")
+                ?? cache.LoadExternalSprite($"ui/itemshop/icons/{assetKey}.png")
+                ?? cache.LoadExternalSprite($"ui/reward_modal/items/{assetKey}.png");
+        }
+
+        List<BagItemEntry> CollectUnifiedBagItems()
+        {
+            var list = new List<BagItemEntry>();
+
             foreach (var pair in Save.ItemInventory.OrderBy(p => p.Key))
             {
-                string name = flow.Cultivation.Items.TryGetValue(pair.Key, out var item) ? item.Name :
-                    pair.Key == 1098 ? "潜能果" : ItemShopService.Catalog.TryGetValue(pair.Key.ToString(), out var def)
-                        ? def.Name : $"道具 #{pair.Key}";
-                if (pair.Value > 0) items.Add($"{name}  × {pair.Value}");
+                if (pair.Value <= 0) continue;
+                string key = pair.Key.ToString();
+                if (flow.Cultivation.Items.TryGetValue(pair.Key, out var cultItem))
+                {
+                    list.Add(new BagItemEntry
+                    {
+                        Key = "num_" + key,
+                        Name = cultItem.Name,
+                        CountLabel = $"× {pair.Value:N0}",
+                        Category = BagCategory.Cultivation,
+                        SourceSystem = "精灵养成系统",
+                        Description = cultItem.Describe(),
+                        Icon = ResolveBagItemIcon(key),
+                    });
+                }
+                else if (pair.Key == 1098)
+                {
+                    list.Add(new BagItemEntry
+                    {
+                        Key = "num_1098",
+                        Name = "潜能果",
+                        CountLabel = $"× {pair.Value:N0}",
+                        Category = BagCategory.Cultivation,
+                        SourceSystem = "精灵潜能系统",
+                        Description = "用于在「精灵背包 - 潜能」中激发或提升精灵的潜能等级。",
+                        Icon = ResolveBagItemIcon("1098"),
+                    });
+                }
+                else if (ItemShopService.Catalog.TryGetValue(key, out var shopDef))
+                {
+                    list.Add(new BagItemEntry
+                    {
+                        Key = "shop_" + key,
+                        Name = shopDef.Name,
+                        CountLabel = $"× {pair.Value:N0}",
+                        Category = BagCategory.General,
+                        SourceSystem = "道具商店",
+                        Description = $"道具商店常驻商品（单价 {shopDef.GoldPrice} 金币），可在对应系统中消耗使用。",
+                        Icon = ResolveBagItemIcon(key),
+                    });
+                }
+                else
+                {
+                    list.Add(new BagItemEntry
+                    {
+                        Key = "num_" + key,
+                        Name = $"道具 #{pair.Key}",
+                        CountLabel = $"× {pair.Value:N0}",
+                        Category = BagCategory.General,
+                        SourceSystem = "通用背包",
+                        Description = "冒险过程中收集的物品。",
+                        Icon = ResolveBagItemIcon(key),
+                    });
+                }
             }
-            void Named(string key, string name)
+
+            void AddNamed(string key, string name, BagCategory cat, string src, string desc)
             {
                 int amount = Save.GetItemCount(key);
-                if (amount > 0) items.Add($"{name}  × {amount}");
+                if (amount <= 0) return;
+                list.Add(new BagItemEntry
+                {
+                    Key = "named_" + key,
+                    Name = name,
+                    CountLabel = $"× {amount:N0}",
+                    Category = cat,
+                    SourceSystem = src,
+                    Description = desc,
+                    Icon = ResolveBagItemIcon(key),
+                });
             }
-            Named("exp", "经验果");
-            Named(CultivationEconomyV1.StableFruit, "稳定潜能果");
-            Named(CultivationEconomyV1.Pill, "潜能转换药剂");
+
             for (int i = 1; i <= 4; i++)
-                Named($"ball_{i}", i == 3 ? "100%精灵球" : ItemShopService.Catalog[$"ball_{i}"].Name);
-            Grid(items, (label, i) =>
             {
-                int x = 8 + i % 2 * 428, y = 104 + i / 2 * 92;
-                ui.Box(drawer, "Item", x, y, 414, 80, Color.white);
-                ui.Text(drawer, label, x + 10, y, 394, 80);
-            });
+                string bkey = $"ball_{i}";
+                string bname = i == 3 ? "100%精灵球" : ItemShopService.Catalog[bkey].Name;
+                AddNamed(bkey, bname, BagCategory.General, "捕捉 / 道具店", "在大世界野生精灵战斗中使用，用于捕捉野生精灵。");
+            }
+            AddNamed("exp", "经验果", BagCategory.Cultivation, "精灵养成系统", "在精灵背包中为精灵提供成长经验。");
+            AddNamed(CultivationEconomyV1.StableFruit, "稳定潜能果", BagCategory.Cultivation, "精灵潜能系统", "提升潜能等级时保证不会降级。");
+            AddNamed(CultivationEconomyV1.Pill, "潜能转换药剂", BagCategory.Cultivation, "精灵潜能系统", "用于在精灵潜能界面重选或转换潜能方向。");
+
+            if (Save.StarFragments > 0)
+            {
+                list.Add(new BagItemEntry
+                {
+                    Key = "sys_star_fragments",
+                    Name = "星元碎片",
+                    CountLabel = $"× {Save.StarFragments:N0}",
+                    Category = BagCategory.Cultivation,
+                    SourceSystem = "星神猎星系统",
+                    Description = "在星神殿猎星或分解星神获得，可用于兑换高级星神。",
+                    Icon = cache?.LoadExternalSprite("ui/reward_modal/icon_diamond.png"),
+                });
+            }
+            if (Save.SharedExpPool > 0)
+            {
+                list.Add(new BagItemEntry
+                {
+                    Key = "sys_shared_exp",
+                    Name = "共享经验池",
+                    CountLabel = PetCultivationService.FormatExpWan(Save.SharedExpPool),
+                    Category = BagCategory.Cultivation,
+                    SourceSystem = "精灵养成系统",
+                    Description = "全局累计的精灵共享经验，可在「精灵背包」直接分配给任意出战精灵。",
+                    Icon = ResolveBagItemIcon("exp"),
+                });
+            }
+
+            return list;
+        }
+
+        void DrawBagTab()
+        {
+            var L = skin.Layout;
+            var T = skin.Theme;
+            var allItems = CollectUnifiedBagItems();
+            var filtered = bagCat == BagCategory.All ? allItems : allItems.Where(x => x.Category == bagCat).ToList();
+
+            DrawDrawerTitle("物品总览", $"跨系统共 {allItems.Count} 项");
+
+            float tabW = 118f;
+            for (int i = 0; i < BagCategoryLabels.Length; i++)
+            {
+                var cat = (BagCategory)i;
+                bool active = bagCat == cat;
+                float tx = 1172f + i * tabW;
+                var hit = Node(drawerLayer, "BagCat_" + i, tx, 200f, tabW - 4f, 44f).gameObject.AddComponent<Image>();
+                hit.color = Color.clear;
+                ui.Text(hit.transform, BagCategoryLabels[i], 0, 0, tabW - 4f, 36f, 20,
+                    active ? T.AccentPrimary : T.InkSecondary, TextAlignmentOptions.Center, active);
+                if (active)
+                {
+                    var ul = Node(hit.transform, "Underline", 12f, 38f, tabW - 28f, 4f).gameObject.AddComponent<Image>();
+                    ul.color = T.AccentPrimary;
+                    ul.raycastTarget = false;
+                }
+                Click(hit, () => { if (bagCat != cat) { bagCat = cat; page = 0; selectedBagKey = ""; DrawPage(); } });
+            }
+            var subRule = Node(drawerLayer, "BagSubRule", 1172f, 245f, 592f, 2f).gameObject.AddComponent<Image>();
+            subRule.color = T.Divider;
+            subRule.raycastTarget = false;
+
+            if (filtered.Count > 0 && !filtered.Exists(x => x.Key == selectedBagKey))
+                selectedBagKey = filtered[0].Key;
+
+            DrawPagination(filtered.Count, 9);
+            if (filtered.Count == 0)
+            {
+                string emptyMsg = bagCat switch
+                {
+                    BagCategory.Hatch => "暂未获得精灵蛋 · 后续接入精灵孵化系统后自动汇总至此",
+                    BagCategory.Farm => "暂未获得农场物品 · 后续接入农场家园系统后自动汇总至此",
+                    _ => "该分类下暂无物品，去冒险或商店收集吧！",
+                };
+                var emp = ui.Text(drawerLayer, emptyMsg, 1188f, 480f, 560f, 80f, 21, T.InkSecondary, TextAlignmentOptions.Center, false);
+                emp.enableWordWrapping = true;
+                return;
+            }
+
+            for (int i = 0; i < 9 && page * 9 + i < filtered.Count; i++)
+            {
+                var entry = filtered[page * 9 + i];
+                var gr = L.GridSlots[i];
+                bool sel = entry.Key == selectedBagKey;
+                DrawOfficialSlot(gr[0], gr[1] - 26f, gr[2], gr[3], entry.Name, entry.CountLabel, entry.Icon, sel, false,
+                    () => { selectedBagKey = entry.Key; DrawPage(); });
+            }
+
+            var current = filtered.Find(x => x.Key == selectedBagKey) ?? filtered[0];
+            var card = Node(drawerLayer, "BagInspectCard", 1172f, 804f, 592f, 162f).gameObject.AddComponent<Image>();
+            card.color = T.CardSurface;
+            card.raycastTarget = false;
+
+            var accent = Node(card.transform, "Accent", 0f, 0f, 6f, 162f).gameObject.AddComponent<Image>();
+            accent.color = T.SectionAccent;
+            accent.raycastTarget = false;
+
+            var iconFrame = ui.Art(card.transform, spSlotOff, 18f, 22f, 118f, 118f, false, "InspectIconBg");
+            if (current.Icon != null)
+                ui.Art(iconFrame.transform, current.Icon, 16f, 16f, 86f, 86f, true, "InspectIcon");
+
+            ui.Text(card.transform, current.Name, 152f, 16f, 260f, 34f, 24, T.InkPrimary, TextAlignmentOptions.Left, true);
+            ui.Text(card.transform, current.CountLabel, 412f, 18f, 162f, 30f, 22, T.AccentPrimary, TextAlignmentOptions.Right, true);
+
+            var srcBadge = Node(card.transform, "SrcBadge", 152f, 56f, 180f, 28f).gameObject.AddComponent<Image>();
+            srcBadge.color = T.CardDarkSurface;
+            srcBadge.raycastTarget = false;
+            ui.Text(srcBadge.transform, $"来源：{current.SourceSystem}", 8f, 0f, 164f, 28f, 15, Color.white, TextAlignmentOptions.Center, false);
+
+            var desc = ui.Text(card.transform, current.Description, 152f, 92f, 422f, 60f, 17, T.InkSecondary, TextAlignmentOptions.Left, false);
+            desc.enableWordWrapping = true;
+            desc.alignment = TextAlignmentOptions.TopLeft;
         }
     }
 }

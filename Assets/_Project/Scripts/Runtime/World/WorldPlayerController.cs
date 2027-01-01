@@ -119,6 +119,7 @@ namespace Aoqi.Runtime.World
             var save = flow.ActiveSave;
             var data = save.Paperdoll;
             bool persist = PaperdollService.SyncOwnedPetMounts(save, Catalog) > 0;
+            persist |= PaperdollService.RemoveBaseItems(data, Catalog);
             if (!data.QiqiInitialized && save.PrologueStep >= PrologueStep.HospitalHeal)
             {
                 data.QiqiInitialized = data.QiqiFollowing = true;
@@ -207,11 +208,6 @@ namespace Aoqi.Runtime.World
             view.Shoot(worldTarget - (Vector2)transform.position);
             origin.x += view.Right ? 0.45f : -0.45f;
             WorldMagicShootFx.Launch(assets, card, origin, worldTarget);
-        }
-
-        public void PlayMood(int moodId)
-        {
-            if (view) view.PlayMood(moodId);
         }
 
         public bool TryToggleFlying(out string msg)

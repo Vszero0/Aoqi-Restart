@@ -193,6 +193,8 @@ namespace Aoqi.Data
         public List<int> UnlockedClothIds { get; set; } = new();
         public List<int> UnlockedMountSkinIds { get; set; } = new();
         public List<int> UnlockedQiqiIds { get; set; } = new();
+        public List<int> UnlockedUserCardSkinIds { get; set; } = new();
+        public int ActiveUserCardSkinId { get; set; } = 1;
         public int ActiveMountSkinId { get; set; }
         public bool IsFlying { get; set; }
         public int FlyForm { get; set; } = 1;
@@ -208,6 +210,10 @@ namespace Aoqi.Data
             EquippedClothIds = Unique(EquippedClothIds);
             UnlockedMountSkinIds = Unique(UnlockedMountSkinIds);
             UnlockedQiqiIds = Unique(UnlockedQiqiIds);
+            UnlockedUserCardSkinIds = Unique(UnlockedUserCardSkinIds);
+            if (!UnlockedUserCardSkinIds.Contains(1)) UnlockedUserCardSkinIds.Insert(0, 1);
+            if (ActiveUserCardSkinId < 1 || ActiveUserCardSkinId > 7 || !UnlockedUserCardSkinIds.Contains(ActiveUserCardSkinId))
+                ActiveUserCardSkinId = 1;
             if (UnlockedClothIds.Count == 0)
             {
                 UnlockedClothIds.AddRange(save.Gender == 1 ? new[] { 12, 13, 14 } : new[] { 8, 10, 11 });
@@ -229,6 +235,7 @@ namespace Aoqi.Data
     public sealed class PlayerSaveProfile
     {
         [JsonProperty("paperdoll")] public PaperdollSaveData Paperdoll { get; set; } = new();
+        [JsonProperty("adventure")] public AdventureRecord Adventure { get; set; } = new();
         public const int CurrentSchema = 2;
         public const int BagHealCostPerPetGold = 100;
 
@@ -437,6 +444,7 @@ namespace Aoqi.Data
                 Currencies[CurrencyIds.Gold] = 10000;
             _legacyGold = null;
 
+            Adventure ??= new AdventureRecord();
             MainQuest ??= new MainQuestProgress();
             MainQuest.StoryBookmarks ??= new();
             MainQuest.CompletedQuestIds ??= new List<string>();
@@ -646,6 +654,7 @@ namespace Aoqi.Data
             (Paperdoll ??= new()).Normalize(this);
             CollectedUnitIds = CollectedUnitIds.Where(id => id > 0).Distinct().OrderBy(id => id).ToList();
             ClearedChallengeIds = ClearedChallengeIds.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct(StringComparer.Ordinal).ToList();
+            Adventure.Normalize(ClearedChallengeIds);
             ClaimedRewardFlags = ClaimedRewardFlags.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct(StringComparer.Ordinal).ToList();
             MainQuest.CompletedQuestIds = MainQuest.CompletedQuestIds.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct(StringComparer.Ordinal).ToList();
 
@@ -1204,6 +1213,13 @@ namespace Aoqi.Data
             if (!string.IsNullOrWhiteSpace(nextSummary))
                 MainQuest.Summary = nextSummary;
             return added;
+        }
+
+        public void RecordBattleVictory(string challengeId, bool countsForAdventure)
+        {
+            // First-clear rewards are unique, but every real victory counts, including rematches.
+            if (countsForAdventure) Adventure.RecordWin();
+            MarkChallengeCleared(challengeId);
         }
 
         public bool MarkChallengeCleared(string challengeId)
