@@ -21,7 +21,7 @@ namespace Aoqi.Runtime.UI
         OfficialCelebrationFxLayer fx;
         JToken layout, popup;
         Image chevron, expBarImage;
-        PetEvolutionView evolution;
+        PetGrowthView growth;
         Sprite[] frames;
         float frameStart, expBarStart, expBarTarget, expBarAnimStart;
         Action dismiss;
@@ -137,7 +137,7 @@ namespace Aoqi.Runtime.UI
         void ClearContent()
         {
             dismiss = null;
-            evolution = null;
+            growth = null;
             chevron = null;
             expBarImage = null;
             if (content == null) return;
@@ -164,7 +164,7 @@ namespace Aoqi.Runtime.UI
         public bool TryHandleEscape()
         {
             if (!IsOpen) return false;
-            if (evolution == null || evolution.CanConfirm) Finish(dismiss);
+            if (growth == null || growth.CanConfirm) Finish(dismiss);
             return true;
         }
 
@@ -213,25 +213,19 @@ namespace Aoqi.Runtime.UI
             int[] afterStats8, Action onClosed = null)
         {
             OpenPanel("pet_evolve", onClosed, true);
-            evolution = content.gameObject.AddComponent<PetEvolutionView>();
-            evolution.Bind(cache, layout, () => Finish(onClosed), battle: false);
-            evolution.Play(beforeUnitId, evolvedUnitId, flow.FullUnitCatalog[evolvedUnitId].Name,
+            growth = content.gameObject.AddComponent<PetGrowthView>();
+            growth.Bind(cache, layout, () => Finish(onClosed), PetGrowthView.Mode.Evolution);
+            growth.Play(beforeUnitId, evolvedUnitId, flow.FullUnitCatalog[evolvedUnitId].Name,
                 level, beforeStats8, afterStats8);
         }
 
         public void ShowPetLevelUp(int unitId, int level, int[] beforeStats8, int[] afterStats8,
             int newPower, int powerDelta, Action onClosed = null)
         {
-            Begin("pet_levelup", onClosed, onClosed, true);
-            Picture("petPortraitRect", cache.GetPortrait(unitId));
-            Label("petNameRect", flow.FullUnitCatalog[unitId].Name, "#5B2B08");
-            Label("petLevelRect", $"Lv.{level}", "#5B2B08");
-            for (int i = 0; i < 8; i++)
-            {
-                Label($"Old{i}", beforeStats8[i].ToString(), "#FFF4D2", rect: popup["oldStatRects"][i]);
-                Label($"New{i}", afterStats8[i].ToString(), beforeStats8[i] == afterStats8[i] ? "#FFF4D2" : "#7CFF5B",
-                    TextAlignmentOptions.Left, popup["newStatRects"][i]);
-            }
+            OpenPanel("pet_levelup", onClosed, true);
+            growth = content.gameObject.AddComponent<PetGrowthView>();
+            growth.Bind(cache, layout, () => Finish(onClosed), PetGrowthView.Mode.LevelUp);
+            growth.Play(unitId, unitId, flow.FullUnitCatalog[unitId].Name, level, beforeStats8, afterStats8, powerDelta);
             var area = popup["bpAreaRect"];
             var digitFiles = (JArray)popup["bpDigits"];
             string text = Math.Max(0, newPower).ToString();
@@ -256,7 +250,6 @@ namespace Aoqi.Runtime.UI
                 img.raycastTarget = false;
                 x += w + spacing * scale;
             }
-            Label("bpDeltaRect", $"+{Math.Max(0, powerDelta)}", "#D93800", TextAlignmentOptions.Left);
         }
 
         public void ShowGainExp(int unitId, int level, long expGained, long nextLevelNeed,
@@ -265,7 +258,7 @@ namespace Aoqi.Runtime.UI
             Begin("pet_gainexp", onClosed, onClosed, false);
             Picture("iconRect", cache.GetAvatar(unitId));
             Label("petNameRect", flow.FullUnitCatalog[unitId].Name, "#5B2B08", TextAlignmentOptions.Left);
-            Label("petLevelRect", $"Lv.{level}", "#5B2B08");
+            Label("petLevelRect", $"lv {level}", "#5B2B08");
             Label("gainExpRect", expGained.ToString(), "#D63200", TextAlignmentOptions.Right);
             Label("nextExpRect", nextLevelNeed <= 0 ? "已满级" : nextLevelNeed.ToString(), "#D63200", TextAlignmentOptions.Right);
             var bar = Picture("expBarFill");

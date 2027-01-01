@@ -29,7 +29,7 @@ namespace Aoqi.Runtime
         readonly BattleResultConfirm bannerOk;
         readonly GameObject replayBtnObj;
 
-        PetEvolutionView evolution;
+        PetGrowthView evolution;
 
         // Official Flash GainExpPanelRes and six card slots.
         const int ExpSlotCount = 6;
@@ -323,8 +323,8 @@ namespace Aoqi.Runtime
             {
                 var layout = JObject.Parse(FiveKingPanel.ReadConfig("classic-popups-1to1-layout.json", "ui/classic_popups"));
                 var cache = evolveGroup.gameObject.AddComponent<PetAssetCache>();
-                evolution = evolveGroup.gameObject.AddComponent<PetEvolutionView>();
-                evolution.Bind(cache, layout, () => ui.Dispatch(() => Back?.Invoke()), battle: true);
+                evolution = evolveGroup.gameObject.AddComponent<PetGrowthView>();
+                evolution.Bind(cache, layout, () => ui.Dispatch(() => Back?.Invoke()), PetGrowthView.Mode.BattleEvolution);
             }
             evolveGroup.gameObject.SetActive(true);
             activeAnimRoot = evolveGroup;

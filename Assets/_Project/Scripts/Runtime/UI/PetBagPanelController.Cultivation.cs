@@ -287,23 +287,23 @@ namespace Aoqi.Runtime.UI
                 return;
             }
 
-            if (pet.UnitId != beforeUnit)
-            {
-                pop.ShowPetEvolution(beforeUnit, pet.UnitId, pet.Level, beforeSnap.Final, afterSnap.Final);
-            }
-            else if (pet.Level > beforeLv)
-            {
-                pop.ShowPetLevelUp(pet.UnitId, pet.Level, beforeSnap.Final, afterSnap.Final,
-                    afterSnap.CurrentPower, Math.Max(0, afterSnap.CurrentPower - beforeSnap.CurrentPower));
-            }
-            else
-            {
-                long gained = item.Kind == CultivationItemKind.Exp ? (long)item.Value * used : Math.Max(0L, pet.Exp - beforeExp);
-                long nextNeed = pet.Level >= cfg.MaxLevel ? 0L
-                    : Math.Max(0L, PetProgressionService.GetRequiredTotalExp(cfg, pet.UnitId, pet.Level + 1) - pet.Exp);
-                float afterProgress = PetProgressDisplay.Calculate(cfg, pet).Experience;
-                pop.ShowGainExp(pet.UnitId, pet.Level, gained, nextNeed, beforeProgress, afterProgress);
-            }
+            // Flash shows the original face until the evolution movie reveals the new one.
+            // Capture the committed result once. Closing a page only advances the presentation.
+            int afterUnit = pet.UnitId, level = pet.Level;
+            bool evolved = afterUnit != beforeUnit;
+            bool leveled = level > beforeLv;
+            long gained = item.Kind == CultivationItemKind.Exp ? (long)item.Value * used : Math.Max(0L, pet.Exp - beforeExp);
+            long nextNeed = level >= cfg.MaxLevel ? 0L
+                : Math.Max(0L, PetProgressionService.GetRequiredTotalExp(cfg, afterUnit, level + 1) - pet.Exp);
+            float progress = PetProgressDisplay.Calculate(cfg, pet).Experience;
+
+            void Evolution() => pop.ShowPetEvolution(beforeUnit, afterUnit, level, beforeSnap.Final, afterSnap.Final);
+            void LevelUp() => pop.ShowPetLevelUp(beforeUnit, level, beforeSnap.Final, afterSnap.Final,
+                afterSnap.CurrentPower, Math.Max(0, afterSnap.CurrentPower - beforeSnap.CurrentPower),
+                evolved ? Evolution : null);
+
+            pop.ShowGainExp(beforeUnit, level, gained, nextNeed, leveled ? 0f : beforeProgress, progress,
+                leveled || evolved ? LevelUp : null);
         }
 
         SwitchExpView ExpView => Dev.SwitchExpModal;
