@@ -1,0 +1,36 @@
+{
+  "chain": "challenges/xiuer-chain.json",
+  "expected": {
+    "topicId": "xiuer_chain", "smallKingUnitId": 511, "evolvedUnitId": 1002,
+    "requiredTrialClears": 4, "rewardLevel": 30, "firstClearGold": 2000,
+    "formations": ["G", "P", "D", "S", "M", "C", "E"], "teamSize": 5,
+    "requireMatchingPlayerFormation": true
+  },
+  "layouts": {
+    "littlestrong": {
+      "nodes": ["main_bg", "main_btn_enter", "main_btn_close", "main_btn_what", "get_bg", "get_btn_ok", "res_win_bg", "res_lose_bg", "res_btn_close", "res_btn_ok", "skill_bg", "game_bg", "game_btn_leave", "game_use_ult", "game_power_full", "game_start_bg", "game_start_btn_ok", "unlock_bg", "unlock_btn_go"],
+      "counts": {"milestones": 5, "winProgress": 6, "digits": 10},
+      "actors": {
+        "littlestrong": ["idle", "hurt", "attack", "ult"],
+        "monster0": ["walk", "hurt", "dead", "attack"],
+        "monster1": ["walk", "hurt", "dead", "attack"],
+        "monster2": ["walk", "hurt", "dead", "attack"]
+      },
+      "fullStage": ["game_bg"],
+      "demos": {"skillDemo": {"frames": 12, "fps": 6}}
+    },
+    "axiuget": {
+      "fullStage": ["comic2_p1", "comic2_p2", "comic2_p3"],
+      "nodes": ["bg_main", "btn_close", "btn_pk", "mc_has_pk", "btn_claim", "btn_story", "bg_hint", "btn_hint_close", "btn_hint_go", "bg_story_comic", "btn_story_close", "comic2_p1", "comic2_p2", "comic2_p3", "comic2_btn_next", "comic2_btn_prev", "comic2_btn_close", "bg_next_task", "btn_next_task_ok"]
+    },
+    "xiuertest": {
+      "nodes": ["bg_main", "btn_close", "btn_fight", "btn_bag", "btn_warehouse", "btn_heal", "btn_view_pet", "bg_succ", "btn_succ_ok", "bg_fail", "btn_fail_ok", "bg_noform", "btn_noform_close", "btn_noform_go", "bg_detail", "btn_detail_close", "bg_fight_prep", "btn_fight_prep_go", "btn_fight_prep_back", "btn_fight_prep_close", "detail_skill_normal", "detail_skill_super", "btn_fight_prep_upgrade", "fight_power_bg"],
+      "counts": {"tabs": 7, "succStamps": 7, "formationNames": 7, "fightPrepFormations": 7, "gridCells": 9, "fightPrepGridCells": 9},
+      "demos": {"detailDemo": {"frames": 61, "fps": 24}}
+    }
+  },
+  "portals": [["aoqi_square", "wuwangsquare"], ["wuwangsquare", "axiutower"], ["mijing", "xingshenjiejindi"]],
+  "controllers": ["LittleStrongMinigameController", "AxiuGetPanelController", "XiuErTestPanelController"],
+  "units": [598, 599, 600, 511, 1002],
+  "items": [6], "stars": [18], "levelEvolutions": [[598, 599, 30]]
+}

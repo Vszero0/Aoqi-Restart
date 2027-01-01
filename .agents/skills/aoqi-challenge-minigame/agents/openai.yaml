@@ -1,0 +1,4 @@
+interface:
+  display_name: "奥奇经典挑战与小游戏"
+  short_description: "复刻奥奇小游戏、剧情领宠与破阵挑战，核对奖励、进化和战斗回流"
+  default_prompt: "请使用 $aoqi-challenge-minigame 处理当前奥奇活动，按需核对 Flash 交互、玩家进度、素材依赖和实机验收。"

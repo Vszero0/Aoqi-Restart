@@ -79,13 +79,14 @@
 - `docs/progression/save-and-progression.md` — 存档 Schema v2（`PlayerSaveProfile` 含培养 V1 / 纸片人 / 序章 / 挑战进度）、不变量、原子发奖与 `BattleV1Bridge` 往返契约
 - `docs/world/prologue-onboarding.md` — 5–10 分钟序章新手引导（9 拍状态机、三线教学战与 Beat 4 实景奇奇联动，已实装）
 - `docs/world/paperdoll-system.md` — 人物纸片人系统定稿（一代经典魔模、飞行/V1 坐骑/施法/表情、奇奇+跟随宠、人物卡 5 页签、平滑寻路与四层 Y-Sort，Phase 1 已实装）
-- `docs/world/challenge-system.md` & `docs/world/kingroad-page1.md` — `ChallengeCore` 通用挑战底座 + `PreBattlePrepModal`、修尔线与星树禁地小不/不死星实装契约、王者之路第一页（UI 已接，破阵战斗待接）
+- [挑战系统契约](docs/world/challenge-system.md) 与 [王者之路第一页](docs/world/kingroad-page1.md) — 小不五胜与解封、阿修漫画领宠、修尔专属布阵与战后回流。王者之路已接预览，破阵战斗待接。
 - `docs/pipeline/asset-pipeline.md` — `ExternalData/packs/base` 目录协议、资产总控台（含 Syncthing 双机同步面板）、图集/帧事件与安全门
 
 ### 流程型 Skill (`.agents/skills/`)
 - `aoqi-unity-verify` — **唯一权威**的无侵入 Roslyn+MonoRunner 编译单测脚本（任何 C# 改动交付前必跑）与 Worktree 卫生规范（**所有模块适用**）
 - `aoqi-world-scene` — 1:1 大世界场景 6 层建设规范：地形/碰撞/平滑寻路/BGM、分层动态 FX 与 `WorldDepthSort` 四层遮挡、传送门/入场播报/区域小地图、统一 `WorldHoverSign` 悬浮招牌、1:1 官方野外刷怪生态与 `audit_world_scenes.py` 巡检（**大世界场景专项**）
 - `aoqi-flash-ui-panel` — 官方 Flash SWF → 1:1 Stage-Space 0px 导出 → 视觉 QA → 三层减法 Prefab uGUI 面板重建 SOP（**UI 面板专项**）
+- [`aoqi-challenge-minigame`](.agents/skills/aoqi-challenge-minigame/SKILL.md) — 制作、排查或验收活动小游戏、剧情领宠、条件进化、破阵与 Boss 挑战时先读。Codex 与 Antigravity 共用此入口，未自动发现时直接读链接文件。按实际交互选流程，核对前置、发奖、重进和战后回流。
 - `aoqi-pet-battle-content` — 新增/修改精灵、进化链、阵型、英雄技/被动/DOT 时的 25 属性、双表（overlay + `cultivation-v1`）+ `ClassicSkillBook` + 打包 + 单测同步清单（**战斗与数值内容专项**）
 - `aoqi-asset-pipeline` — 四层实时查库（`audit_local_assets.py`）、Flash/H5 官方 CDN 拉取、FFDec 2× MSAA 通用打包（`pack_units.py`）、资产总控台与 Win ↔ macOS 双机 Syncthing 管理 SOP（**外部资源管理专项**）
 
