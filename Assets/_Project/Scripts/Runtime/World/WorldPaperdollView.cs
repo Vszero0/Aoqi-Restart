@@ -120,7 +120,8 @@ namespace Aoqi.Runtime.World
                     WorldGridPathfinder.ResolveFacing(moveDir.x, moveDir.y, ref right, ref back);
                 var next = data.IsFlying ? Motion.Fly : data.ActiveMountSkinId > 0 ? Motion.Ride :
                     moving ? Motion.Walk : Motion.Stand;
-                if (next != motion) elapsed = 0f;
+                // V1 mounts have no standing row. Hold the rider and mount together on ride frame 0.
+                if (next != motion || (next == Motion.Ride && !moving)) elapsed = 0f;
                 motion = next;
             }
 

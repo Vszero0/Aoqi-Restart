@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -19,32 +20,61 @@ namespace Aoqi.Data
             return unlocked.Count - before;
         }
 
-        static bool Equip(PaperdollSaveData data, PaperdollCatalog catalog, int id, bool toggle)
+        public static bool RemoveBaseItems(PaperdollSaveData data, PaperdollCatalog catalog)
         {
-            var item = catalog.Items.Find(i => i.Id == id);
-            if (item == null || item.IsBase || !data.UnlockedClothIds.Contains(id)) return false;
-            var worn = data.EquippedClothIds;
-            if (toggle && worn.Remove(id)) return true;
-            worn.RemoveAll(other => catalog.Items.Find(i => i.Id == other)?.AvatarType == item.AvatarType);
-            worn.Add(id);
-            return true;
+            bool removed = false;
+            foreach (var item in catalog.Items)
+            {
+                if (!item.IsBase) continue;
+                removed |= data.EquippedClothIds.Remove(item.Id);
+                removed |= data.UnlockedClothIds.Remove(item.Id);
+            }
+            return removed;
         }
 
-        public static bool ToggleEquipCloth(PlayerSaveProfile save, PaperdollCatalog catalog, int clothId)
+        static bool Conflicts(PaperdollCatalog catalog, int a, int b, Func<int, PaperdollSkinMeta> skin)
         {
-            if (!Equip(save.Paperdoll, catalog, clothId, true)) return false;
+            if (a == b) return true;
+            // Use world layers, including hidden parts that can be absent in a static HD pose.
+            if (skin?.Invoke(a)?.Parts is { Length: > 0 } left && skin(b)?.Parts is { Length: > 0 } right)
+                return left.Any(x => right.Any(y => x.Pos == y.Pos));
+            return catalog.Items.Find(i => i.Id == a)?.AvatarType == catalog.Items.Find(i => i.Id == b)?.AvatarType;
+        }
+
+        public static bool ToggleEquipCloth(PlayerSaveProfile save, PaperdollCatalog catalog, int clothId,
+            Func<int, PaperdollSkinMeta> skin = null)
+        {
+            var data = save.Paperdoll;
+            if (!data.UnlockedClothIds.Contains(clothId) || !catalog.Items.Exists(i => i.Id == clothId && !i.IsBase))
+                return false;
+            if (!data.EquippedClothIds.Remove(clothId))
+            {
+                data.EquippedClothIds.RemoveAll(id => Conflicts(catalog, clothId, id, skin));
+                data.EquippedClothIds.Add(clothId);
+            }
             if (!HasFlyingGear(save, catalog)) save.Paperdoll.IsFlying = false;
             return true;
         }
 
-        public static bool EquipSuit(PlayerSaveProfile save, PaperdollCatalog catalog, int suitId)
+        public static bool EquipSuit(PlayerSaveProfile save, PaperdollCatalog catalog, int suitId,
+            Func<int, PaperdollSkinMeta> skin = null)
         {
-            var suit = catalog.Suits.Find(s => s.SuitId == suitId);
-            if (suit == null) return false;
-            bool changed = false;
-            foreach (int id in suit.ItemIds) changed |= Equip(save.Paperdoll, catalog, id, false);
-            if (!HasFlyingGear(save, catalog)) save.Paperdoll.IsFlying = false;
-            return changed;
+            var ids = catalog.Suits.Find(s => s.SuitId == suitId)?.ItemIds;
+            var data = save.Paperdoll;
+            if (ids == null || ids.Length == 0 || ids.All(data.EquippedClothIds.Contains)) return false;
+            // Check the whole set before touching the old outfit or changing flight state.
+            for (int i = 0; i < ids.Length; i++)
+            {
+                int id = ids[i];
+                if (!data.UnlockedClothIds.Contains(id) || !catalog.Items.Exists(x => x.Id == id && !x.IsBase))
+                    return false;
+                for (int j = 0; j < i; j++)
+                    if (Conflicts(catalog, id, ids[j], skin)) return false;
+            }
+            data.EquippedClothIds.RemoveAll(old => ids.Any(id => Conflicts(catalog, id, old, skin)));
+            data.EquippedClothIds.AddRange(ids);
+            if (!HasFlyingGear(save, catalog)) data.IsFlying = false;
+            return true;
         }
 
         public static bool UnequipAllClothes(PlayerSaveProfile save)

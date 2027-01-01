@@ -1,6 +1,6 @@
 # 人物纸片人系统设计定稿 (`paperdoll-system.md`)
 
-> **文档状态**：Phase 1 已实装验收（通过 `PaperdollSystemTests` 7 项单测）；Phase 2（2012 服装店购买与成就/挑战解锁途径）待后续接入。  
+> **文档状态**：Phase 1 已实装验收（见 `PaperdollSystemTests`）；Phase 2（2012 服装店购买与成就/挑战解锁途径）待后续接入。
 > 本页记录 `Aoqi-Restart` **人物纸片人、大世界移动/飞行/坐骑 V1/施法动作、身边奇奇与跟随精灵、人物面板（方案 A）**的设计口径、数据契约与现役模块落点。
 
 ---
@@ -8,13 +8,15 @@
 ## 1. 已拍板核心口径（铁律，勿擅自偏移）
 
 1. **魔模口径**：**始终采用初代经典魔模（`ClothesModelType.CLASSICAL_MODEL = 0`）**，素体为 `a000002`（官方阴影）、`a000005`（打底衫）、`a000006`（头）、`a000007`（身体与双臂）。不引入二代潮流魔模。
-2. **坐骑口径**：**始终采用初代坐骑 V1（`skin/a10xxxx.swf`，27 只经典可骑乘精灵）**，直接复用纸片人 63 层渲染管线的 `QI_CHONG__QIAN (10)` 与 `QI_CHONG__HOU (58)` 前后双层夹住人物骑乘动作（Row 6/7）。
+2. **坐骑口径**：**始终采用初代坐骑 V1（`skin/a10xxxx.swf`，27 只经典可骑乘精灵）**，直接复用纸片人 63 层渲染管线的 `QI_CHONG__QIAN (10)` 与 `QI_CHONG__HOU (58)` 前后双层夹住人物骑乘动作（Row 6/7）。大世界停步时人物与坐骑同步停在对应方向的第 0 帧。坐骑列表按统一包围盒合成前后层缩略图。
 3. **人物面板选型与多皮肤可切换架构**：**首发实装 `skin_1 经典形象`（`usercard_skin_1.swf`），底层按 `UserCardSkinPack` 契约支持全部 7 套官方皮肤（`skin_1..7`）一键热切换**，挂载在主城底栏 **「人物」(`btn_usercard`)**。
-   - **原生 UI + 统一文本层复用**：皮肤包（`ui/usercard/skins/skin_{id}/`）仅提供纯净原生 Flash 切图与 `skin_manifest.json`（含 `1920×1120` 舞台坐标与配色 Token），右侧 5 枚竖排页签（`tab_blank_off/on`）及各页内容全部由统一 TMP 文本层渲染；后续装配 `skin_2..7` 皮肤包后，通过左侧官方「形象卡皮肤」按钮（`03_Modern_Optional/BtnSkinSwitch`）即可一键热切换全套单机适配面板，无需改动任何 C# 布局代码。
+   - 经典皮肤从本地 `usercard_skin_1.swf` 提取原生资料卡、战力切换、展示开关、称号页和底部入口。信息、服装、称号、背包使用原版双态页签，坐骑、伙伴、历程在原版空白页签上写入单机文字。左侧「形象卡皮肤」切换已安装的皮肤包。
    - **三大核心单机语义**：
-     1. **顶部货币栏**：集中展示金币与钻石（剥离奥币与充值入口）。
-     2. **左侧静立纸片人舞台**：默认呈现正面静立纸片人（支持服装/翅膀自带循环动效，不放多余的四向旋转或走/施法/飞测试条）；底部为官方昵称胶囊，服装页显示「一键脱下」，坐骑页预览当前骑乘，伙伴页同屏展示奇奇与跟随宠。
-     3. **右侧 5 大页签**：**① 信息（单机存档元数据、实时头部肖像、改名、出战阵容总战力、存档进度与 5 宠缩略） ② 服装（套装/单件复选框、真实下拉筛选与一键脱下） ③ 坐骑（27 只 V1 坐骑） ④ 伙伴（10 套奇奇 + 跟随精灵） ⑤ 背包（跨子系统统一物品检视中心：全部 / 通用道具 / 精灵养成 / 精灵孵化 / 农场家园，点击槽位可只读检视来源系统与用途说明）**。
+     1. **右上角货币栏**：集中展示金币与钻石（剥离奥币与充值入口）。
+     2. **左侧静立纸片人舞台**：默认呈现正面静立纸片人（支持服装/翅膀自带循环动效，不放多余的四向旋转或走/施法/飞测试条）；底部并排显示昵称和佩戴的称号，信息和服装页显示「一键脱下」，坐骑页预览当前骑乘，伙伴页同屏展示奇奇与跟随宠。
+     3. **右侧 7 大页签**：**① 信息（实时头像、改名、个人极限战斗力、出战阵容与收集展示） ② 服装（套装/单件复选框、真实下拉筛选与一键脱下） ③ 坐骑（27 只 V1 坐骑） ④ 伙伴（10 套奇奇 + 跟随精灵） ⑤ 称号 ⑥ 历程 ⑦ 背包（跨子系统统一物品检视中心：全部 / 通用道具 / 精灵养成 / 精灵孵化 / 农场家园，点击槽位可只读检视来源系统与用途说明）**。
+   - **基础形象衣柜**（`UserCardPanelController.Wardrobe.cs`）：套装每页展示一套全身形象和部件，可按名称跳转。浏览不写存档，集齐后点击全身图或「整套穿戴」一次换装。单件每页 12 格，已拥有的排在前面，组内按目录顺序排列。穿脱时原位更新勾选状态，「当前穿戴」筛选会移除脱下的单件。卡片只显示单行名称，悬停查看全名、部位、所属套装和操作提示。两种预览都按图层位置合成，优先使用高清形象，缺图时整组回退至站立帧。
+   - **穿戴规则**：按大世界装扮的全部 `Parts[].Pos` 判断冲突，重叠时替换整件，保留其他装扮。缺件或套内冲突时整套操作不生效。经典素体与 `AvatarType == 0` 占位件不进入衣柜，刷新形象时从旧存档的解锁和穿戴列表中移除这些 ID。
 4. **飞行与施法动作（官方「人物」悬停子菜单 + 动作面板，已移除大世界表情栏）**：
    - 悬停底栏「人物」(`btn_usercard`) 弹出与 `PetDockMenu` / `TacticsDockMenu` 完全一致的竖排子菜单 `UserCardDockMenu`（`Width=124, Height=216, Upper=114`，`139×112` 官方白色手套 + 微软雅黑粗体「动作」+ 青色光晕 Hover 与 `1.0↔1.1×` 平滑缩放）：
      - **「动作」**：打开 1:1 官方 `shoot_res.swf` 明黄 **动作面板 (`ShootPanel`, `385×281`)**（已剥离 `ScalingGrid` 消除九宫格接缝，保留 10 格白底圆角槽与底部 `< 1/1 >` 翻页条），含 **`[1] 飞行`**（及双形态翅膀的 **`形态1` / `形态2`** 切换）+ **`[2]–[5]` 施展魔法**（官方首发 4 卡：`card1` 火球 / `card2` 冰晶 / `card6` 水弹 / `card9` 金羽飞箭 + 官方 `mcQuickKey` 数字徽章 `2..5`，点击进入瞄准光标，点击场景触发人物 Row 4/5 施法动作并发射官方 `shooteffectservice_res.swf` 弹道与命中特效）。
@@ -71,6 +73,20 @@ public sealed class PaperdollSaveData
 
 ---
 
+### 人物信息与冒险称号
+
+- 信息页采用 `MyDetailInfo_1` 的整张底板。点右侧姓名栏改名，点击下方四格分别打开图鉴、套装、坐骑与伙伴。完整进度放在「历程」，点当前主线进入任务面板。
+- 在基础皮肤包安装后，运行 `python .agents/skills/aoqi-flash-ui-panel/scripts/compile_usercard_profile_1to1.py` 可从本地 Flash 库重建 29 张图层。输出位于 `ExternalData/packs/base/paperdoll/ui/usercard/skins/skin_1/`，原始文件和导出图层不随 Git 分发。
+
+每个存档在 `PlayerSaveProfile.Adventure` 中独立记录冒险历程。老存档第一次加载时，以当前生效阵容初始化个人极限战斗力，游戏时长和胜场从零累计。
+
+- 个人极限战斗力保留本档生效阵容的最高战力，和布阵页使用相同的阵容预览计算。点双箭头切换当前阵容与个人极限战力，点放大镜、阵型或空位进入布阵。点击精灵查看详情，点击眼睛显示或隐藏阵容，状态按存档记录。
+- 任务和图鉴按本版本目录统计。满级精灵按背包与仓库内的实例统计，等级上限取形态与全局上限中较低者，已放生的精灵不计入。
+- 游戏时长只累计前台、未暂停且非加载中的大世界和正式战斗时间，按小时和分钟显示。正式胜利在结算时计一次，允许重复挑战。回放、试用、预览、剧情幻象和沙盒模拟不增加胜场。
+- 点昵称条、右侧「称号」页签或历程内的「冒险称号」打开列表。点行展开获得条件，点右侧复选框佩戴或摘下。首批 8 个称号的条件见 `AdventureRecord.cs`。解锁永久保留，切换时立即存档。
+
+---
+
 ## 3. 外部运行时包契约 (`ExternalData/packs/base/paperdoll/`)
 
 | 路径 | 用途 |
@@ -93,6 +109,6 @@ public sealed class PaperdollSaveData
 | `Aoqi.Runtime` | `Runtime/World/WorldCompanionLayer.cs` | 大世界双伙伴同屏跟随层（肩侧漂浮奇奇 + 身后慢速跟随精灵，自动随 `PrologueStep >= HospitalHeal` 刷出奇奇） |
 | `Aoqi.Runtime` | `Runtime/World/WorldMagicShootFx.cs`、`WorldGroundMoveMarker.cs`、`Runtime/UI/MouseClickRippleEffect.cs` | 4 系魔法弹道与命中爆裂 VFX、地面暖金双弧移动落点指针与通用 UI 点击晶蓝星尘反馈 |
 | `Aoqi.Runtime` | `Runtime/World/WorldPlayerController.cs` | 接入 `WorldPaperdollView`、平滑 4 向行走、飞行直线穿障 + 禁飞场景降落、1.0/1.25/1.35 移速倍率、施法瞄准与触发 |
-| `Aoqi.Runtime` | `Runtime/UI/UserCardDockMenu.cs`、`WorldActionPopupController.cs`、`UserCardSkinPack.cs`、`UserCardPanelController.cs` | 底栏「人物」悬停子菜单（仅保留「动作」，风格与 `PetDockMenu` 1:1 一致）、1:1 官方明黄 `ShootPanel`、多皮肤包加载器 `UserCardSkinPack`、1:1 官方多皮肤人物面板（静立纸片人舞台 + 货币 + 5 统一页签：信息存档元数据 / 服装 / 坐骑 / 伙伴 / 跨子系统物品总览背包 + 左侧多皮肤切换入口） |
+| `Aoqi.Runtime` | `Runtime/UI/UserCardDockMenu.cs`、`WorldActionPopupController.cs`、`UserCardSkinPack.cs`、`UserCardPanelController.cs` | 底栏「人物」悬停子菜单（仅保留「动作」，风格与 `PetDockMenu` 1:1 一致）、1:1 官方明黄 `ShootPanel`、多皮肤包加载器 `UserCardSkinPack`、1:1 官方多皮肤人物面板（静立纸片人舞台 + 货币 + 7 个页签，含信息、服装、坐骑、伙伴、称号、历程和背包 + 左侧多皮肤切换入口） |
 | `Aoqi.Runtime` | `Runtime/UI/MainHudController.cs`、`PetBagPanelController.cs`、`WorldLoopHost.cs`、`PrologueDirector.cs` | 绑定底栏 `btn_usercard`、ESC 演示解锁按钮、V1 背包「跟随/骑乘」按钮、Beat 4 奇奇自动刷出与 ESC 层级关闭栈 |
 | `Aoqi.Tests.EditMode` | `Tests/EditMode/PaperdollSystemTests.cs` | 7 项纯逻辑单测：存档迁移与 Beat 4 奇奇触发、穿脱槽位与脱翼降落、飞行/坐骑互斥与禁飞检查、拥有精灵解锁坐骑与放生清跟随、演示全解锁去重、`WorldGridPathfinder` 拉直寻路与 `WorldDepthSort` 四层排序 |

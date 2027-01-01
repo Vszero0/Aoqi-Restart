@@ -238,6 +238,16 @@ namespace Aoqi.Runtime.UI
 
         public void Open() => Open(0);
 
+        internal void OpenForPet(OwnedPetInstance pet)
+        {
+            Open();
+            if (!bound) return;
+            selected = pet;
+            followSelection = true;
+            try { Refresh(); }
+            finally { followSelection = false; }
+        }
+
         public void Open(int initialMode)
         {
             EnsureBound();

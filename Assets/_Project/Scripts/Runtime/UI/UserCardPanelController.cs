@@ -1,6 +1,5 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using Aoqi.Data;
 using Aoqi.Runtime.Flow;
@@ -14,16 +13,8 @@ using static Aoqi.Runtime.UI.PaperdollUi;
 
 namespace Aoqi.Runtime.UI
 {
-    /// <summary>
-    /// 1:1 Official Multi-Skin UserCard Panel (`usercard_skin_1..7` hot-swappable architecture).
-    /// Focuses on three clean single-player semantics:
-    ///   1. Top Official Title Header ("个人信息") + Currency Bar (Gold + Diamond with '+' buttons)
-    ///   2. Serene High-Definition Standing Paperdoll Stage (official 2x MSAA pure-vector `skinviews/`,
-    ///      with seamless fallback to `skins/` when riding V1 mounts or missing a skinview)
-    ///   3. 5 Unified Right-Edge Tabs built from pure native chrome + unified TMP text layer:
-    ///      信息 (Save Metadata + Official `mcMaxZDL` Bitmap Digits) / 服装 / 坐骑 / 伙伴 / 背包
-    /// </summary>
-    public sealed class UserCardPanelController : MonoBehaviour
+    // Shared Flash stage and drawer. Profile and wardrobe content live in their own partials.
+    public sealed partial class UserCardPanelController : MonoBehaviour
     {
         enum BagCategory { All = 0, General = 1, Cultivation = 2, Hatch = 3, Farm = 4 }
 
@@ -38,8 +29,7 @@ namespace Aoqi.Runtime.UI
             public Sprite Icon;
         }
 
-        static readonly string[] TabVerticalLabels = { "信\n息", "服\n装", "坐\n骑", "伙\n伴", "背\n包" };
-        static readonly string[] ClothCategories = { "全部", "头部", "服装", "鞋靴", "手持", "翅膀(飞)", "豪车" };
+        static readonly string[] TabVerticalLabels = { "信\n息", "服\n装", "坐\n骑", "伙\n伴", "称\n号", "历\n程", "背\n包" };
         static readonly string[] BagCategoryLabels = { "全部", "通用道具", "精灵养成", "精灵孵化", "农场家园" };
 
         readonly WorldPaperdollView.Pose fallbackPose = new();
@@ -58,7 +48,7 @@ namespace Aoqi.Runtime.UI
         UserCardSkinPack skin;
         Sprite spSlotOff, spSlotOn, spCheckOff, spCheckOn, spArrowUp, spArrowOver;
         Sprite spFilterBar, spDropdownBg, spDropdownRowUp, spDropdownRowOver;
-        Sprite spTabOff, spTabOn, spInfoAvatarFrame, spInfoNameInput;
+        Sprite spTabOff, spTabOn;
 
         PaperdollSkinMeta qSkin, pSkin;
         PaperdollUi ui;
@@ -72,9 +62,7 @@ namespace Aoqi.Runtime.UI
         PaperdollSaveData Data => Save.Paperdoll;
         PaperdollCatalog Catalog => ui.Store.Catalog;
 
-        int tab;              // 0=信息, 1=服装, 2=坐骑, 3=伙伴, 4=背包
-        bool suitMode = true; // 服装页签: true=套装, false=单件
-        int clothCategory;    // 0=全部 .. 6=豪车
+        int tab;              // 0=信息, 1=服装, 2=坐骑, 3=伙伴, 4=称号, 5=历程, 6=背包
         BagCategory bagCat = BagCategory.All;
         string selectedBagKey = "";
         int page;
@@ -86,8 +74,13 @@ namespace Aoqi.Runtime.UI
         public event Action OnClosed;
 
         internal void Bind(WorldActionPopupController actions, WorldPlayerController controller,
-            WorldMapController map, PetAssetCache assets)
+            WorldMapController map, PetAssetCache assets, MainHudController mainHud,
+            PetCollectionCatalog collection, OfficialQuestCatalog quests, FiveKingChainConfig trials)
         {
+            hud = mainHud;
+            collectionCatalog = collection;
+            questCatalog = quests;
+            challengeChain = trials;
             popup = actions;
             ui = actions.Ui;
             player = controller;
@@ -148,8 +141,6 @@ namespace Aoqi.Runtime.UI
             spDropdownRowOver = skin.Token("dropdown_row_over") ?? spDropdownRowUp;
             spTabOff = skin.Token("tab_blank_off");
             spTabOn = skin.Token("tab_blank_on");
-            spInfoAvatarFrame = skin.Token("info_avatar_frame");
-            spInfoNameInput = skin.Token("info_name_input", new Vector4(4, 4, 4, 4));
             for (int d = 0; d < 10; d++) zdlDigits[d] = skin.Token($"zdl_{d}");
 
             // 3-layer subtraction hierarchy: 01_Frame_Static / 02_Core_Classic / 03_Modern_Optional
@@ -158,7 +149,8 @@ namespace Aoqi.Runtime.UI
             optionalLayer = Node(root, "03_Modern_Optional", 0, 0, 1920, 1120);
 
             // 01_Frame_Static: Full 1920x1120 stage + official top-left "个人信息" header + nameplate capsule + currency pills + frosted drawer
-            var bg = ui.Art(frameLayer, skin.Token("stage_bg"), 0, 0, 1920, 1120, false, "StageBg");
+            var background = skin.SkinId == 1 ? skin.Token("stage_calm") : null;
+            var bg = ui.Art(frameLayer, background ?? skin.Token("stage_bg"), 0, 0, 1920, 1120, false, "StageBg");
             bg.raycastTarget = true;
 
             var hdr = L.StageTitleHeader;
@@ -170,7 +162,9 @@ namespace Aoqi.Runtime.UI
             ui.Art(frameLayer, skin.Token("stage_frame"), sf[0], sf[1], sf[2], sf[3], false, "StageFrame");
 
             var cb = L.CurrencyBar;
-            ui.Art(frameLayer, skin.Token("currency_bar"), cb[0], cb[1], cb[2], cb[3], false, "CurrencyBar");
+            float shift = L.Drawer[0] + L.Drawer[2] - cb[2] - cb[0];
+            var currency = Node(coreLayer, "Currency", shift, 0, 1920, 1120);
+            ui.Art(frameLayer, skin.Token("currency_bar"), cb[0] + shift, cb[1], cb[2], cb[3], false, "CurrencyBar");
 
             var dr = L.Drawer;
             ui.Art(frameLayer, skin.Token("drawer_frame"), dr[0], dr[1], dr[2], dr[3], false, "DrawerFrame");
@@ -186,45 +180,47 @@ namespace Aoqi.Runtime.UI
 
             // Top Gold & Diamond currency readouts — centered 0.00px between coin/diamond icon and '+' button!
             var gr = L.GoldTextRect;
-            goldText = ui.Text(coreLayer, "0", gr[0], gr[1], gr[2], gr[3], 23, Color.white, TextAlignmentOptions.Center, true);
+            goldText = ui.Text(currency, "0", gr[0], gr[1], gr[2], gr[3], 23, Color.white, TextAlignmentOptions.Center, true);
             goldText.outlineColor = T.NameplateOutline;
             goldText.outlineWidth = 0.18f;
 
             var dmr = L.DiamondTextRect;
-            diamondText = ui.Text(coreLayer, "0", dmr[0], dmr[1], dmr[2], dmr[3], 23, Color.white, TextAlignmentOptions.Center, true);
+            diamondText = ui.Text(currency, "0", dmr[0], dmr[1], dmr[2], dmr[3], 23, Color.white, TextAlignmentOptions.Center, true);
             diamondText.outlineColor = T.NameplateOutline;
             diamondText.outlineWidth = 0.18f;
 
             // Clickable '+' hints over official btnAdd0 / btnAdd1
             if (L.GoldAddBtn != null && L.GoldAddBtn.Length >= 4)
             {
-                var gAdd = Node(coreLayer, "GoldAddHit", L.GoldAddBtn[0], L.GoldAddBtn[1], L.GoldAddBtn[2], L.GoldAddBtn[3]).gameObject.AddComponent<Image>();
+                var gAdd = Node(currency, "GoldAddHit", L.GoldAddBtn[0], L.GoldAddBtn[1], L.GoldAddBtn[2], L.GoldAddBtn[3]).gameObject.AddComponent<Image>();
                 gAdd.color = Color.clear;
                 Click(gAdd, () => popup.Notify("可通过大世界对战、主线任务与挑战奖励获得金币。"));
             }
             if (L.DiamondAddBtn != null && L.DiamondAddBtn.Length >= 4)
             {
-                var dAdd = Node(coreLayer, "DiamondAddHit", L.DiamondAddBtn[0], L.DiamondAddBtn[1], L.DiamondAddBtn[2], L.DiamondAddBtn[3]).gameObject.AddComponent<Image>();
+                var dAdd = Node(currency, "DiamondAddHit", L.DiamondAddBtn[0], L.DiamondAddBtn[1], L.DiamondAddBtn[2], L.DiamondAddBtn[3]).gameObject.AddComponent<Image>();
                 dAdd.color = Color.clear;
                 Click(dAdd, () => popup.Notify("可通过图鉴收集、成就里程碑与五王挑战获得钻石。"));
             }
 
-            // Player nickname centered 0.00px INSIDE official bottom blue capsule (mcNameBg)
-            var np = L.NameplateRect ?? new[] { 360f, 911f, 480f, 39f };
-            stageNameText = ui.Text(coreLayer, "", np[0] + 16f, np[1], np[2] - 32f, np[3], 24, T.InkOnNameplate, TextAlignmentOptions.Center, true);
-            stageNameText.outlineColor = T.NameplateOutline;
-            stageNameText.outlineWidth = 0.18f;
-
-            stageSubText = ui.Text(coreLayer, "", np[0], np[1] + np[3] + 8f, np[2], 26f, 17, new Color(1f, 1f, 1f, 0.90f), TextAlignmentOptions.Center, false);
-            stageSubText.outlineColor = T.NameplateOutline;
-            stageSubText.outlineWidth = 0.16f;
+            // mcNameBg uses two fields. The adventure title takes the original account field.
+            var np = L.NameplateRect;
+            stageNameText = ui.Text(coreLayer, "", np[0] + 12, np[1], np[2] - 24, np[3], 22, T.InkOnNameplate);
+            titleLabel = ui.Text(coreLayer, "", np[0] + np[2] / 2, np[1], np[2] / 2 - 12, np[3], 21, T.InkOnNameplate);
+            ProfileHit(coreLayer, "AdventureTitle", np[0], np[1], np[2], np[3], OpenTitles);
+            stageSubText = ui.Text(coreLayer, "", 285, 1061, 626, 32, 20, Color.white);
+            foreach (var label in new[] { stageNameText, titleLabel, stageSubText })
+            {
+                label.outlineColor = T.NameplateOutline;
+                label.outlineWidth = 0.14f;
+            }
 
             // Official Close button (top-right)
             var cl = L.BtnClose;
             ui.SpriteButton(coreLayer, "BtnClose", skin.Token("btn_close_up"), skin.Token("btn_close_over"),
                 cl[0], cl[1], cl[2], cl[3], Close);
 
-            // Official One-Click TakeOff button (shown only on 服装 tab)
+            // Official One-Click TakeOff button
             var to = L.BtnTakeOff;
             takeOffBtn = ui.SpriteButton(coreLayer, "BtnTakeOff", skin.Token("btn_takeoff_up"), skin.Token("btn_takeoff_over"),
                 to[0], to[1], to[2], to[3], HandleOneKeyTakeOff);
@@ -257,6 +253,7 @@ namespace Aoqi.Runtime.UI
             root.SetAsLastSibling();
             root.gameObject.SetActive(true);
             tab = page = 0;
+            showCurrentPower = false;
             CloseOverlay();
             RefreshStageAppearance();
             DrawPage();
@@ -283,7 +280,11 @@ namespace Aoqi.Runtime.UI
             if (goldText) goldText.text = $"{Save.Gold:N0}";
             if (diamondText) diamondText.text = $"{Save.GetCurrency(CurrencyIds.Diamond):N0}";
             if (stageNameText) stageNameText.text = Save.PlayerName;
-            if (stageSubText) stageSubText.text = $"存档 {Save.SlotIndex} · {(Save.Gender == 1 ? "经典少女" : "经典少年")}";
+            string title = Save.Adventure.TitleName;
+            titleLabel.text = title ?? "";
+            var np = skin.Layout.NameplateRect;
+            stageNameText.rectTransform.sizeDelta = new Vector2(title == null ? np[2] - 24 : np[2] / 2 - 12, np[3]);
+            stageSubText.text = $"当前存档    {Save.SlotIndex}    ·    {(Save.Gender == 1 ? "经典少女" : "经典少年")}";
         }
 
         void HandleOneKeyTakeOff()
@@ -314,7 +315,7 @@ namespace Aoqi.Runtime.UI
             Array.Clear(svParts, 0, svParts.Length);
             usingHdSkinView = false;
 
-            if (!previewMount && TryComposeHdSkinView())
+            if (!previewMount && TryComposeHdSkinView(Catalog.BaseClassic.Values.Concat(Data.EquippedClothIds), svMetas, svParts))
             {
                 usingHdSkinView = true;
                 FitHdSkinViewScale();
@@ -331,7 +332,7 @@ namespace Aoqi.Runtime.UI
                 if (previewMount) FitFallbackSkin(Data.ActiveMountSkinId, Motion.Ride);
             }
 
-            qSkin = Data.QiqiFollowing ? ui.Store.Skin(Data.ActiveQiqiId) : null;
+            qSkin = tab == 3 && Data.QiqiFollowing ? ui.Store.Skin(Data.ActiveQiqiId) : null;
             if (tab == 3)
             {
                 var owned = Save.FindPet(Data.FollowPetInstanceId);
@@ -346,27 +347,19 @@ namespace Aoqi.Runtime.UI
             Animate();
         }
 
-        bool TryComposeHdSkinView()
+        bool TryComposeHdSkinView(IEnumerable<int> ids, PaperdollSkinViewMeta[] metas, PaperdollSkinViewPart[] parts)
         {
-            bool AddSv(int id)
+            foreach (int id in ids)
             {
-                if (id == 2) return true; // World shadow not used on UserCard stage
+                if (id == 2) continue; // World shadow
                 var sv = ui.Store.SkinView(id);
-                if (sv == null || sv.Parts == null || sv.Parts.Length == 0) return false;
+                if (sv?.Parts == null || sv.Parts.Length == 0) return false;
                 foreach (var p in sv.Parts)
                 {
-                    svMetas[p.Pos] = sv;
-                    svParts[p.Pos] = p;
+                    metas[p.Pos] = sv;
+                    parts[p.Pos] = p;
                 }
-                return true;
             }
-
-            foreach (int baseId in Catalog.BaseClassic.Values)
-                if (!AddSv(baseId)) return false;
-
-            foreach (int clothId in Data.EquippedClothIds)
-                if (!AddSv(clothId)) return false;
-
             return true;
         }
 
@@ -423,6 +416,8 @@ namespace Aoqi.Runtime.UI
         void Update()
         {
             if (!IsOpen) return;
+            if (tab == 4 && displayedTitleCount != Save.Adventure.Titles.Count) DrawPage();
+            if ((timeLabel || titlesCount) && displayedMinute != Save.Adventure.Minutes) RefreshDuration();
             elapsed += Time.unscaledDeltaTime;
             Animate();
         }
@@ -517,6 +512,13 @@ namespace Aoqi.Runtime.UI
             return Node(parent, name, x, y, w, h);
         }
 
+        internal void HandleEscape()
+        {
+            if (overlayLayer) CloseOverlay();
+            else if (editingName) DrawPage();
+            else Close();
+        }
+
         void CloseOverlay()
         {
             if (overlayLayer) { overlayLayer.gameObject.SetActive(false); Destroy(overlayLayer.gameObject); overlayLayer = null; }
@@ -597,31 +599,37 @@ namespace Aoqi.Runtime.UI
             {
                 int idx = i;
                 bool active = tab == i;
-                var img = ui.Art(tabsLayer, active ? spTabOn : spTabOff, tl.X, tl.Y0 + i * tl.PitchY, tl.W, tl.H, false, "Tab_" + i);
-                var lbl = ui.Text(img.transform, TabVerticalLabels[i], 4f, 14f, tl.W - 8f, tl.H - 28f,
-                    25, active ? T.InkOnTabOn : T.InkOnTabOff, TextAlignmentOptions.Center, true);
-                lbl.enableWordWrapping = true;
-                lbl.lineSpacing = -8f;
-                lbl.outlineColor = new Color32(10, 26, 54, 180);
-                lbl.outlineWidth = active ? 0.16f : 0.12f;
-
-                Click(img, () =>
+                string key = i switch { 0 => "info", 1 => "clothes", 4 => "title", 6 => "bag", _ => null };
+                var native = key != null ? skin.Token($"native_{key}{(active ? 2 : 1)}") : null;
+                var img = ui.Art(tabsLayer, native ?? (active ? spTabOn : spTabOff),
+                    tl.X, tl.Y0 + i * tl.PitchY, tl.W, tl.H, false, "Tab_" + i);
+                if (!native)
                 {
-                    if (tab == idx) return;
-                    tab = idx;
-                    page = 0;
-                    CloseOverlay();
-                    RefreshStageAppearance();
-                    DrawPage();
-                });
+                    var label = ui.Text(img.transform, TabVerticalLabels[i], 3, 14, tl.W - 6, tl.H - 28,
+                        25, active ? T.InkOnTabOn : T.InkOnTabOff, TextAlignmentOptions.Center, true);
+                    label.lineSpacing = -8f;
+                }
+                Click(img, () => SwitchTab(idx));
             }
+        }
+
+        void SwitchTab(int index)
+        {
+            if (tab == index) return;
+            tab = index;
+            expandedTitle = null;
+            page = tab == 1 && suitMode ? WornSuitPage() : 0;
+            RefreshStageAppearance();
+            DrawPage();
         }
 
         void DrawPage()
         {
             CloseOverlay();
             RefreshHeader();
-            if (takeOffBtn) takeOffBtn.gameObject.SetActive(tab == 1);
+            editingName = false;
+            timeLabel = titlesCount = null;
+            if (takeOffBtn) takeOffBtn.gameObject.SetActive(tab == 0 || tab == 1);
             DrawTabs();
 
             headAvatarActor = null;
@@ -634,7 +642,9 @@ namespace Aoqi.Runtime.UI
                 case 1: DrawClothesTab(); break;
                 case 2: DrawMountsTab(); break;
                 case 3: DrawCompanionsTab(); break;
-                case 4: DrawBagTab(); break;
+                case 4: DrawTitles(); break;
+                case 5: DrawJourney(flow.RefreshAdventure().MaxLevel); break;
+                case 6: DrawBagTab(); break;
             }
         }
 
@@ -660,187 +670,8 @@ namespace Aoqi.Runtime.UI
             rule.raycastTarget = false;
         }
 
-        /// <summary>
-        /// Renders combat power using official `mcMaxZDL` glossy blue beveled bitmap digits (`zdl_0..9`)
-        /// with proportional advance so narrow digits like '1' never leave awkward gaps!
-        /// </summary>
-        void RenderZdlBitmapNumber(Transform parent, int value, float startX, float topY, float scale = 1.0f)
-        {
-            string digits = Mathf.Max(0, value).ToString(CultureInfo.InvariantCulture);
-            bool hasSprites = zdlDigits[0] != null;
-            if (!hasSprites)
-            {
-                var fallback = ui.Text(parent, value.ToString("N0"), startX, topY, 320f, 60f, 48, skin.Theme.PowerNumber, TextAlignmentOptions.Left, true);
-                fallback.outlineColor = new Color32(14, 52, 110, 160);
-                fallback.outlineWidth = 0.14f;
-                return;
-            }
-
-            float cursorX = startX;
-            const float spacing = 2f;
-            foreach (char ch in digits)
-            {
-                int d = ch - '0';
-                if (d < 0 || d > 9 || zdlDigits[d] == null) continue;
-                var sp = zdlDigits[d];
-                float w = sp.rect.width * scale;
-                float h = sp.rect.height * scale;
-                ui.Art(parent, sp, cursorX, topY, w, h, false, "Zdl_" + d);
-                cursorX += w + spacing * scale;
-            }
-        }
-
-        // ==================== TAB 0: 信息 (SINGLE-PLAYER SAVE METADATA) ====================
-        int ComputeAdventureDays()
-        {
-            if (!string.IsNullOrEmpty(Save.CreatedUtc) &&
-                DateTime.TryParse(Save.CreatedUtc, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out var dt))
-            {
-                return Mathf.Max(1, (DateTime.UtcNow.Date - dt.Date).Days + 1);
-            }
-            return 1;
-        }
-
-        int ComputeTeamCombatPower()
-        {
-            int sum = 0;
-            foreach (var (_, pet) in Save.GetDeployedPets(Save.Tactics.ActiveFormationId))
-                sum += PetAssetCache.ComputeCombatPower(pet);
-            return sum;
-        }
-
-        void DrawInfoTab()
-        {
-            var T = skin.Theme;
-
-            // Top Profile Block: Native info_avatar_frame + crisp HD supersampled player head portrait + 4 archive bullets
-            var avBox = ui.Art(drawerLayer, spInfoAvatarFrame, 1174f, 148f, 126f, 126f, false, "InfoAvatarFrame");
-            var maskNode = Node(avBox.transform, "HeadMask", 6f, 6f, 114f, 114f);
-            maskNode.gameObject.AddComponent<RectMask2D>();
-            if (usingHdSkinView)
-            {
-                headAvatarActor = Node(maskNode, "HeadActor", 57f, 215f, 0, 0);
-                headAvatarActor.localScale = Vector3.one * 0.54f;
-            }
-            else
-            {
-                headAvatarActor = Node(maskNode, "HeadActor", 57f, 174f, 0, 0);
-                headAvatarActor.localScale = Vector3.one * 2.25f;
-            }
-            for (int i = 62; i >= 0; i--)
-                headAvatarLayers[i] = CreateLayer(headAvatarActor, $"H_{i:D2}");
-            Animate();
-
-            string mapName = maps?.CurrentMap?.Name ?? Save.CurrentMapId;
-            string starterName = ClassicStarterIds.GetDisplayName(Save.StarterUnitId);
-            int days = ComputeAdventureDays();
-            string[] bullets =
-            {
-                $"◆ 存档槽位：存档 #{Save.SlotIndex}（{(Save.Gender == 1 ? "少女" : "少年")}）",
-                $"◆ 冒险天数：第 {days} 天",
-                $"◆ 初始伙伴：{starterName}",
-                $"◆ 当前场景：{mapName}",
-            };
-            for (int i = 0; i < bullets.Length; i++)
-                ui.Text(drawerLayer, bullets[i], 1318f, 150f + i * 31f, 448f, 28f, 20, T.InkPrimary, TextAlignmentOptions.Left, false);
-
-            // Official Clean Hairline Nameplate Bar ("奥奇名 | [clean input, ZERO dropdown arrow!] [改名]")
-            var nameTag = Node(drawerLayer, "NameTag", 1172f, 290f, 94f, 42f).gameObject.AddComponent<Image>();
-            nameTag.color = T.CardDarkSurface;
-            nameTag.raycastTarget = false;
-            ui.Text(nameTag.transform, "奥奇名", 0, 0, 94, 42, 20, Color.white, TextAlignmentOptions.Center, true);
-
-            var box = ui.Art(drawerLayer, spInfoNameInput, 1270f, 290f, 360f, 42f, false, "NameInput");
-            if (box.sprite != null) box.type = Image.Type.Sliced;
-            else box.color = new Color32(255, 255, 255, 220);
-            box.raycastTarget = true;
-            box.gameObject.SetActive(false);
-            var inputTxt = ui.Text(box.transform, "", 12f, 2f, 336f, 38f, 22, T.InkPrimary, TextAlignmentOptions.Left, true);
-            var input = box.gameObject.AddComponent<TMP_InputField>();
-            input.textViewport = box.rectTransform;
-            input.textComponent = inputTxt;
-            input.characterLimit = 12;
-            input.richText = false;
-            input.text = Save.PlayerName;
-            box.gameObject.SetActive(true);
-
-            var renameBtn = Node(drawerLayer, "RenameBtn", 1638f, 290f, 126f, 42f).gameObject.AddComponent<Image>();
-            renameBtn.color = T.AccentPrimary;
-            ui.Text(renameBtn.transform, "确认改名", 0, 0, 126, 42, 19, Color.white, TextAlignmentOptions.Center, true);
-            Click(renameBtn, () =>
-            {
-                string nextName = input.text.Trim();
-                if (nextName.Length == 0 || nextName.Contains('<')) { popup.Notify("请输入有效昵称。"); return; }
-                Save.PlayerName = nextName;
-                player.ApplyCharacter(nextName, Save.Gender);
-                Commit();
-            });
-
-            // Official mcMaxZDL Glossy Blue Beveled Bitmap Digits!
-            int teamPower = ComputeTeamCombatPower();
-            RenderZdlBitmapNumber(drawerLayer, teamPower, 1176f, 344f, 0.94f);
-            ui.Text(drawerLayer, $"/ 出战阵容总战力 · 阵型 {Save.Tactics.ActiveFormationId}",
-                1474f, 366f, 292f, 34f, 19, T.InkSecondary, TextAlignmentOptions.Right, true);
-
-            // Section 1: 存档元数据
-            int activePetCount = Save.OwnedPets.Count(p => p.StorageZone != PetStorageZone.Released);
-            int questDone = Save.MainQuest?.CompletedQuestIds?.Count ?? 0;
-            DrawSectionHeading(418f, "存档元数据", $"主题：{skin.Name}");
-
-            var metaBg = Node(drawerLayer, "MetaCard", 1172f, 464f, 592f, 292f).gameObject.AddComponent<Image>();
-            metaBg.color = T.CardSurface;
-            metaBg.raycastTarget = false;
-
-            string questSummary = string.IsNullOrEmpty(Save.MainQuest?.Summary) ? "探索奥奇广场" : Save.MainQuest.Summary;
-            ui.Text(metaBg.transform, $"当前主线：{questSummary}", 18f, 12f, 556f, 32f, 20, T.InkPrimary, TextAlignmentOptions.Left, true);
-
-            var div1 = Node(metaBg.transform, "Div", 16f, 50f, 560f, 1.5f).gameObject.AddComponent<Image>();
-            div1.color = T.Divider;
-            div1.raycastTarget = false;
-
-            var metaPairs = new (string k, string v)[]
-            {
-                ("已完成任务", $"{questDone} 项"),
-                ("已通关挑战", $"{Save.ClearedChallengeIds.Count} 关"),
-                ("图鉴收集", $"{Save.CollectedUnitIds.Count} 只"),
-                ("拥有精灵", $"{activePetCount} 只"),
-                ("衣柜装扮", $"{Data.UnlockedClothIds.Count} 件"),
-                ("经典坐骑", $"{Data.UnlockedMountSkinIds.Count} / {Catalog.V1Mounts.Count}"),
-                ("奇奇形态", $"{Data.UnlockedQiqiIds.Count} / {Catalog.QiqiForms.Count}"),
-                ("共享经验池", PetCultivationService.FormatExpWan(Save.SharedExpPool)),
-                ("星元碎片", $"{Save.StarFragments:N0}"),
-                ("主线阶段", Save.PrologueStep == PrologueStep.Completed ? "序章已通关" : "序章推进中"),
-            };
-            for (int i = 0; i < metaPairs.Length; i++)
-            {
-                float cx = 18f + (i % 2) * 284f;
-                float cy = 62f + (i / 2) * 44f;
-                ui.Text(metaBg.transform, metaPairs[i].k, cx, cy, 120f, 36f, 18, T.InkSecondary, TextAlignmentOptions.Left, false);
-                ui.Text(metaBg.transform, metaPairs[i].v, cx + 118f, cy, 152f, 36f, 20, T.InkPrimary, TextAlignmentOptions.Right, true);
-            }
-
-            // Section 2: 当前出战精灵 (5 native slot_off cells in a crisp single row!)
-            DrawSectionHeading(774f, "出战精灵", $"阵型 {Save.Tactics.ActiveFormationId}");
-            for (int i = 0; i < 5; i++)
-            {
-                var unit = Save.FindPet(Save.Tactics.SlotPetInstanceIds[i]);
-                float tx = 1172f + i * 120f;
-                float ty = 824f;
-                var slot = ui.Art(drawerLayer, spSlotOff, tx, ty, 112f, 146f, false, "TeamSlot_" + i);
-                if (unit != null)
-                {
-                    ui.Art(slot.transform, cache.GetAvatar(unit.UnitId), 14f, 10f, 84f, 84f, true, "Avatar");
-                    DrawSlotCaption(slot.transform, 112f, 146f, PetAssetCache.GetPetName(unit), $"Lv.{unit.Level}", false);
-                }
-                else
-                {
-                    ui.Text(slot.transform, "空位", 6f, 102f, 100f, 30f, 18, T.InkSecondary, TextAlignmentOptions.Center, false);
-                }
-            }
-        }
-
         // ==================== SHARED OFFICIAL SLOT & PAGINATION ====================
-        void DrawSlotCaption(Transform slotRoot, float w, float h, string title, string sub, bool highlighted, bool locked = false)
+        void DrawSlotCaption(Transform slotRoot, float w, float h, string title, string sub, bool highlighted, bool locked)
         {
             var T = skin.Theme;
             var band = Node(slotRoot, "CapBg", 5f, h - 44f, w - 10f, 39f).gameObject.AddComponent<Image>();
@@ -850,7 +681,10 @@ namespace Aoqi.Runtime.UI
             var sc = highlighted ? new Color32(190, 240, 255, 255) : locked ? new Color32(210, 218, 230, 220) : T.InkSecondary;
             if (string.IsNullOrEmpty(sub))
             {
-                ui.Text(band.transform, title, 4f, 4f, w - 18f, 31f, 18, tc, TextAlignmentOptions.Center, true);
+                // Keep seven-character names legible at 720p. Longer names are available on hover.
+                var label = ui.Text(band.transform, title, 2f, 0, w - 14f, 39f, 22, tc, TextAlignmentOptions.Center, true);
+                label.fontSizeMin = 20;
+                label.overflowMode = TextOverflowModes.Ellipsis;
             }
             else
             {
@@ -859,8 +693,7 @@ namespace Aoqi.Runtime.UI
             }
         }
 
-        void DrawOfficialSlot(float x, float y, float w, float h, string name, string sub, Sprite icon,
-            bool active, bool locked, Action onClick)
+        RectTransform CreateSlotContent(float x, float y, float w, float h, string name, bool active, out Image bg)
         {
             var L = skin.Layout;
             float sw = L.SlotOffSize[0], sh = L.SlotOffSize[1];
@@ -869,13 +702,22 @@ namespace Aoqi.Runtime.UI
             float dx = active ? (onW - w) * 0.5f : 0f;
             float dy = active ? (onH - h) * 0.5f : 0f;
 
-            var bg = ui.Art(drawerLayer, active ? spSlotOn : spSlotOff, x - dx, y - dy, active ? onW : w, active ? onH : h, false, "Slot_" + name);
-            var content = Node(bg.transform, "Inner", dx, dy, w, h);
+            bg = ui.Art(drawerLayer, active ? spSlotOn : spSlotOff, x - dx, y - dy, active ? onW : w, active ? onH : h, false, "Slot_" + name);
+            return Node(bg.transform, "Inner", dx, dy, w, h);
+        }
 
-            if (icon != null)
+        void DrawOfficialSlot(float x, float y, float w, float h, string name, string sub, Sprite icon,
+            bool active, bool locked, Action onClick, int mountSkinId = 0)
+        {
+            var content = CreateSlotContent(x, y, w, h, name, active, out var bg);
+            var iconRect = new Rect(14f, 10f, w - 28f, h - 58f);
+            Color tint = locked ? (Color)new Color32(130, 136, 146, 215) : Color.white;
+            if (mountSkinId > 0)
+                DrawWorldPreview(content, new[] { mountSkinId }, Motion.Ride, iconRect, tint);
+            else if (icon != null)
             {
-                var pic = ui.Art(content, icon, 14f, 10f, w - 28f, h - 58f, true, "Thumb");
-                if (locked) pic.color = new Color32(130, 136, 146, 215);
+                var pic = ui.Art(content, icon, iconRect.x, iconRect.y, iconRect.width, iconRect.height, true, "Thumb");
+                pic.color = tint;
             }
 
             DrawSlotCaption(content, w, h, name, sub, active, locked);
@@ -913,138 +755,10 @@ namespace Aoqi.Runtime.UI
                 24, skin.Theme.InkPrimary, TextAlignmentOptions.Center, true);
         }
 
-        Sprite Thumb(int id, int row = 0)
+        Sprite CompanionThumb(int id)
         {
-            // Prefer HD vector SkinView thumbnail for crisp wardrobe slots!
-            if (row == 0)
-            {
-                var sv = ui.Store.SkinView(id);
-                if (sv?.Parts != null && sv.Parts.Length > 0)
-                {
-                    Sprite best = null;
-                    foreach (var p in sv.Parts)
-                    {
-                        var sp = ui.Store.SkinViewPart(sv, p, out _);
-                        if (sp && (!best || sp.rect.size.sqrMagnitude > best.rect.size.sqrMagnitude)) best = sp;
-                    }
-                    if (best != null) return best;
-                }
-            }
-            var s = ui.Store.Skin(id);
-            if (s == null) return null;
-            Sprite largest = null;
-            foreach (var part in s.Parts)
-            {
-                var sprite = ui.Store.Cell(s, part, row, 0, out _);
-                if (sprite && (!largest || sprite.rect.size.sqrMagnitude > largest.rect.size.sqrMagnitude)) largest = sprite;
-            }
-            return largest;
-        }
-
-        // ==================== TAB 1: 服装 ====================
-        void DrawClothesTab()
-        {
-            var L = skin.Layout;
-            var T = skin.Theme;
-            DrawDrawerTitle("经典服装", $"已解锁 {Data.UnlockedClothIds.Count} 件");
-
-            var fb = L.FilterBar;
-            var filterBtn = ui.Art(drawerLayer, spFilterBar, fb[0], fb[1], fb[2], fb[3], false, "FilterBar");
-            filterBtn.color = suitMode ? new Color32(225, 232, 240, 195) : Color.white;
-            ui.Text(filterBtn.transform, suitMode ? "按部位筛选" : ClothCategories[clothCategory],
-                14f, 0f, fb[2] - 46f, fb[3], 20, suitMode ? T.InkSecondary : T.InkPrimary, TextAlignmentOptions.Left, true);
-            Click(filterBtn, OpenClothesDropdown);
-
-            void ModeCheckbox(float x, string label, bool checkedState, Action onSelect)
-            {
-                var hit = Node(drawerLayer, "Mode_" + label, x, fb[1] + 2f, 118f, 36f).gameObject.AddComponent<Image>();
-                hit.color = Color.clear;
-                ui.Art(hit.transform, checkedState ? spCheckOn : spCheckOff, 0f, 2f, 32f, 32f, true, "Box");
-                ui.Text(hit.transform, label, 40f, 0f, 76f, 36f, 22, T.InkPrimary, TextAlignmentOptions.Left, checkedState);
-                Click(hit, onSelect);
-            }
-
-            ModeCheckbox(1450f, "套装", suitMode, () => { if (!suitMode) { suitMode = true; page = 0; DrawPage(); } });
-            ModeCheckbox(1588f, "单件", !suitMode, () => { if (suitMode) { suitMode = false; page = 0; DrawPage(); } });
-
-            if (suitMode)
-            {
-                var list = Catalog.Suits
-                    .OrderByDescending(s => s.ItemIds.All(Data.UnlockedClothIds.Contains))
-                    .ToList();
-                DrawPagination(list.Count, 12);
-                for (int i = 0; i < 12 && page * 12 + i < list.Count; i++)
-                {
-                    var s = list[page * 12 + i];
-                    var gr = L.GridSlots[i];
-                    bool unlocked = s.ItemIds.All(Data.UnlockedClothIds.Contains);
-                    bool worn = s.ItemIds.All(Data.EquippedClothIds.Contains);
-                    DrawOfficialSlot(gr[0], gr[1], gr[2], gr[3], s.Name,
-                        worn ? "已穿戴" : unlocked ? "点击穿戴" : "暂未获取",
-                        Thumb(s.ItemIds[0]), worn, !unlocked,
-                        unlocked ? () => { if (PaperdollService.EquipSuit(Save, Catalog, s.SuitId)) Commit(); } : null);
-                }
-                return;
-            }
-
-            bool Matches(PaperdollItemDef item) => clothCategory switch
-            {
-                1 => item.AvatarTypeName.StartsWith("头"),
-                2 => item.AvatarTypeName is "服装" or "披风",
-                3 => item.AvatarTypeName == "鞋靴",
-                4 => item.AvatarTypeName.Contains("手持"),
-                5 => item.CanFly,
-                6 => item.Cat == "car",
-                _ => true
-            };
-
-            var items = Catalog.Items
-                .Where(i => !i.IsBase && Matches(i))
-                .OrderByDescending(i => Data.EquippedClothIds.Contains(i.Id))
-                .ThenByDescending(i => Data.UnlockedClothIds.Contains(i.Id))
-                .ToList();
-            DrawPagination(items.Count, 12);
-            for (int i = 0; i < 12 && page * 12 + i < items.Count; i++)
-            {
-                var item = items[page * 12 + i];
-                var gr = L.GridSlots[i];
-                bool unlocked = Data.UnlockedClothIds.Contains(item.Id);
-                bool worn = Data.EquippedClothIds.Contains(item.Id);
-                DrawOfficialSlot(gr[0], gr[1], gr[2], gr[3], item.Name,
-                    worn ? "已穿戴" : unlocked ? item.AvatarTypeName : "暂未获取",
-                    Thumb(item.Id), worn, !unlocked,
-                    unlocked ? () => { if (PaperdollService.ToggleEquipCloth(Save, Catalog, item.Id)) Commit(); } : null);
-            }
-        }
-
-        void OpenClothesDropdown()
-        {
-            if (overlayLayer) { CloseOverlay(); return; }
-            var fb = skin.Layout.FilterBar;
-            var T = skin.Theme;
-            overlayLayer = Node(coreLayer, "FilterDropdownOverlay", 0, 0, 1920, 1120);
-
-            var blocker = Node(overlayLayer, "Blocker", 0, 0, 1920, 1120).gameObject.AddComponent<Image>();
-            blocker.color = Color.clear;
-            Click(blocker, CloseOverlay);
-
-            float rowH = 42f;
-            float panelH = ClothCategories.Length * rowH + 14f;
-            var bg = ui.Art(overlayLayer, spDropdownBg, fb[0], fb[1] + fb[3] + 2f, fb[2], panelH, false, "DropdownBg");
-            if (bg.sprite != null) bg.type = Image.Type.Sliced;
-            bg.raycastTarget = true;
-
-            for (int i = 0; i < ClothCategories.Length; i++)
-            {
-                int idx = i;
-                bool sel = !suitMode && clothCategory == i;
-                var row = ui.SpriteButton(bg.transform, "Cat_" + i,
-                    sel ? spDropdownRowOver : spDropdownRowUp, spDropdownRowOver,
-                    6f, 7f + i * rowH, fb[2] - 12f, rowH - 2f,
-                    () => { suitMode = false; clothCategory = idx; page = 0; DrawPage(); });
-                ui.Text(row.transform, ClothCategories[i], 14f, 0f, fb[2] - 40f, rowH - 2f,
-                    20, sel ? T.AccentHighlight : Color.white, TextAlignmentOptions.Left, sel);
-            }
+            var meta = ui.Store.Skin(id);
+            return meta?.Parts?.Length > 0 ? ui.Store.Cell(meta, meta.Parts[0], 0, 0, out _) : null;
         }
 
         // ==================== TAB 2: 坐骑 ====================
@@ -1090,8 +804,8 @@ namespace Aoqi.Runtime.UI
                 bool unlocked = Data.UnlockedMountSkinIds.Contains(m.SkinId);
                 DrawOfficialSlot(gr[0], gr[1], gr[2], gr[3], m.Name,
                     riding ? "骑乘中 · 下马" : unlocked ? "点击骑乘" : m.AutoUnlockByPet ? "收服对应精灵解锁" : "暂未获取",
-                    Thumb(m.SkinId, 6), riding, !unlocked,
-                    unlocked ? () => Mount(m.SkinId) : null);
+                    null, riding, !unlocked,
+                    unlocked ? () => Mount(m.SkinId) : null, mountSkinId: m.SkinId);
             }
         }
 
@@ -1122,7 +836,7 @@ namespace Aoqi.Runtime.UI
                 float y = 198f + (i / 5) * 122f;
                 DrawOfficialSlot(x, y, 114f, 112f, q.Name,
                     selected ? "已选用" : unlocked ? "切换" : "未解锁",
-                    Thumb(q.Id), selected, !unlocked,
+                    CompanionThumb(q.Id), selected, !unlocked,
                     unlocked ? () =>
                     {
                         Data.ActiveQiqiId = q.Id;
@@ -1156,7 +870,7 @@ namespace Aoqi.Runtime.UI
             }
         }
 
-        // ==================== TAB 4: 背包 (CROSS-SUBSYSTEM UNIFIED ITEM INSPECTION) ====================
+        // ==================== TAB 6: 背包 (CROSS-SUBSYSTEM UNIFIED ITEM INSPECTION) ====================
         Sprite ResolveBagItemIcon(string assetKey)
         {
             if (cache == null || string.IsNullOrEmpty(assetKey)) return null;

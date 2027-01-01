@@ -119,6 +119,7 @@ namespace Aoqi.Runtime.World
             var save = flow.ActiveSave;
             var data = save.Paperdoll;
             bool persist = PaperdollService.SyncOwnedPetMounts(save, Catalog) > 0;
+            persist |= PaperdollService.RemoveBaseItems(data, Catalog);
             if (!data.QiqiInitialized && save.PrologueStep >= PrologueStep.HospitalHeal)
             {
                 data.QiqiInitialized = data.QiqiFollowing = true;

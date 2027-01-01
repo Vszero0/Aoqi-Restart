@@ -63,6 +63,7 @@ namespace Aoqi.Runtime.Flow
             IsPrologueVision = source.IsPrologueVision;
         }
         public bool IsSimulatedInSandbox;
+        internal bool CountsForAdventure => !IsSimulatedInSandbox && !IsTrialDuel && !IsPreviewSession && !IsPrologueVision;
         public uint Seed = 2013;
         public string RewardClaimFlagId;
         public List<RewardEntry> RewardsOnWin = new();
@@ -166,9 +167,58 @@ namespace Aoqi.Runtime.Flow
 
         void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            if (mode == LoadSceneMode.Single)
+                inAdventureScene = scene.name == WorldSceneName ||
+                    (scene.name == BattleSceneName && PendingBattle?.CountsForAdventure == true);
             // When pressing Play directly on WorldScene in Editor, guarantee a valid ActiveSave.
             if (string.Equals(scene.name, WorldSceneName, StringComparison.Ordinal))
                 EnsureDefaultDevSave();
+        }
+
+        bool inAdventureScene;
+        bool skipClockFrame;
+        BattleRuleSetV1 adventureRules;
+        bool TrackingAdventure => ActiveSave != null && inAdventureScene && !IsPreviewBattleActive &&
+            ActiveTrial == null && PendingBattle?.CountsForAdventure != false;
+
+        void Update()
+        {
+            if (skipClockFrame) { skipClockFrame = false; return; }
+            if (TrackingAdventure && Application.isFocused && Time.timeScale > 0f &&
+                !Aoqi.Runtime.UI.SceneLoadingOverlay.IsLoading)
+                ActiveSave.Adventure.AdvanceTime(Time.unscaledDeltaTime);
+        }
+
+        void OnApplicationFocus(bool focused) => skipClockFrame = true;
+
+        void OnApplicationPause(bool paused)
+        {
+            skipClockFrame = true;
+            if (paused && TrackingAdventure) SaveActive();
+        }
+
+        void OnApplicationQuit()
+        {
+            if (TrackingAdventure) SaveActive();
+        }
+
+        // Use the active formation only. Browsing another formation must never set a record.
+        internal (int Power, int MaxLevel, TeamV1 Team) RefreshAdventure()
+        {
+            var save = ActiveSave;
+            TeamV1 team = null;
+            int power = 0;
+            try
+            {
+                adventureRules ??= RuleSetFactory.CreateCultivationV1(CultivationV1);
+                team = BattleSaveBridge.BuildPreviewTeamV1(save, FullUnitCatalog, adventureRules, save.Tactics.ActiveFormationId);
+                power = team?.Power ?? save.GetDeployedPets().Sum(p =>
+                    PetStatCalculator.Compute(save, p.Pet, FullUnitCatalog, ProgressionConfig, Cultivation).TotalPower);
+            }
+            catch (Exception e) { Debug.LogWarning($"[Adventure] 阵容预览失败：{e.Message}"); }
+            int maxLevel = AdventureRecord.CountMaxLevel(save, CultivationV1, ProgressionConfig.MaxLevel);
+            save.Adventure.Refresh(save, power, maxLevel);
+            return (power, maxLevel, team);
         }
 
         static string ConfigPath(string name) => Path.Combine(Application.dataPath, "_Project", "Configs", name);
@@ -282,6 +332,7 @@ namespace Aoqi.Runtime.Flow
             }
             Directory.CreateDirectory(SaveDir);
             SaveMigrationV1.Initialize(ActiveSave, CultivationV1, SlotPath(ActiveSave.SlotIndex));
+            RefreshAdventure();
             ActiveSave.LastPlayedUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm");
             SaveMigrationV1.WriteAtomic(SlotPath(ActiveSave.SlotIndex), ActiveSave.ToJson(indented: true));
             File.WriteAllText(Path.Combine(SaveDir, "last_slot.txt"), ActiveSave.SlotIndex.ToString());
@@ -418,6 +469,7 @@ namespace Aoqi.Runtime.Flow
                     throw new InvalidDataException("Cannot initialize save. Existing slot preserved.");
                 CreateSlot(1, "小奥奇", 0, ClassicStarterIds.XiaoBao);
             }
+            else RefreshAdventure();
         }
 
         public void SetCurrentMap(string mapId)
@@ -756,6 +808,8 @@ namespace Aoqi.Runtime.Flow
             RewardGrantResult granted = null;
             if (result?.Victory == true)
             {
+                if (request?.CountsForAdventure == true && !IsPreviewBattleActive)
+                    ActiveSave.Adventure.BattleWins++;
                 ActiveSave.MarkChallengeCleared(result.ChallengeId);
                 if (request?.RewardsOnWin?.Count > 0)
                     granted = GrantToActiveSave(request.RewardsOnWin, request.RewardClaimFlagId);

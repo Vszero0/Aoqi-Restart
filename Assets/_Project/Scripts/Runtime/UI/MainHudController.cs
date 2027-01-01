@@ -359,7 +359,7 @@ namespace Aoqi.Runtime.UI
                 if (worldActions && worldActions.CancelledAim) return;
                 if (playerController && playerController.IsAimingMagic) { playerController.CancelShootAimMode(); return; }
                 if (worldActions && worldActions.IsOpen) { worldActions.Close(); return; }
-                if (userCardPanel && userCardPanel.IsOpen) { userCardPanel.Close(); return; }
+                if (userCardPanel && userCardPanel.IsOpen) { userCardPanel.HandleEscape(); return; }
             }
             if (userCardPanel && userCardPanel.IsOpen) return;
             if (!escape)
@@ -582,6 +582,14 @@ namespace Aoqi.Runtime.UI
             if (worldLoopHost == null) return;
             CloseAuxiliaryOverlays();
             worldLoopHost.OpenBossChallenge(topicId);
+            RefreshMovementLock();
+        }
+
+        internal void OpenPetDetails(OwnedPetInstance pet)
+        {
+            if (!petBagPanel) return;
+            CloseAuxiliaryOverlays();
+            petBagPanel.OpenForPet(pet);
             RefreshMovementLock();
         }
 

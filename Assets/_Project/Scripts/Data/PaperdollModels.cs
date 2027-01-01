@@ -104,6 +104,9 @@ namespace Aoqi.Data
             var c = StrictJson.Read(json).ToObject<PaperdollCatalog>();
             if (c == null || c.ModelType != 0 || c.RideVersion != 1 || c.BaseClassic.Count == 0)
                 throw new FormatException("无效的经典纸片人目录");
+            // Some legacy packs mark a body placeholder (e.g. #9, pos 39) as collectible.
+            foreach (var item in c.Items)
+                if (item.AvatarType == 0) item.IsBase = true;
             return c;
         }
 

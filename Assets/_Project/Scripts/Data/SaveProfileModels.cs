@@ -198,6 +198,7 @@ namespace Aoqi.Data
     public sealed class PlayerSaveProfile
     {
         [JsonProperty("paperdoll")] public PaperdollSaveData Paperdoll { get; set; } = new();
+        [JsonProperty("adventure")] public AdventureRecord Adventure { get; set; } = new();
         public const int CurrentSchema = 2;
         public const int BagHealCostPerPetGold = 100;
 
@@ -398,6 +399,8 @@ namespace Aoqi.Data
                 Currencies[CurrencyIds.Gold] = 10000;
             _legacyGold = null;
 
+            Adventure ??= new AdventureRecord();
+            Adventure.Normalize();
             MainQuest ??= new MainQuestProgress();
             MainQuest.StoryBookmarks ??= new();
             MainQuest.CompletedQuestIds ??= new List<string>();

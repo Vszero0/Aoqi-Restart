@@ -28,6 +28,82 @@ namespace Aoqi.Tests.EditMode
         };
 
         [Test]
+        public void AdventureRecordMigratesAndKeepsPeakAndTitleAcrossOutfitChanges()
+        {
+            var save = PlayerSaveProfile.FromJson("{}");
+            var record = save.Adventure;
+            Assert.AreEqual("初来奥奇", record.TitleName);
+            Assert.AreEqual("0小时00分钟", record.Duration);
+            Assert.IsFalse(record.HideTeam);
+            record.HideTeam = true;
+            record.PlayedSeconds = 25 * 3600 + 4 * 60 + 59.9;
+            record.BattleWins = 10;
+            record.Refresh(save, 10500, 1);
+            Assert.IsTrue(record.Equip("trainer"));
+            Assert.IsFalse(record.Equip("veteran"));
+            PaperdollService.UnlockAllDemoShowcase(save, catalog);
+            PaperdollService.EquipSuit(save, catalog, 3);
+            record.Refresh(save, 100, 0);
+
+            var restored = PlayerSaveProfile.FromJson(save.ToJson());
+            Assert.IsTrue(restored.Adventure.HideTeam);
+            Assert.AreEqual("25小时04分钟", restored.Adventure.Duration);
+            Assert.AreEqual(10, restored.Adventure.BattleWins);
+            Assert.AreEqual(10500, restored.Adventure.PeakPower);
+            Assert.AreEqual("育成达人", restored.Adventure.TitleName);
+            Assert.IsTrue(restored.Adventure.Equip(""));
+            Assert.IsNull(PlayerSaveProfile.FromJson(restored.ToJson()).Adventure.TitleName);
+            var other = PlayerSaveProfile.CreateNew(2, "B").Adventure;
+            Assert.AreEqual(0, other.BattleWins);
+            Assert.AreEqual(0, other.PeakPower);
+            Assert.IsFalse(other.Equip("trainer"));
+        }
+
+        [Test]
+        public void AdventureTitlesUnlockAtMilestonesOnlyOnce()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "A");
+            save.PrologueStep = PrologueStep.IntroVision;
+            save.CollectedUnitIds = Enumerable.Range(1, 29).ToList();
+            var record = save.Adventure;
+            record.PlayedSeconds = 3599.9;
+            record.BattleWins = 9;
+            record.Refresh(save, 9999, 0);
+            CollectionAssert.AreEqual(new[] { "rookie" }, record.Titles);
+            save.PrologueStep = PrologueStep.Completed;
+            save.CollectedUnitIds.Add(30);
+            record.AdvanceTime(0.2f);
+            Assert.Contains("explorer", record.Titles);
+            Assert.AreEqual("1小时00分钟", record.Duration);
+            record.BattleWins = 10;
+            record.Refresh(save, 10000, 1);
+            Assert.Contains("fighter", record.Titles);
+            Assert.IsFalse(record.Equip("veteran"));
+            record.BattleWins = 100;
+            record.Refresh(save, 10000, 1);
+            CollectionAssert.AreEquivalent(AdventureRecord.TitleList.Select(t => t.Id), record.Titles);
+            Assert.AreEqual("rookie", record.ActiveTitle);
+        }
+
+        [Test]
+        public void MaxLevelCountsBagAndWarehouseButSkipsReleasedPets()
+        {
+            var data = CultivationV1Catalog.Load("Assets/_Project/Configs/cultivation-v1");
+            var form = data.Pets.First(p => p.Value.MaxLevel > 1);
+            int cap = form.Value.MaxLevel;
+            var save = PlayerSaveProfile.CreateNew(1, "A");
+            save.OwnedPets.Clear();
+            void Add(PetStorageZone zone, int level) => save.OwnedPets.Add(new OwnedPetInstance
+                { UnitId = form.Key, Level = level, StorageZone = zone });
+            Add(PetStorageZone.Bag, cap);
+            Add(PetStorageZone.Warehouse, cap);
+            Add(PetStorageZone.Warehouse, cap - 1);
+            Add(PetStorageZone.Released, cap);
+            Assert.AreEqual(2, AdventureRecord.CountMaxLevel(save, data, cap + 1));
+            Assert.AreEqual(3, AdventureRecord.CountMaxLevel(save, data, cap - 1));
+        }
+
+        [Test]
         public void PrologueGrantsQiqiOnceAndOldSaveGetsStarterOutfit()
         {
             string Config(string name) => File.ReadAllText($"Assets/_Project/Configs/{name}.json");
@@ -63,6 +139,80 @@ namespace Aoqi.Tests.EditMode
             Assert.IsTrue(PaperdollService.TrySetFlying(save, catalog, true, "field", out _));
             PaperdollService.ToggleEquipCloth(save, catalog, 16);
             Assert.IsFalse(save.Paperdoll.IsFlying);
+        }
+
+        [Test]
+        public void IncompleteOrConflictingSuitCannotPartiallyReplaceClothes()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "A");
+            var data = save.Paperdoll;
+            data.UnlockedClothIds.Add(15);
+            data.IsFlying = true;
+            Assert.IsFalse(PaperdollService.EquipSuit(save, catalog, 3));
+            CollectionAssert.AreEqual(new[] { 8, 10, 11 }, data.EquippedClothIds);
+            Assert.IsTrue(data.IsFlying);
+
+            data.UnlockedClothIds.Add(16);
+            PaperdollSkinMeta Skin(int id) => new()
+            {
+                Parts = new[] { new PaperdollSkinPart { Pos = id == 15 || id == 16 ? 35 : id } }
+            };
+            Assert.IsFalse(PaperdollService.EquipSuit(save, catalog, 3, Skin));
+            CollectionAssert.AreEqual(new[] { 8, 10, 11 }, data.EquippedClothIds);
+            Assert.IsTrue(data.IsFlying);
+        }
+
+        [Test]
+        public void LayerConflictsReplaceTheEntireItemButPreserveUnrelatedAccessories()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "A");
+            PaperdollService.UnlockAllDemoShowcase(save, catalog);
+            var data = save.Paperdoll;
+            data.EquippedClothIds.Add(16);
+            data.IsFlying = true;
+            PaperdollSkinMeta Skin(int id) => new()
+            {
+                Parts = id == 15
+                    ? new[] { new PaperdollSkinPart { Pos = 12 }, new PaperdollSkinPart { Pos = 16 } }
+                    : new[] { new PaperdollSkinPart { Pos = id } }
+            };
+            Assert.IsTrue(PaperdollService.ToggleEquipCloth(save, catalog, 15, Skin));
+            CollectionAssert.AreEquivalent(new[] { 8, 10, 11, 15 }, data.EquippedClothIds);
+            Assert.IsFalse(data.IsFlying);
+        }
+
+        [Test]
+        public void ClassicWardrobeProtectsBaseAndEquipsEveryCompleteSuit()
+        {
+            const string root = "ExternalData/packs/base/paperdoll/";
+            if (!File.Exists(root + "paperdoll_catalog.json")) return;
+            var source = PaperdollCatalogReader.Parse(File.ReadAllText(root + "paperdoll_catalog.json"));
+            var save = PlayerSaveProfile.CreateNew(1, "A");
+            var data = save.Paperdoll;
+            data.UnlockedClothIds.Add(9);
+            data.EquippedClothIds.Add(9);
+            Assert.IsTrue(PaperdollService.RemoveBaseItems(data, source));
+            Assert.IsFalse(PaperdollService.RemoveBaseItems(data, source));
+            PaperdollService.UnlockAllDemoShowcase(save, source);
+            Assert.IsFalse(data.UnlockedClothIds.Contains(9) || data.EquippedClothIds.Contains(9));
+            var skins = new Dictionary<int, PaperdollSkinMeta>();
+            PaperdollSkinMeta Skin(int id)
+            {
+                if (!skins.TryGetValue(id, out var skin))
+                    skins[id] = skin = PaperdollCatalogReader.ParseSkinMeta(File.ReadAllText(root + $"skins/a{id:D6}.json"));
+                return skin;
+            }
+            PaperdollService.UnequipAllClothes(save);
+            foreach (var suit in source.Suits)
+            {
+                Assert.IsTrue(PaperdollService.EquipSuit(save, source, suit.SuitId, Skin), suit.Name);
+                Assert.IsTrue(suit.ItemIds.All(data.EquippedClothIds.Contains), suit.Name);
+                Assert.IsFalse(PaperdollService.EquipSuit(save, source, suit.SuitId, Skin), suit.Name);
+                var occupied = new HashSet<int>();
+                foreach (int id in data.EquippedClothIds)
+                    foreach (var pos in Skin(id).Parts.Select(p => p.Pos).Distinct())
+                        Assert.IsTrue(occupied.Add(pos), $"{suit.Name} / {id} / {pos}");
+            }
         }
 
         [Test]
