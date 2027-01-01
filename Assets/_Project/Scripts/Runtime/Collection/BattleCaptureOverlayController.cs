@@ -29,6 +29,15 @@ namespace Aoqi.Runtime.Collection
             wild = encounters;
         }
 
+        const float StripWidth = 1664, StripHeight = 332, Margin = 20;
+        const float StripBottomY = StageHeight - StripHeight - Margin;
+        Image selectionFrame;
+        Sprite idleCard, selectedCard;
+        (Button button, Image icon, Text name, Text count)[] cards;
+        (Text name, Text value)[] bonuses;
+        Button throwButton;
+        Text prompt, chance, throwLabel;
+
         CollectionAssetStore store;
         BattleTransitionRequest request;
         BattleCaptureSummary performance;
@@ -93,79 +102,160 @@ namespace Aoqi.Runtime.Collection
                 portrait.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
                 onTargetFade = alpha => portrait.color = new Color(1, 1, 1, alpha);
             }
-            selected = catalog.Balls.Find(b => Save.GetItemCount(b.ItemId) > 0) ?? catalog.Balls[0];
+            selected = catalog.Balls.Find(b => Save.GetItemCount(b.ItemId) > 0);
+            BuildSelection(frame);
             Canvas.ForceUpdateCanvases();
-            LateUpdate();
             Choose();
         }
 
         void LateUpdate()
         {
-            if (!anchor || !Camera.main) return;
-            var screen = Camera.main.WorldToScreenPoint(home);
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(root, screen, null, out var point);
-            anchor.anchoredPosition = point + new Vector2(960, -560);
-            if (strip) strip.anchoredPosition = new Vector2(0, -anchor.anchoredPosition.y > 810 ? 780 : 0);
+            if (!anchor) return;
+            var camera = Camera.main;
+            if (camera)
+            {
+                var screen = camera.WorldToScreenPoint(home);
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(root, screen, null, out var point);
+                anchor.anchoredPosition = point + new Vector2(960, -560);
+            }
+            if (!strip || !strip.gameObject.activeSelf) return;
+            float y = -anchor.anchoredPosition.y > StripBottomY - Margin ? Margin : StripBottomY;
+            selectionFrame.rectTransform.anchoredPosition = strip.anchoredPosition =
+                new Vector2((StageWidth - StripWidth) / 2, -y);
+        }
+
+        void BuildSelection(RectTransform frame)
+        {
+            const string folder = "ui/collection/capture/";
+            selectionFrame = store.PlaceExternalSpriteAt(frame, "CatchPanel", folder + "frame.png",
+                0, 0, StripWidth, StripHeight);
+            Color ink = Hex(0x743300);
+            if (!selectionFrame)
+            {
+                // Older external packs still have the bundled Flash tip and pickup sprites.
+                selectionFrame = store.PlaceSlicedSpriteAt(frame, "official_tip_box", 0, 0, StripWidth, StripHeight);
+                ink = Gold;
+            }
+            strip = Node(core, "BallSelection", 0, 0, StripWidth, StripHeight);
+            string target = request.WildLevel > 0 ? $"{encounter.Name}  Lv.{request.WildLevel}" : encounter.Name;
+            Caption(strip, target, 42, 17, 370, 50, 31, ink);
+            prompt = Caption(strip, "", 450, 17, 764, 50, 30, ink);
+            Caption(strip, "捕捉成功率", 1262, 17, 340, 50, 30, ink);
+            chance = Caption(strip, "", 1262, 86, 340, 72, 54, Gold);
+
+            idleCard = store.LoadExternalMapBg(folder + "idle.png");
+            selectedCard = store.LoadExternalMapBg(folder + "selected.png");
+            if (idleCard && selectedCard) store.Register("capture_idle", idleCard);
+            else idleCard = selectedCard = null;
+            cards = new (Button, Image, Text, Text)[catalog.Balls.Count];
+            for (int i = 0; i < cards.Length; i++)
+            {
+                var ball = catalog.Balls[i];
+                int x = 448 + i * 196;
+                var card = idleCard
+                    ? store.PlaceSpriteAt(strip, "capture_idle", x, 89, 180, 216)
+                    : store.PlaceSlicedSpriteAt(strip, "catch_card", x, 89, 180, 216);
+                card.name = ball.ItemId;
+                var button = store.BindClick(card, () =>
+                {
+                    if (selected == ball) return;
+                    selected = ball;
+                    Choose();
+                });
+                var icon = store.PlaceSpriteAt(card.transform, ball.IconKey, 34, 12, 112, 104);
+                var name = Caption(card.transform, ball.Name, 4, 115, 172, 38, 23, Color.white);
+                var count = Caption(card.transform, "", 8, 162, 164, 46, 30, Gold);
+                cards[i] = (button, icon, name, count);
+            }
+
+            var orange = store.LoadExternalMapBg("ui/battle/settlement/settlement_btn_plate.png");
+            store.RegisterSliced("capture_blue", store.GetSprite("catch_btn_pickall"), new Vector4(35, 0, 35, 0));
+            store.RegisterSliced("capture_throw", orange, new Vector4(80, 0, 80, 0));
+            var action = store.PlaceSlicedSpriteAt(strip, orange ? "capture_throw" : "capture_blue", 1276, 156, 312, 86);
+            action.pixelsPerUnitMultiplier = action.sprite.rect.height / 86;
+            throwButton = store.BindClick(action, Throw);
+            throwLabel = Caption(action.transform, "", 16, 0, 280, 84, 30, Hex(0xfff4cf),
+                outline: orange ? Hex(0x8a2305) : Hex(0x153861));
+            var abandon = store.PlaceSlicedSpriteAt(strip, "capture_blue", 1306, 246, 252, 60);
+            abandon.pixelsPerUnitMultiplier = abandon.sprite.rect.height / 60;
+            store.BindClick(abandon, AbandonToSettlement);
+            Caption(abandon.transform, "放弃捕捉并结算", 8, 0, 236, 60, 24, Hex(0x153861));
+        }
+
+        Text Caption(Transform parent, string text, float x, float y, float w, float h, int size,
+            Color color, TextAnchor align = TextAnchor.MiddleCenter, Color? outline = null)
+        {
+            var label = store.Label(parent, text, x, y, w, h, size, color, align, true, outline);
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = 16;
+            label.resizeTextMaxSize = size;
+            label.verticalOverflow = VerticalWrapMode.Truncate;
+            return label;
         }
 
         void Choose(string notice = "")
         {
-            if (strip)
+            // Never spend a different ball automatically when the previous stack runs out.
+            if (selected != null && Save.GetItemCount(selected.ItemId) <= 0) selected = null;
+            bool any = false;
+            for (int i = 0; i < cards.Length; i++)
             {
-                strip.gameObject.SetActive(false);
-                Destroy(strip.gameObject);
-            }
-            strip = Node(core, "BallSelection", 0, 0, 1920, 1120);
-            var rates = CollectionService.ComputeCaptureBreakdown(encounter, performance, selected, save: Save);
-            store.Tip(strip, "", 80, 824, 610, 246);
-            int y = 839;
-            foreach (var line in rates.Lines)
-            {
-                bool ballLine = line.Label.StartsWith("精灵球加成", StringComparison.Ordinal);
-                string name = ballLine ? "精灵球加成" : line.Label;
-                string value = (ballLine || name == "序章必中保底") && rates.IsGuaranteed ? "必定成功" :
-                    !line.Triggered && !ballLine ? "未触发" :
-                    (y == 839 ? "" : "+") + line.DeltaPct + "%";
-                store.Label(strip, $"{name}    {value}", 90, y, 590, 43, 25,
-                    line.Triggered || ballLine ? Color.white : Hex(0xaccbe5));
-                y += 43;
-            }
-
-            int x = 712;
-            foreach (var ball in catalog.Balls)
-            {
-                var card = store.PlaceSlicedSpriteAt(strip, "catch_card", x, 824, 168, 246);
-                store.BindClick(card, () => { selected = ball; Choose(notice); });
-                store.PlaceSpriteAt(card.transform, ball.IconKey, 30, 21, 108, 108);
-                store.Label(card.transform, ball.Name, 0, 136, 168, 44, 22, Hex(0x123561), bold: true);
-                store.Label(card.transform, "×" + Save.GetItemCount(ball.ItemId), 0, 178, 168, 44, 26,
-                    ball == selected ? Hex(0xb84600) : Hex(0x123561), bold: true);
-                x += 180;
+                var ball = catalog.Balls[i];
+                var card = cards[i];
+                int count = Save.GetItemCount(ball.ItemId);
+                bool active = ball == selected;
+                any |= count > 0;
+                card.button.interactable = count > 0;
+                card.icon.color = count > 0 ? Color.white : Hex(0x828282);
+                if (idleCard) card.button.image.sprite = active ? selectedCard : idleCard;
+                else card.button.image.color = active ? Color.white : Hex(0xa5bed4);
+                bool light = active || !idleCard;
+                card.name.color = light ? Hex(0x153861) : count > 0 ? Color.white : Hex(0xa4adba);
+                card.count.color = light ? Hex(0x743300) : count > 0 ? Gold : Hex(0xa4adba);
+                card.count.text = "×" + count;
             }
 
-            store.Tip(strip, $"最终捕捉成功率：{rates.FinalChancePct}%", 1440, 824, 406, 78, 32, gold: true);
-            var throwBtn = store.PlaceSpriteAt(strip, "catch_btn_pickall", 1480, 910, 326, 82, false, true);
-            if (throwBtn != null)
+            prompt.text = notice.Length > 0 ? notice : any ? "选择精灵球" : "精灵球已用完";
+            throwButton.interactable = selected != null;
+            throwLabel.text = selected != null ? "投掷 " + selected.Name : any ? "请重新选球" : "精灵球不足";
+            var rates = CollectionService.ComputeCaptureBreakdown(encounter, performance, selected ?? catalog.Balls[0], save: Save);
+            chance.text = selected != null ? $"{rates.FinalChancePct}%" : "—";
+            ShowBonuses(rates);
+            selectionFrame.gameObject.SetActive(true);
+            strip.gameObject.SetActive(true);
+            LateUpdate();
+        }
+
+        void ShowBonuses(CaptureRateBreakdown rates)
+        {
+            bonuses ??= new (Text, Text)[rates.Lines.Count];
+            for (int i = 0; i < rates.Lines.Count; i++)
             {
-                store.BindClick(throwBtn, Throw);
-                store.Label(throwBtn.transform, "投掷 " + selected.Name, 16, 0, 294, 82, 25, Hex(0x3a1c06), bold: true);
+                var line = rates.Lines[i];
+                bool ball = line.Label.StartsWith("精灵球加成", StringComparison.Ordinal);
+                bool guaranteed = rates.IsGuaranteed && (ball || line.Label == "序章必中保底");
+                bool muted = !line.Triggered && !ball;
+                int y = 93 + i * 42;
+                ref var row = ref bonuses[i];
+                row.name ??= Caption(strip, "", 60, y, 245, 42, 26, Color.white, TextAnchor.MiddleLeft);
+                row.value ??= Caption(strip, "", 307, y, 104, 42, 26, Gold, TextAnchor.MiddleRight);
+                row.name.text = ball ? "精灵球加成" : line.Label;
+                row.name.color = muted ? Hex(0xa5b5cc) : Color.white;
+                row.value.color = muted ? Hex(0xa5b5cc) : i == 0 || ball || guaranteed ? Gold : Hex(0x87f6aa);
+                row.value.text = ball && selected == null ? "—" : guaranteed ? "必定成功" : muted ? "未触发" :
+                    (i == 0 ? "" : "+") + line.DeltaPct + "%";
             }
-            else
-            {
-                store.Tip(strip, "投掷 " + selected.Name, 1440, 914, 406, 74, 27, Throw, true);
-            }
-            store.Tip(strip, "放弃捕捉（直接结算）", 1440, 1002, 406, 68, 24, AbandonToSettlement);
-            if (notice.Length > 0) store.Tip(strip, notice, 80, 752, 610, 60, 24, gold: true);
         }
 
         void Throw()
         {
-            if (busy || leaving) return;
+            if (busy || leaving || selected == null) return;
             attempt = CollectionService.TryCaptureWildPet(Save, encounter, performance, selected,
                 unchecked(seed += 0x9e3779b9u), pityShardsRequired: wild.PityShardsRequired,
                 deferPickup: true, wildLevel: request.WildLevel);
             if (!attempt.BallConsumed) { Choose(attempt.Message); return; }
             busy = true;
+            selectionFrame.gameObject.SetActive(false);
             strip.gameObject.SetActive(false);
             Flow.SaveActive();
             StartCoroutine(Play());
@@ -218,7 +308,7 @@ namespace Aoqi.Runtime.Collection
             Destroy(banner.gameObject);
             busy = false;
             if (attempt.Success) PickupModal();
-            else Choose($"捕捉失败  +2 好感印记（{attempt.PityShardsAfter}/{attempt.PityShardsRequired}）");
+            else Choose(attempt.Message);
         }
 
         void PickupModal()

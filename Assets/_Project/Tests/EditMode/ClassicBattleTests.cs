@@ -80,6 +80,9 @@ namespace Aoqi.Tests.EditMode
                 .Where(e => e.Action == 1 && e.Kind == EventV1.Segment).ToArray();
             var one = FirstHits().Single();
             Assert.AreEqual((49999L,1), (one.Amount,one.After.Hp));
+            Assert.AreEqual(Technique.UndyingStar,one.TriggeredTechnique);
+            var pop = Replay(a,b).Single(e => e.Action == 1 && e.Kind == EventKind.TechniqueTriggered);
+            Assert.AreEqual(("B1","B1",Technique.UndyingStar),(pop.SourceId,pop.TargetId,(Technique)pop.Payload));
             target.Hp--;
             Assert.Zero(FirstHits().Single().After.Hp);
             target.Hp++;
@@ -89,6 +92,26 @@ namespace Aoqi.Tests.EditMode
             hit.Technique = Technique.Execute;
             hit.Parameter = 10000;
             Assert.Zero(FirstHits().Single().After.Hp);
+            Assert.AreEqual(Technique.None,FirstHits().Single().TriggeredTechnique);
+            hit.Technique = Technique.None;
+            attacker.Panel[4] = 5000;
+            target.Hp = (int)FirstHits().Single().Amount + 1;
+            var natural = FirstHits().Single();
+            Assert.AreEqual(1,natural.After.Hp);
+            Assert.AreEqual(Technique.None,natural.TriggeredTechnique);
+        }
+
+        [TestCase(239,Technique.DrainLife)]
+        [TestCase(600,Technique.GuardianStarHeal)]
+        public void RecoveryCalloutRequiresAnActualGain(int id, Technique technique)
+        {
+            var a = Team(true,id,597,617);
+            var b = Team(false,3);
+            int Count() => Replay(a,b).Count(e => e.Action == 1 && e.Kind == EventKind.TechniqueTriggered
+                && e.TargetId == "A1" && (Technique)e.Payload == technique);
+            Assert.Zero(Count());
+            a.Members[0].Hp -= 10000;
+            Assert.AreEqual(1,Count());
         }
 
         [TestCase(598,597,617,620,15000)]

@@ -371,13 +371,21 @@ namespace Aoqi.Runtime
             string image = ResolveFile(dir + data.Image);
             if (image == null) throw new FileNotFoundException("缺少合图: " + key);
             var texture = Decode(owner, image, data, compress);
+            // Held frames share a sprite only when their pivot and density also match.
+            var frames = new Dictionary<(AtlasFrame, float), Sprite>();
+            Sprite Frame(AtlasFrame frame, float ppu)
+            {
+                if (!frames.TryGetValue((frame, ppu), out var sprite))
+                    frames.Add((frame, ppu), sprite = Slice(frame, ppu));
+                return sprite;
+            }
             Sprite Slice(AtlasFrame frame, float pixelsPerUnit = 100f, Vector4 border = default) => owner.Slice(texture, new Rect(frame.X, frame.Y, frame.W, frame.H),
                 new Vector2(frame.PivotX, frame.PivotY), pixelsPerUnit, border);
             foreach (var pair in data.Clips)
             {
                 var clipData = pair.Value;
                 clips[pair.Key] = new ActionClip(clipData,
-                    clipData.Frames.Select(f => Slice(f, clipData.PixelsPerUnit)).ToArray());
+                    clipData.Frames.Select(f => Frame(f, clipData.PixelsPerUnit)).ToArray());
             }
             foreach (var pair in data.Sprites) owner.Sprites[pair.Key] = Slice(pair.Value, 100f, UiBorder(pair.Key));
         }

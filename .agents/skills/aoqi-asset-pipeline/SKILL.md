@@ -106,8 +106,9 @@ Always disable Windows system proxy in Python (`session.trust_env = False; sessi
   - Export 2× vector sprites: `java -jar LocalAssets/tools/ffdec/ffdec.jar -zoom 2 -export sprite <out_dir> <in.swf>`
 
 ### Target Active Pack Layout (`ExternalData/packs/base/`)
-- **Pet Unit (`units/{unitId}/`)** — Run the bundled parameterized 2× MSAA packer [scripts/pack_units.py](./scripts/pack_units.py) (e.g., `python .agents/skills/aoqi-asset-pipeline/scripts/pack_units.py --ids 10,11,12` or `1001:496`; automatically updates `LocalAssets/id-map.json` without touching other units), then run [scripts/measure_battle_motion.py](./scripts/measure_battle_motion.py) to refresh `battle-visual-config.json` `motionHeights`. Check the 7 base files plus the 2 bag idle files for roster pets.
+- **Pet Unit (`units/{unitId}/`)** — Run the bundled parameterized 2× MSAA packer [scripts/pack_units.py](./scripts/pack_units.py) (e.g., `python .agents/skills/aoqi-asset-pipeline/scripts/pack_units.py --ids 10,11,12` or `1001:496`; automatically updates `LocalAssets/id-map.json` without touching other units), then finalize roster battle clips with `python .agents/skills/aoqi-asset-pipeline/scripts/pack_battle_timeline.py --ids 10,11,12 --publish` (project IDs only). It restores 25 fps, sprite reuse, frame events and motion heights. Omit `--publish` for staging only. Use `--staged --publish` to validate and install the staged files. Check the 7 base files plus the 2 bag idle files for roster pets.
   - `actions_atlas.png` + `actions_atlas.json`
+  - FFDec can return blank images on held bitmap frames. Check the original display list before reusing pixels. Keep genuine transparent intervals and all ShowFrame positions. Flash PlayEffectCommand uses the penultimate frame for an out-of-range effect label.
   - `vfx_atlas.png` + `vfx_atlas.json`
   - `portrait.png`, `avatar.png`, `super_name.png`
   - Roster pets also need `pet_large.png` + `pet_large.json` from Flash `peticon<officialPetId>_L` (2× MSAA, 25 fps). For existing bundles, run `pack_units.py --large-only --ids 598,599` with local SWFs. Missing LARGE can double the size of low-resolution battle frames in the bag.

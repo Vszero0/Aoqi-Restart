@@ -267,11 +267,11 @@ namespace Aoqi.Runtime.UI
             if (page < 2) Art(comic, "comic2_btn_next", () => OpenComic2(page + 1));
             else Art(comic, "comic2_btn_close", () =>
             {
-                if (!TryCompleteAxiuPkComic(Save, cfg, out var error)) { Notice(error); return; }
+                if (!TryCompleteAxiuPkComic(Save, cfg, out var error)) { Message(error); return; }
                 flow.SaveActive();
                 Dismiss();
                 Refresh();
-                Notice("阿修已与星·不死星切磋完毕，现在可以领取阿修啦！");
+                Message("阿修已与星·不死星切磋完毕，现在可以领取阿修啦！");
             });
         }
 
@@ -281,11 +281,11 @@ namespace Aoqi.Runtime.UI
             if (!HasClearedAxiuPk(Save, cfg))
             {
                 if (!HasOwnedBusixing(Save)) OpenHintPanel();
-                Notice("让阿修与星·不死星PK过后，才可领取哦！");
+                else Message("让阿修与星·不死星PK过后，才可领取哦！");
                 return;
             }
             if (!TryClaimAxiu(Save, cfg, flow.CultivationV1, flow.ProgressionConfig, flow.Cultivation,
-                out var pet, out var error)) { Notice(error); return; }
+                out var pet, out var error)) { Message(error); return; }
             flow.SaveActive();
             string storageText = pet.StorageZone == PetStorageZone.Warehouse ? "已放入你的精灵仓库！" : "已放入你的精灵背包！";
             classicPopup.ShowGetPet(pet.UnitId, pet.Level, storageText, ShowNextTask);

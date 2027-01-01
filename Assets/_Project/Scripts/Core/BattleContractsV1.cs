@@ -154,6 +154,8 @@ namespace Aoqi.Core
         public Snapshot<Snapshot<string>> TargetsByEffect;
         public Snapshot<int> UpdatedPanel;
         public long DrawCount, Amount;
+        // Feedback accompanies the resolved packet, never a separate combat action.
+        public Technique TriggeredTechnique;
         // First segment only. Effective loss prevented by block and net reduction, before shield absorption.
         public long Mitigated;
         public int HitRoll, CritRoll, BlockRoll, HitBp, CritBp, BlockBp;

@@ -18,6 +18,7 @@ import json
 import os
 import struct
 import subprocess
+import sys
 import tempfile
 import zlib
 from pathlib import Path
@@ -105,7 +106,10 @@ def parse_swf(path):
 def ffdec_export(ffdec, swf_path, out_dir, select_ids=None, zoom=2):
     os.makedirs(out_dir, exist_ok=True)
     cmd = [
-        "java", "-Xmx1024m", "-jar", str(ffdec),
+        "java",
+        # Keep parallel FFDec exports out of the macOS Dock.
+        *(["-Dapple.awt.UIElement=true"] if sys.platform == "darwin" else []),
+        "-Xmx1024m", "-jar", str(ffdec),
         "-config", "useMsaaForExport=true,msaaGridForExport=4",
         "-zoom", str(zoom), "-format", "sprite:png",
     ]

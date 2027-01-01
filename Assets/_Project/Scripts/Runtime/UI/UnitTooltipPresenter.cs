@@ -61,7 +61,10 @@ namespace Aoqi.Runtime
                            $"速度 {panel[(int)Stat.Speed]}   命中 {panel[(int)Stat.Hit]/100m:0.#}%   闪避 {panel[(int)Stat.Dodge]/100m:0.#}%";
             string SkillLine(string kind, Skill skill) =>
                 $"<color=#FFD781>{kind}·{skill.Name}</color>  {skill.LoreDescription}";
-            var lines = new StringBuilder(SkillLine("普攻", unit.NormalSkill));
+            var lines = new StringBuilder();
+            if (unit.IsCultivation && Data.ClassicSkillBook.Resolve(model, false).Technique == Technique.UndyingStar)
+                lines.Append($"<color=#FFD781>普攻·{unit.NormalSkill.Name}</color>\n<color=#FFD781>被动</color>  {unit.NormalSkill.LoreDescription}");
+            else lines.Append(SkillLine("普攻", unit.NormalSkill));
             lines.Append('\n').Append(SkillLine("超杀", unit.SuperSkill));
             if (!unit.IsCultivation)
                 foreach (var passive in model.Passives)
@@ -77,7 +80,7 @@ namespace Aoqi.Runtime
             foreach (var st in unit.ActiveStatuses.Values)
             {
                 text.Append(StatusMeta.IsNegative(st.Key, st.Value) ? "<color=#FFAC90>" : "<color=#87EFC2>");
-                text.Append(BattlePlaybackController.StatusText(st)).Append("</color>  ");
+                text.Append(BattlePlaybackController.StatusText(st, unit.IsCultivation)).Append("</color>  ");
             }
             return text.ToString();
         }

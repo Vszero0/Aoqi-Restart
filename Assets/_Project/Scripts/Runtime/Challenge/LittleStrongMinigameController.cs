@@ -208,12 +208,12 @@ namespace Aoqi.Runtime.UI
                 int beforeUnit = target.UnitId;
                 var before8 = PetStatCalculatorV1.ComputeFromSave(flow.CultivationV1, Save, target.InstanceId).Final;
                 if (!TryUnlockLittleStrongStarSkill(Save, flow.CultivationV1, flow.ProgressionConfig, flow.Cultivation,
-                    out var evolved, out var error)) { Notice(error); return; }
+                    out var evolved, out var error)) { Message(error); return; }
                 flow.SaveActive();
                 ReturnToMain();
                 var after8 = PetStatCalculatorV1.ComputeFromSave(flow.CultivationV1, Save, evolved.InstanceId).Final;
                 classicPopup.ShowPetEvolution(beforeUnit, evolved.UnitId, evolved.Level, before8, after8, () =>
-                    Notice("已解封星力技能并进化为【星·不死星】！现在可回阿修塔与阿修PK了！"));
+                    Message("已解封星力技能并进化为【星·不死星】！现在可回阿修塔与阿修PK了！"));
             });
         }
 
@@ -474,7 +474,7 @@ namespace Aoqi.Runtime.UI
                     classicPopup.ShowGetPet(LittleStrongBasePetUnitId, LittleStrongPetLevel, storage, () =>
                     {
                         ReturnToMain();
-                        Notice("获得 Lv.10 小不！升至 30 级进化为不死星，再通关至 5 胜即可解封星力进化为星·不死星！");
+                        Message("获得 Lv.10 小不！升至 30 级进化为不死星，再通关至 5 胜即可解封星力进化为星·不死星！");
                     });
                 }
                 Art(get, "get_btn_close", ShowPetPopup);
@@ -502,7 +502,7 @@ namespace Aoqi.Runtime.UI
                 OpenUnlockSkill();
                 return;
             }
-            if (reward.NewWinCount == 3) Notice("小不已领取！");
+            if (reward.NewWinCount == 3) Message("小不已领取！");
         }
 
         sealed class Clip

@@ -148,7 +148,7 @@ namespace Aoqi.Core
 
         void OnImpact(int hit, FighterV1 a, FighterV1 t, SkillV1 s, bool alternate, long hpLoss)
         {
-            if (s.Technique == Technique.DrainLife) Heal(hit,a,a,Scale(hpLoss,s.Parameter));
+            if (s.Technique == Technique.DrainLife) Heal(hit,a,a,Scale(hpLoss,s.Parameter),technique:s.Technique);
             if (!t.Alive) return;
             void Transfer(int i, int amount)
             {
@@ -212,7 +212,7 @@ namespace Aoqi.Core
             {
                 case Technique.GuardianStarHeal:
                     if (units.Count(u => u.Alive && u.Side == a.Side && u.Entry.GuardianStar) >= 3)
-                        Heal(cast,a,a,Scale(a.MaxHp,s.Parameter));
+                        Heal(cast,a,a,Scale(a.MaxHp,s.Parameter),technique:s.Technique);
                     break;
                 case Technique.ConvertGuard:
                     int bp = 3500 + 1000*Math.Clamp(Sum(a,StatusV1.Drumstick),1,4);

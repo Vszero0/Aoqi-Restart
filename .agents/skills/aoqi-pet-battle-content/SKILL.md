@@ -80,7 +80,7 @@ Always verify from `LocalAssets/raw/aoqi-h5/petdictionarydata.json` (`row[8]` = 
    - Register collectable entry (`acquireMode`, `targetId`); if catchable in wild, also export 12-frame walking sheet via `aoqi-world-scene/scripts/export_scenepets_official.py`.
 7. **Runtime 7-File Visual Pack, ID Map & Motion Height**:
    - Run `python .agents/skills/aoqi-asset-pipeline/scripts/pack_units.py --ids <list>` (packs `ExternalData/packs/base/units/{unitId}/` and updates `LocalAssets/id-map.json`).
-   - Run `python .agents/skills/aoqi-asset-pipeline/scripts/measure_battle_motion.py` so `battle-visual-config.json` `motionHeights` stays calibrated.
+   - After adding the roster and visual entries, run `python .agents/skills/aoqi-asset-pipeline/scripts/pack_battle_timeline.py --ids <project IDs> --publish` to finalize 25 fps battle atlases, timing and motion heights. The base packer alone subsamples battle clips.
    - Verify `MISSING visuals: 0` via `audit_local_assets.py`.
 8. **EditMode Regression Assertions**:
    - Update exact count & identity tests in `PrologueInfrastructureTests.cs`, `SaveProfileTests.cs`, `CollectionSystemTests.cs`, `BattleIdentityTests.cs`, `ClassicBattleTests.cs`, and `ChallengeAndGodElementTests.cs` (if tied to a challenge/God element).

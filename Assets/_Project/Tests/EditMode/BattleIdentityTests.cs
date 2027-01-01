@@ -2,6 +2,7 @@ using System.IO;
 using System.Linq;
 using Aoqi.Core;
 using Aoqi.Data;
+using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 
 namespace Aoqi.Tests.EditMode
@@ -45,6 +46,33 @@ namespace Aoqi.Tests.EditMode
                 new[] { 1007, 1008, 1013, 2007, 2008, 1004 }.Select(id => data.Pets[id].OfficialPetId));
             foreach (int id in new[] { 567, 629, 1149 })
                 Assert.AreSame(data.PetsByOfficialId[id], data.Pets[id]);
+        }
+
+        [Test]
+        public void EveryRosterUnitHasMatchingBattleVisuals()
+        {
+            var visuals = JObject.Parse(Config("battle-visual-config"))["units"]
+                .ToDictionary(row => (int)row["unitId"]);
+            foreach (var unit in catalog.Values)
+            {
+                string label = $"{unit.Id} {unit.Name}";
+                Assert.IsTrue(visuals.TryGetValue(unit.Id, out var row), label);
+                Assert.AreEqual(unit.OfficialPetId.Value, (int)row["officialPetId"], label);
+                foreach (string action in new[] { "hurt", "normal", "super" })
+                    Assert.Greater((float)row["motionHeights"][action], 0f, $"{label} {action}");
+                foreach (string action in new[] { "normal", "super" })
+                {
+                    string skill = $"{label} {action}";
+                    var timing = row[action + "Timeline"];
+                    int effect = (int)timing["effect"];
+                    Assert.That(effect, Is.InRange(1, (int)timing["frames"]), skill);
+                    Assert.That((int)timing["jump"], Is.InRange(0, effect - 1), skill);
+                    var hits = row[action + "Hits"].Values<double>().ToArray();
+                    Assert.IsNotEmpty(hits, skill);
+                    Assert.That(hits, Is.Ordered.And.Unique, skill);
+                    Assert.That(hits, Has.All.GreaterThanOrEqualTo(0d).And.LessThan(1d), skill);
+                }
+            }
         }
 
         [Test]
