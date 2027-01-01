@@ -40,6 +40,12 @@ namespace Aoqi.Data
         public int SkinId, OfficialPetId, LinkedUnitId;
         public string SkinKey, Name;
         public bool AutoUnlockByPet;
+        // V1 ride IDs present in both the official pet dictionary and pet data.
+        // Classification is independent of which pets the offline roster implements.
+        public bool IsPetMount => UnlockUnitId > 0 || OfficialPetId is
+            24 or 166 or 396 or 419 or 420 or 421 or 422 or 551 or 607 or 614 or 636 or 786 or 860 or
+            880 or 895 or 913 or 927 or 970 or 990 or 991 or 1019 or 1039 or 1100 or 1102 or 1388 or 1416;
+
         // Official art IDs can collide with unrelated unit IDs in a local roster.
         public int UnlockUnitId => AutoUnlockByPet ? (LinkedUnitId > 0 ? LinkedUnitId : OfficialPetId) : 0;
         public bool Matches(int id) => id > 0 && UnlockUnitId == id;

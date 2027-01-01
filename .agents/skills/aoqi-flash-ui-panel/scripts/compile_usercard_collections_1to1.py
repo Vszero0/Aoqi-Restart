@@ -1,8 +1,9 @@
 """Build the offline ride handbook and Qiqi selector from the local Flash symbols."""
+from copy import deepcopy
 import json
 import subprocess
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageFilter, ImageStat
 import swf_stage_compiler as sc
 
 raw = sc.ROOT / "LocalAssets/raw/aoqi-flash/paperdoll_all_versions"
@@ -46,6 +47,22 @@ def ride(root):
     sc.strip_sprite_children(root, 31, strip_cids=(30,))
     isolate(root, 33, 3004, 32, frame=4)
 
+    # Keep the handbook action's original vector bevel and placement, without its card label.
+    tags = root.find("tags")
+    matrix = tags.find(".//item[@buttonId='122']/characters/item[@characterId='118']/placeMatrix")
+    green = deepcopy(tags.find("item[@shapeId='117']"))
+    green.set("shapeId", "3005")
+    palette = ("095632", "eeffd4", "c5ff44", "29cf49", "99f943",
+               "00a951", "e4ffb6", "63dd30", "048039")
+    for color, rgb in zip(green.findall(".//*[@red]"), palette, strict=True):
+        color.attrib.update(dict(zip(("red", "green", "blue"), map(str, bytes.fromhex(rgb)))))
+    tags.insert(list(tags).index(sc.find_sprite(root, 118)), green)
+    for sprite, shape in ((3006, 3005), (3007, 117)):
+        isolate(root, 118, sprite, 117)
+        place = sc.find_sprite(root, sprite).find("subTags/item[@characterId='117']")
+        place.set("characterId", str(shape))
+        place.find("matrix").attrib.update(matrix.attrib)
+
 
 def qiqi(root):
     isolate(root, 141, 3000, 2, 4, 56, 140)
@@ -68,9 +85,8 @@ def qiqi(root):
 def extract():
     export("ride_v1/ridecardhandbook__ridecardhandbook", "handbook", [
         ("ride", 3000, 0, 0), ("ride_close", 3001, 0, 0), ("arrows", 3002, 0, 0),
-        ("slots", 3003, 0, 0), ("selected", 3004, 211.4, 164.55)], ride)
-    export("ride_v2/ridev2__ridev2_main", "actions",
-           [("mount", 378, 200, 200), ("dismount", 387, 200, 200)])
+        ("slots", 3003, 0, 0), ("selected", 3004, 211.4, 164.55),
+        ("ride_on", 3006, 200, 200), ("ride_off", 3007, 200, 200)], ride)
     export("robot_qiqi/robot__changerobotpanel", "change", [
         ("qiqi", 3000, 480, 280), ("qiqi_close", 3001, 480, 280),
         ("unfollow", 3002, 480, 280), ("change", 3003, 211.6, 144),
@@ -91,11 +107,45 @@ def save_pair(key, image):
     gray.save(output / (key + "_locked.png"))
 
 
+def ride_preview(key, pos, cel, scale):
+    # Stand and ride share the head, but not the torso or limbs. Only substitute
+    # high-resolution SkinView art when its silhouette matches the ride pose.
+    size = tuple(round(n * 4 / scale) for n in cel.size)
+    view = pack / "skinviews" / (key + ".json")
+    if pos in (18, 29, 50) and view.exists():
+        meta = json.loads(view.read_text(encoding="utf-8-sig"))
+        for part in meta["parts"]:
+            if part["pos"] != pos:
+                continue
+            x, y, w, h = part["rect"]
+            bounds = cel.getbbox()
+            if not bounds:
+                break
+            mask = cel.getchannel("A").crop(bounds)
+            if abs(w / h * mask.height / mask.width - 1) > .1:
+                continue
+            with Image.open(view.parent / meta["image"]) as atlas:
+                hd = atlas.crop((x, y, x+w, y+h)).convert("RGBA")
+            diff = ImageChops.difference(mask, hd.getchannel("A").resize(mask.size))
+            if ImageStat.Stat(diff).mean[0] < 22:
+                print("SkinView", key, pos)
+                left, top, right, bottom = (round(n * 4 / scale) for n in bounds)
+                result = Image.new("RGBA", size)
+                result.paste(hd.resize((right-left, bottom-top), Image.Resampling.LANCZOS), (left, top))
+                return result
+
+    # Resample premultiplied color, sharpening the existing xBR edges at preview
+    # scale. Keep original dimensions/offsets in world units for every layer.
+    enlarged = cel.convert("RGBa").resize(size, Image.Resampling.LANCZOS)
+    sharpen = ImageFilter.UnsharpMask(radius=2, percent=62, threshold=5)
+    return Image.merge("RGBa", [band.filter(sharpen) for band in enlarged.split()]).convert("RGBA")
+
+
 def build():
     def art(key):
         return Image.open(work / (key + ".png")).convert("RGBA")
 
-    for key in ("ride", "ride_close", "selected", "mount", "dismount", "qiqi", "qiqi_close",
+    for key in ("ride", "ride_close", "selected", "ride_on", "ride_off", "qiqi", "qiqi_close",
                 "change", "using", "unfollow", "prev", "next"):
         image = art(key)
         assert image.width > 4, key
@@ -122,15 +172,23 @@ def build():
         image.alpha_composite(art("caption"), (25, 295))
         save_pair(str(uid), image)
 
-    # First ride cel at original scale, keeping front/back separate for the rider.
-    for mount in catalog["v1Mounts"]:
-        data = json.loads((pack / "skins" / (mount["skinKey"]+".json")).read_text())
+    # Only cache the displayed frame. The walking atlases used in the world are unchanged.
+    (output / "ride4x").mkdir(exist_ok=True)
+    for entry in catalog["v1Mounts"] + catalog["items"]:
+        key = entry["skinKey"]
+        data = json.loads((pack / "skins" / (key+".json")).read_text())
         atlas = Image.open(pack / "skins" / data["image"]).convert("RGBA")
         for part in data["parts"]:
-            cell = part["rows"][6][0]
-            if cell:
-                x, y, width, height = cell[:4]
-                save_pair(part["no"], atlas.crop((x, y, x+width, y+height)))
+            rows = part["rows"]
+            cell = rows[6 if len(rows) > 6 else 0][0]
+            if not cell:
+                continue
+            x, y, width, height = cell[:4]
+            preview = ride_preview(key, part["pos"], atlas.crop((x, y, x+width, y+height)), data.get("scale", 1))
+            if "officialPetId" in entry:
+                save_pair("ride4x/" + part["no"], preview)
+            else:
+                preview.save(output / "ride4x" / (part["no"] + ".png"))
 
 
 if __name__ == "__main__":

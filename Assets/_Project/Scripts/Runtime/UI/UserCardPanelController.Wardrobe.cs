@@ -332,8 +332,8 @@ namespace Aoqi.Runtime.UI
             foreach (var layer in layers.Values.Reverse())
             {
                 Vector3 offset;
-                var sprite = previewMount != 0 && layer.skin.Id == previewMount
-                    ? MountLayer(layer.skin, layer.part, out offset)
+                var sprite = previewMount != 0
+                    ? RideLayer(layer.skin, layer.part, previewMount, out offset)
                     : ui.Store.Cell(layer.skin, layer.part, (int)motion * 2, 0, out offset);
                 if (!sprite) continue;
                 var img = CreateLayer(group, layer.part.No);

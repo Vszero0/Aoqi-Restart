@@ -245,7 +245,7 @@ namespace Aoqi.Runtime.UI
             ui.Text(drawerLayer, "收集展示", 1188, 777, 160, 48, 25, T.InkPrimary, TextAlignmentOptions.Left, true);
             ui.Text(drawerLayer, "冒险历程  〉", 1496, 777, 245, 48, 20, T.InkSecondary, TextAlignmentOptions.Right);
             ProfileHit(drawerLayer, "Journey", 1165, 777, 585, 48, () => SwitchTab(3));
-            Transform Entry(int index, string text, int count, int total, Action open)
+            RectTransform Entry(int index, string text, int count, int total, Action open)
             {
                 var slot = Node(drawerLayer, text, 1166 + index * 146, 831, 146, 151);
                 ui.Text(slot, text, 0, 92, 146, 26, 19, Color.white);
@@ -263,12 +263,27 @@ namespace Aoqi.Runtime.UI
             });
             DrawWardrobePreview(wardrobe, Catalog.BaseClassic.Values.Concat(Data.EquippedClothIds).ToArray(),
                 new Rect(12, 6, 122, 85), Color.white);
-            var mount = Entry(2, "经典坐骑", MountCount, Catalog.V1Mounts.Count, OpenMounts);
-            if (Data.ActiveMountSkinId > 0)
-                DrawWorldPreview(mount, new[] { Data.ActiveMountSkinId }, Motion.Ride, new Rect(13, 9, 120, 79), Color.white);
-            else ui.Art(mount, skin.Token("medal_add"), 55, 30, 36, 36);
-            var partner = Entry(3, "奇奇形态", QiqiCount, Catalog.QiqiForms.Count, OpenQiqi);
-            ui.Art(partner, CompanionThumb(Data.ActiveQiqiId) ?? skin.Token("medal_add"), 31, 10, 84, 78);
+            RectTransform mountIcon = null, partnerIcon = null;
+            RectTransform mount = null, partner = null;
+            mount = Entry(2, "经典坐骑", MountCount, Catalog.V1Mounts.Count, () => OpenMounts(RefreshMount));
+            partner = Entry(3, "奇奇形态", QiqiCount, Catalog.QiqiForms.Count, () => OpenQiqi(RefreshPartner));
+            void RefreshMount()
+            {
+                mountIcon = Replace(mount, mountIcon, "Mount", 0, 0, 146, 92);
+                int id = Data.ActiveMountSkinId;
+                if (id > 0)
+                    DrawWorldPreview(mountIcon, new[] { id }, Motion.Ride, new Rect(13, 9, 120, 79), Color.white, id);
+                else ui.Art(mountIcon, skin.Token("medal_add"), 55, 30, 36, 36);
+            }
+            void RefreshPartner()
+            {
+                partnerIcon = Replace(partner, partnerIcon, "Qiqi", 0, 0, 146, 92);
+                var thumb = Data.QiqiFollowing ? CompanionThumb(Data.ActiveQiqiId) : null;
+                if (thumb) ui.Art(partnerIcon, thumb, 31, 10, 84, 78);
+                else ui.Art(partnerIcon, skin.Token("medal_add"), 55, 30, 36, 36);
+            }
+            RefreshMount();
+            RefreshPartner();
 
             winsLabel = ui.Text(drawerLayer, "", 1242, 993, 205, 52, 21,
                 T.InkPrimary, TextAlignmentOptions.Left);

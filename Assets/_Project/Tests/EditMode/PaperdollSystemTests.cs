@@ -368,6 +368,17 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual(0, save.Paperdoll.ActiveMountSkinId);
         }
 
+        [TestCase(396, true)]  // 灵风
+        [TestCase(991, true)]  // 奥义形态的超能梦梦
+        [TestCase(423, false)]
+        public void OfficialMountCategoryDoesNotGrantAnOfflineUnitLink(int officialId, bool isPet)
+        {
+            var mount = new PaperdollMountDef { OfficialPetId = officialId };
+            Assert.AreEqual(isPet, mount.IsPetMount);
+            Assert.AreEqual(0, mount.UnlockUnitId);
+            Assert.IsFalse(mount.Matches(officialId));
+        }
+
         [Test]
         public void MountRequiresRosterLinkOrSeparateGrantEvenIfArtIdMatches()
         {
@@ -441,12 +452,26 @@ namespace Aoqi.Tests.EditMode
                 Assert.IsTrue(File.Exists(ui + key + ".png"), key);
                 Assert.IsTrue(File.Exists(ui + key + "_locked.png"), key);
             }
+            bool large = Directory.Exists(ui + "ride4x");
+            if (large)
+            {
+                Assert.IsTrue(File.Exists(ui + "ride_on.png"));
+                Assert.IsTrue(File.Exists(ui + "ride_off.png"));
+                foreach (var item in source.Items)
+                {
+                    var skin = PaperdollCatalogReader.ParseSkinMeta(File.ReadAllText(root + "skins/" + item.SkinKey + ".json"));
+                    foreach (var part in skin.Parts)
+                        if (part.Rows[part.Rows.Length > 6 ? 6 : 0][0] != null)
+                            Assert.IsTrue(File.Exists(ui + "ride4x/" + part.No + ".png"), part.No);
+                }
+            }
+            Assert.AreEqual(26, source.V1Mounts.Count(m => m.IsPetMount));
             foreach (var mount in source.V1Mounts)
             {
                 var skin = PaperdollCatalogReader.ParseSkinMeta(File.ReadAllText(root + "skins/" + mount.SkinKey + ".json"));
                 Assert.AreEqual(mount.SkinId, skin.Id);
                 foreach (var part in skin.Parts)
-                    if (part.Rows[6][0] != null) CheckPair(part.No);
+                    if (part.Rows[6][0] != null) CheckPair((large ? "ride4x/" : "") + part.No);
             }
             foreach (var form in source.QiqiForms) CheckPair(form.Id.ToString());
         }
