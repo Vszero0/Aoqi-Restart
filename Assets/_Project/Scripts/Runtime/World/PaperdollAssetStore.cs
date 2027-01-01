@@ -22,7 +22,9 @@ namespace Aoqi.Runtime.World
         }
 
         readonly Dictionary<int, PaperdollSkinMeta> skins = new();
+        readonly Dictionary<int, PaperdollSkinViewMeta> skinViews = new();
         readonly Dictionary<float[], Sprite> cells = new();
+        readonly Dictionary<PaperdollSkinViewPart, Sprite> svCells = new();
         readonly Dictionary<string, Texture2D> textures = new();
         readonly Dictionary<(Texture2D, Rect, Vector2, float, Vector4), Sprite> sprites = new();
         readonly Dictionary<string, Strip> strips = new();
@@ -54,6 +56,26 @@ namespace Aoqi.Runtime.World
             if (Catalog == null) return null;
             var file = Path.Combine(root, "skins", $"a{id:D6}.json");
             return skins[id] = File.Exists(file) ? PaperdollCatalogReader.ParseSkinMeta(File.ReadAllText(file)) : null;
+        }
+
+        public PaperdollSkinViewMeta SkinView(int id)
+        {
+            if (skinViews.TryGetValue(id, out var sv)) return sv;
+            if (Catalog == null) return null;
+            var file = Path.Combine(root, "skinviews", $"a{id:D6}.json");
+            return skinViews[id] = File.Exists(file) ? PaperdollCatalogReader.ParseSkinViewMeta(File.ReadAllText(file)) : null;
+        }
+
+        public Sprite SkinViewPart(PaperdollSkinViewMeta sv, PaperdollSkinViewPart part, out Vector2 flashOffset)
+        {
+            flashOffset = new Vector2(part.Ox, -part.Oy);
+            if (!svCells.TryGetValue(part, out var sprite))
+            {
+                var r = part.Rect;
+                // Keep 100 ppu so sprite.rect.size equals exact 2x HD canvas pixels (zero blur!)
+                svCells[part] = sprite = Slice("skinviews/" + sv.Image, new Rect(r[0], r[1], r[2], r[3]), Vector2.up, 100f);
+            }
+            return sprite;
         }
 
         Texture2D Texture(string path)

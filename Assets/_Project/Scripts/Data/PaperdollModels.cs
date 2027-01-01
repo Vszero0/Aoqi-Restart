@@ -82,6 +82,21 @@ namespace Aoqi.Data
         public float[][][] Rows;
     }
 
+    public sealed class PaperdollSkinViewMeta
+    {
+        public int Id, SheetWidth, SheetHeight;
+        public int Scale = 2;
+        public string Image;
+        public PaperdollSkinViewPart[] Parts;
+    }
+
+    public sealed class PaperdollSkinViewPart
+    {
+        public int No, Pos;
+        public float[] Rect;
+        public float Ox, Oy;
+    }
+
     public static class PaperdollCatalogReader
     {
         public static PaperdollCatalog Parse(string json)
@@ -100,6 +115,15 @@ namespace Aoqi.Data
                 throw new FormatException("无效的纸片人图层");
             if (skin.Scale < 1) skin.Scale = 1;
             return skin;
+        }
+
+        public static PaperdollSkinViewMeta ParseSkinViewMeta(string json)
+        {
+            var sv = StrictJson.Read(json).ToObject<PaperdollSkinViewMeta>();
+            if (sv?.Parts == null || sv.Parts.Any(p => p.Pos < 0 || p.Pos > 62 || p.Rect == null || p.Rect.Length != 4))
+                throw new FormatException("无效的高清形象图鉴图层");
+            if (sv.Scale < 1) sv.Scale = 2;
+            return sv;
         }
     }
 }

@@ -39,10 +39,14 @@ namespace Aoqi.Runtime.UI
         internal sealed class LayoutData
         {
             [JsonProperty("avatarAnchor")] public float[] AvatarAnchor = { 634f, 756f };
+            [JsonProperty("stageTitleHeader")] public float[] StageTitleHeader = { 0f, 0f, 560f, 86f };
             [JsonProperty("stageFrame")] public float[] StageFrame = { 32f, 911f, 1827f, 210f };
+            [JsonProperty("nameplateRect")] public float[] NameplateRect = { 348f, 912f, 504f, 44f };
             [JsonProperty("currencyBar")] public float[] CurrencyBar = { 793f, 16f, 555f, 59f };
-            [JsonProperty("goldTextRect")] public float[] GoldTextRect = { 886f, 22f, 165f, 44f };
-            [JsonProperty("diamondTextRect")] public float[] DiamondTextRect = { 1174f, 22f, 165f, 44f };
+            [JsonProperty("goldTextRect")] public float[] GoldTextRect = { 854f, 26f, 152f, 48f };
+            [JsonProperty("diamondTextRect")] public float[] DiamondTextRect = { 1142f, 26f, 152f, 48f };
+            [JsonProperty("goldAddBtn")] public float[] GoldAddBtn = { 1011f, 26f, 48f, 48f };
+            [JsonProperty("diamondAddBtn")] public float[] DiamondAddBtn = { 1298f, 26f, 48f, 48f };
             [JsonProperty("btnClose")] public float[] BtnClose = { 1821f, 15f, 81f, 71f };
             [JsonProperty("btnTakeOff")] public float[] BtnTakeOff = { 1047f, 886f, 68f, 68f };
             [JsonProperty("btnSkinSwitch")] public float[] BtnSkinSwitch = { 18f, 343f, 100f, 120f };
