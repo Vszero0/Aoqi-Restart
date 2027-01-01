@@ -6,8 +6,76 @@ namespace Aoqi.Runtime
     internal sealed class UnitTooltipView : PassiveView
     {
         const float Width = 284;
+        const float BarRowHeight = 18;
+        const float BarTrackWidth = 222;
+        const float BarFillWidth = 218;
+        const float BarFillHeight = 14;
+
+        sealed class GaugeBar
+        {
+            internal readonly RectTransform Row;
+            readonly Image track, mask, fill;
+            readonly Text value;
+            readonly Color fallbackColor;
+
+            internal GaugeBar(Transform parent, SandboxWidgets ui, string caption, Color fallbackColor)
+            {
+                this.fallbackColor = fallbackColor;
+                Row = ui.Box(parent, "Bar_" + caption, 14, 0, Width - 28, BarRowHeight);
+                SandboxWidgets.Anchor(Row, 0, 1);
+                Row.pivot = new Vector2(0, 1);
+
+                var lbl = ui.Label(Row, caption, 0, 0, 32, BarRowHeight, 11, true);
+                SandboxWidgets.Anchor(lbl.rectTransform, 0, 0.5f);
+                lbl.rectTransform.pivot = new Vector2(0, 0.5f);
+                lbl.alignment = TextAnchor.MiddleLeft;
+                lbl.color = new Color(0.95f, 0.97f, 1f, 1f);
+
+                track = ui.Panel(Row, new Color(0.14f, 0.08f, 0.05f, 0.92f), 34, 0, BarTrackWidth, BarRowHeight);
+                SandboxWidgets.Anchor(track.rectTransform, 0, 0.5f);
+                track.rectTransform.pivot = new Vector2(0, 0.5f);
+
+                mask = ui.Panel(track.transform, Color.white, 2, 0, BarFillWidth, BarFillHeight);
+                SandboxWidgets.Anchor(mask.rectTransform, 0, 0.5f);
+                mask.rectTransform.pivot = new Vector2(0, 0.5f);
+                var maskComp = mask.gameObject.AddComponent<Mask>();
+                maskComp.showMaskGraphic = false;
+
+                fill = ui.Panel(mask.transform, fallbackColor, 0, 0, BarFillWidth, BarFillHeight);
+                SandboxWidgets.Anchor(fill.rectTransform, 0, 0.5f);
+                fill.rectTransform.pivot = new Vector2(0, 0.5f);
+
+                value = ui.Label(track.transform, "", 0, 1, BarTrackWidth, BarRowHeight, 11, true);
+                value.color = Color.white;
+                var outline = value.gameObject.AddComponent<Outline>();
+                outline.effectColor = new Color(0.06f, 0.03f, 0.01f, 0.92f);
+                outline.effectDistance = new Vector2(0.8f, -0.8f);
+            }
+
+            internal void ApplySprites(Sprite trackSprite, Sprite maskSprite, Sprite fillSprite)
+            {
+                if (trackSprite != null) { track.sprite = trackSprite; track.color = Color.white; }
+                if (maskSprite != null) { mask.sprite = maskSprite; mask.color = Color.white; }
+                if (fillSprite != null) { fill.sprite = fillSprite; fill.color = Color.white; }
+                else fill.color = fallbackColor;
+            }
+
+            internal void SetVisible(bool visible) => Row.gameObject.SetActive(visible);
+
+            internal void Set(float ratio, string text, float y)
+            {
+                Row.anchoredPosition = new Vector2(14, -y);
+                float clamped = Mathf.Clamp01(ratio);
+                fill.enabled = clamped > 0.0001f;
+                // Slide the official glossy rounded capsule inside the rounded mask so both ends stay curved.
+                fill.rectTransform.anchoredPosition = new Vector2(-BarFillWidth * (1f - clamped), 0f);
+                value.text = text;
+            }
+        }
+
         readonly RectTransform card;
         readonly Image portrait, element, role, crest;
+        readonly GaugeBar shieldBar, hpBar, qiBar;
         readonly Text title, affiliation, vitals, stats, statuses, skills, hero;
 
         internal UnitTooltipView(Transform parent, SandboxWidgets ui) : base(parent, ui, "Pet details")
@@ -36,6 +104,10 @@ namespace Aoqi.Runtime
             element = Icon(76, 45, 20);
             role = Icon(99, 45, 20);
             affiliation = Row(114, 37, 12);
+            shieldBar = new GaugeBar(card, ui, "护盾", new Color(0.32f, 0.84f, 1f, 1f));
+            hpBar = new GaugeBar(card, ui, "生命", new Color(0.95f, 0.30f, 0.14f, 1f));
+            qiBar = new GaugeBar(card, ui, "气势", new Color(1f, 0.80f, 0.08f, 1f));
+            shieldBar.SetVisible(false);
             vitals = Row(14, 62, 12, true);
             stats = Row(14, 82, 12);
             statuses = Row(14, 0, 11);
@@ -44,6 +116,16 @@ namespace Aoqi.Runtime
             crest = Art(card, "icon_hero", 22, 0, 16, 16);
             SandboxWidgets.Anchor(crest.rectTransform, 0, 1);
             crest.preserveAspect = true;
+        }
+
+        internal override void ApplySprites(ExternalAssetProvider assets)
+        {
+            base.ApplySprites(assets);
+            var track = assets.LoadUiSprite("battle/tooltip_bars/bar_track.png");
+            var mask = assets.LoadUiSprite("battle/tooltip_bars/bar_mask.png");
+            shieldBar.ApplySprites(track, mask, assets.LoadUiSprite("battle/tooltip_bars/bar_shield.png"));
+            hpBar.ApplySprites(track, mask, assets.LoadUiSprite("battle/tooltip_bars/bar_hp.png"));
+            qiBar.ApplySprites(track, mask, assets.LoadUiSprite("battle/tooltip_bars/bar_qi.png"));
         }
 
         internal void Describe(Sprite pet, Sprite elem, Sprite job, string name, string tags,
@@ -61,11 +143,23 @@ namespace Aoqi.Runtime
             crest.enabled = !string.IsNullOrEmpty(heroSkill);
         }
 
-        internal void UpdateVitals(string health, string effects)
+        internal void UpdateVitals(int hp, int maxHp, int qi, int shield, string health, string effects)
         {
             vitals.text = health;
             statuses.text = effects;
             float y = 62;
+            bool hasShield = shield > 0;
+            shieldBar.SetVisible(hasShield);
+            if (hasShield)
+            {
+                shieldBar.Set(maxHp > 0 ? (float)shield / maxHp : 1f, shield.ToString(), y);
+                y += BarRowHeight + 3;
+            }
+            hpBar.Set(maxHp > 0 ? (float)hp / maxHp : 0f, $"{hp}/{maxHp}", y);
+            y += BarRowHeight + 3;
+            qiBar.Set(qi / 100f, $"{qi}/100", y);
+            y += BarRowHeight + 6;
+
             void Place(Text line, float gap)
             {
                 if (string.IsNullOrEmpty(line.text)) return;

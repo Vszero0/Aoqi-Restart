@@ -11,7 +11,7 @@ namespace Aoqi.Runtime
         readonly ExternalAssetProvider assets;
         UnitActorView current;
         Snapshot<int> shownPanel;
-        int hp, qi, shield, version;
+        int hp, maxHp, qi, shield, version;
 
         internal UnitTooltipPresenter(UnitTooltipView view, BattleStageView stage, ExternalAssetProvider assets)
         {
@@ -38,13 +38,15 @@ namespace Aoqi.Runtime
                 shownPanel = unit.LivePanel;
                 Describe(unit);
             }
-            if (changed || hp != unit.Hp || qi != unit.Qi || shield != unit.Shield || version != unit.StatusVersion)
+            if (changed || hp != unit.Hp || maxHp != unit.MaxHp || qi != unit.Qi || shield != unit.Shield || version != unit.StatusVersion)
             {
                 hp = unit.Hp;
+                maxHp = unit.MaxHp;
                 qi = unit.Qi;
                 shield = unit.Shield;
                 version = unit.StatusVersion;
-                view.UpdateVitals($"生命 <color=#82F69A>{hp}/{unit.MaxHp}</color>  护盾 <color=#70DEFF>{shield}</color>  气势 <color=#FFDB68>{qi}/100</color>",
+                view.UpdateVitals(hp, maxHp, qi, shield,
+                    $"生命 <color=#82F69A>{hp}/{maxHp}</color>  护盾 <color=#70DEFF>{shield}</color>  气势 <color=#FFDB68>{qi}/100</color>",
                     Effects(unit));
             }
             view.Position(pointer, unit.Team == Side.A);

@@ -134,16 +134,34 @@ namespace Aoqi.Tests.EditMode
             Layout("axiuget", "comic2_p1", "comic2_p2", "comic2_p3", "comic2_btn_next", "comic2_btn_prev",
                 "comic2_btn_close", "bg_next_task", "btn_next_task_ok");
             var fight = Layout("xiuertest", "bg_fight_prep", "btn_fight_prep_go", "btn_fight_prep_back", "btn_fight_prep_close",
+                "btn_fight_prep_upgrade", "fight_grid_bg", "fight_power_bg", "fight_hero_bar_empty", "fight_hero_bar_active",
+                "fight_btn_page_l", "fight_btn_page_r", "fight_page_pill",
                 "bg_detail", "detail_fg_pet", "detail_skill_normal", "detail_skill_super");
             Assert.IsNull(fight["hintTextRect"], "Custom hintTextRect should be removed from XiuErTest main panel");
             Assert.IsNotNull(fight["xiuerHeartRect"]);
             Assert.IsNotNull(fight["detailAttrRect"]);
             Assert.IsNotNull(fight["detailRoleRect"]);
             Assert.AreEqual(61, fight["detailDemo"]?["frames"]?.Count());
+            Assert.AreEqual(9, fight["fightPrepGridCells"]?.Count());
+            Assert.AreEqual(9, fight["fightPrepAttackOrderRects"]?.Count());
+            Assert.AreEqual(12, fight["fightPrepRosterCells"]?.Count());
+            for (int d = 0; d < 10; d++)
+            {
+                Assert.AreEqual($"fight_fp_digit_{d}.png", (string)fight["fightPrepPowerDigits"][d.ToString()]["png"]);
+                Assert.AreEqual($"fight_lv_{d}.png", (string)fight["fightPrepLevelDigits"][d.ToString()]["png"]);
+            }
             CollectionAssert.AreEqual(Enumerable.Range(0, 7).Select(i => $"fight_form_{i}.png"),
                 fight["fightPrepFormations"].Select(f => (string)f["png"]));
-            foreach (string rect in new[] { "fightPrepDescRect", "fightPrepBoardRect", "fightPrepRosterRect" })
+            foreach (string rect in new[] { "fightPrepDescRect", "fightPrepBoardRect", "fightPrepRosterRect", "fightPrepLevelRowRect", "fightPrepPowerRowRect", "fightPrepHeroNameRect", "fightPrepHeroDescRect" })
                 Assert.True((int)fight[rect]["w"] > 0 && (int)fight[rect]["h"] > 0, rect);
+
+            Assert.AreEqual("格挡率+20%", BattleSaveBridge.FormationBonusText(rules, "G"));
+            Assert.AreEqual("暴击率+20%", BattleSaveBridge.FormationBonusText(rules, "C"));
+            Assert.AreEqual("闪避率+15%", BattleSaveBridge.FormationBonusText(rules, "E"));
+            Assert.AreEqual("命中率+20%", BattleSaveBridge.FormationBonusText(rules, "H"));
+            Assert.AreEqual("物攻+20%", BattleSaveBridge.FormationBonusText(rules, "P"));
+            Assert.AreEqual("暴击/闪避+10%", BattleSaveBridge.FormationBonusText(rules, "W"));
+            Assert.AreEqual("全属性+5%", BattleSaveBridge.FormationBonusText(rules, "Q"));
 
             var xiuerNormal = ClassicSkillBook.Describe(catalog[1002], false);
             var xiuerSuper = ClassicSkillBook.Describe(catalog[1002], true);

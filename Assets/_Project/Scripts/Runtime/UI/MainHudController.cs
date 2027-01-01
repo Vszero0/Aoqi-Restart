@@ -506,7 +506,11 @@ namespace Aoqi.Runtime.UI
             RefreshMovementLock();
         }
 
-        internal void BindClassicPopup(OfficialClassicPopupController popup) => petBagPanel?.BindClassicPopup(popup);
+        internal void BindClassicPopup(OfficialClassicPopupController popup)
+        {
+            petBagPanel?.BindClassicPopup(popup);
+            tacticsPanel?.BindClassicPopup(popup);
+        }
 
         bool CloseActivePhase2Panels()
         {

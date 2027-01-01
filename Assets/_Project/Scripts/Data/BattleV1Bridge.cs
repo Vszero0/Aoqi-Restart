@@ -74,8 +74,8 @@ namespace Aoqi.Data
                 deployB.Add(Synthetic(data, catalog, enemy, cellsB[i], level, "e"));
                 carrierB.Add(enemy);
             }
-            var teamA = BuildTeamV1(v1, formationA, deployA);
-            var teamB = BuildTeamV1(v1, formationB, deployB);
+            var teamA = BuildTeamV1(v1, formationA, deployA, save.GetFormationLevel(formationA));
+            var teamB = BuildTeamV1(v1, formationB, deployB, FormationSaveData.DefaultFormationLevel);
             var carrier = new BattleInput(new TeamSpec(formationA, carrierA.ToArray()),
                 new TeamSpec(formationB, carrierB.ToArray()), v1.Rules, catalog, seed);
             return PrepareV1(carrier, v1, teamA, teamB);
@@ -151,19 +151,50 @@ namespace Aoqi.Data
                     Normal = MapSkill(catalog[pet.UnitId], false), Super = MapSkill(catalog[pet.UnitId], true)
                 });
             }
-            return deploy.Count == 0 ? null : BuildTeamV1(v1, formation, deploy);
+            return deploy.Count == 0 ? null : BuildTeamV1(v1, formation, deploy, save.GetFormationLevel(formation));
         }
+
+        static readonly Stat[] FormationBonusStats =
+        {
+            Stat.PAtk, Stat.PDef, Stat.MAtk, Stat.MDef, Stat.SAtk, Stat.SDef, Stat.Hp, Stat.Speed,
+            Stat.Block, Stat.Crit, Stat.Dodge, Stat.Hit
+        };
+        static readonly string[] FormationBonusNames =
+        {
+            "物攻", "物防", "魔攻", "魔防", "超攻", "超防", "生命", "速度",
+            "格挡率", "暴击率", "闪避率", "命中率"
+        };
 
         public static string FormationBonusText(BattleRuleSetV1 v1, string formation)
         {
             if (v1 == null || !v1.Rules.Formations.TryGetValue(formation, out var form)) return "";
-            var parts = new List<string>();
-            for (int i = 0; i < PanelStats.Length; i++)
+            static string Pct(int bp) => bp % 100 == 0 ? (bp / 100).ToString() : (bp / 100.0).ToString("0.#");
+
+            // Match official compact labels for multi-stat formations (Miracle Q / Wisdom W).
+            int firstBase = form.Modifier(FormationBonusStats[0]);
+            bool allBaseSame = firstBase > 0;
+            for (int i = 1; i < 8 && allBaseSame; i++)
+                allBaseSame = form.Modifier(FormationBonusStats[i]) == firstBase;
+            bool anyRate = false;
+            for (int i = 8; i < FormationBonusStats.Length; i++)
+                if (form.Modifier(FormationBonusStats[i]) != 0) { anyRate = true; break; }
+            if (allBaseSame && !anyRate) return $"全属性+{Pct(firstBase)}%";
+
+            int crit = form.Modifier(Stat.Crit), dodge = form.Modifier(Stat.Dodge);
+            if (crit > 0 && crit == dodge && form.Modifier(Stat.Block) == 0 && form.Modifier(Stat.Hit) == 0)
             {
-                int bp = form.Modifier(PanelStats[i]);
+                bool anyBase = false;
+                for (int i = 0; i < 8; i++)
+                    if (form.Modifier(FormationBonusStats[i]) != 0) { anyBase = true; break; }
+                if (!anyBase) return $"暴击/闪避+{Pct(crit)}%";
+            }
+
+            var parts = new List<string>();
+            for (int i = 0; i < FormationBonusStats.Length; i++)
+            {
+                int bp = form.Modifier(FormationBonusStats[i]);
                 if (bp == 0) continue;
-                string pct = bp % 100 == 0 ? (bp / 100).ToString() : (bp / 100.0).ToString("0.#");
-                parts.Add($"{PanelStatNames[i]}+{pct}%");
+                parts.Add($"{FormationBonusNames[i]}+{Pct(bp)}%");
             }
             return parts.Count == 0 ? "无加成" : string.Join("  ", parts);
         }
@@ -215,7 +246,7 @@ namespace Aoqi.Data
                 if (id == 0 || !HasTemplate(data, catalog, id)) continue;
                 deploy.Add(Synthetic(data, catalog, new UnitSpec(i + 1, id), cells[i], level, "s"));
             }
-            return deploy.Count == 0 ? null : BuildTeamV1(v1, formation, deploy);
+            return deploy.Count == 0 ? null : BuildTeamV1(v1, formation, deploy, FormationSaveData.DefaultFormationLevel);
         }
     }
 }

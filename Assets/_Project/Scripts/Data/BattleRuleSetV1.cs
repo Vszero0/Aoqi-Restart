@@ -122,7 +122,11 @@ namespace Aoqi.Data
     public static partial class BattleSaveBridge
     {
         public static TeamV1 BuildTeamV1(BattleRuleSetV1 rules, string formation, IEnumerable<DeploymentV1> lineup,
-            string leader = null, params HeroRequirementV1[] prerequisites)
+            string leader = null, params HeroRequirementV1[] prerequisites) =>
+            BuildTeamV1(rules, formation, lineup, FormationSaveData.DefaultFormationLevel, leader, prerequisites);
+
+        public static TeamV1 BuildTeamV1(BattleRuleSetV1 rules, string formation, IEnumerable<DeploymentV1> lineup,
+            int formationLevel, string leader = null, params HeroRequirementV1[] prerequisites)
         {
             var data = rules.Data;
             var rows = lineup.OrderBy(x => x.Cell).ToArray();
@@ -183,7 +187,7 @@ namespace Aoqi.Data
                 };
             }
             return new TeamV1 { Formation = formation, Leader = captain?.Pet.InstanceId, HeroId = hero?.Id ?? 0,
-                Members = rows.Select(Enter).ToArray() };
+                FormationLevel = Math.Max(0, formationLevel), Members = rows.Select(Enter).ToArray() };
         }
     }
 }

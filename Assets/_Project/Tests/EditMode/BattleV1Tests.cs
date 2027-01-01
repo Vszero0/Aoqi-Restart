@@ -112,13 +112,16 @@ namespace Aoqi.Tests.EditMode
             Assert.Throws<ArgumentException>(() => Team(Pet(),Pet(3,7)));
         }
 
-        [TestCase(50,7828,26560)]
-        [TestCase(100,21964,57352)]
-        public void ChapterEleven(int level,int power,int hp)
+        [TestCase(50,7828,8610,26560)]
+        [TestCase(100,21964,24160,57352)]
+        public void ChapterEleven(int level,int basePower,int power,int hp)
         {
             var rows = new[] { Pet(3,4,level),Pet(567,7,level),Pet(629,2,level),Pet(1149,8,level) };
             var team = Team(rows);
+            Assert.AreEqual(10,team.FormationLevel);
+            Assert.AreEqual(basePower,team.BasePower);
             Assert.AreEqual(power,team.Power);
+            Assert.AreEqual(power - basePower,team.FormationPowerBonus);
             Assert.AreEqual(hp,team.Members.Sum(x => x.Hp));
             Assert.AreEqual(hp-12000,rows.Sum(x => x.Pet.Final[6]));
             Assert.IsTrue(team.Members.All(x => x.HeroIncrement == (level==100 ? 375 : 187)));

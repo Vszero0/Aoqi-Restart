@@ -44,6 +44,7 @@ namespace Aoqi.Data
         }
 
         public int Id;
+        public string Name, Summary;
         public Rule[] Rules;
         public Dictionary<string, int> FixedBonus;
     }

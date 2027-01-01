@@ -166,9 +166,9 @@
     "bg_fight_prep": {
       "png": "bg_fight_prep.png",
       "x": 75,
-      "y": 11,
+      "y": 12,
       "w": 1783,
-      "h": 1100
+      "h": 1099
     },
     "btn_fight_prep_go": {
       "png": "btn_fight_prep_go.png",
@@ -179,17 +179,17 @@
     },
     "btn_fight_prep_back": {
       "png": "btn_fight_prep_back.png",
-      "x": 574,
-      "y": 954,
-      "w": 172,
-      "h": 70
+      "x": 577,
+      "y": 955,
+      "w": 165,
+      "h": 68
     },
     "btn_fight_prep_close": {
       "png": "btn_fight_prep_close.png",
-      "x": 1700,
-      "y": 22,
-      "w": 45,
-      "h": 45
+      "x": 1680,
+      "y": 14,
+      "w": 83,
+      "h": 66
     },
     "detail_skill_normal": {
       "png": "detail_skill_normal.png",
@@ -211,6 +211,62 @@
       "y": 208,
       "w": 587,
       "h": 778
+    },
+    "btn_fight_prep_upgrade": {
+      "png": "btn_fight_prep_upgrade.png",
+      "x": 243,
+      "y": 732,
+      "w": 268,
+      "h": 96
+    },
+    "fight_grid_bg": {
+      "png": "fight_grid_bg.png",
+      "x": 597,
+      "y": 121,
+      "w": 549,
+      "h": 539
+    },
+    "fight_power_bg": {
+      "png": "fight_power_bg.png",
+      "x": 608,
+      "y": 673,
+      "w": 464,
+      "h": 89
+    },
+    "fight_hero_bar_empty": {
+      "png": "fight_hero_bar_empty.png",
+      "x": 596,
+      "y": 820,
+      "w": 1108,
+      "h": 97
+    },
+    "fight_hero_bar_active": {
+      "png": "fight_hero_bar_active.png",
+      "x": 596,
+      "y": 820,
+      "w": 1108,
+      "h": 97
+    },
+    "fight_btn_page_l": {
+      "png": "fight_btn_page_l.png",
+      "x": 1160,
+      "y": 442,
+      "w": 52,
+      "h": 82
+    },
+    "fight_btn_page_r": {
+      "png": "fight_btn_page_r.png",
+      "x": 1716,
+      "y": 442,
+      "w": 51,
+      "h": 82
+    },
+    "fight_page_pill": {
+      "png": "fight_page_pill.png",
+      "x": 1399,
+      "y": 768,
+      "w": 124,
+      "h": 31
     }
   },
   "gridCells": [
@@ -577,7 +633,7 @@
       "png": "fight_form_0.png",
       "x": 234,
       "y": 216,
-      "w": 287,
+      "w": 290,
       "h": 480
     },
     {
@@ -625,27 +681,27 @@
       "png": "fight_form_6.png",
       "x": 234,
       "y": 215,
-      "w": 287,
+      "w": 291,
       "h": 481
     }
   ],
   "fightPrepDescRect": {
-    "x": 230,
-    "y": 340,
-    "w": 320,
-    "h": 44
+    "x": 225,
+    "y": 350,
+    "w": 308,
+    "h": 38
   },
   "fightPrepBoardRect": {
-    "x": 614,
-    "y": 280,
-    "w": 570,
-    "h": 570
+    "x": 597,
+    "y": 121,
+    "w": 549,
+    "h": 539
   },
   "fightPrepRosterRect": {
-    "x": 1216,
-    "y": 295,
-    "w": 498,
-    "h": 555
+    "x": 1211,
+    "y": 168,
+    "w": 501,
+    "h": 620
   },
   "xiuerHeartRect": {
     "x": 48,
@@ -1042,5 +1098,324 @@
         "h": 332
       }
     ]
-  }
+  },
+  "fightPrepLevelRowRect": {
+    "x": 305,
+    "y": 277,
+    "w": 145,
+    "h": 63
+  },
+  "fightPrepLevelSuffix": {
+    "png": "fight_lv_suffix.png",
+    "w": 63,
+    "h": 63
+  },
+  "fightPrepLevelDigits": {
+    "0": {
+      "png": "fight_lv_0.png",
+      "w": 46,
+      "h": 60
+    },
+    "1": {
+      "png": "fight_lv_1.png",
+      "w": 30,
+      "h": 60
+    },
+    "2": {
+      "png": "fight_lv_2.png",
+      "w": 46,
+      "h": 60
+    },
+    "3": {
+      "png": "fight_lv_3.png",
+      "w": 46,
+      "h": 59
+    },
+    "4": {
+      "png": "fight_lv_4.png",
+      "w": 46,
+      "h": 60
+    },
+    "5": {
+      "png": "fight_lv_5.png",
+      "w": 46,
+      "h": 59
+    },
+    "6": {
+      "png": "fight_lv_6.png",
+      "w": 46,
+      "h": 60
+    },
+    "7": {
+      "png": "fight_lv_7.png",
+      "w": 45,
+      "h": 59
+    },
+    "8": {
+      "png": "fight_lv_8.png",
+      "w": 45,
+      "h": 60
+    },
+    "9": {
+      "png": "fight_lv_9.png",
+      "w": 47,
+      "h": 60
+    }
+  },
+  "fightPrepGridCells": [
+    {
+      "x": 969,
+      "y": 145,
+      "w": 149,
+      "h": 152
+    },
+    {
+      "x": 969,
+      "y": 314,
+      "w": 149,
+      "h": 152
+    },
+    {
+      "x": 969,
+      "y": 484,
+      "w": 149,
+      "h": 152
+    },
+    {
+      "x": 799,
+      "y": 145,
+      "w": 149,
+      "h": 152
+    },
+    {
+      "x": 799,
+      "y": 314,
+      "w": 149,
+      "h": 152
+    },
+    {
+      "x": 799,
+      "y": 484,
+      "w": 149,
+      "h": 152
+    },
+    {
+      "x": 629,
+      "y": 145,
+      "w": 149,
+      "h": 152
+    },
+    {
+      "x": 629,
+      "y": 314,
+      "w": 149,
+      "h": 152
+    },
+    {
+      "x": 629,
+      "y": 484,
+      "w": 149,
+      "h": 152
+    }
+  ],
+  "fightPrepAttackOrderRects": [
+    {
+      "x": 1014,
+      "y": 263,
+      "w": 58,
+      "h": 58
+    },
+    {
+      "x": 1014,
+      "y": 431,
+      "w": 58,
+      "h": 58
+    },
+    {
+      "x": 1014,
+      "y": 602,
+      "w": 58,
+      "h": 58
+    },
+    {
+      "x": 843,
+      "y": 263,
+      "w": 58,
+      "h": 58
+    },
+    {
+      "x": 843,
+      "y": 431,
+      "w": 58,
+      "h": 58
+    },
+    {
+      "x": 843,
+      "y": 602,
+      "w": 58,
+      "h": 58
+    },
+    {
+      "x": 675,
+      "y": 263,
+      "w": 58,
+      "h": 58
+    },
+    {
+      "x": 675,
+      "y": 431,
+      "w": 58,
+      "h": 58
+    },
+    {
+      "x": 675,
+      "y": 600,
+      "w": 58,
+      "h": 58
+    }
+  ],
+  "fightPrepPowerRowRect": {
+    "x": 816,
+    "y": 692,
+    "w": 185,
+    "h": 57
+  },
+  "fightPrepPowerDigits": {
+    "0": {
+      "png": "fight_fp_digit_0.png",
+      "w": 48,
+      "h": 57
+    },
+    "1": {
+      "png": "fight_fp_digit_1.png",
+      "w": 35,
+      "h": 57
+    },
+    "2": {
+      "png": "fight_fp_digit_2.png",
+      "w": 49,
+      "h": 57
+    },
+    "3": {
+      "png": "fight_fp_digit_3.png",
+      "w": 49,
+      "h": 57
+    },
+    "4": {
+      "png": "fight_fp_digit_4.png",
+      "w": 48,
+      "h": 57
+    },
+    "5": {
+      "png": "fight_fp_digit_5.png",
+      "w": 49,
+      "h": 57
+    },
+    "6": {
+      "png": "fight_fp_digit_6.png",
+      "w": 48,
+      "h": 57
+    },
+    "7": {
+      "png": "fight_fp_digit_7.png",
+      "w": 51,
+      "h": 56
+    },
+    "8": {
+      "png": "fight_fp_digit_8.png",
+      "w": 47,
+      "h": 56
+    },
+    "9": {
+      "png": "fight_fp_digit_9.png",
+      "w": 49,
+      "h": 57
+    }
+  },
+  "fightPrepHeroNameRect": {
+    "x": 832,
+    "y": 844,
+    "w": 176,
+    "h": 48
+  },
+  "fightPrepHeroDescRect": {
+    "x": 1024,
+    "y": 838,
+    "w": 640,
+    "h": 60
+  },
+  "fightPrepRosterCells": [
+    {
+      "x": 1230,
+      "y": 174,
+      "w": 144,
+      "h": 142
+    },
+    {
+      "x": 1388,
+      "y": 174,
+      "w": 144,
+      "h": 142
+    },
+    {
+      "x": 1546,
+      "y": 174,
+      "w": 144,
+      "h": 142
+    },
+    {
+      "x": 1230,
+      "y": 322,
+      "w": 144,
+      "h": 142
+    },
+    {
+      "x": 1388,
+      "y": 322,
+      "w": 144,
+      "h": 142
+    },
+    {
+      "x": 1546,
+      "y": 322,
+      "w": 144,
+      "h": 142
+    },
+    {
+      "x": 1230,
+      "y": 470,
+      "w": 144,
+      "h": 142
+    },
+    {
+      "x": 1388,
+      "y": 470,
+      "w": 144,
+      "h": 142
+    },
+    {
+      "x": 1546,
+      "y": 470,
+      "w": 144,
+      "h": 142
+    },
+    {
+      "x": 1230,
+      "y": 618,
+      "w": 144,
+      "h": 142
+    },
+    {
+      "x": 1388,
+      "y": 618,
+      "w": 144,
+      "h": 142
+    },
+    {
+      "x": 1546,
+      "y": 618,
+      "w": 144,
+      "h": 142
+    }
+  ]
 }

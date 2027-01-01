@@ -473,17 +473,17 @@
       "file": "opt_transform.png"
     },
     "opt_summon": {
-      "x": 861,
+      "x": 743,
       "y": 163,
       "w": 221,
       "h": 56,
       "file": "opt_summon.png"
     },
     "opt_hero": {
-      "x": 347,
-      "y": 889,
-      "w": 248,
-      "h": 64,
+      "x": 488,
+      "y": 163,
+      "w": 221,
+      "h": 56,
       "file": "opt_hero.png"
     },
     "opt_ride": {

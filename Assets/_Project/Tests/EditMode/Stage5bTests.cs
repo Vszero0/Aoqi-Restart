@@ -377,10 +377,21 @@ namespace Aoqi.Tests.EditMode
                 var team = BattleSaveBridge.BuildPreviewTeamV1(save, catalog, v1, fid);
                 Assert.IsNotNull(team, fid);
                 Assert.AreEqual(5, team.Members.Length, fid);
-                Assert.AreEqual(team.Members.Sum(m => m.Power + m.HeroIncrement), team.Power, fid);
+                Assert.AreEqual(FormationSaveData.DefaultFormationLevel, team.FormationLevel, fid);
+                Assert.AreEqual(team.Members.Sum(m => m.Power + m.HeroIncrement), team.BasePower, fid);
+                Assert.AreEqual(PetStatCalculatorV1.ApplyFormationLevelPower(team.BasePower, team.FormationLevel), team.Power, fid);
                 Assert.IsTrue(team.Members.All(m => m.Panel[7] > 0), fid);
                 Assert.IsNotEmpty(BattleSaveBridge.FormationBonusText(v1, fid), fid);
             }
+
+            // Per-formation level persistence & exact ×(100 + Lv)/100 scaling (prepares for future Lv.1 upgrade gameplay)
+            save.SetFormationLevel("G", 1);
+            var reloaded = PlayerSaveProfile.FromJson(save.ToJson());
+            Assert.AreEqual(1, reloaded.GetFormationLevel("G"));
+            Assert.AreEqual(10, reloaded.GetFormationLevel("P"));
+            var gTeam = BattleSaveBridge.BuildPreviewTeamV1(reloaded, catalog, v1, "G");
+            Assert.AreEqual(1, gTeam.FormationLevel);
+            Assert.AreEqual(PetStatCalculatorV1.ApplyFormationLevelPower(gTeam.BasePower, 1), gTeam.Power);
         }
 
         [Test]
@@ -393,7 +404,9 @@ namespace Aoqi.Tests.EditMode
             var team = BattleSaveBridge.BuildSandboxTeamV1(catalog, v1, "P", ids, 50);
             Assert.IsNotNull(team);
             Assert.AreEqual(5, team.Members.Length);
-            Assert.AreEqual(team.Members.Sum(m => m.Power + m.HeroIncrement), team.Power);
+            Assert.AreEqual(FormationSaveData.DefaultFormationLevel, team.FormationLevel);
+            Assert.AreEqual(team.Members.Sum(m => m.Power + m.HeroIncrement), team.BasePower);
+            Assert.AreEqual(PetStatCalculatorV1.ApplyFormationLevelPower(team.BasePower, team.FormationLevel), team.Power);
             if (team.HeroId != 0)
             {
                 Assert.IsNotNull(team.Leader);
@@ -415,7 +428,8 @@ namespace Aoqi.Tests.EditMode
             int inc = PetStatCalculatorV1.HeroIncrement(snap, hero.Rules, roundOnce: true);
             Assert.GreaterOrEqual(inc, 0);
             int team = PetStatCalculatorV1.TeamPower(new[] { (snap, hero.Rules) });
-            Assert.AreEqual(snap.CurrentPower + inc, team);
+            Assert.AreEqual(PetStatCalculatorV1.ApplyFormationLevelPower(snap.CurrentPower + inc, FormationSaveData.DefaultFormationLevel), team);
+            Assert.AreEqual(snap.CurrentPower + inc, PetStatCalculatorV1.TeamPower(new[] { (snap, hero.Rules) }, formationLevel: 0));
         }
 
         // === Deliverable 3: default battle entry runs v1 with potentials, adapts for legacy playback ===
@@ -490,7 +504,12 @@ namespace Aoqi.Tests.EditMode
             StringAssert.Contains("英雄技增量", tac);
             StringAssert.Contains("阵容总战力", tac);
             StringAssert.Contains("FormationBonusText", tac);
-            StringAssert.Contains("ToastWithDelta", tac);
+            StringAssert.Contains("HideLegacyToastBanner", tac);
+            StringAssert.Contains("TacticsDragRelay", tac);
+            StringAssert.Contains("ShowNotice", tac);
+            StringAssert.Contains("tab_boss_on.png", tac);
+            StringAssert.Contains("Btn_SwitchNewVersion", tac);
+            StringAssert.DoesNotContain("ShowToast(", tac);
             StringAssert.Contains("03_Modern_Optional", tac);
 
             string pres = UI("FormationSetupPresenter");

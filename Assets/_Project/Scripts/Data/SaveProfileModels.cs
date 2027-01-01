@@ -111,12 +111,18 @@ namespace Aoqi.Data
     [Serializable]
     public sealed class FormationSaveData
     {
+        public const int MinFormationLevel = 1;
+        public const int MaxFormationLevel = 10;
+        // Dev phase default: all formations start at Lv.10 (+10% team power); switch to 1 when formation-upgrade gameplay lands.
+        public const int DefaultFormationLevel = MaxFormationLevel;
+
         public static readonly string[] ClassicFormationIds = { "P", "M", "G", "C", "E", "H", "D", "S", "W", "Q" };
 
         [JsonProperty("activeFormationId")] public string ActiveFormationId { get; set; } = "P";
         [JsonProperty("unlockedFormations", ObjectCreationHandling = ObjectCreationHandling.Replace)] public List<string> UnlockedFormations { get; set; } = new(ClassicFormationIds);
         [JsonProperty("slotPetInstanceIds")] public string[] SlotPetInstanceIds { get; set; } = new string[PlayerSaveProfile.FormationSlotCount];
         [JsonProperty("formationSlots")] public Dictionary<string, string[]> FormationSlots { get; set; } = new(StringComparer.Ordinal);
+        [JsonProperty("formationLevels")] public Dictionary<string, int> FormationLevels { get; set; } = new(StringComparer.Ordinal);
         [JsonProperty("activeHeroPetInstanceId")] public string ActiveHeroPetInstanceId { get; set; }
         [JsonProperty("extraTacticSlots")] public Dictionary<string, string> ExtraTacticSlots { get; set; } = new();
     }
@@ -438,6 +444,14 @@ namespace Aoqi.Data
                 var copy = new string[FormationSlotCount];
                 Array.Copy(Tactics.SlotPetInstanceIds, copy, FormationSlotCount);
                 Tactics.FormationSlots[Tactics.ActiveFormationId] = copy;
+            }
+            Tactics.FormationLevels ??= new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (string fid in Tactics.UnlockedFormations)
+            {
+                if (!Tactics.FormationLevels.TryGetValue(fid, out int lv) || lv <= 0)
+                    Tactics.FormationLevels[fid] = FormationSaveData.DefaultFormationLevel;
+                else
+                    Tactics.FormationLevels[fid] = Math.Clamp(lv, FormationSaveData.MinFormationLevel, FormationSaveData.MaxFormationLevel);
             }
             Tactics.ExtraTacticSlots ??= new Dictionary<string, string>();
 
@@ -830,9 +844,35 @@ namespace Aoqi.Data
             if (string.IsNullOrWhiteSpace(formationId)) return false;
             Tactics ??= new FormationSaveData();
             Tactics.UnlockedFormations ??= new List<string>();
+            Tactics.FormationLevels ??= new Dictionary<string, int>(StringComparer.Ordinal);
+            if (!Tactics.FormationLevels.ContainsKey(formationId))
+                Tactics.FormationLevels[formationId] = FormationSaveData.DefaultFormationLevel;
             if (Tactics.UnlockedFormations.Contains(formationId)) return false;
             Tactics.UnlockedFormations.Add(formationId);
             return true;
+        }
+
+        public int GetFormationLevel(string formationId = null)
+        {
+            Tactics ??= new FormationSaveData();
+            string fid = string.IsNullOrWhiteSpace(formationId)
+                ? (string.IsNullOrWhiteSpace(Tactics.ActiveFormationId) ? "P" : Tactics.ActiveFormationId)
+                : formationId;
+            Tactics.FormationLevels ??= new Dictionary<string, int>(StringComparer.Ordinal);
+            if (!Tactics.FormationLevels.TryGetValue(fid, out int lv) || lv <= 0)
+            {
+                lv = FormationSaveData.DefaultFormationLevel;
+                Tactics.FormationLevels[fid] = lv;
+            }
+            return Math.Clamp(lv, FormationSaveData.MinFormationLevel, FormationSaveData.MaxFormationLevel);
+        }
+
+        public void SetFormationLevel(string formationId, int level)
+        {
+            if (string.IsNullOrWhiteSpace(formationId)) return;
+            Tactics ??= new FormationSaveData();
+            Tactics.FormationLevels ??= new Dictionary<string, int>(StringComparer.Ordinal);
+            Tactics.FormationLevels[formationId] = Math.Clamp(level, FormationSaveData.MinFormationLevel, FormationSaveData.MaxFormationLevel);
         }
 
         public bool DeployPetToSlot(string instanceId, int slotIndex, string formationId = null)

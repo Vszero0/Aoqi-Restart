@@ -145,8 +145,14 @@ namespace Aoqi.Data
             (int)decimal.Floor((pet.CurrentPower + decimal.Floor(rules.Sum(r => r.Z1) * pet.Level / pet.MaxLevel))
                 * (1 + rules.Sum(r => r.Z2))) - pet.CurrentPower;
 
-        public static int TeamPower(IEnumerable<(PetSnapshotV1 pet, HeroSkillV1.Rule[] rules)> beneficiaries) =>
-            beneficiaries.Sum(x => x.pet.CurrentPower + HeroIncrement(x.pet, x.rules, roundOnce: true));
+        public static int ApplyFormationLevelPower(int basePower, int formationLevel) =>
+            basePower <= 0 ? 0 : checked((int)((long)basePower * (100 + Math.Max(0, formationLevel)) / 100));
+
+        public static int TeamPower(IEnumerable<(PetSnapshotV1 pet, HeroSkillV1.Rule[] rules)> beneficiaries,
+            int formationLevel = FormationSaveData.DefaultFormationLevel) =>
+            ApplyFormationLevelPower(
+                beneficiaries.Sum(x => x.pet.CurrentPower + HeroIncrement(x.pet, x.rules, roundOnce: true)),
+                formationLevel);
 
         public static int EntryStat(int stat, int heroFixed, int formationBp, int heroBp) =>
             (int)decimal.Floor((stat + (decimal)heroFixed) * (10000 + formationBp + heroBp) / 10000);

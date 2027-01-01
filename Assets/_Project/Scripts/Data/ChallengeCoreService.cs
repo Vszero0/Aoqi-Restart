@@ -237,7 +237,9 @@ namespace Aoqi.Data
                     BoundPotentialId = pet.RecPotential
                 }).CurrentPower;
             }
-            return power > 0 ? power : stage.OfficialPower;
+            return power > 0
+                ? PetStatCalculatorV1.ApplyFormationLevelPower(power, FormationSaveData.DefaultFormationLevel)
+                : stage.OfficialPower;
         }
     }
 }

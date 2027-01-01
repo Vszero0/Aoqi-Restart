@@ -93,6 +93,7 @@ namespace Aoqi.Core
     {
         public string Formation, Leader;
         public int HeroId;
+        public int FormationLevel;
         public EntryV1[] Members;
         public TeamV1 Copy()
         {
@@ -100,7 +101,9 @@ namespace Aoqi.Core
             copy.Members = Members.Select(u => u.Copy()).ToArray();
             return copy;
         }
-        public int Power => Members.Sum(x => x.Power + x.HeroIncrement);
+        public int BasePower => Members.Sum(x => x.Power + x.HeroIncrement);
+        public int Power => checked((int)((long)BasePower * (100 + Math.Max(0, FormationLevel)) / 100));
+        public int FormationPowerBonus => Power - BasePower;
     }
 
     public sealed class FighterV1
