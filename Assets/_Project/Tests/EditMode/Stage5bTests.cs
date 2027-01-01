@@ -115,6 +115,12 @@ namespace Aoqi.Tests.EditMode
             Assert.LessOrEqual(bottom, Size("CoreBottom") - 16f);
             Assert.AreEqual((Size("SafeTop") + Size("SafeBottom")) / 2f, (top + bottom) / 2f, 0.001f);
             Assert.GreaterOrEqual(Size("ConfirmTop") - bottom, 20f);
+            // The hover effect restores a zero offset, even after switching from a paged reward to graduation.
+            float confirmCenter = (1f - Size("ConfirmAnchorY")) * expectedHeight;
+            float halfButton = Size("ConfirmHeight") / 2f;
+            Assert.AreEqual(Size("ConfirmTop"), confirmCenter - halfButton, .001f);
+            Assert.Greater(confirmCenter - 1.5f - halfButton * 1.07f, Size("CoreBottom"));
+            Assert.Less(confirmCenter + halfButton * 1.07f, expectedHeight);
             if (pages > 1)
             {
                 Assert.GreaterOrEqual(Size("PagerTop") - bottom, 20f);

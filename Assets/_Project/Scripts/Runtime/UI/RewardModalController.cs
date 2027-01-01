@@ -22,6 +22,7 @@ namespace Aoqi.Runtime.UI
         {
             public const float Scale = 1f;
             public const float CenterX = 0f;
+            public const float ConfirmHeight = 84f;
             public const float FrameSize = 112f, IconSize = 96f, CellWidth = 150f;
             public const float NameSize = 22f, AmountSize = 24f;
             public const float NameGap = 4f, NameHeight = 32f;
@@ -34,7 +35,7 @@ namespace Aoqi.Runtime.UI
             public readonly float PanelWidth, PanelHeight, HeaderHeight;
             public readonly float CoreLeft, CoreRight, CoreTop, CoreBottom, TitleBottom;
             public readonly float SafeTop, SafeBottom;
-            public readonly float PagerTop, PagerHeight, ConfirmTop;
+            public readonly float PagerTop, PagerHeight, ConfirmTop, ConfirmAnchorY;
             public readonly int PageCount, PageIndex, Start, Count, Rows;
             public readonly float FirstTop;
 
@@ -85,6 +86,7 @@ namespace Aoqi.Runtime.UI
                     SafeTop = 166f; SafeBottom = 540f; PagerTop = 546f; PagerHeight = 44f; ConfirmTop = 626f;
                 }
 
+                ConfirmAnchorY = 1f - (ConfirmTop + ConfirmHeight * .5f) / PanelHeight;
                 float height = Rows == 0 ? 0 : CardHeight + (Rows - 1) * RowPitch;
                 FirstTop = (SafeTop + SafeBottom - height) / 2;
             }
@@ -304,10 +306,10 @@ namespace Aoqi.Runtime.UI
             var okGo = new GameObject("GreatOkBtn", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
             okGo.transform.SetParent(officialPanelRt, false);
             okRt = (RectTransform)okGo.transform;
-            okRt.anchorMin = okRt.anchorMax = new Vector2(0.5f, 1f);
             okRt.pivot = new Vector2(0.5f, 0.5f);
-            okRt.anchoredPosition = new Vector2(0f, -defaultLayout.ConfirmTop - 42f);
-            okRt.sizeDelta = new Vector2(208f, 84f);
+            // UiHoverJuicyButton caches this offset. RenderPage moves the anchor, leaving the offset for hover.
+            okRt.anchoredPosition = Vector2.zero;
+            okRt.sizeDelta = new Vector2(208f, PageLayout.ConfirmHeight);
             var okImg = okGo.GetComponent<Image>();
             if (okSprite != null)
             {
@@ -480,7 +482,7 @@ namespace Aoqi.Runtime.UI
                 closeRt.anchorMax = new Vector2((layout.PanelWidth - 27f) / layout.PanelWidth, 1f);
                 closeRt.offsetMin = closeRt.offsetMax = Vector2.zero;
             }
-            if (okRt != null) okRt.anchoredPosition = new Vector2(0f, -layout.ConfirmTop - 42f);
+            if (okRt != null) okRt.anchorMin = okRt.anchorMax = new Vector2(.5f, layout.ConfirmAnchorY);
             if (noteRt != null)
             {
                 noteRt.anchoredPosition = new Vector2(-42f, -layout.HeaderHeight * 0.5f);
