@@ -21,6 +21,7 @@ namespace Aoqi.Runtime.UI
         OfficialCelebrationFxLayer fx;
         JToken layout, popup;
         Image chevron, expBarImage;
+        PetEvolutionView evolution;
         Sprite[] frames;
         float frameStart, expBarStart, expBarTarget, expBarAnimStart;
         Action dismiss;
@@ -112,25 +113,31 @@ namespace Aoqi.Runtime.UI
             return button;
         }
 
-        void Begin(string key, Action ok, Action cancel, bool celebrate, bool singleButton = false)
+        void OpenPanel(string key, Action cancel, bool celebrate)
         {
             EnsureBound();
             ClearContent();
             popup = layout["popups"][key];
             content = Node(core, key, 0, 0, 1920, 1120);
             dismiss = cancel;
-            Picture("bg");
-            ButtonArt("btnOk", ok, singleButton);
-            if (popup["btnClose"] != null) ButtonArt("btnClose", cancel);
             root.SetAsLastSibling();
             root.gameObject.SetActive(true);
             fx.PlayIntro(core, celebrate);
             hud.RefreshMovementLock();
         }
 
+        void Begin(string key, Action ok, Action cancel, bool celebrate, bool singleButton = false)
+        {
+            OpenPanel(key, cancel, celebrate);
+            Picture("bg");
+            ButtonArt("btnOk", ok, singleButton);
+            if (popup["btnClose"] != null) ButtonArt("btnClose", cancel);
+        }
+
         void ClearContent()
         {
             dismiss = null;
+            evolution = null;
             chevron = null;
             expBarImage = null;
             if (content == null) return;
@@ -157,7 +164,7 @@ namespace Aoqi.Runtime.UI
         public bool TryHandleEscape()
         {
             if (!IsOpen) return false;
-            Finish(dismiss);
+            if (evolution == null || evolution.CanConfirm) Finish(dismiss);
             return true;
         }
 
@@ -202,19 +209,14 @@ namespace Aoqi.Runtime.UI
                 $"1颗【{eggName}】{storageText ?? "已放入储存卡"}", tipText ?? "可以在精灵医院的孵蛋器孵化哦！");
         }
 
-        public void ShowPetEvolution(int evolvedUnitId, int level, int[] beforeStats8, int[] afterStats8,
-            Action onClosed = null)
+        public void ShowPetEvolution(int beforeUnitId, int evolvedUnitId, int level, int[] beforeStats8,
+            int[] afterStats8, Action onClosed = null)
         {
-            Begin("pet_evolve", onClosed, onClosed, true);
-            Picture("petPortraitRect", cache.GetPortrait(evolvedUnitId));
-            Label("petNameRect", flow.FullUnitCatalog[evolvedUnitId].Name, "#FFF08C");
-            Label("petLevelRect", $"Lv.{level}", "#FFF0A0");
-            for (int i = 0; i < 8; i++)
-            {
-                Label($"Old{i}", beforeStats8[i].ToString(), "#FFF4D2", rect: popup["oldStatRects"][i]);
-                Label($"New{i}", afterStats8[i].ToString(), beforeStats8[i] == afterStats8[i] ? "#FFF4D2" : "#7CFF5B",
-                    TextAlignmentOptions.Left, popup["newStatRects"][i]);
-            }
+            OpenPanel("pet_evolve", onClosed, true);
+            evolution = content.gameObject.AddComponent<PetEvolutionView>();
+            evolution.Bind(cache, layout, () => Finish(onClosed), battle: false);
+            evolution.Play(beforeUnitId, evolvedUnitId, flow.FullUnitCatalog[evolvedUnitId].Name,
+                level, beforeStats8, afterStats8);
         }
 
         public void ShowPetLevelUp(int unitId, int level, int[] beforeStats8, int[] afterStats8,

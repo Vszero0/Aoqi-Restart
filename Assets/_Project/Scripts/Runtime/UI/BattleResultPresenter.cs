@@ -31,9 +31,7 @@ namespace Aoqi.Runtime
         {
             if (pendingEvolutions.Count > 0)
             {
-                var evo = pendingEvolutions.Dequeue();
-                view.RenderEvolution(assets.Portrait(evo.AfterUnitId, Side.A), evo.AfterName, evo.LevelAfter,
-                    evo.BeforeStats8, evo.AfterStats8);
+                view.RenderEvolution(pendingEvolutions.Dequeue());
                 audio.Play("victory");
                 return;
             }

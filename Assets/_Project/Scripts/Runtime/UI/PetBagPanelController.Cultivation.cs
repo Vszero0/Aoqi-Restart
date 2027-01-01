@@ -193,7 +193,7 @@ namespace Aoqi.Runtime.UI
             if (pop != null)
             {
                 if (pet.UnitId != beforeUnit)
-                    pop.ShowPetEvolution(pet.UnitId, pet.Level, beforeSnap.Final, afterSnap.Final);
+                    pop.ShowPetEvolution(beforeUnit, pet.UnitId, pet.Level, beforeSnap.Final, afterSnap.Final);
                 else if (pet.Level > beforeLv)
                     pop.ShowPetLevelUp(pet.UnitId, pet.Level, beforeSnap.Final, afterSnap.Final,
                         afterSnap.CurrentPower, Math.Max(0, afterSnap.CurrentPower - beforeSnap.CurrentPower));
@@ -289,7 +289,7 @@ namespace Aoqi.Runtime.UI
 
             if (pet.UnitId != beforeUnit)
             {
-                pop.ShowPetEvolution(pet.UnitId, pet.Level, beforeSnap.Final, afterSnap.Final);
+                pop.ShowPetEvolution(beforeUnit, pet.UnitId, pet.Level, beforeSnap.Final, afterSnap.Final);
             }
             else if (pet.Level > beforeLv)
             {

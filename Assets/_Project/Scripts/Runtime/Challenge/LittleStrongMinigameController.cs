@@ -148,13 +148,14 @@ namespace Aoqi.Runtime.UI
             {
                 var target = FindLittleStrongPet(Save, LittleStrongMidPetUnitId);
                 if (target == null) { ReturnToMain(); return; }
+                int beforeUnit = target.UnitId;
                 var before8 = PetStatCalculatorV1.ComputeFromSave(flow.CultivationV1, Save, target.InstanceId).Final;
                 if (!TryUnlockLittleStrongStarSkill(Save, flow.CultivationV1, flow.ProgressionConfig, flow.Cultivation,
                     out var evolved, out var error)) { Notice(error); return; }
                 flow.SaveActive();
                 ReturnToMain();
                 var after8 = PetStatCalculatorV1.ComputeFromSave(flow.CultivationV1, Save, evolved.InstanceId).Final;
-                classicPopup.ShowPetEvolution(evolved.UnitId, evolved.Level, before8, after8, () =>
+                classicPopup.ShowPetEvolution(beforeUnit, evolved.UnitId, evolved.Level, before8, after8, () =>
                     Notice("已解封星力技能并进化为【星·不死星】！现在可回阿修塔与阿修PK了！"));
             });
         }

@@ -37,6 +37,31 @@ namespace Aoqi.Tests.EditMode
         }
 
         [Test]
+        public void EvolutionPanel_UsesFlashAnchorAndRevealsUnderTheSpinningCard()
+        {
+            var panel = JObject.Parse(Config("classic-popups-1to1-layout"))["popups"]["pet_evolve"];
+            var pet = panel["petPortraitRect"];
+            var card = panel["spin"];
+            double CenterX(JToken rect) => (double)rect["x"] + (double)rect["w"] / 2;
+            Assert.AreEqual(CenterX(card), CenterX(pet), 2);
+            Assert.AreEqual(260, (int)pet["w"]);
+            Assert.AreEqual(240, (int)pet["h"]);
+
+            var spin = (JArray)card["frames"];
+            int reveal = (int)panel["revealIndex"];
+            Assert.AreEqual(25, (int)panel["fps"]);
+            Assert.AreEqual(40, spin.Count);
+            Assert.AreEqual(25, reveal);
+            Assert.AreEqual(JTokenType.Null, spin[0].Type);
+            Assert.AreEqual("evolution/spin_26.png", (string)spin[reveal]);
+            Assert.AreEqual(JTokenType.Null, spin.Last.Type);
+
+            var arrows = (JArray)panel["arrows"]["frames"];
+            CollectionAssert.AreEqual(Enumerable.Range(0, 9).Select(i => $"evolution/arrow_{1 + i / 3 * 3}.png"),
+                arrows.Values<string>());
+        }
+
+        [Test]
         public void FruitBatchPreviewAndFeed_PredictsLevelUpEvolutionAndStopsAtCap()
         {
             var save = new PlayerSaveProfile { Schema = 2 };

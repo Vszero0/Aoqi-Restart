@@ -79,6 +79,7 @@ ExternalData/packs/base/                  # [Git 忽略] Unity 运行时直接�
    python .agents/skills/aoqi-asset-pipeline/scripts/measure_battle_motion.py
    ```
    只补背包与仓库待机时，用 `pack_units.py --large-only --ids 598,599` 从本地 `peticon<官方ID>_L` 导出完整 25 fps 时间轴，无需重打战斗动作。用 `audit_local_assets.py` 检查 `Flash LARGE bag idle` 覆盖率。缺少专用图集时，背包可能放大战斗待机帧，导致画面模糊。
+   进化弹窗由 `python .agents/skills/aoqi-flash-ui-panel/scripts/compile_pet_evolution_1to1.py` 从本地 `battle_gainexp_res.swf` 重新导出。同步 `ui/classic_popups/evolution/` 和同级弹窗配置。背包、挑战和战斗结算共用 `PetEvolutionView`，箭头 9 帧循环，翻牌 40 帧只播一次。Flash 把 `showNewIcon` 标签值 25 直接传给从 0 开始的 `addFrameScript`，对应第 26 帧切换形态和属性。背包与挑战在切换时解锁确认，战斗结算在末帧解锁。
 3. **离线可视化资产总控台（`LocalAssets/asset_hub/index.html`）**：
    - 生成命令：`python .agents/skills/aoqi-asset-pipeline/scripts/build_asset_hub.py`（加 `--skip-thumbs` 秒级刷新）。
    - 集成 5 大本地可视化工作台：
