@@ -656,6 +656,7 @@ def build_index(repo: Path, local_assets: Path, external_root: Path, hub_dir: Pa
         except Exception:
             picker_meta = {}
         picker_groups = [
+            ("usercard", "usercard_showcase", "work:ui_picker_usercard", "👤 官方多版本人物面板精选 · 7套主题皮肤+迷你卡+试衣间"),
             ("getpet", "getpet_showcase", "work:ui_picker_getpet", "🎁 官方获得精灵与进化精选 · 新旧版+动态GIF"),
             ("dialog", "dialog_showcase", "work:ui_picker_dialog", "💬 官方通用弹窗与奖励汇总 · 新旧版+动态GIF"),
             ("scenes", "fiveking_scenes_showcase", "work:ui_picker_fiveking_scenes", "👑 五王经典地图与场景入口原画"),
