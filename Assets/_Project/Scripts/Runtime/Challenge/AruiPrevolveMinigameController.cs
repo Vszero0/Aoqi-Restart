@@ -16,6 +16,7 @@ namespace Aoqi.Runtime.UI
     {
         protected override string PanelId => "aruiprevolve";
         protected override string AssetFolder => "ui/minigames/aruiprevolve";
+        public event Action OnOpenLifeKing;
 
         const float PlayfieldHeight = 1012f;
         const float TreeX = 238f;
@@ -76,7 +77,11 @@ namespace Aoqi.Runtime.UI
             Art(core, "main_btn_close", Close);
             Art(core, "main_btn_enter", EnterGame);
             Art(core, "main_btn_evolve", () =>
-                Message("阿瑞进化为【神盾阿瑞斯 / 神拳阿瑞斯】将在下一阶段开放，敬请期待！"));
+            {
+                Close();
+                if (OnOpenLifeKing != null) OnOpenLifeKing.Invoke();
+                else Message("阿瑞进化面板尚未绑定。");
+            });
 
             fruitTooltip = new ItemHoverTooltip(core, cache);
             var textRects = (JArray)layout["mainFruitTextRects"];

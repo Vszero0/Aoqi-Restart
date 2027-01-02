@@ -32,7 +32,7 @@ namespace Aoqi.Tests.EditMode
         [Test]
         public void EntireRosterUsesItsOwnTemplateAndCanEnterV1()
         {
-            Assert.AreEqual(147, catalog.Count);
+            Assert.AreEqual(159, catalog.Count);
             foreach (var unit in catalog.Values)
             {
                 var pet = data.Pets[unit.Id];
@@ -42,8 +42,8 @@ namespace Aoqi.Tests.EditMode
             var ids = catalog.Keys.ToArray();
             Assert.IsTrue(BattleSaveBridge.CanRunV1(new PlayerSaveProfile(), data, catalog,
                 ids.Take(72).ToArray(), ids.Skip(72).ToArray()));
-            CollectionAssert.AreEqual(new[] { 192, 193, 366, 1007, 1008, 1013 },
-                new[] { 1007, 1008, 1013, 2007, 2008, 1004 }.Select(id => data.Pets[id].OfficialPetId));
+            CollectionAssert.AreEqual(new[] { 192, 193, 366, 1007, 1008, 1013, 1003, 1012 },
+                new[] { 1007, 1008, 1013, 2007, 2008, 1004, 2003, 2012 }.Select(id => data.Pets[id].OfficialPetId));
             foreach (int id in new[] { 567, 629, 1149 })
                 Assert.AreSame(data.PetsByOfficialId[id], data.Pets[id]);
         }

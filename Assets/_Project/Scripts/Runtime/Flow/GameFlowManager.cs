@@ -30,6 +30,9 @@ namespace Aoqi.Runtime.Flow
         public int[] TeamBLevels = new int[PlayerSaveProfile.FormationSlotCount];
         public bool[] TeamBIsBoss;
         public int[] TeamBBossHpMultiplierBP;
+        public int[] TeamBBossAttackMultiplierBP;
+        public int RoundLimitOverride;
+        public bool SurviveWinOnRoundLimit;
         public bool AllowCapture;
         public string ReturnSceneName, ReturnToPanel, WildHabitatId, WildEncounterId, ChallengeTopicId;
         public int WildUnitId, WildLevel;
@@ -49,6 +52,9 @@ namespace Aoqi.Runtime.Flow
             ChallengeStageIndex = source.ChallengeStageIndex;
             TeamBIsBoss = source.TeamBIsBoss;
             TeamBBossHpMultiplierBP = source.TeamBBossHpMultiplierBP;
+            TeamBBossAttackMultiplierBP = source.TeamBBossAttackMultiplierBP;
+            RoundLimitOverride = source.RoundLimitOverride;
+            SurviveWinOnRoundLimit = source.SurviveWinOnRoundLimit;
             ReturnSceneName = source.ReturnSceneName;
             ReturnToPanel = source.ReturnToPanel;
             WildHabitatId = source.WildHabitatId;

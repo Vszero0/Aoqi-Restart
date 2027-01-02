@@ -444,5 +444,149 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual(2, battle.Units.Count);
             Assert.True(battle.Units.Any(u => u.Entry.PetId == 856));
         }
+
+        [Test]
+        public void LifeKing_ChainTurnRulesFistSkillsAndChoiceEvolution()
+        {
+            var lk = ChallengeCoreService.ParseLifeKingChain(Config("challenges/lifeking-chain"));
+            Assert.AreEqual(1500, lk.TotalComprehendPower);
+            Assert.AreEqual(3, lk.Truth1Stages.Length);
+            Assert.AreEqual(3, lk.TruthBosses.Length);
+            Assert.AreEqual((5, false), (lk.TruthBosses[0].Stage.RoundLimitOverride, lk.TruthBosses[0].Stage.SurviveWinOnRoundLimit));
+            Assert.AreEqual((8, true), (lk.TruthBosses[1].Stage.RoundLimitOverride, lk.TruthBosses[1].Stage.SurviveWinOnRoundLimit));
+
+            // Layout integrity
+            var layout = JObject.Parse(Config("lifeking-1to1-layout"));
+            Assert.AreEqual((1920, 1120), ((int)layout["stageWidth"], (int)layout["stageHeight"]));
+            foreach (string key in new[]
+            {
+                "main_bg", "main_btn_close", "main_btn_evolve", "main_btn_challenge", "main_bar_empty", "main_bar_full",
+                "main_btn_comprehend_0", "main_btn_mov_0", "main_sp_fin_0",
+                "comp_f1_bg", "comp_f2_bg", "comp_f3_bg", "comp_f4_bg",
+                "comp_btn_close_f1", "comp_btn_close_f4", "comp_btn_challenge_f1", "comp_btn_challenge_f2", "comp_btn_challenge_f4",
+                "choose_bg", "choose_btn_close", "choose_btn_evolve_1", "choose_btn_evolve_2", "choose_btn_detail_0", "choose_btn_detail_1",
+                "other_confirm1_bg", "other_confirm2_bg", "other_nopet_bg", "other_btn_ok", "other_btn_cancel",
+                "petinfo_fist_bg", "petinfo_shield_bg", "petinfo_btn_close"
+            })
+                Assert.IsFalse(string.IsNullOrEmpty((string)layout["nodes"][key]?["png"]), key);
+            Assert.AreEqual(10, layout["powerDigits"].Count());
+            Assert.AreEqual(5, layout["powerDigitCenters"].Count());
+
+            // 1014 神拳阿瑞斯 skill book & PowerPill + ConvertAttack determinism
+            Assert.AreEqual("神拳阿瑞斯", catalog[1014].Name);
+            Assert.AreEqual(1014, data.Pets[1014].OfficialPetId);
+            Assert.AreEqual("爆裂神拳", ClassicSkillBook.Describe(catalog[1014], false).Name);
+            Assert.AreEqual("森罗神裂拳", ClassicSkillBook.Describe(catalog[1014], true).Name);
+
+            var save = new PlayerSaveProfile { Schema = 2, SharedExpPool = 1000000000 };
+            var svc = new PetCultivationServiceV1(save, data, levels, items);
+            var teamIds = new[] { 1001, 1002, 1003, 1004, 1005 };
+            var teamInst = teamIds.Select(id => svc.AcquirePet(id, PetSourceV1.Gift, 100).InstanceId).ToArray();
+
+            static void SameReplay(ResultV1 a, ResultV1 b)
+            {
+                static System.Collections.IEnumerable Trace(ResultV1 r) =>
+                    r.Events.Select(e => (e.Kind, e.Source, e.Target, e.Amount, e.After, e.DrawCount));
+                CollectionAssert.AreEqual(Trace(a), Trace(b));
+            }
+
+            // All 3 official Truth-1 5v5 formations run deterministically in BattleV1
+            foreach (var stage in lk.Truth1Stages)
+            {
+                ResultV1 Fight() => BattleSaveBridge.BuildCampaignV1(save, catalog, rules, levels,
+                    "P", stage.FormationKey, teamInst, teamIds,
+                    stage.Enemies.Select(x => x.UnitId).ToArray(),
+                    stage.Enemies.Select(x => x.Level).ToArray(),
+                    (uint)(201310 + stage.TabIndex)).Result;
+                var r = Fight();
+                Assert.AreEqual(10, r.Units.Count);
+                SameReplay(r, Fight());
+            }
+
+            // Verify 1014 PowerPill status triggers in round 1
+            var fistPet = svc.AcquirePet(1014, PetSourceV1.Gift, 100);
+            var fistFight = BattleSaveBridge.BuildCampaignV1(save, catalog, rules, levels,
+                "G", "G", new[] { fistPet.InstanceId }, new[] { 1014 }, new[] { 1004 }, new[] { 100 }, 20131014,
+                teamBIsBoss: new[] { true }, teamBBossHpMultiplierBP: new[] { 50000 }).Result;
+            Assert.True(fistFight.Events.Any(e => e.Kind == EventV1.Status && e.Status == StatusV1.PowerPill));
+
+            // Verify BattleOptionsV1: Truth 2 (5-round timeout = Draw, NOT Win) vs Truth 3 (8-round survive = Winner.A)
+            var tankPet = svc.AcquirePet(1004, PetSourceV1.Gift, 100);
+            var t2Timeout = BattleSaveBridge.BuildCampaignV1(save, catalog, rules, levels,
+                "G", "G", new[] { tankPet.InstanceId }, new[] { 1004 }, new[] { 1004 }, new[] { 100 }, 20130002,
+                teamBIsBoss: new[] { true }, teamBBossHpMultiplierBP: new[] { 200000 },
+                options: new BattleOptionsV1 { RoundLimitOverride = 5, SurviveWinOnRoundLimit = false }).Result;
+            Assert.AreEqual((Winner.Draw, EndReason.RoundLimit), (t2Timeout.Outcome.Winner, t2Timeout.Outcome.Reason));
+
+            var t3Survive = BattleSaveBridge.BuildCampaignV1(save, catalog, rules, levels,
+                "G", "G", new[] { tankPet.InstanceId }, new[] { 1004 }, new[] { 1004 }, new[] { 100 }, 20130003,
+                teamBIsBoss: new[] { true }, teamBBossHpMultiplierBP: new[] { 200000 },
+                options: new BattleOptionsV1 { RoundLimitOverride = 8, SurviveWinOnRoundLimit = true }).Result;
+            Assert.AreEqual((Winner.A, EndReason.RoundLimit), (t3Survive.Outcome.Winner, t3Survive.Outcome.Reason));
+
+            // Full progression state machine (sequential unlock, first-clear gold dedupe, 1500 power, choice evolution)
+            var progSave = PlayerSaveProfile.FromJson(new PlayerSaveProfile { Schema = 2 }.ToJson());
+            long baseGold = progSave.Gold;
+            Assert.True(ChallengeCoreService.IsLifeKingTruthUnlocked(progSave, lk, 1));
+            Assert.False(ChallengeCoreService.IsLifeKingTruthUnlocked(progSave, lk, 2));
+            Assert.AreEqual(0, ChallengeCoreService.RecordLifeKingVictory(progSave, lk, 1, 0).NewlyClearedTruthId);
+            Assert.AreEqual(0, ChallengeCoreService.RecordLifeKingVictory(progSave, lk, 1, 1).NewlyClearedTruthId);
+            var t1Clear = ChallengeCoreService.RecordLifeKingVictory(progSave, lk, 1, 2);
+            Assert.AreEqual((1, 100, 100), (t1Clear.NewlyClearedTruthId, t1Clear.PowerGained, t1Clear.NewPower));
+            Assert.True(ChallengeCoreService.IsLifeKingTruthUnlocked(progSave, lk, 2));
+            // Re-clearing stage 0 awards no extra gold or power
+            Assert.AreEqual((0, 0), (ChallengeCoreService.RecordLifeKingVictory(progSave, lk, 1, 0).GoldAwarded,
+                ChallengeCoreService.RecordLifeKingVictory(progSave, lk, 1, 0).PowerGained));
+
+            Assert.AreEqual((2, 300, 400), (ChallengeCoreService.RecordLifeKingVictory(progSave, lk, 2).NewlyClearedTruthId, 300, ChallengeCoreService.GetLifeKingPower(progSave, lk)));
+            Assert.AreEqual((3, 700), (ChallengeCoreService.RecordLifeKingVictory(progSave, lk, 3).NewlyClearedTruthId, ChallengeCoreService.GetLifeKingPower(progSave, lk)));
+            var t4Clear = ChallengeCoreService.RecordLifeKingVictory(progSave, lk, 4);
+            Assert.AreEqual((4, 800, 1500), (t4Clear.NewlyClearedTruthId, t4Clear.PowerGained, t4Clear.NewPower));
+            // Daily duel caps cleanly at 1500
+            Assert.AreEqual(0, ChallengeCoreService.RecordLifeKingVictory(progSave, lk, 0).PowerGained);
+            Assert.AreEqual(baseGold + 9000, progSave.Gold); // 3*1000 + 1500 + 1500 + 3000
+
+            // Missing Arui 856 blocks evolution cleanly
+            Assert.False(ChallengeCoreService.TryEvolveAruiToLifeKing(progSave, lk, 1, data, levels, items, out _, out var noPetErr));
+            StringAssert.Contains("阿瑞", noPetErr);
+
+            // Evolve Arui 856 -> 神拳阿瑞斯 (1014) preserving cultivation
+            var progSvc = new PetCultivationServiceV1(progSave, data, levels, items);
+            var arui = progSvc.AcquirePet(856, PetSourceV1.UniqueFirstClear, 50);
+            arui.PotentialLevel = 4;
+            var star = new StarGodInstance { ConfigId = 7, InstanceId = "lk_star" };
+            progSave.OwnedStarGods.Add(star);
+            Assert.True(progSvc.Equip(arui, star, 0));
+            var talents = arui.TalentValues.ToArray();
+
+            Assert.True(ChallengeCoreService.TryEvolveAruiToLifeKing(progSave, lk, 1, data, levels, items, out var evolved, out var evoErr), evoErr);
+            Assert.AreEqual(1014, evolved.UnitId);
+            Assert.AreEqual(arui.InstanceId, evolved.InstanceId);
+            Assert.AreEqual((50, 4), (evolved.Level, evolved.PotentialLevel));
+            CollectionAssert.AreEqual(talents, evolved.TalentValues);
+            Assert.AreEqual(star.InstanceId, evolved.EquippedStarGodIds[0]);
+            Assert.True(ChallengeCoreService.HasEvolvedLifeKing(progSave, lk));
+            Assert.AreEqual(1, ChallengeCoreService.GetLifeKingEvolveType(progSave));
+            // Second evolution blocked
+            Assert.False(ChallengeCoreService.TryEvolveAruiToLifeKing(progSave, lk, 2, data, levels, items, out _, out _));
+
+            // Save JSON round-trip preserves power, cleared truths, and evolveType
+            var roundTrip = PlayerSaveProfile.FromJson(progSave.ToJson());
+            Assert.AreEqual(1500, ChallengeCoreService.GetLifeKingPower(roundTrip, lk));
+            Assert.True(ChallengeCoreService.HasEvolvedLifeKing(roundTrip, lk));
+            Assert.AreEqual(1, ChallengeCoreService.GetLifeKingEvolveType(roundTrip));
+
+            // Also verify branch 2: Arui 856 -> 神盾阿瑞斯 (1004)
+            var shieldSave = new PlayerSaveProfile { Schema = 2 };
+            ChallengeCoreService.RecordLifeKingVictory(shieldSave, lk, 1, 0);
+            ChallengeCoreService.RecordLifeKingVictory(shieldSave, lk, 1, 1);
+            ChallengeCoreService.RecordLifeKingVictory(shieldSave, lk, 1, 2);
+            ChallengeCoreService.RecordLifeKingVictory(shieldSave, lk, 2);
+            ChallengeCoreService.RecordLifeKingVictory(shieldSave, lk, 3);
+            ChallengeCoreService.RecordLifeKingVictory(shieldSave, lk, 4);
+            new PetCultivationServiceV1(shieldSave, data, levels, items).AcquirePet(856, PetSourceV1.UniqueFirstClear, 30);
+            Assert.True(ChallengeCoreService.TryEvolveAruiToLifeKing(shieldSave, lk, 2, data, levels, items, out var shieldPet, out var sErr), sErr);
+            Assert.AreEqual((1004, 2), (shieldPet.UnitId, ChallengeCoreService.GetLifeKingEvolveType(shieldSave)));
+        }
     }
 }

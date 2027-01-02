@@ -1,0 +1,567 @@
+{
+  "stageWidth": 1920,
+  "stageHeight": 1120,
+  "assetPrefix": "ui/challenges/lifeking/",
+  "moviePrefix": "ui/challenges/lifeking/movies/",
+  "sceneObjRect": {
+    "x": 618,
+    "y": 52,
+    "w": 570,
+    "h": 392
+  },
+  "nodes": {
+    "main_bg": {
+      "png": "main_bg.png",
+      "x": 22,
+      "y": 22,
+      "w": 1873,
+      "h": 1094
+    },
+    "main_btn_close": {
+      "png": "main_btn_close.png",
+      "x": 1542,
+      "y": 163,
+      "w": 79,
+      "h": 71
+    },
+    "main_btn_evolve": {
+      "png": "main_btn_evolve.png",
+      "x": 742,
+      "y": 903,
+      "w": 305,
+      "h": 101
+    },
+    "main_btn_challenge": {
+      "png": "main_btn_challenge.png",
+      "x": 1764,
+      "y": 837,
+      "w": 89,
+      "h": 87
+    },
+    "main_bar_empty": {
+      "png": "main_bar_empty.png",
+      "x": 1244,
+      "y": 296,
+      "w": 173,
+      "h": 673
+    },
+    "main_bar_full": {
+      "png": "main_bar_full.png",
+      "x": 1245,
+      "y": 284,
+      "w": 173,
+      "h": 685
+    },
+    "main_btn_comprehend_0": {
+      "png": "main_btn_comprehend.png",
+      "x": 1764,
+      "y": 695,
+      "w": 89,
+      "h": 87
+    },
+    "main_btn_mov_0": {
+      "png": "main_btn_mov.png",
+      "x": 1767,
+      "y": 696,
+      "w": 89,
+      "h": 87
+    },
+    "main_sp_fin_0": {
+      "png": "main_sp_fin.png",
+      "x": 1445,
+      "y": 677,
+      "w": 190,
+      "h": 143
+    },
+    "main_btn_comprehend_1": {
+      "png": "main_btn_comprehend.png",
+      "x": 1764,
+      "y": 555,
+      "w": 89,
+      "h": 87
+    },
+    "main_btn_mov_1": {
+      "png": "main_btn_mov.png",
+      "x": 1767,
+      "y": 558,
+      "w": 89,
+      "h": 87
+    },
+    "main_sp_fin_1": {
+      "png": "main_sp_fin.png",
+      "x": 1445,
+      "y": 540,
+      "w": 190,
+      "h": 142
+    },
+    "main_btn_comprehend_2": {
+      "png": "main_btn_comprehend.png",
+      "x": 1764,
+      "y": 415,
+      "w": 89,
+      "h": 87
+    },
+    "main_btn_mov_2": {
+      "png": "main_btn_mov.png",
+      "x": 1770,
+      "y": 418,
+      "w": 88,
+      "h": 87
+    },
+    "main_sp_fin_2": {
+      "png": "main_sp_fin.png",
+      "x": 1445,
+      "y": 394,
+      "w": 190,
+      "h": 142
+    },
+    "main_btn_comprehend_3": {
+      "png": "main_btn_comprehend.png",
+      "x": 1764,
+      "y": 275,
+      "w": 89,
+      "h": 87
+    },
+    "main_btn_mov_3": {
+      "png": "main_btn_mov.png",
+      "x": 1767,
+      "y": 278,
+      "w": 89,
+      "h": 87
+    },
+    "main_sp_fin_3": {
+      "png": "main_sp_fin.png",
+      "x": 1445,
+      "y": 256,
+      "w": 190,
+      "h": 142
+    },
+    "comp_f1_bg": {
+      "png": "comp_f1_bg.png",
+      "x": 243,
+      "y": 21,
+      "w": 1413,
+      "h": 1072
+    },
+    "comp_f2_bg": {
+      "png": "comp_f2_bg.png",
+      "x": 249,
+      "y": 66,
+      "w": 1401,
+      "h": 997
+    },
+    "comp_f3_bg": {
+      "png": "comp_f3_bg.png",
+      "x": 249,
+      "y": 52,
+      "w": 1401,
+      "h": 1011
+    },
+    "comp_f4_bg": {
+      "png": "comp_f4_bg.png",
+      "x": 219,
+      "y": 30,
+      "w": 1461,
+      "h": 1051
+    },
+    "comp_btn_close_f1": {
+      "png": "comp_btn_close.png",
+      "x": 1552,
+      "y": 184,
+      "w": 79,
+      "h": 71
+    },
+    "comp_btn_close_f4": {
+      "png": "comp_btn_close.png",
+      "x": 1578,
+      "y": 164,
+      "w": 83,
+      "h": 74
+    },
+    "comp_btn_bag_f1": {
+      "png": "comp_btn_bag.png",
+      "x": 1344,
+      "y": 384,
+      "w": 94,
+      "h": 108
+    },
+    "comp_btn_formation_f1": {
+      "png": "comp_btn_formation.png",
+      "x": 1343,
+      "y": 551,
+      "w": 94,
+      "h": 105
+    },
+    "comp_btn_warehouse_f1": {
+      "png": "comp_btn_warehouse.png",
+      "x": 1323,
+      "y": 701,
+      "w": 121,
+      "h": 107
+    },
+    "comp_btn_heal_f1": {
+      "png": "comp_btn_heal.png",
+      "x": 1323,
+      "y": 861,
+      "w": 129,
+      "h": 101
+    },
+    "comp_btn_bag_f3": {
+      "png": "comp_btn_bag.png",
+      "x": 1366,
+      "y": 380,
+      "w": 94,
+      "h": 108
+    },
+    "comp_btn_formation_f3": {
+      "png": "comp_btn_formation.png",
+      "x": 1365,
+      "y": 547,
+      "w": 94,
+      "h": 105
+    },
+    "comp_btn_warehouse_f3": {
+      "png": "comp_btn_warehouse.png",
+      "x": 1345,
+      "y": 697,
+      "w": 121,
+      "h": 107
+    },
+    "comp_btn_heal_f3": {
+      "png": "comp_btn_heal.png",
+      "x": 1345,
+      "y": 857,
+      "w": 129,
+      "h": 101
+    },
+    "comp_btn_bag_f4": {
+      "png": "comp_btn_bag.png",
+      "x": 1394,
+      "y": 367,
+      "w": 94,
+      "h": 108
+    },
+    "comp_btn_formation_f4": {
+      "png": "comp_btn_formation.png",
+      "x": 1393,
+      "y": 534,
+      "w": 94,
+      "h": 105
+    },
+    "comp_btn_warehouse_f4": {
+      "png": "comp_btn_warehouse.png",
+      "x": 1373,
+      "y": 684,
+      "w": 121,
+      "h": 107
+    },
+    "comp_btn_heal_f4": {
+      "png": "comp_btn_heal.png",
+      "x": 1373,
+      "y": 844,
+      "w": 129,
+      "h": 101
+    },
+    "comp_btn_challenge_f1": {
+      "png": "comp_btn_challenge.png",
+      "x": 810,
+      "y": 928,
+      "w": 305,
+      "h": 100
+    },
+    "comp_btn_challenge_f2": {
+      "png": "comp_btn_challenge.png",
+      "x": 768,
+      "y": 916,
+      "w": 305,
+      "h": 100
+    },
+    "comp_btn_challenge_f4": {
+      "png": "comp_btn_challenge.png",
+      "x": 812,
+      "y": 932,
+      "w": 305,
+      "h": 101
+    },
+    "comp_btn_team_f2": {
+      "png": "comp_btn_team.png",
+      "x": 396,
+      "y": 701,
+      "w": 224,
+      "h": 254
+    },
+    "comp_btn_team_f4": {
+      "png": "comp_btn_team.png",
+      "x": 361,
+      "y": 566,
+      "w": 224,
+      "h": 254
+    },
+    "comp_sp_fin_0": {
+      "png": "comp_sp_fin.png",
+      "x": 434,
+      "y": 330,
+      "w": 190,
+      "h": 143
+    },
+    "comp_sp_fin_1": {
+      "png": "comp_sp_fin.png",
+      "x": 447,
+      "y": 563,
+      "w": 191,
+      "h": 142
+    },
+    "comp_sp_fin_2": {
+      "png": "comp_sp_fin.png",
+      "x": 447,
+      "y": 818,
+      "w": 191,
+      "h": 142
+    },
+    "comp_num_ref_0": {
+      "png": "comp_num_ref_0.png",
+      "x": 1034,
+      "y": 312,
+      "w": 34,
+      "h": 57
+    },
+    "comp_num_ref_1": {
+      "png": "comp_num_ref_1.png",
+      "x": 1071,
+      "y": 311,
+      "w": 35,
+      "h": 57
+    },
+    "comp_num_ref_2": {
+      "png": "comp_num_ref_2.png",
+      "x": 1108,
+      "y": 311,
+      "w": 35,
+      "h": 57
+    },
+    "comp_num_ref_3": {
+      "png": "comp_num_ref_3.png",
+      "x": 1146,
+      "y": 312,
+      "w": 34,
+      "h": 56
+    },
+    "comp_num_ref_4": {
+      "png": "comp_num_ref_4.png",
+      "x": 1183,
+      "y": 312,
+      "w": 35,
+      "h": 57
+    },
+    "choose_bg": {
+      "png": "choose_bg.png",
+      "x": 260,
+      "y": 61,
+      "w": 1356,
+      "h": 991
+    },
+    "choose_btn_close": {
+      "png": "choose_btn_close.png",
+      "x": 1552,
+      "y": 97,
+      "w": 130,
+      "h": 132
+    },
+    "choose_btn_evolve_1": {
+      "png": "choose_btn_evolve_1.png",
+      "x": 304,
+      "y": 389,
+      "w": 467,
+      "h": 563
+    },
+    "choose_btn_evolve_2": {
+      "png": "choose_btn_evolve_2.png",
+      "x": 1048,
+      "y": 465,
+      "w": 512,
+      "h": 490
+    },
+    "choose_btn_detail_0": {
+      "png": "choose_btn_detail_0.png",
+      "x": 473,
+      "y": 949,
+      "w": 243,
+      "h": 86
+    },
+    "choose_btn_detail_1": {
+      "png": "choose_btn_detail_1.png",
+      "x": 1193,
+      "y": 958,
+      "w": 243,
+      "h": 86
+    },
+    "other_confirm2_bg": {
+      "png": "other_confirm2_bg.png",
+      "x": 589,
+      "y": 311,
+      "w": 757,
+      "h": 498
+    },
+    "other_confirm1_bg": {
+      "png": "other_confirm1_bg.png",
+      "x": 589,
+      "y": 311,
+      "w": 757,
+      "h": 498
+    },
+    "other_btn_close": {
+      "png": "other_btn_close.png",
+      "x": 1259,
+      "y": 328,
+      "w": 71,
+      "h": 64
+    },
+    "other_btn_ok": {
+      "png": "other_btn_ok.png",
+      "x": 695,
+      "y": 658,
+      "w": 227,
+      "h": 97
+    },
+    "other_btn_cancel": {
+      "png": "other_btn_cancel.png",
+      "x": 1004,
+      "y": 657,
+      "w": 227,
+      "h": 98
+    },
+    "other_nopet_bg": {
+      "png": "other_nopet_bg.png",
+      "x": 589,
+      "y": 311,
+      "w": 757,
+      "h": 498
+    },
+    "other_nopet_btn_ok": {
+      "png": "other_nopet_btn_ok.png",
+      "x": 798,
+      "y": 507,
+      "w": 121,
+      "h": 108
+    },
+    "other_nopet_btn_get": {
+      "png": "other_nopet_btn_get.png",
+      "x": 975,
+      "y": 481,
+      "w": 166,
+      "h": 170
+    },
+    "other_nopet_btn_cancel": {
+      "png": "other_nopet_btn_cancel.png",
+      "x": 843,
+      "y": 663,
+      "w": 227,
+      "h": 98
+    },
+    "other_fail_bg": {
+      "png": "other_fail_bg.png",
+      "x": 589,
+      "y": 311,
+      "w": 757,
+      "h": 498
+    },
+    "other_fail_btn_cancel": {
+      "png": "other_fail_btn_cancel.png",
+      "x": 847,
+      "y": 643,
+      "w": 227,
+      "h": 98
+    },
+    "petinfo_fist_bg": {
+      "png": "petinfo_fist_bg.png",
+      "x": 0,
+      "y": 21,
+      "w": 1656,
+      "h": 1099
+    },
+    "petinfo_shield_bg": {
+      "png": "petinfo_shield_bg.png",
+      "x": 9,
+      "y": 21,
+      "w": 1647,
+      "h": 1089
+    },
+    "petinfo_btn_close": {
+      "png": "petinfo_btn_close.png",
+      "x": 1552,
+      "y": 184,
+      "w": 79,
+      "h": 71
+    }
+  },
+  "mainComprehendTextRect": {
+    "x": 1256,
+    "y": 1012,
+    "w": 151,
+    "h": 26
+  },
+  "compFormationRect": {
+    "x": 703,
+    "y": 390,
+    "w": 526,
+    "h": 526
+  },
+  "powerDigits": [
+    "power_digit_0.png",
+    "power_digit_1.png",
+    "power_digit_2.png",
+    "power_digit_3.png",
+    "power_digit_4.png",
+    "power_digit_5.png",
+    "power_digit_6.png",
+    "power_digit_7.png",
+    "power_digit_8.png",
+    "power_digit_9.png"
+  ],
+  "powerDigitCenters": [
+    {
+      "x": 1051,
+      "y": 340
+    },
+    {
+      "x": 1088,
+      "y": 340
+    },
+    {
+      "x": 1126,
+      "y": 340
+    },
+    {
+      "x": 1163,
+      "y": 340
+    },
+    {
+      "x": 1200,
+      "y": 340
+    }
+  ],
+  "petInfoSkill1Rect": {
+    "x": 824,
+    "y": 288,
+    "w": 279,
+    "h": 117
+  },
+  "petInfoSkill2Rect": {
+    "x": 1135,
+    "y": 287,
+    "w": 279,
+    "h": 117
+  },
+  "petInfoFistDemoRect": {
+    "x": 635,
+    "y": 675,
+    "w": 205,
+    "h": 244
+  },
+  "petInfoShieldDemoRect": {
+    "x": 669,
+    "y": 748,
+    "w": 204,
+    "h": 191
+  }
+}

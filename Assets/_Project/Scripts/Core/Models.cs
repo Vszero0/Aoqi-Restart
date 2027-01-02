@@ -11,7 +11,7 @@ namespace Aoqi.Core
     public enum Role { 肉盾, 利爪, 平衡, 治疗, 魔法, 射击, 英雄, 召唤师 }
     public enum Stat { Hp, PAtk, MAtk, PDef, MDef, SAtk, SDef, Speed, Hit, Dodge, Crit, Block, DamageReduce, Taunt, Burn, Freeze, Poison, Stun, Sleep, Immune,
         AllStats, DamageUp, Vulnerability, Confusion, Paralysis, Counter, DeathGuard, Pain, Awaken, Bloodline, Drumstick,
-        PAtkFlat, PDefFlat, MAtkFlat, MDefFlat, SAtkFlat, SDefFlat, Frozen, Reflect, BossEvade, Revival, Regen, RoastFish }
+        PAtkFlat, PDefFlat, MAtkFlat, MDefFlat, SAtkFlat, SDefFlat, Frozen, Reflect, BossEvade, Revival, Regen, RoastFish, PowerPill }
     public enum Target { Enemy, EnemyRandom, EnemyRow, EnemyCol, AllyLow, AllyAll, AllyDead, Self, EnemyBehind, EnemyAll }
     public enum Primitive { Damage, Heal, ModifyQi, Shield, Revive, AddBuff, Taunt, InflictStatus, Dispel, Counter, SurviveLethal }
     public enum Channel { Physical, Magic, Super }

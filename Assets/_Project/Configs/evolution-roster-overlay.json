@@ -5361,5 +5361,860 @@
       ]
     },
     "passive": []
+  },
+  {
+    "id": 1014,
+    "officialPetId": 1014,
+    "name": "神拳阿瑞斯",
+    "era": "初代五王时代 (2013)",
+    "element": "草",
+    "role": "利爪",
+    "isBoss": false,
+    "basicPower": 6630,
+    "loreSummary": "生之道，在于不断的进击，拥有犀利的攻击，以攻为守，用攻击换取生命，这就是神拳阿瑞斯！神拳之力，撼天动地！",
+    "baseStats": {
+      "hp": 4961,
+      "pAtk": 11702,
+      "mAtk": 2000,
+      "pDef": 868,
+      "mDef": 1194,
+      "sAtk": 17879,
+      "sDef": 1368,
+      "speed": 312
+    },
+    "innateRatesBP": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 500,
+      "dodge": 500,
+      "hit": 0
+    },
+    "normalSkill": {
+      "name": "爆裂神拳",
+      "loreDescription": "每回合吃一个大力丸，提升自身物攻和超攻，可叠加提升，最多吃四个大力丸",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "森罗神裂拳",
+      "loreDescription": "吃的大力丸越多，自身物防和超防转化成自身物攻和超攻越多，同时80%概率击晕对手",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 2003,
+    "officialPetId": 1003,
+    "name": "风斩天翼猫",
+    "era": "经典基础属性时代 (2013)",
+    "element": "风",
+    "role": "平衡",
+    "isBoss": false,
+    "basicPower": 6630,
+    "loreSummary": "动如狂风奔袭，瞬发而至，风斩天翼猫在空中能够使用华丽的战斗技巧，其独门绝技飞天十三式，神秘无比，妙不可言！",
+    "baseStats": {
+      "hp": 7086,
+      "pAtk": 7028,
+      "mAtk": 2000,
+      "pDef": 1828,
+      "mDef": 1672,
+      "sAtk": 13939,
+      "sDef": 5016,
+      "speed": 242
+    },
+    "innateRatesBP": {
+      "antiCrit": 0,
+      "block": 400,
+      "break": 0,
+      "crit": 0,
+      "dodge": 200,
+      "hit": 200
+    },
+    "normalSkill": {
+      "name": "武力打击",
+      "loreDescription": "己阵超级主宠战队精灵越多，提升自身闪避率越高",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "dodge",
+          "amountBP": 1500,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "飞天十三式",
+      "loreDescription": "提升自身物攻和闪避率各50%",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 5000,
+          "turns": 2
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "dodge",
+          "amountBP": 5000,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 2012,
+    "officialPetId": 1012,
+    "name": "风镰之王",
+    "era": "经典基础属性时代 (2013)",
+    "element": "风",
+    "role": "利爪",
+    "isBoss": false,
+    "basicPower": 6230,
+    "loreSummary": "风镰解封了体内的强大力量后进化为风镰之王，乱舞吧！斩尽一切的风镰！",
+    "baseStats": {
+      "hp": 4550,
+      "pAtk": 9434,
+      "mAtk": 2000,
+      "pDef": 596,
+      "mDef": 400,
+      "sAtk": 16097,
+      "sDef": 0,
+      "speed": 312
+    },
+    "innateRatesBP": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 400,
+      "dodge": 400,
+      "hit": 0
+    },
+    "normalSkill": {
+      "name": "镰刃斩",
+      "loreDescription": "当己阵有电系精灵存在时，降低对手防暴率和格挡率",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        },
+        {
+          "type": "inflictStatus",
+          "target": "enemy",
+          "stat": "block",
+          "turns": 2,
+          "condition": "onHit",
+          "value": -2000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "风镰乱舞",
+      "loreDescription": "己阵圣界守护团精灵越多，提升自身闪避率和物攻越多，最高可提升闪避率和物攻各45%",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 3500,
+          "turns": 2
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "dodge",
+          "amountBP": 3500,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 959,
+    "officialPetId": 959,
+    "name": "巨力战熊",
+    "era": "经典基础属性时代 (2013)",
+    "element": "武",
+    "role": "平衡",
+    "isBoss": false,
+    "basicPower": 6230,
+    "loreSummary": "强者是辛勤的汗水浇灌出来的果实，巨力战熊从小就勤奋锻炼，现在的它拥有着令人害怕的强大实力。",
+    "baseStats": {
+      "hp": 6146,
+      "pAtk": 5130,
+      "mAtk": 2000,
+      "pDef": 1752,
+      "mDef": 1678,
+      "sAtk": 11860,
+      "sDef": 5388,
+      "speed": 238
+    },
+    "innateRatesBP": {
+      "antiCrit": 0,
+      "block": 400,
+      "break": 0,
+      "crit": 0,
+      "dodge": 200,
+      "hit": 200
+    },
+    "normalSkill": {
+      "name": "轰击",
+      "loreDescription": "降低对手物攻和超攻",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        },
+        {
+          "type": "inflictStatus",
+          "target": "enemy",
+          "stat": "pAtk",
+          "turns": 2,
+          "condition": "onHit",
+          "value": -1500
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "旋风神力爪",
+      "loreDescription": "大幅提升自身防暴率和格挡率",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "block",
+          "amountBP": 3500,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 940,
+    "officialPetId": 940,
+    "name": "流焰霍尔",
+    "era": "经典基础属性时代 (2013)",
+    "element": "火",
+    "role": "魔法",
+    "isBoss": false,
+    "basicPower": 6030,
+    "loreSummary": "表情严肃的霍尔一直在追寻火焰魔法的奥义，现在它的火焰魔法的境界已经是相当的高了。",
+    "baseStats": {
+      "hp": 3389,
+      "pAtk": 2000,
+      "mAtk": 9646,
+      "pDef": 692,
+      "mDef": 2387,
+      "sAtk": 16295,
+      "sDef": 0,
+      "speed": 186
+    },
+    "innateRatesBP": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 600,
+      "crit": 200,
+      "dodge": 0,
+      "hit": 0
+    },
+    "normalSkill": {
+      "name": "流焰弹",
+      "loreDescription": "高概率提升自身魔攻600点",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "magic",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "mAtk",
+          "amountBP": 1500,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "天火流星",
+      "loreDescription": "提升自身伤害和魔攻",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 12000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "mAtk",
+          "amountBP": 3000,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 984,
+    "officialPetId": 984,
+    "name": "机甲小诺α",
+    "era": "经典基础属性时代 (2013)",
+    "element": "机械",
+    "role": "射击",
+    "isBoss": false,
+    "basicPower": 5630,
+    "loreSummary": "热血的机甲小萌物，以心之名，瞄准一切邪恶与黑暗，点射吧！光线之枪！",
+    "baseStats": {
+      "hp": 3057,
+      "pAtk": 8469,
+      "mAtk": 2000,
+      "pDef": 516,
+      "mDef": 710,
+      "sAtk": 17365,
+      "sDef": 1548,
+      "speed": 261
+    },
+    "innateRatesBP": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 800,
+      "dodge": 0,
+      "hit": 0
+    },
+    "normalSkill": {
+      "name": "点射",
+      "loreDescription": "高概率提升自身暴击率10%",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 1000,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "α光线之枪",
+      "loreDescription": "提升自身暴击率30%",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 3000,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 985,
+    "officialPetId": 985,
+    "name": "机甲小诺β",
+    "era": "经典基础属性时代 (2013)",
+    "element": "机械",
+    "role": "射击",
+    "isBoss": false,
+    "basicPower": 5630,
+    "loreSummary": "为正义武装自己，架起机甲光能之炮，凝聚光的能量，轰击吧！光能之炮！",
+    "baseStats": {
+      "hp": 3057,
+      "pAtk": 8469,
+      "mAtk": 2000,
+      "pDef": 516,
+      "mDef": 710,
+      "sAtk": 17365,
+      "sDef": 1548,
+      "speed": 261
+    },
+    "innateRatesBP": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 800,
+      "dodge": 0,
+      "hit": 0
+    },
+    "normalSkill": {
+      "name": "轰击",
+      "loreDescription": "高概率提升自身暴击率10%",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 1000,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "β光能之炮",
+      "loreDescription": "提升自身暴击率30%",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 3000,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 986,
+    "officialPetId": 986,
+    "name": "机甲小诺π",
+    "era": "经典基础属性时代 (2013)",
+    "element": "机械",
+    "role": "利爪",
+    "isBoss": false,
+    "basicPower": 5630,
+    "loreSummary": "是个超萌的急性子，随身携带着和自己身子不相称的精钢大剑，为了伸张正义，力劈吧！神勇之剑！",
+    "baseStats": {
+      "hp": 4076,
+      "pAtk": 9021,
+      "mAtk": 2000,
+      "pDef": 516,
+      "mDef": 710,
+      "sAtk": 15325,
+      "sDef": 0,
+      "speed": 290
+    },
+    "innateRatesBP": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 400,
+      "dodge": 400,
+      "hit": 0
+    },
+    "normalSkill": {
+      "name": "力劈",
+      "loreDescription": "高概率提升自身物攻10%",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 1000,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "π神勇之剑",
+      "loreDescription": "提升自身物攻30%",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 3000,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 987,
+    "officialPetId": 987,
+    "name": "机甲小诺γ",
+    "era": "经典基础属性时代 (2013)",
+    "element": "机械",
+    "role": "利爪",
+    "isBoss": false,
+    "basicPower": 5630,
+    "loreSummary": "拥有漂亮的光之羽翼，飞翔于天空之上，为了光明能驱散黑暗，斜斩吧！无畏之剑！",
+    "baseStats": {
+      "hp": 4076,
+      "pAtk": 9021,
+      "mAtk": 2000,
+      "pDef": 516,
+      "mDef": 710,
+      "sAtk": 15325,
+      "sDef": 0,
+      "speed": 290
+    },
+    "innateRatesBP": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 400,
+      "dodge": 400,
+      "hit": 0
+    },
+    "normalSkill": {
+      "name": "斜斩",
+      "loreDescription": "高概率提升自身物攻10%",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 1000,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "γ无畏之剑",
+      "loreDescription": "提升自身物攻30%",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 3000,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 953,
+    "officialPetId": 953,
+    "name": "碧海蓝蓝露",
+    "era": "经典基础属性时代 (2013)",
+    "element": "水",
+    "role": "射击",
+    "isBoss": false,
+    "basicPower": 6630,
+    "loreSummary": "力量是追寻强大之路的关键，但有时候爱心却能更快的让人变强！无限的爱心化作了碧海蓝蓝露的力量，为了守护所爱，所有敌人都将被击落！",
+    "baseStats": {
+      "hp": 3824,
+      "pAtk": 9635,
+      "mAtk": 2000,
+      "pDef": 620,
+      "mDef": 852,
+      "sAtk": 19087,
+      "sDef": 5220,
+      "speed": 276
+    },
+    "innateRatesBP": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 800,
+      "dodge": 0,
+      "hit": 0
+    },
+    "normalSkill": {
+      "name": "千层浪",
+      "loreDescription": "己阵超级主宠战队精灵越多，提升自身暴击率越高，最高可提升35%，同时50%概率冻伤对手1000点血量",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 2000,
+          "turns": 2
+        },
+        {
+          "type": "inflictStatus",
+          "target": "enemy",
+          "stat": "freeze",
+          "turns": 2,
+          "condition": "onHit",
+          "value": 1000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "碧海激流荡",
+      "loreDescription": "己阵超级主宠战队精灵越多，提升自身暴击率和伤害越多，最高可提升暴击率和伤害各50%",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 13500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 3500,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 934,
+    "officialPetId": 934,
+    "name": "战武酷拉兽",
+    "era": "经典基础属性时代 (2013)",
+    "element": "草",
+    "role": "平衡",
+    "isBoss": false,
+    "basicPower": 6630,
+    "loreSummary": "梦想之力是战武酷拉兽力量的源泉，在保护伙伴的同时，它还能冷静的使用高超的技巧迎击敌人，是大家最可靠的伙伴。",
+    "baseStats": {
+      "hp": 6818,
+      "pAtk": 7261,
+      "mAtk": 2000,
+      "pDef": 1796,
+      "mDef": 2074,
+      "sAtk": 13464,
+      "sDef": 5616,
+      "speed": 243
+    },
+    "innateRatesBP": {
+      "antiCrit": 0,
+      "block": 400,
+      "break": 0,
+      "crit": 0,
+      "dodge": 200,
+      "hit": 200
+    },
+    "normalSkill": {
+      "name": "绿刺拳",
+      "loreDescription": "己阵超级主宠战队精灵越多，自身全属性提升越多",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 1000,
+          "turns": 2
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pDef",
+          "amountBP": 1000,
+          "turns": 2
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "mDef",
+          "amountBP": 1000,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "千叶螺旋破",
+      "loreDescription": "己阵超级主宠战队精灵越多，提升自身格挡率和物攻越多",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "block",
+          "amountBP": 3000,
+          "turns": 2
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 3000,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
+  },
+  {
+    "id": 941,
+    "officialPetId": 941,
+    "name": "红莲爆焰龙",
+    "era": "经典基础属性时代 (2013)",
+    "element": "火",
+    "role": "利爪",
+    "isBoss": false,
+    "basicPower": 6630,
+    "loreSummary": "面对强大的敌人，从不畏惧，而是变得更加火爆，强势出击，用一往无前的勇气，粉碎所有挡在前面敌人，这就是红莲爆焰龙的信仰！",
+    "baseStats": {
+      "hp": 5143,
+      "pAtk": 11575,
+      "mAtk": 2000,
+      "pDef": 500,
+      "mDef": 627,
+      "sAtk": 17642,
+      "sDef": 0,
+      "speed": 297
+    },
+    "innateRatesBP": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 500,
+      "dodge": 500,
+      "hit": 0
+    },
+    "normalSkill": {
+      "name": "炎龙之爪",
+      "loreDescription": "己阵超级主宠战队精灵越多，提升自身物攻越多，最高可提升35%，同时50%概率烧伤对手1000点血量",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 2000,
+          "turns": 2
+        },
+        {
+          "type": "inflictStatus",
+          "target": "enemy",
+          "stat": "burn",
+          "turns": 2,
+          "condition": "onHit",
+          "value": 1000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "炎龙裁决",
+      "loreDescription": "己阵超级主宠战队精灵越多，提升自身伤害和物攻越多，最高可提升物攻和伤害各60%",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 4000,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": []
   }
 ]

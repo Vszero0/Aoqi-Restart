@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 1,
+  "topicId": "lifeking_chain",
+  "title": "阿瑞——生命之王的蜕变",
+  "smallKingUnitId": 856,
+  "shieldUnitId": 1004,
+  "fistUnitId": 1014,
+  "totalComprehendPower": 1500,
+  "dailyDuelPowerGain": 5,
+  "evolveClaimFlagId": "challenge_evolve_lifeking_arui",
+  "seenBeginMovieFlagId": "lifeking_seen_begin_mov",
+  "dailyDuel": {
+    "nodeId": "lifeking_daily_arui",
+    "title": "切磋阿瑞",
+    "kind": "FormationBreak",
+    "formationKey": "G",
+    "formationName": "格挡阵",
+    "teamLabel": "生命之王·阿瑞",
+    "officialPower": 5630,
+    "firstClearGold": 0,
+    "enemies": [
+      { "slot": 1, "flashPos": 2, "unitId": 856, "officialPetId": 856, "name": "阿瑞", "level": 60 }
+    ]
+  },
+  "truth1PowerGain": 100,
+  "truth1Stages": [
+    {
+      "tabIndex": 0,
+      "nodeId": "lifeking_t1_s1",
+      "title": "真谛一·适时而变（第1阵）",
+      "kind": "FormationBreak",
+      "formationKey": "G",
+      "formationName": "格挡阵",
+      "teamLabel": "阿瑞疾风阵",
+      "officialPower": 8000,
+      "firstClearGold": 1000,
+      "enemies": [
+        { "slot": 1, "flashPos": 2, "unitId": 856, "officialPetId": 856, "name": "阿瑞", "level": 50 },
+        { "slot": 2, "flashPos": 4, "unitId": 2003, "officialPetId": 1003, "name": "风斩天翼猫", "level": 50 },
+        { "slot": 3, "flashPos": 5, "unitId": 2012, "officialPetId": 1012, "name": "风镰之王", "level": 50 },
+        { "slot": 4, "flashPos": 6, "unitId": 959, "officialPetId": 959, "name": "巨力战熊", "level": 50 },
+        { "slot": 5, "flashPos": 8, "unitId": 940, "officialPetId": 940, "name": "流焰霍尔", "level": 50 }
+      ]
+    },
+    {
+      "tabIndex": 1,
+      "nodeId": "lifeking_t1_s2",
+      "title": "真谛一·适时而变（第2阵）",
+      "kind": "FormationBreak",
+      "formationKey": "D",
+      "formationName": "物防阵",
+      "teamLabel": "神盾机甲阵",
+      "officialPower": 10000,
+      "firstClearGold": 1000,
+      "enemies": [
+        { "slot": 1, "flashPos": 1, "unitId": 986, "officialPetId": 986, "name": "机甲小诺π", "level": 65 },
+        { "slot": 2, "flashPos": 3, "unitId": 987, "officialPetId": 987, "name": "机甲小诺γ", "level": 65 },
+        { "slot": 3, "flashPos": 4, "unitId": 984, "officialPetId": 984, "name": "机甲小诺α", "level": 65 },
+        { "slot": 4, "flashPos": 6, "unitId": 985, "officialPetId": 985, "name": "机甲小诺β", "level": 65 },
+        { "slot": 5, "flashPos": 8, "unitId": 1004, "officialPetId": 1013, "name": "神盾阿瑞斯", "level": 65 }
+      ]
+    },
+    {
+      "tabIndex": 2,
+      "nodeId": "lifeking_t1_s3",
+      "title": "真谛一·适时而变（第3阵）",
+      "kind": "FormationBreak",
+      "formationKey": "P",
+      "formationName": "物攻阵",
+      "teamLabel": "神拳主宠阵",
+      "officialPower": 12000,
+      "firstClearGold": 1000,
+      "enemies": [
+        { "slot": 1, "flashPos": 1, "unitId": 1014, "officialPetId": 1014, "name": "神拳阿瑞斯", "level": 80 },
+        { "slot": 2, "flashPos": 4, "unitId": 953, "officialPetId": 953, "name": "碧海蓝蓝露", "level": 80 },
+        { "slot": 3, "flashPos": 5, "unitId": 934, "officialPetId": 934, "name": "战武酷拉兽", "level": 80 },
+        { "slot": 4, "flashPos": 8, "unitId": 941, "officialPetId": 941, "name": "红莲爆焰龙", "level": 80 },
+        { "slot": 5, "flashPos": 9, "unitId": 2003, "officialPetId": 1003, "name": "风斩天翼猫", "level": 80 }
+      ]
+    }
+  ],
+  "truthBosses": [
+    {
+      "truthId": 2,
+      "powerGain": 300,
+      "stage": {
+        "tabIndex": 0,
+        "nodeId": "lifeking_t2_atk",
+        "title": "真谛二·攻（5回合内击败神盾阿瑞斯）",
+        "kind": "GiantBoss",
+        "formationKey": "G",
+        "formationName": "格挡阵",
+        "teamLabel": "神盾阿瑞斯",
+        "officialPower": 15000,
+        "firstClearGold": 1500,
+        "roundLimitOverride": 5,
+        "surviveWinOnRoundLimit": false,
+        "enemies": [
+          { "slot": 1, "flashPos": 2, "unitId": 1004, "officialPetId": 1013, "name": "神盾阿瑞斯", "level": 90, "isBoss": true, "bossHpMultiplierBP": 25000, "bossAttackMultiplierBP": 10000 }
+        ]
+      }
+    },
+    {
+      "truthId": 3,
+      "powerGain": 300,
+      "stage": {
+        "tabIndex": 1,
+        "nodeId": "lifeking_t3_def",
+        "title": "真谛三·守（坚持8回合抵挡神拳阿瑞斯）",
+        "kind": "GiantBoss",
+        "formationKey": "G",
+        "formationName": "格挡阵",
+        "teamLabel": "神拳阿瑞斯",
+        "officialPower": 16000,
+        "firstClearGold": 1500,
+        "roundLimitOverride": 8,
+        "surviveWinOnRoundLimit": true,
+        "enemies": [
+          { "slot": 1, "flashPos": 2, "unitId": 1014, "officialPetId": 1014, "name": "神拳阿瑞斯", "level": 90, "isBoss": true, "bossHpMultiplierBP": 40000, "bossAttackMultiplierBP": 18000 }
+        ]
+      }
+    },
+    {
+      "truthId": 4,
+      "powerGain": 800,
+      "stage": {
+        "tabIndex": 2,
+        "nodeId": "lifeking_t4_final",
+        "title": "最终真谛·何为生命之王？（神盾+神拳）",
+        "kind": "GiantBoss",
+        "formationKey": "G",
+        "formationName": "格挡阵",
+        "teamLabel": "神盾与神拳阿瑞斯",
+        "officialPower": 20000,
+        "firstClearGold": 3000,
+        "roundLimitOverride": 0,
+        "surviveWinOnRoundLimit": false,
+        "enemies": [
+          { "slot": 1, "flashPos": 2, "unitId": 1004, "officialPetId": 1013, "name": "神盾阿瑞斯", "level": 95, "isBoss": true, "bossHpMultiplierBP": 25000, "bossAttackMultiplierBP": 10000 },
+          { "slot": 3, "flashPos": 5, "unitId": 1014, "officialPetId": 1014, "name": "神拳阿瑞斯", "level": 95, "isBoss": true, "bossHpMultiplierBP": 22000, "bossAttackMultiplierBP": 10000 }
+        ]
+      }
+    }
+  ]
+}

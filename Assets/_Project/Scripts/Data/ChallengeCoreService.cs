@@ -371,5 +371,166 @@ namespace Aoqi.Data
             }
             return result;
         }
+
+        // === LifeKing (阿瑞进化: 神盾/神拳阿瑞斯) ===
+        public const string LifeKingPowerKey = "lifeking_comprehend_power";
+        public const string LifeKingEvolveTypeKey = "lifeking_evolve_type"; // 1=神拳(1014), 2=神盾(1004)
+        public const string LifeKingTruthPrefix = "lifeking_truth_";
+
+        public static LifeKingChainConfig ParseLifeKingChain(string json)
+        {
+            var cfg = JsonConvert.DeserializeObject<LifeKingChainConfig>(json,
+                new JsonSerializerSettings { MissingMemberHandling = MissingMemberHandling.Error });
+            if (cfg.SchemaVersion != 1 || cfg.TotalComprehendPower < 100 || cfg.Truth1Stages?.Length != 3 ||
+                cfg.TruthBosses?.Length != 3 || cfg.DailyDuel == null)
+                throw new FormatException("生命之王进化配置无效");
+            return cfg;
+        }
+
+        public static int GetLifeKingPower(PlayerSaveProfile save, LifeKingChainConfig cfg)
+        {
+            if (save?.ExtData == null) return 0;
+            return save.ExtData.TryGetValue(LifeKingPowerKey, out var raw) && int.TryParse(raw, out int v)
+                ? Math.Clamp(v, 0, cfg.TotalComprehendPower)
+                : 0;
+        }
+
+        static void SetLifeKingPower(PlayerSaveProfile save, LifeKingChainConfig cfg, int value)
+        {
+            save.ExtData ??= new System.Collections.Generic.Dictionary<string, string>();
+            save.ExtData[LifeKingPowerKey] = Math.Clamp(value, 0, cfg.TotalComprehendPower).ToString();
+        }
+
+        public static bool IsLifeKingTruth1StageCleared(PlayerSaveProfile save, LifeKingChainConfig cfg, int stageIndex) =>
+            stageIndex >= 0 && stageIndex < cfg.Truth1Stages.Length &&
+            save.ClearedChallengeIds.Contains(cfg.Truth1Stages[stageIndex].NodeId);
+
+        public static int GetNextLifeKingTruth1StageIndex(PlayerSaveProfile save, LifeKingChainConfig cfg)
+        {
+            for (int i = 0; i < cfg.Truth1Stages.Length; i++)
+                if (!IsLifeKingTruth1StageCleared(save, cfg, i)) return i;
+            return cfg.Truth1Stages.Length - 1;
+        }
+
+        public static bool IsLifeKingTruthCleared(PlayerSaveProfile save, LifeKingChainConfig cfg, int truthId) =>
+            truthId >= 1 && truthId <= 4 && save.ClearedChallengeIds.Contains($"{LifeKingTruthPrefix}{truthId}");
+
+        public static bool IsLifeKingTruthUnlocked(PlayerSaveProfile save, LifeKingChainConfig cfg, int truthId) =>
+            truthId == 1 || (truthId >= 2 && truthId <= 4 && IsLifeKingTruthCleared(save, cfg, truthId - 1));
+
+        public static bool HasEvolvedLifeKing(PlayerSaveProfile save, LifeKingChainConfig cfg) =>
+            save != null && save.HasClaimedReward(cfg.EvolveClaimFlagId);
+
+        public static int GetLifeKingEvolveType(PlayerSaveProfile save)
+        {
+            if (save?.ExtData == null) return 0;
+            return save.ExtData.TryGetValue(LifeKingEvolveTypeKey, out var raw) && int.TryParse(raw, out int v) ? v : 0;
+        }
+
+        public static bool CanEvolveLifeKing(PlayerSaveProfile save, LifeKingChainConfig cfg) =>
+            GetLifeKingPower(save, cfg) >= cfg.TotalComprehendPower && !HasEvolvedLifeKing(save, cfg);
+
+        public static OwnedPetInstance FindEvolvableArui(PlayerSaveProfile save, LifeKingChainConfig cfg) =>
+            save.OwnedPets.Where(x => x.StorageZone != PetStorageZone.Released && x.UnitId == cfg.SmallKingUnitId)
+                .OrderByDescending(x => PlayerSaveProfile.IsActiveBagZone(x.StorageZone))
+                .ThenByDescending(x => x.Level).FirstOrDefault();
+
+        public struct LifeKingBattleOutcome
+        {
+            public int PowerGained;
+            public int NewPower;
+            public int GoldAwarded;
+            public int NewlyClearedTruthId; // 1..4 if this victory newly completed a Truth
+        }
+
+        public static LifeKingBattleOutcome RecordLifeKingVictory(PlayerSaveProfile save, LifeKingChainConfig cfg,
+            int truthId, int truth1StageIndex = 0)
+        {
+            var res = new LifeKingBattleOutcome { NewPower = GetLifeKingPower(save, cfg) };
+            int gain = 0;
+            if (truthId == 0)
+            {
+                gain = cfg.DailyDuelPowerGain;
+            }
+            else if (truthId == 1)
+            {
+                if (truth1StageIndex < 0 || truth1StageIndex >= cfg.Truth1Stages.Length) return res;
+                var stage = cfg.Truth1Stages[truth1StageIndex];
+                if (!save.ClearedChallengeIds.Contains(stage.NodeId))
+                {
+                    save.MarkChallengeCleared(stage.NodeId);
+                    res.GoldAwarded = GrantFirstClearGoldOnce(save, stage.NodeId, stage.FirstClearGold);
+                }
+                if (!IsLifeKingTruthCleared(save, cfg, 1) &&
+                    Enumerable.Range(0, cfg.Truth1Stages.Length).All(i => IsLifeKingTruth1StageCleared(save, cfg, i)))
+                {
+                    save.MarkChallengeCleared($"{LifeKingTruthPrefix}1");
+                    gain = cfg.Truth1PowerGain;
+                    res.NewlyClearedTruthId = 1;
+                }
+            }
+            else if (truthId is >= 2 and <= 4)
+            {
+                var boss = cfg.TruthBosses.FirstOrDefault(b => b.TruthId == truthId);
+                if (boss == null) return res;
+                if (!save.ClearedChallengeIds.Contains(boss.Stage.NodeId))
+                {
+                    save.MarkChallengeCleared(boss.Stage.NodeId);
+                    res.GoldAwarded = GrantFirstClearGoldOnce(save, boss.Stage.NodeId, boss.Stage.FirstClearGold);
+                }
+                if (!IsLifeKingTruthCleared(save, cfg, truthId))
+                {
+                    save.MarkChallengeCleared($"{LifeKingTruthPrefix}{truthId}");
+                    gain = boss.PowerGain;
+                    res.NewlyClearedTruthId = truthId;
+                }
+            }
+
+            if (gain > 0)
+            {
+                int before = GetLifeKingPower(save, cfg);
+                int after = Math.Min(cfg.TotalComprehendPower, before + gain);
+                SetLifeKingPower(save, cfg, after);
+                res.PowerGained = after - before;
+                res.NewPower = after;
+            }
+            return res;
+        }
+
+        static int GrantFirstClearGoldOnce(PlayerSaveProfile save, string nodeId, int gold)
+        {
+            if (gold <= 0) return 0;
+            string flag = "clear_" + nodeId;
+            if (save.HasClaimedReward(flag)) return 0;
+            save.ClaimedRewardFlags.Add(flag);
+            save.AddCurrency(CurrencyIds.Gold, gold);
+            return gold;
+        }
+
+        // evolveType: 1 = 神拳阿瑞斯 (1014), 2 = 神盾阿瑞斯 (1004)
+        public static bool TryEvolveAruiToLifeKing(PlayerSaveProfile save, LifeKingChainConfig cfg, int evolveType,
+            CultivationV1Catalog v1Data, PetProgressionConfig progCfg, CultivationConfigs cultCfg,
+            out OwnedPetInstance evolved, out string error)
+        {
+            evolved = null;
+            int targetUnitId = evolveType == 1 ? cfg.FistUnitId : evolveType == 2 ? cfg.ShieldUnitId : 0;
+            if (targetUnitId == 0) error = "无效的进化方向。";
+            else if (HasEvolvedLifeKing(save, cfg)) error = "阿瑞已经完成过生命之王进化了。";
+            else if (GetLifeKingPower(save, cfg) < cfg.TotalComprehendPower) error = $"需要蓄满 {cfg.TotalComprehendPower} 点领悟之力才能进化！";
+            else if (FindEvolvableArui(save, cfg) is not OwnedPetInstance pet) error = "背包或仓库中没有【阿瑞】，请先在生命之殿获取阿瑞！";
+            else if (!new PetCultivationServiceV1(save, v1Data, progCfg, cultCfg).EvolveByChallenge(pet, targetUnitId))
+                error = "阿瑞当前无法进化，请检查进化配置。";
+            else
+            {
+                evolved = pet;
+                save.RecordCollectedUnit(targetUnitId);
+                save.ClaimedRewardFlags.Add(cfg.EvolveClaimFlagId);
+                save.ExtData ??= new System.Collections.Generic.Dictionary<string, string>();
+                save.ExtData[LifeKingEvolveTypeKey] = evolveType.ToString();
+                error = null;
+                return true;
+            }
+            return false;
+        }
     }
 }

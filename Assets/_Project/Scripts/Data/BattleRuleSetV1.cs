@@ -18,8 +18,8 @@ namespace Aoqi.Data
     {
         internal readonly CultivationV1Catalog Data;
         readonly PotentialTableV1 potentials;
-        public ResultV1 RunWithPotentials(TeamV1 a, TeamV1 b, uint seed) =>
-            Run(a,b,seed,new PotentialBattleV1(potentials));
+        public ResultV1 RunWithPotentials(TeamV1 a, TeamV1 b, uint seed, BattleOptionsV1 options = default) =>
+            Run(a,b,seed,new PotentialBattleV1(potentials), options);
         readonly string[] elements;
         public RuleSet Rules { get; }
         public string Fingerprint => Rules.Fingerprint;
@@ -59,7 +59,7 @@ namespace Aoqi.Data
             return Rules.ElementMatrix[(int)Enum.Parse<Element>(attack)][(int)Enum.Parse<Element>(defense)];
         }
 
-        public ResultV1 Run(TeamV1 a, TeamV1 b, uint seed, IPotentialV1 hooks = null)
+        public ResultV1 Run(TeamV1 a, TeamV1 b, uint seed, IPotentialV1 hooks = null, BattleOptionsV1 options = default)
         {
             // Detach mutable skill, status and panel arrays from callers and prior runs.
             TeamV1 Copy(TeamV1 team)
@@ -83,9 +83,10 @@ namespace Aoqi.Data
             }
             var left = Copy(a);
             var right = Copy(b);
-            string hash = RuleSetFactory.Hash(RuleSetFactory.CanonicalV1(
-                new { Fingerprint, left, right, seed, hook = hooks?.Version }));
-            return new BattleEngineV1(Rules, left, right, seed, hooks).Run(hash);
+            string hash = RuleSetFactory.Hash(RuleSetFactory.CanonicalV1(options.IsDefault
+                ? (object)new { Fingerprint, left, right, seed, hook = hooks?.Version }
+                : new { Fingerprint, left, right, seed, hook = hooks?.Version, options }));
+            return new BattleEngineV1(Rules, left, right, seed, hooks, options).Run(hash);
         }
 
         internal void Validate(string key, IEnumerable<(int cell, string id)> entries)
@@ -110,6 +111,7 @@ namespace Aoqi.Data
         public EncounterV1 Encounter;
         public int? OverrideQi;
         public int HpScaleBp = 10000;
+        public int AttackScaleBp = 10000;
         public int Shield;
     }
 
@@ -146,8 +148,8 @@ namespace Aoqi.Data
                 var pet = row.Pet;
                 var template = Template(row);
                 rules.ElementIndex(template.Element);
-                if (row.Encounter == EncounterV1.Standard && (row.OverrideQi.HasValue || row.HpScaleBp != 10000) ||
-                    row.HpScaleBp <= 0 || row.Hp < 0 || row.Hp > pet.Final[6] || row.OverrideQi is < 0 or > 100)
+                if (row.Encounter == EncounterV1.Standard && (row.OverrideQi.HasValue || row.HpScaleBp != 10000 || row.AttackScaleBp != 10000) ||
+                    row.HpScaleBp <= 0 || row.AttackScaleBp <= 0 || row.Hp < 0 || row.Hp > pet.Final[6] || row.OverrideQi is < 0 or > 100)
                     throw new ArgumentException("Invalid HP or undeclared encounter override");
                 var aura = new HeroAuraV1();
                 var matched = new List<HeroSkillV1.Rule>();
@@ -167,6 +169,12 @@ namespace Aoqi.Data
                 int[] panel = keys.Select((k,i) => PetStatCalculatorV1.EntryStat(pet.Final[i] + (i == 6 ? starHp : 0),
                     aura.Flat.GetValueOrDefault(k), Bonus(k), 0)).ToArray();
                 panel[6] = checked((int)DamageCalculator.Scale(panel[6], row.HpScaleBp));
+                if (row.AttackScaleBp != 10000)
+                {
+                    panel[0] = checked((int)DamageCalculator.Scale(panel[0], row.AttackScaleBp));
+                    panel[2] = checked((int)DamageCalculator.Scale(panel[2], row.AttackScaleBp));
+                    panel[4] = checked((int)DamageCalculator.Scale(panel[4], row.AttackScaleBp));
+                }
                 int hp = (int)((long)(row.Hp ?? pet.Final[6]) * panel[6] / pet.Final[6]);
                 return new EntryV1
                 {

@@ -19,7 +19,7 @@ namespace Aoqi.Runtime
             Stat.Poison => "中毒", Stat.Stun => "眩晕", Stat.Sleep => "睡眠", Stat.Immune => "免疫",
             Stat.AllStats => "全属性", Stat.DamageUp => "伤害", Stat.Vulnerability => "易伤",
             Stat.Confusion => "混乱", Stat.Paralysis => "麻痹", Stat.Counter => "反击", Stat.DeathGuard => "免死",
-            Stat.Pain => "痛苦", Stat.Awaken => "觉醒", Stat.Bloodline => "战神血脉", Stat.Drumstick => "鸡腿",
+            Stat.Pain => "痛苦", Stat.Awaken => "觉醒", Stat.Bloodline => "战神血脉", Stat.Drumstick => "鸡腿", Stat.PowerPill => "大力丸",
             Stat.RoastFish => "烤鱼", Stat.Frozen => "冰冻", Stat.Reflect => "反弹", Stat.BossEvade => "首领闪避", Stat.Revival => "复活", Stat.Regen => "再生",
             _ => stat.ToString()
         };
@@ -34,7 +34,7 @@ namespace Aoqi.Runtime
             else if (!cultivation && StatusMeta.IsDoT(key)) text += $" 每回合−{status.Value / 100m:0.##}%";
             else if (StatusMeta.IsDoT(key) || key == Stat.Regen)
                 text += $" 每回合{(key == Stat.Regen ? "+" : "−")}{Math.Abs((long)status.Value)}";
-            else if (key == Stat.Drumstick) text += "×" + status.Value;
+            else if (key is Stat.Drumstick or Stat.PowerPill) text += "×" + status.Value;
             return status.Turns >= 50 ? text : $"{text}（{status.Turns}回合）";
         }
         readonly BattleStageView stage;

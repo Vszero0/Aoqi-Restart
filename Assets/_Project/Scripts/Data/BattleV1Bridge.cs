@@ -31,7 +31,8 @@ namespace Aoqi.Data
             IReadOnlyList<string> teamAPetInstanceIds, IReadOnlyList<int> teamAUnitIds,
             IReadOnlyList<int> teamBUnitIds, IReadOnlyList<int> teamBLevels, uint seed,
             IReadOnlyList<bool> teamBIsBoss = null, IReadOnlyList<int> teamBBossHpMultiplierBP = null,
-            IReadOnlyList<int> teamALevels = null, bool isTrialDuel = false)
+            IReadOnlyList<int> teamALevels = null, bool isTrialDuel = false,
+            IReadOnlyList<int> teamBBossAttackMultiplierBP = null, BattleOptionsV1 options = default)
         {
             var data = v1.Data;
             var cellsA = data.FormationCells[formationA];
@@ -70,22 +71,27 @@ namespace Aoqi.Data
                 int level = PetProgressionService.EnemyLevel(cfg, id, teamBLevels, i);
                 bool isBoss = i < teamBIsBoss?.Count && teamBIsBoss[i];
                 int hpScale = isBoss && i < teamBBossHpMultiplierBP?.Count ? teamBBossHpMultiplierBP[i] : 10000;
+                int atkScale = isBoss && i < teamBBossAttackMultiplierBP?.Count && teamBBossAttackMultiplierBP[i] > 0
+                    ? teamBBossAttackMultiplierBP[i] : 10000;
                 var enemy = new UnitSpec(i + 1, id, isBossEncounter: isBoss, bossHpMultiplierBP: hpScale);
-                deployB.Add(Synthetic(data, catalog, enemy, cellsB[i], level, "e"));
+                var dep = Synthetic(data, catalog, enemy, cellsB[i], level, "e");
+                if (isBoss) dep.AttackScaleBp = atkScale;
+                deployB.Add(dep);
                 carrierB.Add(enemy);
             }
             var teamA = BuildTeamV1(v1, formationA, deployA, save.GetFormationLevel(formationA));
             var teamB = BuildTeamV1(v1, formationB, deployB, FormationSaveData.DefaultFormationLevel);
             var carrier = new BattleInput(new TeamSpec(formationA, carrierA.ToArray()),
                 new TeamSpec(formationB, carrierB.ToArray()), v1.Rules, catalog, seed);
-            return PrepareV1(carrier, v1, teamA, teamB);
+            return PrepareV1(carrier, v1, teamA, teamB, options);
         }
 
-        internal static PreparedBattleV1 PrepareV1(BattleInput carrier, BattleRuleSetV1 v1, TeamV1 teamA, TeamV1 teamB)
+        internal static PreparedBattleV1 PrepareV1(BattleInput carrier, BattleRuleSetV1 v1, TeamV1 teamA, TeamV1 teamB,
+            BattleOptionsV1 options = default)
         {
             var data = v1.Data;
             var catalog = carrier.Catalog;
-            var result = v1.RunWithPotentials(teamA, teamB, carrier.Seed);
+            var result = v1.RunWithPotentials(teamA, teamB, carrier.Seed, options);
             var heroes = new List<HeroActivation>();
             AddHero(Side.A, teamA);
             AddHero(Side.B, teamB);

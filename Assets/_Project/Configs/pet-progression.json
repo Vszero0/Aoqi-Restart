@@ -687,6 +687,13 @@
       "toUnitId": 1004,
       "requiredLevel": 1,
       "method": "challenge"
+    },
+    {
+      "fromUnitId": 856,
+      "toUnitId": 1014,
+      "requiredLevel": 1,
+      "method": "challenge",
+      "requirementLabel": "生命之殿【阿瑞进化】蓄满1500领悟之力"
     }
   ],
   "units": {
@@ -1427,6 +1434,66 @@
       "referenceLevel": 100
     },
     "856": {
+      "expType": 3,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "1014": {
+      "expType": 3,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "2003": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "2012": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "959": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "940": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "984": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "985": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "986": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "987": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "953": {
+      "expType": 3,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "934": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "941": {
       "expType": 3,
       "basicExp": 20,
       "referenceLevel": 100

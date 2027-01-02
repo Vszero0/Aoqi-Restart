@@ -86,7 +86,12 @@ namespace Aoqi.Runtime
                     var prep = BattleSaveBridge.BuildCampaignV1(flow.ActiveSave, Catalog, v1, flow.ProgressionConfig,
                         request.FormationA, request.FormationB, request.TeamAPetInstanceIds, request.TeamAUnitIds,
                         request.TeamBUnitIds, request.TeamBLevels, request.Seed, request.TeamBIsBoss, request.TeamBBossHpMultiplierBP,
-                        request.TeamALevels, request.IsTrialDuel);
+                        request.TeamALevels, request.IsTrialDuel, request.TeamBBossAttackMultiplierBP,
+                        new BattleOptionsV1
+                        {
+                            RoundLimitOverride = request.RoundLimitOverride,
+                            SurviveWinOnRoundLimit = request.SurviveWinOnRoundLimit
+                        });
                     input = prep.Carrier;
                     prepared[input] = prep;
                 }

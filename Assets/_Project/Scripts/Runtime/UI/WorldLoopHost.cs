@@ -47,8 +47,10 @@ namespace Aoqi.Runtime.UI
         AxiuGetPanelController axiuGetPanel;
         LittleStrongMinigameController littleStrongPanel;
         AruiPrevolveMinigameController aruiPrevolvePanel;
+        LifeKingPanelController lifeKingPanel;
         XiuErTestPanelController xiuErTestPanel;
         FiveKingChainConfig chain;
+        LifeKingChainConfig lifeKingChain;
         PrologueDirector prologueDirector;
         CollectionAssetStore store;
         string defaultHabitatId;
@@ -63,6 +65,7 @@ namespace Aoqi.Runtime.UI
             || (axiuGetPanel != null && axiuGetPanel.IsOpen)
             || (littleStrongPanel != null && littleStrongPanel.IsOpen)
             || (aruiPrevolvePanel != null && aruiPrevolvePanel.IsOpen)
+            || (lifeKingPanel != null && lifeKingPanel.IsOpen)
             || (xiuErTestPanel != null && xiuErTestPanel.IsOpen)
             || (prologueDirector != null && prologueDirector.HasBlockingOverlay);
         public bool SuppressSceneNameBroadcast => DictionaryOpen ||
@@ -150,21 +153,27 @@ namespace Aoqi.Runtime.UI
             kingRoadPanel.OnClosed += hud.RefreshMovementLock;
             kingRoadPanel.OnOpenTacticsRequested += hud.OpenTactics;
             chain = FiveKingPanel.LoadChain();
+            lifeKingChain = LifeKingPanelController.LoadLifeKingChain();
             axiuGetPanel = stageRoot.gameObject.AddComponent<AxiuGetPanelController>();
             xiuErTestPanel = stageRoot.gameObject.AddComponent<XiuErTestPanelController>();
             littleStrongPanel = stageRoot.gameObject.AddComponent<LittleStrongMinigameController>();
             aruiPrevolvePanel = stageRoot.gameObject.AddComponent<AruiPrevolveMinigameController>();
+            lifeKingPanel = stageRoot.gameObject.AddComponent<LifeKingPanelController>();
             axiuGetPanel.Bind(cache, cnFont, hud, flow, chain, classicPopup);
             xiuErTestPanel.Bind(cache, cnFont, hud, flow, chain, classicPopup);
             littleStrongPanel.Bind(cache, cnFont, hud, flow, classicPopup);
             aruiPrevolvePanel.Bind(cache, cnFont, hud, flow, classicPopup);
+            lifeKingPanel.Bind(cache, cnFont, hud, flow, lifeKingChain, classicPopup);
             littleStrongPanel.OnClosed += hud.RefreshMovementLock;
             aruiPrevolvePanel.OnClosed += hud.RefreshMovementLock;
+            lifeKingPanel.OnClosed += hud.RefreshMovementLock;
             axiuGetPanel.OnClosed += hud.RefreshMovementLock;
             xiuErTestPanel.OnClosed += hud.RefreshMovementLock;
             axiuGetPanel.OnSwitchToXiuErTest += () => OpenBossChallenge("xiuertest");
             axiuGetPanel.OnGoToBusixing += () => TryNavigateToMap("xingshenjiejindi");
             xiuErTestPanel.OnSwitchToAxiuGet += () => OpenBossChallenge("axiuget");
+            aruiPrevolvePanel.OnOpenLifeKing += () => OpenBossChallenge("lifeking");
+            lifeKingPanel.OnGoToAruiGet += () => OpenBossChallenge("aruiprevolve");
             flow.OnSaveUpdated += HandleExternalSaveUpdated;
             BuildHud(stageRoot, cache);
             var dock = stageRoot.Find("OfficialControlBar/CB_btn_usercard") as RectTransform;
@@ -191,13 +200,15 @@ namespace Aoqi.Runtime.UI
             if (route.ReturnToPanel == "wild") OpenWildCapture(route.WildHabitatId);
             else if (route.ReturnToPanel == "xiuertest")
                 xiuErTestPanel.ResumeAfterBattle(route.ChallengeStageIndex, flow.LastBattleResult?.Victory == true);
+            else if (route.ReturnToPanel == "lifeking")
+                lifeKingPanel.ResumeAfterBattle(route.ChallengeStageIndex, flow.LastBattleResult?.Victory == true);
             else if (route.ReturnToPanel == "challenge") OpenBossChallenge(route.ChallengeTopicId);
             else if (route.ReturnToPanel == "quest")
             {
                 questPanel.ResumeAfterBattle(route.QuestId, route.QuestAction, flow.LastBattleResult?.Victory == true, route.QuestInWorldLoop);
                 return;
             }
-            if (route.IsTrialDuel || route.ReturnToPanel == "xiuertest") return;
+            if (route.IsTrialDuel || route.ReturnToPanel == "xiuertest" || route.ReturnToPanel == "lifeking") return;
             if (qiqi != null && flow.LastBattleResult != null)
             {
                 qiqi.Say(flow.LastBattleResult.Victory ? "太棒啦！战斗胜利，奖励与经验已存入存档！"
@@ -289,6 +300,7 @@ namespace Aoqi.Runtime.UI
             axiuGetPanel?.RefreshIfOpen();
             littleStrongPanel?.RefreshIfOpen();
             aruiPrevolvePanel?.RefreshIfOpen();
+            lifeKingPanel?.RefreshIfOpen();
             xiuErTestPanel?.RefreshIfOpen();
             shopPanel?.Refresh();
             hud.RefreshMovementLock();
@@ -317,6 +329,7 @@ namespace Aoqi.Runtime.UI
             if (classicPopup != null && classicPopup.TryHandleEscape()) return true;
             if (littleStrongPanel?.TryHandleEscape() == true) return true;
             if (aruiPrevolvePanel?.TryHandleEscape() == true) return true;
+            if (lifeKingPanel?.TryHandleEscape() == true) return true;
             if (axiuGetPanel?.TryHandleEscape() == true || xiuErTestPanel?.TryHandleEscape() == true) return true;
             if (kingRoadPanel != null && kingRoadPanel.TryHandleEscape()) return true;
             if (questPanel != null && questPanel.HandleEscape()) return true;
@@ -335,6 +348,7 @@ namespace Aoqi.Runtime.UI
             axiuGetPanel?.Close();
             littleStrongPanel?.Close();
             aruiPrevolvePanel?.Close();
+            lifeKingPanel?.Close();
             xiuErTestPanel?.Close();
             if (kingRoadPanel != null && kingRoadPanel.IsOpen) kingRoadPanel.Close();
             if (QuestOpen) questPanel.CloseAll();
@@ -384,7 +398,14 @@ namespace Aoqi.Runtime.UI
         {
             if (topicId == "aruiprevolve")
             {
+                lifeKingPanel?.Close();
                 aruiPrevolvePanel.Open();
+                return;
+            }
+            if (topicId == "lifeking" || topicId == "lifeking_chain")
+            {
+                aruiPrevolvePanel?.Close();
+                lifeKingPanel.Open();
                 return;
             }
             var save = flow.ActiveSave;
@@ -526,6 +547,7 @@ namespace Aoqi.Runtime.UI
             templeOfLifeLayer.SetAsFirstSibling();
             templeOfLifeLayer.gameObject.SetActive(CurrentMapId == "templeoflife");
             Hotspot(templeOfLifeLayer, "arui_get", 340, 270, 530, 520, 300, 175, aruiPrevolvePanel.Open);
+            Hotspot(templeOfLifeLayer, "arui_evolve", 620, 60, 1190, 445, 1195, 145, lifeKingPanel.Open);
 
             xingTreeLayer = CollectionAssetStore.Node(stage, "XingShenJieJinDiHotspots", 0, 0, 1920, 1120);
             xingTreeLayer.SetAsFirstSibling();

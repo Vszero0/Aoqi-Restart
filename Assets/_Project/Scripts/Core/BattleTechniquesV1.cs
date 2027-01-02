@@ -27,6 +27,14 @@ namespace Aoqi.Core
                     Gain(Stat.PDefFlat,2000,5000);
                     Gain(Stat.MDefFlat,2000,5000);
                     break;
+                case Technique.PowerPill:
+                    int pills = Sum(u,StatusV1.PowerPill);
+                    if (pills == 4) break;
+                    Apply(parent,u,u,new BuffV1 { Kind=StatusV1.PowerPill, Family=family,
+                        Turns=Persistent, Value=pills+1, Dispellable=false });
+                    Gain(Stat.PAtkFlat,2000,5000);
+                    Gain(Stat.SAtkFlat,2000,5000);
+                    break;
                 case Technique.Escalate:
                     Gain(Stat.PAtk,1000,3000);
                     Gain(Stat.Crit,1000,3000);
@@ -181,6 +189,7 @@ namespace Aoqi.Core
                     Transfer(0,Math.Min(n,Attribute(t,0)));
                     break;
                 case Technique.Stun when Chance(s.Parameter): ControlHit(StatusV1.Stun); break;
+                case Technique.ConvertAttack when Chance(s.Parameter > 0 ? s.Parameter : 8000): ControlHit(StatusV1.Stun); break;
                 case Technique.Frost: ControlHit(StatusV1.Freeze); break;
                 case Technique.BreakArmor when Chance(5000): Weaken(Stat.PDefFlat,-s.Parameter); break;
                 case Technique.Curse: Weaken(Stat.Vulnerability,3000); break;
@@ -221,6 +230,15 @@ namespace Aoqi.Core
                         int amount = (int)Scale(Attribute(a,i),bp);
                         Gain(Stat.PAtkFlat+i,-amount);
                         Gain(Stat.PAtkFlat+i+1,amount);
+                    }
+                    break;
+                case Technique.ConvertAttack:
+                    int atkBp = 3500 + 1000*Math.Clamp(Sum(a,StatusV1.PowerPill),1,4);
+                    foreach (int i in new[] { 0,4 })
+                    {
+                        int amount = (int)Scale(Attribute(a,i+1),atkBp);
+                        Gain(Stat.PAtkFlat+i+1,-amount);
+                        Gain(Stat.PAtkFlat+i,amount);
                     }
                     break;
                 case Technique.Bloodline:

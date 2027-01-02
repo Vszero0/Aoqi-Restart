@@ -10,6 +10,7 @@ namespace Aoqi.Core
         readonly RuleSet rules;
         readonly BattleRng rng;
         readonly IPotentialV1 hooks;
+        readonly BattleOptionsV1 options;
         readonly FighterV1[] units;
         readonly List<BattleEventV1> events = new();
         readonly HashSet<FighterV1> spent = new();
@@ -19,11 +20,13 @@ namespace Aoqi.Core
         string skillId;
         bool started;
 
-        public BattleEngineV1(RuleSet rules, TeamV1 a, TeamV1 b, uint seed, IPotentialV1 hooks)
+        public BattleEngineV1(RuleSet rules, TeamV1 a, TeamV1 b, uint seed, IPotentialV1 hooks,
+            BattleOptionsV1 options = default)
         {
             if (rules.Version != "CultivationV1") throw new ArgumentException(nameof(rules));
             this.rules = rules;
             this.hooks = hooks;
+            this.options = options;
             rng = new BattleRng(seed);
             IEnumerable<FighterV1> Team(TeamV1 t, Side side)
             {
@@ -118,7 +121,8 @@ namespace Aoqi.Core
             long Speed(Side s) => units.Where(x => x.Alive && x.Side == s).Sum(x => (long)x.Speed);
             first = Speed(Side.A) >= Speed(Side.B) ? Side.A : Side.B;
             Emit(EventV1.Initiative, opening, reason: first.ToString());
-            while (!Over && round < rules.RoundLimit)
+            int limit = options.RoundLimitOverride > 0 ? options.RoundLimitOverride : rules.RoundLimit;
+            while (!Over && round < limit)
             {
                 round++;
                 spent.Clear();
@@ -140,7 +144,9 @@ namespace Aoqi.Core
                 if (!Over) Tick(root);
                 Emit(EventV1.EndRound, root);
             }
-            var winner = Alive(Side.A) == Alive(Side.B) ? Winner.Draw : Alive(Side.A) ? Winner.A : Winner.B;
+            var winner = Alive(Side.A) == Alive(Side.B)
+                ? (options.SurviveWinOnRoundLimit && Alive(Side.A) ? Winner.A : Winner.Draw)
+                : Alive(Side.A) ? Winner.A : Winner.B;
             var outcome = new Outcome(winner, Over ? EndReason.Elimination : EndReason.RoundLimit, rng.DrawCount);
             Emit(EventV1.End, opening, reason: winner + "/" + outcome.Reason);
             return new ResultV1 { Fingerprint = fingerprint, First = first, Units = Array.AsReadOnly(units),

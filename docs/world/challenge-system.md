@@ -1,6 +1,6 @@
 # 挑战系统与小游戏实装契约
 
-> 本文记录小不 → 不死星 → 星·不死星 → 阿修 → 修尔，以及生命之殿 → 阿瑞（阶段一）的现役行为。下方资源调研与后续规划单独标注。
+> 本文记录小不 → 不死星 → 星·不死星 → 阿修 → 修尔，以及生命之殿 → 阿瑞 → 神盾/神拳阿瑞斯（阶段一、二）的现役行为。下方资源调研与后续规划单独标注。
 >
 > 制作或验收时，Codex 与 Antigravity 共用 [aoqi-challenge-minigame](../../.agents/skills/aoqi-challenge-minigame/SKILL.md)。本页维护当前规则，Skill 维护取证、开发和验收流程。
 >
@@ -45,7 +45,7 @@
 | 层次 | 代码与职责 |
 |---|---|
 | 活动入口 | [WorldLoopHost](../../Assets/_Project/Scripts/Runtime/UI/WorldLoopHost.cs) 绑定地图热区、阿修与修尔互跳、不死星引导和战后路由。地图连通见 [world-maps.json](../../Assets/_Project/Configs/world-maps.json) |
-| 面板 | [FiveKingPanel 与阿修](../../Assets/_Project/Scripts/Runtime/Challenge/AxiuGetPanelController.cs)、[小不](../../Assets/_Project/Scripts/Runtime/Challenge/LittleStrongMinigameController.cs)、[阿瑞获得](../../Assets/_Project/Scripts/Runtime/Challenge/AruiPrevolveMinigameController.cs)、[修尔](../../Assets/_Project/Scripts/Runtime/Challenge/XiuErTestPanelController.cs) 处理交互与显示。四份 `*-1to1-layout.json` 位于 `Assets/_Project/Configs/`，从外部包 `ui/minigames/`、`ui/challenges/` 读图 |
+| 面板 | [FiveKingPanel 与阿修](../../Assets/_Project/Scripts/Runtime/Challenge/AxiuGetPanelController.cs)、[小不](../../Assets/_Project/Scripts/Runtime/Challenge/LittleStrongMinigameController.cs)、[阿瑞获得](../../Assets/_Project/Scripts/Runtime/Challenge/AruiPrevolveMinigameController.cs)、[阿瑞进化](../../Assets/_Project/Scripts/Runtime/Challenge/LifeKingPanelController.cs)、[修尔](../../Assets/_Project/Scripts/Runtime/Challenge/XiuErTestPanelController.cs) 处理交互与显示。五份 `*-1to1-layout.json` 位于 `Assets/_Project/Configs/`，从外部包 `ui/minigames/`、`ui/challenges/` 读图 |
 | 规则与存档 | [模型](../../Assets/_Project/Scripts/Data/ChallengeCoreModels.cs)、[ChallengeCoreService](../../Assets/_Project/Scripts/Data/ChallengeCoreService.cs) 和 [xiuer-chain.json](../../Assets/_Project/Configs/challenges/xiuer-chain.json) 管理资格、发奖和挑战进化。小游戏里程碑在服务中定义。节点写 `ClearedChallengeIds`，一次性领取与进化写 `ClaimedRewardFlags`，参见[存档契约](../progression/save-and-progression.md) |
 | 战斗 | 修尔经 `GameFlowManager.CreateBattleRequestFromSave` 进入现役桥接与 `BattleEngineV1`。Runtime 显示结果，战斗数值由引擎结算。通用 [PreBattlePrepModal](../../Assets/_Project/Scripts/Runtime/UI/PreBattlePrepModal.cs) 与 `PreBattleLoadoutService` 提供海报、场地等战前装扮设置。修尔使用自己的布阵页 |
 
@@ -87,10 +87,22 @@
 1. **去氪去锁与单机节奏**：保留原版三藤蔓爬树接果子玩法（`←/→`、`A/D` 或点击左右跳藤，躲避蜗牛与往返飞鸟，2 条命，随累计接果提速），取消每日 5 次上限、局间 CD 与钻石购买/一键获得；单局时长调整为 **60 秒**，四种果实目标为 **肥肥果 30 / 坚韧之果 25 / 瘦身果 30 / 力量之果 25**，进度存 `save.ExtData["aruiprevolve_fruit_0..3"]`。
 2. **结算与一次性领宠**：时间归零、生命耗尽或中途确认退出均将本局已接果实经 `ChallengeCoreService.RecordAruiFruitRun` 计入总数并即时写档；首次集齐四果原子发放 **Lv.10 阿瑞 `856`**（背包满自动入仓），记录图鉴、`aruiprevolve_cleared` 与 `challenge_claim_arui_856`，依次展示官方获得框 `get_bg` 与经典 `ShowGetPet` 弹窗；重进时自动补发未完成的领宠资格。
 3. **毕业后无限重温**：已领取阿瑞后仍可无限次游玩；单局接满 **≥ 15 颗果实** 发放 A 类挑战小游戏保底复玩奖（`大经验果 ×1` + `金币 ×150`），不再重复发放阿瑞。
-4. **后续阶段接口**：主面板保留 `去进化GO` 入口（阶段一显示敬请期待提示；阶段二接入 `interactext/lifeking` 进化神盾/神拳阿瑞斯，阶段三接入 `aruidoubleevolve + quanaruiboss` 125 万血单体大 BOSS 拳盾互转）。
+4. **后续阶段接口**：主面板 `去进化GO` 已接通阶段二 [LifeKingPanelController](../../Assets/_Project/Scripts/Runtime/Challenge/LifeKingPanelController.cs)（阶段三将接 `aruidoubleevolve + quanaruiboss` 125 万血单体大 BOSS 拳盾互转）。
+
+### 2.5 生命之殿与阿瑞进化（阶段二已实装）
+
+生命之殿 `templeoflife` 上方雕像热区 `arui_evolve`（`WorldHoverSign` + 官方 `SceneObj`）、`aruiprevolve` 的 `去进化GO` 及图鉴 `OpenBossChallenge("lifeking")` 进入 [LifeKingPanelController](../../Assets/_Project/Scripts/Runtime/Challenge/LifeKingPanelController.cs)，配置见 [lifeking-chain.json](../../Assets/_Project/Configs/challenges/lifeking-chain.json) 与 [lifeking-1to1-layout.json](../../Assets/_Project/Configs/lifeking-1to1-layout.json)（1:1 复刻 `interactext/lifeking` + 7 段官方 Flash 过场 `.mp4`：`BeginMov`、`Comprehend1..4`、`Evolution1..2`）。本线按依赖拉动补齐 12 只官方精灵（含 **神拳阿瑞斯 `1014`** 及真谛一 3 阵 11 只守关宠，名册 159 / V1 培养表 162；碰撞 ID 映射 `2003 → oid 1003`、`2012 → oid 1012`）。
+
+1. **领悟之力（`0/1500`）与四真谛顺序解锁**：
+   - **真谛一：适时而变（`+100`）**：连续通关 3 套官方硬编码 5v5 经典阵（格挡阵 Lv.50 / 物防阵 Lv.65 含神盾 / 物攻阵 Lv.80 含神拳，各首通金币 1000），三阵全通解锁真谛二并播 `Comprehend1.mp4`。
+   - **真谛二：攻（`+300`）**：限 **5 回合**（`RoundLimitOverride = 5, SurviveWinOnRoundLimit = false`）内击败单体 BOSS 神盾阿瑞斯 `Lv.90 (2.5× 血)`，首通金币 1500，首通播 `Comprehend2.mp4`。
+   - **真谛三：守（`+300`）**：抵挡高攻单体 BOSS 神拳阿瑞斯 `Lv.90 (4.0× 血, 1.8× 攻)` 并坚持存活 **8 回合**（`RoundLimitOverride = 8, SurviveWinOnRoundLimit = true`）即判胜，首通金币 1500，首通播 `Comprehend3.mp4`。
+   - **最终真谛：何为生命之王？（`+800`）**：双 BOSS 决战——同时迎战前排神盾阿瑞斯 `Lv.95 (2.5× 血)` + 后排神拳阿瑞斯 `Lv.95 (2.2× 血)`，首通金币 3000，首通播 `Comprehend4.mp4`。BOSS 战自动优先派出战术面板中的 BOSS 克星阵型（`preferBossTactics = true`）。
+   - **日常切磋阿瑞（`+5`/胜）**：去每日 10 次锁，无限次保底补分；领悟之力存 `save.ExtData["lifeking_comprehend_power"]`，已领悟真谛可在主面板点 `回看` 重温过场播片。
+2. **二选一进化与神拳机制**：蓄满 1500 后打开官方 `ChoosePanel` 与 1:1 `PetInfo0/1`（含 25fps `pet_large` 动态立绘与技能悬停卡），校验未放生的阿瑞 `856`（缺宠弹出 `nopet` 直达仓库或 `aruiprevolve`），确认后经 `TryEvolveAruiToLifeKing` 进化为 **神拳阿瑞斯 `1014`**（`PowerPill` 大力丸叠物攻超攻 + `ConvertAttack` 防转攻与 80% 击晕）或 **神盾阿瑞斯 `1004/oid 1013`**，保留全部培养，播 `Evolution1/2.mp4` 后接经典 `ShowPetEvolution` 弹窗并写 `challenge_evolve_lifeking_arui`。
 
 ## 3. 验收范围与后续工作
 
-- 在仓库根运行 `python3 .agents/skills/aoqi-challenge-minigame/scripts/audit_challenge_dependencies.py --require-assets` 检查[修尔线样例](../../.agents/skills/aoqi-challenge-minigame/examples/xiuer.json)，运行 `python3 .agents/skills/aoqi-challenge-minigame/scripts/audit_challenge_assets.py --require-assets --profile .agents/skills/aoqi-challenge-minigame/examples/aruiprevolve.json` 检查阿瑞接果子布局与外部图。换活动时先读[巡检范围](../../.agents/skills/aoqi-challenge-minigame/references/integration-checklist.md)。
-- [ChallengeAndGodElementTests](../../Assets/_Project/Tests/EditMode/ChallengeAndGodElementTests.cs) 覆盖地图、布局、小不与阿瑞里程碑/复玩、漫画资格、战斗与进化。画圈与跳藤手感、弹窗顺序、布阵操作与回流需按[实机清单](../../.agents/skills/aoqi-challenge-minigame/references/acceptance-checklist.md)另验。
+- 在仓库根运行 `python3 .agents/skills/aoqi-challenge-minigame/scripts/audit_challenge_dependencies.py --require-assets` 检查[修尔线样例](../../.agents/skills/aoqi-challenge-minigame/examples/xiuer.json)，运行 `audit_challenge_assets.py --require-assets` 分别检查 [aruiprevolve.json](../../.agents/skills/aoqi-challenge-minigame/examples/aruiprevolve.json) 与 [lifeking.json](../../.agents/skills/aoqi-challenge-minigame/examples/lifeking.json)。换活动时先读[巡检范围](../../.agents/skills/aoqi-challenge-minigame/references/integration-checklist.md)。
+- [ChallengeAndGodElementTests](../../Assets/_Project/Tests/EditMode/ChallengeAndGodElementTests.cs) 覆盖地图、布局、小不与阿瑞里程碑/复玩、阿瑞进化四真谛/8回合规则/神拳技能/二选一进化、漫画资格、战斗与进化。画圈与跳藤手感、过场视频播放、弹窗顺序、布阵操作与回流需按[实机清单](../../.agents/skills/aoqi-challenge-minigame/references/acceptance-checklist.md)另验。
 - [王者之路第一页](kingroad-page1.md) 已接预览与调阵跳转，普通七关开战、五只守关宠打包和精魄换蛋待接。其余四王按各自入口取证。多轮累计 Boss、通用 `IMinigameRunner` 暂列储备。

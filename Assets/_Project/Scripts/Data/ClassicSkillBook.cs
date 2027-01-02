@@ -92,6 +92,8 @@ namespace Aoqi.Data
                     : Make("高概率进入吃货状态，自身物攻一定量转化为物防和魔防。", Technique.Feast);
                 case 1013: return super ? Make("根据鸡腿数，把部分物攻和超攻转为物防和超防。",Technique.ConvertGuard)
                     : Make("每轮吃一个鸡腿，提高物防和魔防，最多4个。",Technique.Feast);
+                case 1014: return super ? Make("根据大力丸数，把部分物防和超防转为物攻和超攻，并80%几率使对手眩晕。",Technique.ConvertAttack,8000)
+                    : Make("每轮吃一个大力丸，提高物攻和超攻，最多4个。",Technique.PowerPill);
                 case 739: return super ? Make("进入战神血脉，减伤50%，损失生命转为物攻。",Technique.Bloodline)
                     : Make("吸收目标物攻和物防各35%，可累积。",Technique.DrainPair,3500);
                 case 198: return super ? Make("治疗生命比例最低的队友，并给予吸伤护盾。",

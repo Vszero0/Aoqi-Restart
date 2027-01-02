@@ -246,6 +246,7 @@ namespace Aoqi.Core
             StatusV1.Bloodline => Stat.Bloodline,
             StatusV1.Awaken => Stat.Awaken,
             StatusV1.Drumstick => Stat.Drumstick,
+            StatusV1.PowerPill => Stat.PowerPill,
             StatusV1.BossEvade => Stat.BossEvade,
             _ => Stat.Stun
         };

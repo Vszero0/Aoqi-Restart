@@ -30,6 +30,8 @@ namespace Aoqi.Data
         public int TabIndex, OfficialPower, FirstClearGold;
         public string NodeId, Title, FormationKey, FormationName, TeamLabel;
         public bool RequireMatchingPlayerFormation;
+        public int RoundLimitOverride;
+        public bool SurviveWinOnRoundLimit;
         public ChallengeUnitSlotDef[] Enemies;
     }
 
@@ -39,5 +41,21 @@ namespace Aoqi.Data
         public string Name;
         public bool IsBoss;
         public int BossHpMultiplierBP = 10000;
+        public int BossAttackMultiplierBP = 10000;
+    }
+
+    public sealed class LifeKingTruthBossDef
+    {
+        public int TruthId, PowerGain;
+        public FormationTrialStageDef Stage;
+    }
+
+    public sealed class LifeKingChainConfig
+    {
+        public int SchemaVersion, SmallKingUnitId, ShieldUnitId, FistUnitId, TotalComprehendPower, DailyDuelPowerGain, Truth1PowerGain;
+        public string TopicId, Title, EvolveClaimFlagId, SeenBeginMovieFlagId;
+        public FormationTrialStageDef DailyDuel;
+        public FormationTrialStageDef[] Truth1Stages;
+        public LifeKingTruthBossDef[] TruthBosses;
     }
 }

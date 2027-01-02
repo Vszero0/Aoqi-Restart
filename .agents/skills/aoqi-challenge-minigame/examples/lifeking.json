@@ -1,0 +1,29 @@
+{
+  "layouts": {
+    "lifeking": {
+      "nodes": [
+        "main_bg", "main_btn_close", "main_btn_evolve", "main_btn_challenge", "main_bar_empty", "main_bar_full",
+        "main_btn_comprehend_0", "main_btn_comprehend_1", "main_btn_comprehend_2", "main_btn_comprehend_3",
+        "main_btn_mov_0", "main_btn_mov_1", "main_btn_mov_2", "main_btn_mov_3",
+        "main_sp_fin_0", "main_sp_fin_1", "main_sp_fin_2", "main_sp_fin_3",
+        "comp_f1_bg", "comp_f2_bg", "comp_f3_bg", "comp_f4_bg",
+        "comp_btn_close_f1", "comp_btn_close_f4",
+        "comp_btn_bag_f1", "comp_btn_formation_f1", "comp_btn_warehouse_f1", "comp_btn_heal_f1",
+        "comp_btn_bag_f3", "comp_btn_formation_f3", "comp_btn_warehouse_f3", "comp_btn_heal_f3",
+        "comp_btn_bag_f4", "comp_btn_formation_f4", "comp_btn_warehouse_f4", "comp_btn_heal_f4",
+        "comp_btn_challenge_f1", "comp_btn_challenge_f2", "comp_btn_challenge_f4",
+        "comp_btn_team_f2", "comp_btn_team_f4",
+        "comp_sp_fin_0", "comp_sp_fin_1", "comp_sp_fin_2",
+        "choose_bg", "choose_btn_close", "choose_btn_evolve_1", "choose_btn_evolve_2",
+        "choose_btn_detail_0", "choose_btn_detail_1",
+        "other_confirm1_bg", "other_confirm2_bg", "other_btn_close", "other_btn_ok", "other_btn_cancel",
+        "other_nopet_bg", "other_nopet_btn_ok", "other_nopet_btn_get", "other_nopet_btn_cancel",
+        "petinfo_fist_bg", "petinfo_shield_bg", "petinfo_btn_close"
+      ],
+      "counts": {
+        "powerDigits": 10,
+        "powerDigitCenters": 5
+      }
+    }
+  }
+}

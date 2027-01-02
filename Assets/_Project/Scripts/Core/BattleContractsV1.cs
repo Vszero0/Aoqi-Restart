@@ -5,7 +5,7 @@ using System.Linq;
 namespace Aoqi.Core
 {
     public enum EncounterV1 { Standard, Tutorial, Boss }
-    public enum StatusV1 { Stun, Sleep, Immunity, Dot, Regen, Counter, DeathGuard, Revive, DamageUp, Reduction, Vulnerability, StatsUp, StatsDown, Blind, DodgeDown, Freeze, Confusion, Paralysis, Modifier, Taunt, Reflect, Bloodline, Awaken, Drumstick, BossEvade, RoastFish }
+    public enum StatusV1 { Stun, Sleep, Immunity, Dot, Regen, Counter, DeathGuard, Revive, DamageUp, Reduction, Vulnerability, StatsUp, StatsDown, Blind, DodgeDown, Freeze, Confusion, Paralysis, Modifier, Taunt, Reflect, Bloodline, Awaken, Drumstick, BossEvade, RoastFish, PowerPill }
     public enum PhaseV1 { Entry, RoundStart, BeforeAction, Immunity, Attack, Defense, FullHp, Damage,
         Lethal, Additional, Attacker, Defender, CastEnd, RoundEnd }
     public enum EventV1 { Opening, Entry, Speed, Initiative, Round, Action, Skip, Roll, Segment, Extra, Counter,
@@ -31,7 +31,14 @@ namespace Aoqi.Core
         Paralyze, DragonChill, DragonBurst, HealStars, Judgement, Verdict, StealAttack, BossSlayer,
         BossCrit, BossBlock, BossBurst, BossTransform, BossEvasionDown, BossEvade, ExposeBoss, AccurateShot,
         PiercingShot, CannonCharge, CannonBurst, BladeCharge, Execute, WaterCrit, PierceArmor,
-        SacredGuard, Escalate, SlayerBurst, UndyingStar, GuardianStarHeal
+        SacredGuard, Escalate, SlayerBurst, UndyingStar, GuardianStarHeal, PowerPill, ConvertAttack
+    }
+
+    public struct BattleOptionsV1
+    {
+        public int RoundLimitOverride;
+        public bool SurviveWinOnRoundLimit;
+        public bool IsDefault => RoundLimitOverride <= 0 && !SurviveWinOnRoundLimit;
     }
 
     public static class StarPowerV1
