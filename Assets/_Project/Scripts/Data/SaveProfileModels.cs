@@ -236,6 +236,8 @@ namespace Aoqi.Data
     {
         [JsonProperty("paperdoll")] public PaperdollSaveData Paperdoll { get; set; } = new();
         [JsonProperty("adventure")] public AdventureRecord Adventure { get; set; } = new();
+        [JsonProperty("dailyDiamondTask")] public DailyDiamondTaskSaveData DailyDiamondTask { get; set; } = new();
+        [JsonProperty("cosmeticBlindBox")] public CosmeticBlindBoxSaveData CosmeticBlindBox { get; set; } = new();
         public const int CurrentSchema = 2;
         public const int BagHealCostPerPetGold = 100;
 
@@ -445,6 +447,10 @@ namespace Aoqi.Data
             _legacyGold = null;
 
             Adventure ??= new AdventureRecord();
+            DailyDiamondTask ??= new DailyDiamondTaskSaveData();
+            DailyDiamondTask.Normalize();
+            CosmeticBlindBox ??= new CosmeticBlindBoxSaveData();
+            CosmeticBlindBox.Normalize();
             MainQuest ??= new MainQuestProgress();
             MainQuest.StoryBookmarks ??= new();
             MainQuest.CompletedQuestIds ??= new List<string>();
@@ -1218,7 +1224,20 @@ namespace Aoqi.Data
         public void RecordBattleVictory(string challengeId, bool countsForAdventure)
         {
             // First-clear rewards are unique, but every real victory counts, including rematches.
-            if (countsForAdventure) Adventure.RecordWin();
+            if (countsForAdventure)
+            {
+                Adventure.RecordWin();
+                DailyDiamondTaskService.RecordEvent(this, DailyTaskKind.BattleWin);
+                if (!string.IsNullOrWhiteSpace(challengeId) &&
+                    (challengeId.StartsWith("kingroad", StringComparison.OrdinalIgnoreCase)
+                     || challengeId.IndexOf("axiu", StringComparison.OrdinalIgnoreCase) >= 0
+                     || challengeId.IndexOf("xiuer", StringComparison.OrdinalIgnoreCase) >= 0
+                     || challengeId.IndexOf("fiveking", StringComparison.OrdinalIgnoreCase) >= 0
+                     || challengeId.IndexOf("boss", StringComparison.OrdinalIgnoreCase) >= 0))
+                {
+                    DailyDiamondTaskService.RecordEvent(this, DailyTaskKind.Challenge);
+                }
+            }
             MarkChallengeCleared(challengeId);
         }
 

@@ -53,6 +53,7 @@ namespace Aoqi.Data
                 data.EquippedClothIds.Add(clothId);
             }
             if (!HasFlyingGear(save, catalog)) save.Paperdoll.IsFlying = false;
+            DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.StyleOrBlindBox);
             return true;
         }
 
@@ -74,6 +75,7 @@ namespace Aoqi.Data
             data.EquippedClothIds.RemoveAll(old => ids.Any(id => Conflicts(catalog, id, old, skin)));
             data.EquippedClothIds.AddRange(ids);
             if (!HasFlyingGear(save, catalog)) data.IsFlying = false;
+            DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.StyleOrBlindBox);
             return true;
         }
 

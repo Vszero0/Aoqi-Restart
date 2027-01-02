@@ -61,8 +61,15 @@ namespace Aoqi.Runtime.UI
             string count = suitMode ? $"已集齐 {suits.Count(OwnsSuit)} / {suits.Count} 套" : SingleItemCount();
             ui.Text(drawerLayer, "基础形象", left, top + gap, half, titleHeight, 29,
                 T.InkPrimary, TextAlignmentOptions.Left, true);
-            ui.Text(drawerLayer, count, left + half, top + gap, half, titleHeight, 20,
+            ui.Text(drawerLayer, count, left + half - (onOpenBlindBox != null ? 148f : 0f), top + gap, half, titleHeight, 20,
                 T.InkSecondary, TextAlignmentOptions.Right);
+            if (onOpenBlindBox != null)
+            {
+                var jump = Node(drawerLayer, "BtnJumpBlindBox", right - 138f, top + gap + 4f, 138f, 36f).gameObject.AddComponent<Image>();
+                jump.color = new Color(0.16f, 0.56f, 0.96f, 0.94f);
+                ui.Text(jump.transform, "潮流盲盒 →", 0, 0, 138f, 36f, 18, Color.white, TextAlignmentOptions.Center, true);
+                Click(jump, () => { Close(); onOpenBlindBox(); });
+            }
 
             var filter = ui.Art(drawerLayer, spFilterBar, bar.x, bar.y, bar.width, bar.height, false, "FilterBar");
             ui.Text(filter.transform, suitMode ? suit?.Name ?? "暂无套装" : clothFilter.Name,

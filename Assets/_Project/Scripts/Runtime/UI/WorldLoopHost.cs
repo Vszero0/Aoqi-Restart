@@ -47,6 +47,10 @@ namespace Aoqi.Runtime.UI
         AxiuGetPanelController axiuGetPanel;
         LittleStrongMinigameController littleStrongPanel;
         XiuErTestPanelController xiuErTestPanel;
+        DiamondTaskPanelController diamondTaskPanel;
+        CosmeticBlindBoxPanelController cosmeticBlindBoxPanel;
+        GameObject diamondTaskDot, blindBoxDot;
+        PaperdollAssetStore paperdollStore;
         FiveKingChainConfig chain;
         PrologueDirector prologueDirector;
         CollectionAssetStore store;
@@ -62,6 +66,8 @@ namespace Aoqi.Runtime.UI
             || (axiuGetPanel != null && axiuGetPanel.IsOpen)
             || (littleStrongPanel != null && littleStrongPanel.IsOpen)
             || (xiuErTestPanel != null && xiuErTestPanel.IsOpen)
+            || (diamondTaskPanel != null && diamondTaskPanel.IsOpen)
+            || (cosmeticBlindBoxPanel != null && cosmeticBlindBoxPanel.IsOpen)
             || (prologueDirector != null && prologueDirector.HasBlockingOverlay);
         public bool SuppressSceneNameBroadcast => DictionaryOpen ||
             (prologueDirector != null && prologueDirector.SuppressSceneNameBroadcast);
@@ -161,17 +167,28 @@ namespace Aoqi.Runtime.UI
             axiuGetPanel.OnGoToBusixing += () => TryNavigateToMap("xingshenjiejindi");
             xiuErTestPanel.OnSwitchToAxiuGet += () => OpenBossChallenge("axiuget");
             flow.OnSaveUpdated += HandleExternalSaveUpdated;
-            BuildHud(stageRoot, cache);
+            diamondTaskPanel = stageRoot.gameObject.AddComponent<DiamondTaskPanelController>();
+            diamondTaskPanel.Bind(stageRoot, cache, cnFont, flow, HandleDiamondTaskNavigate, RefreshActivityHudBadges);
+            diamondTaskPanel.OnClosed += () => { RefreshActivityHudBadges(); hud.RefreshMovementLock(); };
+
             var dock = stageRoot.Find("OfficialControlBar/CB_btn_usercard") as RectTransform;
             if (dock && playerCtrl && playerCtrl.Catalog != null)
             {
                 var actions = stageRoot.gameObject.AddComponent<WorldActionPopupController>();
                 actions.Bind(stageRoot, dock, playerCtrl, cnFont);
+                paperdollStore = actions.Ui?.Store;
                 var card = stageRoot.gameObject.AddComponent<UserCardPanelController>();
                 card.Bind(actions, playerCtrl, maps, cache, hud, colCat, questPanel.Catalog, chain);
+                card.BindActivityShortcuts(OpenDiamondTask, OpenCosmeticBlindBox);
                 dock.gameObject.AddComponent<UserCardDockMenu>().Bind(dock, cache, cnFont, actions, hud);
                 hud.BindUserCard(card, actions);
+
+                cosmeticBlindBoxPanel = stageRoot.gameObject.AddComponent<CosmeticBlindBoxPanelController>();
+                cosmeticBlindBoxPanel.Bind(stageRoot, cache, paperdollStore, playerCtrl, cnFont, flow, OpenDiamondTask, RefreshActivityHudBadges);
+                cosmeticBlindBoxPanel.OnClosed += () => { RefreshActivityHudBadges(); hud.RefreshMovementLock(); };
             }
+            BuildHud(stageRoot, cache);
+            RefreshActivityHudBadges();
 
             var route = flow.ConsumePendingReturnRoute();
             prologueDirector = stageRoot.gameObject.AddComponent<PrologueDirector>();
@@ -283,7 +300,10 @@ namespace Aoqi.Runtime.UI
             axiuGetPanel?.RefreshIfOpen();
             littleStrongPanel?.RefreshIfOpen();
             xiuErTestPanel?.RefreshIfOpen();
+            diamondTaskPanel?.RefreshIfOpen();
+            cosmeticBlindBoxPanel?.RefreshIfOpen();
             shopPanel?.Refresh();
+            RefreshActivityHudBadges();
             hud.RefreshMovementLock();
         }
 
@@ -308,6 +328,8 @@ namespace Aoqi.Runtime.UI
         public bool HandleEscape()
         {
             if (classicPopup != null && classicPopup.TryHandleEscape()) return true;
+            if (cosmeticBlindBoxPanel?.TryHandleEscape() == true) return true;
+            if (diamondTaskPanel?.TryHandleEscape() == true) return true;
             if (littleStrongPanel?.TryHandleEscape() == true) return true;
             if (axiuGetPanel?.TryHandleEscape() == true || xiuErTestPanel?.TryHandleEscape() == true) return true;
             if (kingRoadPanel != null && kingRoadPanel.TryHandleEscape()) return true;
@@ -328,6 +350,8 @@ namespace Aoqi.Runtime.UI
             littleStrongPanel?.Close();
             xiuErTestPanel?.Close();
             if (kingRoadPanel != null && kingRoadPanel.IsOpen) kingRoadPanel.Close();
+            if (diamondTaskPanel != null && diamondTaskPanel.IsOpen) diamondTaskPanel.Close();
+            if (cosmeticBlindBoxPanel != null && cosmeticBlindBoxPanel.IsOpen) cosmeticBlindBoxPanel.Close();
             if (QuestOpen) questPanel.CloseAll();
             if (shopPanel != null && shopPanel.IsOpen) shopPanel.Close();
             if (DictionaryOpen) dictPanel.Close();
@@ -340,6 +364,45 @@ namespace Aoqi.Runtime.UI
         {
             kingRoadPanel.Open();
             hud.RefreshMovementLock();
+        }
+
+        public void OpenDiamondTask()
+        {
+            cosmeticBlindBoxPanel?.Close();
+            diamondTaskPanel?.Open();
+            hud.RefreshMovementLock();
+        }
+
+        public void OpenCosmeticBlindBox()
+        {
+            diamondTaskPanel?.Close();
+            cosmeticBlindBoxPanel?.Open();
+            hud.RefreshMovementLock();
+        }
+
+        void HandleDiamondTaskNavigate(string action)
+        {
+            switch (action)
+            {
+                case "kingroad": OpenKingRoad(); break;
+                case "wild": OpenWildCapture(); break;
+                case "littlestrong":
+                    TryNavigateToMap("xingshenjiejindi");
+                    littleStrongPanel?.Open();
+                    hud.RefreshMovementLock();
+                    break;
+                case "blindbox": OpenCosmeticBlindBox(); break;
+            }
+        }
+
+        void RefreshActivityHudBadges()
+        {
+            var save = flow?.ActiveSave;
+            if (diamondTaskDot != null)
+                diamondTaskDot.SetActive(save != null && DailyDiamondTaskService.CountClaimable(save) > 0);
+            if (blindBoxDot != null)
+                blindBoxDot.SetActive(save != null && paperdollStore?.Catalog != null
+                    && CosmeticBlindBoxService.CanFreeDrawToday(save, paperdollStore.Catalog));
         }
 
         public void OpenItemShop()
@@ -421,6 +484,7 @@ namespace Aoqi.Runtime.UI
             // kingroad_icon.swf, symbol 18 frame 1 at 2x. Trim transparent margins only.
             const string roadPath = "ui/world_hud/kingroad_icon.png";
             var icon = cache.LoadExternalSprite(roadPath, new Rect(10, 6, 106, 94));
+            float nextRightX = storyX - gap;
             if (icon == null)
             {
                 Debug.LogWarning($"Missing King Road HUD sprite: {roadPath}", this);
@@ -429,8 +493,9 @@ namespace Aoqi.Runtime.UI
             {
                 // Match the visible artwork height, keeping the label and emblem proportional.
                 float roadWidth = entryHeight * icon.rect.width / icon.rect.height;
+                nextRightX -= roadWidth;
                 var road = CollectionAssetStore.Node(stage, "KingRoadEntry",
-                    storyX - gap - roadWidth, entryTop, roadWidth, entryHeight);
+                    nextRightX, entryTop, roadWidth, entryHeight);
                 if (overlay != null) road.SetSiblingIndex(overlay.GetSiblingIndex());
                 var roadFace = road.gameObject.AddComponent<Image>();
                 roadFace.sprite = icon;
@@ -441,6 +506,16 @@ namespace Aoqi.Runtime.UI
                 roadButton.onClick.AddListener(OpenKingRoad);
                 OfficialUiHoverManager.AttachJuicyButton(roadButton, 1.12f, .97f, 2f, null,
                     centerPivot: true, brightOnHover: true, preserveAspect: true);
+                nextRightX -= gap;
+            }
+
+            // Classic yellow-text top-HUD entries placed left of KingRoad: [潮流盲盒] [钻石任务] [王者之路] [主线任务]
+            (nextRightX, diamondTaskDot) = MountTopHudEntry(stage, overlay, cache, "DiamondTaskEntry",
+                "ui/world_hud/diamond_task_icon.png", "钻石任务", nextRightX, entryTop, entryHeight, gap, OpenDiamondTask);
+            if (cosmeticBlindBoxPanel != null)
+            {
+                (nextRightX, blindBoxDot) = MountTopHudEntry(stage, overlay, cache, "CosmeticBlindBoxEntry",
+                    "ui/world_hud/cosmetic_blindbox_icon.png", "潮流盲盒", nextRightX, entryTop, entryHeight, gap, OpenCosmeticBlindBox);
             }
 
             var pet = stage.Find("OfficialControlBar/CB_btn_pet") as RectTransform;
@@ -591,6 +666,54 @@ namespace Aoqi.Runtime.UI
             var trigger = area.gameObject.AddComponent<WorldHoverSignTrigger>();
             trigger.Configure(art.label, art.icon, width, offset, filter);
             return trigger;
+        }
+
+        (float nextRightX, GameObject redDot) MountTopHudEntry(RectTransform stage, Transform overlay,
+            PetAssetCache cache, string goName, string spriteRelPath, string fallbackLabel,
+            float rightX, int entryTop, int entryHeight, int gap, Action onClick)
+        {
+            var sp = cache.LoadExternalSprite(spriteRelPath);
+            float w = sp != null ? entryHeight * sp.rect.width / Mathf.Max(1f, sp.rect.height) : entryHeight;
+            float leftX = rightX - w;
+            var node = CollectionAssetStore.Node(stage, goName, leftX, entryTop, w, entryHeight);
+            if (overlay != null) node.SetSiblingIndex(overlay.GetSiblingIndex());
+            var face = node.gameObject.AddComponent<Image>();
+            face.sprite = sp != null ? sp : creamPillSprite;
+            face.preserveAspect = sp != null;
+            if (sp == null)
+            {
+                face.type = Image.Type.Sliced;
+                var lbl = CollectionAssetStore.Node(node, "Title", 0, 0, w, entryHeight).gameObject.AddComponent<TextMeshProUGUI>();
+                lbl.font = cnFont;
+                lbl.text = fallbackLabel;
+                lbl.fontSize = 22;
+                lbl.color = Color.black;
+                lbl.alignment = TextAlignmentOptions.Center;
+                lbl.raycastTarget = false;
+            }
+            var btn = node.gameObject.AddComponent<Button>();
+            btn.targetGraphic = face;
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+            btn.onClick.AddListener(() => onClick?.Invoke());
+            OfficialUiHoverManager.AttachJuicyButton(btn, 1.12f, .97f, 2f, null,
+                centerPivot: true, brightOnHover: true, preserveAspect: sp != null);
+
+            // Crisp top-right red notification badge ("!")
+            var dotRt = CollectionAssetStore.Node(node, "RedDot", w - 28f, 4f, 24f, 24f);
+            var dotImg = dotRt.gameObject.AddComponent<Image>();
+            dotImg.color = new Color(0.96f, 0.20f, 0.16f, 1f);
+            dotImg.raycastTarget = false;
+            var bang = CollectionAssetStore.Node(dotRt, "Bang", 0, 0, 24f, 24f).gameObject.AddComponent<TextMeshProUGUI>();
+            bang.font = cnFont;
+            bang.text = "!";
+            bang.fontSize = 17;
+            bang.fontStyle = FontStyles.Bold;
+            bang.color = Color.white;
+            bang.alignment = TextAlignmentOptions.Center;
+            bang.raycastTarget = false;
+            dotRt.gameObject.SetActive(false);
+
+            return (leftX - gap, dotRt.gameObject);
         }
     }
 }

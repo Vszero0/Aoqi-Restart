@@ -344,6 +344,7 @@ namespace Aoqi.Data
                     _ => ("万众瞩目", 10800)
                 };
                 if (!deferPickup) PickupWildPet(save, res, resolvePetMaxHp);
+                DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.Capture);
                 res.PityShardsAfter = save.GetItemCount(PityShardItemId(encounter.UnitId));
                 res.Message = deferPickup ? $"捕捉成功！请拾取{encounter.Name}（Lv.{level}）"
                     : $"捕捉成功！获得 {encounter.Name}（Lv.{level}）";

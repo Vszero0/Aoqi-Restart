@@ -245,6 +245,8 @@ namespace Aoqi.Runtime.UI
         void Enter()
         {
             milestoneTooltip?.Hide();
+            if (Save != null && DailyDiamondTaskService.RecordEvent(Save, DailyTaskKind.Minigame))
+                flow.SaveActive();
             var game = Modal("game_bg");
             arena = Full(game, "Actors");
             hero = CreateActor("littlestrong", Center, 648, 1, 2f);

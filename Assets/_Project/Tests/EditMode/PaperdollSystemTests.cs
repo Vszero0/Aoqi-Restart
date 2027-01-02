@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -596,6 +597,184 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual(0f, WorldDepthSort.StageYToWorldY(560f), 0.001f);
             Assert.AreEqual(5.6f, WorldDepthSort.StageYToWorldY(0f), 0.001f);
             Assert.AreEqual(-5.6f, WorldDepthSort.StageYToWorldY(1120f), 0.001f);
+        }
+
+        [Test]
+        public void DailyDiamondTaskTracksGameplayGrantsDiamondsAndResetsAtMidnightAndMonday()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "小奥奇");
+            var wednesday = new DateTime(2027, 1, 6, 14, 0, 0);
+            var data = DailyDiamondTaskService.EnsureCurrentPeriod(save, wednesday);
+
+            // Auto-login is immediately claimable
+            Assert.AreEqual(1, DailyDiamondTaskService.GetProgress(data, "daily_login"));
+            Assert.AreEqual(1, DailyDiamondTaskService.CountClaimable(save, wednesday));
+
+            long startDia = save.GetCurrency(CurrencyIds.Diamond);
+            var loginRes = DailyDiamondTaskService.ClaimTask(save, "daily_login", wednesday);
+            Assert.IsTrue(loginRes.Success);
+            Assert.AreEqual(20, data.DailyActivePoints);
+            Assert.AreEqual(20, data.WeeklyActivePoints);
+            Assert.AreEqual(startDia + 10, save.GetCurrency(CurrencyIds.Diamond));
+            Assert.IsFalse(DailyDiamondTaskService.ClaimTask(save, "daily_login", wednesday).Success);
+
+            // Record real gameplay tasks (battle victory + KingRoad challenge + capture + minigame + style)
+            DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.BattleWin, 1, wednesday);
+            DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.Challenge, 1, wednesday);
+            DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.Capture, 1, wednesday);
+            DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.Minigame, 1, wednesday);
+            DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.StyleOrBlindBox, 1, wednesday);
+
+            foreach (var t in DailyDiamondTaskService.Tasks)
+            {
+                if (t.Id == "daily_login") continue;
+                Assert.IsTrue(DailyDiamondTaskService.ClaimTask(save, t.Id, wednesday).Success, t.Id);
+            }
+            Assert.AreEqual(130, data.DailyActivePoints);
+            Assert.AreEqual(130, data.WeeklyActivePoints);
+
+            // Claim all 4 daily chests (20+30+40+50 = 140 diamonds)
+            long beforeChests = save.GetCurrency(CurrencyIds.Diamond);
+            for (int m = 0; m < DailyDiamondTaskService.DailyMilestones.Length; m++)
+                Assert.IsTrue(DailyDiamondTaskService.ClaimDailyMilestone(save, m, wednesday).Success, $"m={m}");
+            Assert.AreEqual(beforeChests + 140, save.GetCurrency(CurrencyIds.Diamond));
+            Assert.IsFalse(DailyDiamondTaskService.ClaimDailyMilestone(save, 0, wednesday).Success);
+
+            // Weekly chest requires 350 weekly active points
+            Assert.IsFalse(DailyDiamondTaskService.ClaimWeeklyChest(save, wednesday).Success);
+            data.WeeklyActivePoints = 350;
+            var wkRes = DailyDiamondTaskService.ClaimWeeklyChest(save, wednesday);
+            Assert.IsTrue(wkRes.Success);
+            Assert.AreEqual(200, wkRes.DiamondsGranted);
+
+            // Next day (Thursday 00:05): daily resets cleanly while weekly persists!
+            var thursday = new DateTime(2027, 1, 7, 0, 5, 0);
+            DailyDiamondTaskService.EnsureCurrentPeriod(save, thursday);
+            Assert.AreEqual(0, save.DailyDiamondTask.DailyActivePoints);
+            Assert.AreEqual(0, save.DailyDiamondTask.ClaimedDailyMilestones.Count);
+            Assert.AreEqual(350, save.DailyDiamondTask.WeeklyActivePoints);
+            Assert.IsTrue(save.DailyDiamondTask.ClaimedWeeklyChest);
+
+            // Next week Monday 00:01: weekly resets too!
+            var nextMonday = new DateTime(2027, 1, 11, 0, 1, 0);
+            DailyDiamondTaskService.EnsureCurrentPeriod(save, nextMonday);
+            Assert.AreEqual(0, save.DailyDiamondTask.WeeklyActivePoints);
+            Assert.IsFalse(save.DailyDiamondTask.ClaimedWeeklyChest);
+        }
+
+        [Test]
+        public void CosmeticBlindBoxGeneratesFiniteNoDuplicatePoolSupportsFreeDrawLockCarryAndDrawAll()
+        {
+            const string catFile = "ExternalData/packs/base/paperdoll/paperdoll_catalog.json";
+            var realCatalog = File.Exists(catFile) ? PaperdollCatalogReader.Parse(File.ReadAllText(catFile)) : catalog;
+            if (realCatalog.Items.Count < 30) return;
+
+            var day1 = new DateTime(2027, 1, 6, 12, 0, 0);
+            var day2 = new DateTime(2027, 1, 7, 0, 2, 0);
+
+            var saveA = PlayerSaveProfile.CreateNew(1, "小奥奇A");
+            saveA.CreatedUtc = "2027-01-01 10:00";
+            var saveB = PlayerSaveProfile.CreateNew(2, "小奥奇B");
+            saveB.CreatedUtc = "2027-01-02 10:00";
+
+            var poolA = CosmeticBlindBoxService.EnsureDailyPool(saveA, realCatalog, day1);
+            var poolB = CosmeticBlindBoxService.EnsureDailyPool(saveB, realCatalog, day1);
+
+            Assert.AreEqual(12, poolA.PoolEntries.Count);
+            Assert.AreEqual(1, poolA.PoolEntries.Count(e => e.Kind == BlindBoxRewardKind.Suit));
+            Assert.AreEqual(1, poolA.PoolEntries.Count(e => e.Kind == BlindBoxRewardKind.QiqiForm));
+            Assert.AreEqual(12, poolA.PoolEntries.Select(e => e.EntryKey).Distinct().Count());
+            Assert.AreEqual(12, poolA.PoolEntries.Select(e => e.BoxIndex).Distinct().Count());
+
+            // Strict suit isolation: no SingleItem slot belongs to any Suit in catalog!
+            var allSuitItems = new HashSet<int>(realCatalog.Suits.SelectMany(s => s.ItemIds));
+            foreach (var e in poolA.PoolEntries.Where(x => x.Kind == BlindBoxRewardKind.SingleItem))
+                Assert.IsFalse(allSuitItems.Contains(e.TargetId), $"SingleItem {e.TargetId} should not splinter a Suit!");
+
+            // Reloading the same day keeps identical pool; different save slot gets independent pool
+            var keysA1 = poolA.PoolEntries.Select(e => e.EntryKey).ToList();
+            var reloadedA = PlayerSaveProfile.FromJson(saveA.ToJson());
+            var keysA2 = CosmeticBlindBoxService.EnsureDailyPool(reloadedA, realCatalog, day1).PoolEntries.Select(e => e.EntryKey).ToList();
+            CollectionAssert.AreEqual(keysA1, keysA2);
+            CollectionAssert.AreNotEqual(keysA1, poolB.PoolEntries.Select(e => e.EntryKey).ToList());
+
+            // Lock the Legendary Suit to carry over to Day 2
+            var suitEntry = poolA.PoolEntries.First(e => e.Kind == BlindBoxRewardKind.Suit);
+            Assert.IsTrue(CosmeticBlindBoxService.TryToggleLock(saveA, realCatalog, suitEntry.EntryKey, out bool locked, out _, day1));
+            Assert.IsTrue(locked);
+
+            // First draw is FREE (0 diamonds), even with 0 diamonds in wallet!
+            var nonSuit = poolA.PoolEntries.First(e => e.Kind == BlindBoxRewardKind.SingleItem);
+            Assert.IsTrue(CosmeticBlindBoxService.TryOpenBox(saveA, realCatalog, nonSuit.BoxIndex, out var freeOut, out _, day1));
+            Assert.IsTrue(freeOut.WasFree);
+            Assert.AreEqual(0, freeOut.DiamondCost);
+            Assert.IsTrue(saveA.Paperdoll.UnlockedClothIds.Contains(nonSuit.TargetId));
+            Assert.IsTrue(CosmeticBlindBoxService.TryEquipOutcome(saveA, realCatalog, freeOut.Entry));
+
+            // Second draw fails when diamonds < 40, succeeds once funded
+            var nextBox = poolA.PoolEntries.First(e => !e.Opened && e.EntryKey != suitEntry.EntryKey);
+            Assert.IsFalse(CosmeticBlindBoxService.TryOpenBox(saveA, realCatalog, nextBox.BoxIndex, out _, out string err, day1));
+            Assert.IsTrue(err.Contains("钻石任务"));
+            saveA.AddCurrency(CurrencyIds.Diamond, 40);
+            Assert.IsTrue(CosmeticBlindBoxService.TryOpenBox(saveA, realCatalog, nextBox.BoxIndex, out var paidOut, out _, day1));
+            Assert.AreEqual(40, paidOut.DiamondCost);
+
+            // Advance to Day 2 (00:02): locked suit MUST carry into Day 2 pool and lock resets!
+            var poolDay2 = CosmeticBlindBoxService.EnsureDailyPool(saveA, realCatalog, day2);
+            Assert.IsFalse(poolDay2.FreeDrawUsed);
+            Assert.IsTrue(string.IsNullOrEmpty(poolDay2.LockedEntryKey));
+            Assert.IsTrue(poolDay2.PoolEntries.Any(e => e.EntryKey == suitEntry.EntryKey));
+
+            // Draw All Remaining clears the entire pool in one go with exact cost math!
+            int expectedAllCost = CosmeticBlindBoxService.DrawAllCost(poolDay2);
+            Assert.AreEqual((poolDay2.PoolEntries.Count - 1) * CosmeticBlindBoxService.DrawCostDiamonds, expectedAllCost);
+            saveA.AddCurrency(CurrencyIds.Diamond, expectedAllCost);
+            Assert.IsTrue(CosmeticBlindBoxService.TryOpenAllRemaining(saveA, realCatalog, out var allOuts, out int spent, out _, day2));
+            Assert.AreEqual(expectedAllCost, spent);
+            Assert.AreEqual(poolDay2.PoolEntries.Count, allOuts.Count);
+            Assert.AreEqual(0, CosmeticBlindBoxService.RemainingUnopenedCount(poolDay2));
+            Assert.IsTrue(CosmeticBlindBoxService.IsOwned(saveA, realCatalog, suitEntry.Kind, suitEntry.TargetId));
+        }
+
+        [Test]
+        public void InstalledDiamondTaskAndBlindBoxAssetsAndShadersExist()
+        {
+            const string basePack = "ExternalData/packs/base/";
+            if (!Directory.Exists(basePack + "ui/diamond_task")) return;
+
+            string[] required =
+            {
+                "ui/world_hud/diamond_task_icon.png",
+                "ui/world_hud/cosmetic_blindbox_icon.png",
+                "ui/diamond_task/panel_bg.png",
+                "ui/diamond_task/btn_close.png",
+                "ui/diamond_task/btn_claim.png",
+                "ui/diamond_task/stamp_claimed.png",
+                "ui/diamond_task/milestone_node.png",
+                "ui/diamond_task/diamond_icon.png",
+                "ui/diamond_task/weekly_chest.png",
+                "ui/diamond_task/task_card_bg.png",
+                "ui/diamond_task/task_state_1.png",
+                "ui/diamond_task/task_state_2.png",
+                "ui/diamond_task/openbox_bg.png",
+                "ui/diamond_task/btn_openbox.png",
+                "ui/diamond_task/layout.json",
+                "ui/cosmetic_blindbox/panel_bg.png",
+                "ui/cosmetic_blindbox/btn_close.png",
+                "ui/cosmetic_blindbox/btn_open.png",
+                "ui/cosmetic_blindbox/badge_free.png",
+                "ui/cosmetic_blindbox/box_closed.png",
+                "ui/cosmetic_blindbox/box_selected.png",
+                "ui/cosmetic_blindbox/box_opened.png",
+                "ui/cosmetic_blindbox/bonus_slot_bg.png",
+                "ui/cosmetic_blindbox/bonus_sign_1.png",
+                "ui/cosmetic_blindbox/layout.json",
+            };
+            foreach (string rel in required)
+                Assert.IsTrue(File.Exists(basePack + rel), rel);
+
+            Assert.IsTrue(File.Exists("Assets/_Project/Resources/Shaders/UIHolographicFoil.shader"));
+            Assert.IsTrue(File.Exists("Assets/_Project/Resources/Shaders/UIRadiantBurst.shader"));
         }
     }
 }

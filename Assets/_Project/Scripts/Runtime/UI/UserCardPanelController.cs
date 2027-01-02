@@ -56,6 +56,13 @@ namespace Aoqi.Runtime.UI
         WorldMapController maps;
         GameFlowManager flow;
         PetAssetCache cache;
+        Action onOpenDiamondTask, onOpenBlindBox;
+
+        internal void BindActivityShortcuts(Action openDiamondTask, Action openBlindBox)
+        {
+            onOpenDiamondTask = openDiamondTask;
+            onOpenBlindBox = openBlindBox;
+        }
 
         PlayerSaveProfile Save => flow.ActiveSave;
         PaperdollSaveData Data => Save.Paperdoll;
@@ -197,7 +204,11 @@ namespace Aoqi.Runtime.UI
             {
                 var dAdd = Node(currency, "DiamondAddHit", L.DiamondAddBtn[0], L.DiamondAddBtn[1], L.DiamondAddBtn[2], L.DiamondAddBtn[3]).gameObject.AddComponent<Image>();
                 dAdd.color = Color.clear;
-                Click(dAdd, () => popup.Notify("可通过图鉴收集、成就里程碑与五王挑战获得钻石。"));
+                Click(dAdd, () =>
+                {
+                    if (onOpenDiamondTask != null) { Close(); onOpenDiamondTask(); }
+                    else popup.Notify("可通过【钻石任务】日常活跃度宝箱稳定获得钻石！");
+                });
             }
 
             var np = L.NameplateRect;
