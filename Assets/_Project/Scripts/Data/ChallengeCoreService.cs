@@ -66,7 +66,6 @@ namespace Aoqi.Data
         public static LittleStrongWinReward RecordLittleStrongWin(PlayerSaveProfile save, CultivationV1Catalog v1Data,
             PetProgressionConfig progCfg, CultivationConfigs cultCfg)
         {
-            DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.Minigame);
             var reward = new LittleStrongWinReward { NewWinCount = GetLittleStrongWinCount(save) };
             if (reward.NewWinCount >= 5)
             {

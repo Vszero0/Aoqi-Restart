@@ -85,6 +85,7 @@ namespace Aoqi.Runtime.UI
         internal bool IsTacticsOpen => tacticsPanel != null && tacticsPanel.IsOpen;
         internal event Action OnTacticsClosed;
         internal event Action OnRewardModalClosed;
+        internal CurrencyEffects Currency { get; set; }
 
         public void Configure(
             WorldMapController mapCtrl,
@@ -501,7 +502,8 @@ namespace Aoqi.Runtime.UI
 
         internal void ShowRewardModal(RewardGrantResult result)
         {
-            if (result != null && !result.AlreadyClaimed && result.Granted.Count > 0 && rewardModal != null)
+            if (result != null && !result.AlreadyClaimed && result.Granted.Count > 0 &&
+                Currency?.TryShowMoney(result, HandleRewardModalClosed) != true && rewardModal != null)
                 rewardModal.Show(result);
             RefreshMovementLock();
         }
@@ -898,7 +900,7 @@ namespace Aoqi.Runtime.UI
         internal void RefreshMovementLock()
         {
             if (playerController == null) return;
-            bool blocked = (worldLoopHost != null && worldLoopHost.HasAnyOpenOverlay)
+            bool blocked = (worldLoopHost != null && (worldLoopHost.HasAnyOpenOverlay || worldLoopHost.IsSwimmingActive))
                         || (userCardPanel && userCardPanel.IsOpen)
                         || (displaySettingsModal != null && displaySettingsModal.IsOpen)
                         || (preBattlePrepModal != null && preBattlePrepModal.IsOpen)

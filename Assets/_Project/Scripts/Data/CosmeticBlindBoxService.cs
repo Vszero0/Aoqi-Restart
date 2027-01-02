@@ -346,7 +346,6 @@ namespace Aoqi.Data
             if (isFree) data.FreeDrawUsed = true;
 
             outcome = UnlockAndMarkOpened(save, catalog, data, target, cost, isFree);
-            DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.StyleOrBlindBox, 1, now);
             return true;
         }
 
@@ -395,7 +394,6 @@ namespace Aoqi.Data
             // Sort outcomes so highest rarity lands with maximum impact in the reveal carousel
             outcomes = outcomes.OrderByDescending(o => o.Entry.Role == BlindBoxRole.Grand)
                 .ThenByDescending(o => (int)o.Entry.Rarity).ThenBy(o => o.Entry.BoxIndex).ToList();
-            DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.StyleOrBlindBox, 1, nowOverride);
             return true;
         }
 

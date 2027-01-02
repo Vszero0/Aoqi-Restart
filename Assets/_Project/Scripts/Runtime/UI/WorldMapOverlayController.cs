@@ -85,6 +85,7 @@ namespace Aoqi.Runtime.UI
             { "formationcenter", "formationcenter" },
             { "academy", "academy" },
             { "windbellcrossing", "windbellcrossing" },
+            { "goldenbeach", "goldenbeach" },
         };
 
         sealed class MiniMapSceneDef

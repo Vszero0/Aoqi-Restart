@@ -13,12 +13,14 @@ namespace Aoqi.Runtime.Quest
         readonly WorldQuestNpcCatalog catalog;
         readonly QuestPanelController panel;
         readonly Action onInteractionOpened;
+        readonly Action saveProgress;
         readonly Action<int, RectTransform> bindSign;
         readonly List<(RectTransform rect, Vector2 origin)> markers = new();
 
         public WorldQuestNpcLayer(RectTransform stageRoot, WorldQuestNpcCatalog catalog,
-            QuestPanelController panel, Action onInteractionOpened, Action<int, RectTransform> bindSign)
+            QuestPanelController panel, Action onInteractionOpened, Action<int, RectTransform> bindSign, Action saveProgress)
         {
+            this.saveProgress = saveProgress;
             this.catalog = catalog;
             this.bindSign = bindSign;
             this.panel = panel;
@@ -48,6 +50,9 @@ namespace Aoqi.Runtime.Quest
                     int id = state.HasQuest ? state.QuestId : LatestCompleted(npc, save);
                     if (id > 0) panel.InteractWithWorldNpc(id, mapId, npc.NpcId);
                     else panel.GreetWorldNpc(npc.NpcId == 21 ? "龙迪" : npc.Name);
+                    if (permanent && DailyDiamondTaskService.RecordEvent(save,
+                        npc.NpcId == 7 ? DailyTaskKind.TalkDing : DailyTaskKind.TalkDragon))
+                        saveProgress?.Invoke();
                     onInteractionOpened?.Invoke();
                 });
             }

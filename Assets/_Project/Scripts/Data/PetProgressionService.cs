@@ -148,6 +148,7 @@ namespace Aoqi.Data
             int maxHp = cultivation == null ? ComputeMaxHp(cfg, catalog, pet.UnitId, pet.Level)
                 : PetStatCalculator.Compute(save, pet, catalog, cfg, cultivation).FinalStats[(int)Stat.Hp];
             PetStatCalculator.UpdateHp(pet, maxHp);
+            if (pet.Level > level) DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.LevelUp);
             return new PetExpChange
             {
                 InstanceId = pet.InstanceId, BeforeUnitId = before, AfterUnitId = pet.UnitId,

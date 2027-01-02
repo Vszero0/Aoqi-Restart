@@ -415,6 +415,20 @@
         { "targetMapId": "windbellcrossing", "label": "风铃路口", "x": 4.8, "y": -0.4, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": -6.0, "targetSpawnY": -2.2 }
       ]
     },
+    {
+      "id": "goldenbeach",
+      "name": "黄金海岸",
+      "region": "宝石群岛",
+      "category": "city_sub",
+      "parentMapId": "area_islands",
+      "unlocked": true,
+      "bgAsset": "maps/fx/goldenbeach/plate.png",
+      "obsAsset": "maps/goldenbeach_obs.png",
+      "bgmAsset": "audio/bgm/bgm_stonehill.mp3",
+      "description": "阳光明媚的经典海滨浴场，换上泳衣带上跟随精灵畅游大海，每 6 秒即可收获经验升级。",
+      "spawnX": 3.4,
+      "spawnY": -3.5
+    },
     { "id": "area_destinystreet", "name": "命运长街", "region": "命运长街", "category": "island", "unlocked": false, "description": "命运长街片区（已拉取官方区域地图资源，子场景即将接入）。" },
     { "id": "area_galaxy", "name": "星神系", "region": "星神系", "category": "island", "unlocked": false, "description": "星神系片区（已拉取官方区域子图，子场景即将接入）。" },
     { "id": "area_icefirecity", "name": "冰火迷城", "region": "冰火迷城", "category": "island", "unlocked": false, "description": "冰火迷城片区（龙炎试炼区，已拉取官方区域子图）。" },
@@ -429,7 +443,7 @@
     { "id": "area_spiritsworld", "name": "万灵世界", "region": "万灵世界", "category": "island", "unlocked": false, "description": "万灵世界片区（已拉取官方区域子图）。" },
     { "id": "area_yixingzhijie", "name": "异形之界", "region": "异形之界", "category": "island", "unlocked": false, "description": "异形之界片区，后续开放。" },
     { "id": "area_skyend", "name": "天际尽头", "region": "天际尽头", "category": "island", "unlocked": false, "description": "天际尽头片区（已拉取官方区域子图）。" },
-    { "id": "area_islands", "name": "宝石群岛", "region": "宝石群岛", "category": "island", "unlocked": false, "description": "宝石群岛片区（宝石山所在区域，已拉取官方区域子图）。" },
+    { "id": "area_islands", "name": "宝石群岛", "region": "宝石群岛", "category": "island", "unlocked": true, "description": "宝石群岛片区（黄金海岸已开放，可携带跟随精灵畅游大海升级）。" },
     { "id": "area_valley", "name": "百慕大峡谷", "region": "百慕大峡谷", "category": "island", "unlocked": false, "description": "百慕大峡谷片区（已拉取官方区域子图）。" },
     { "id": "area_wonderfield", "name": "奇迹领域", "region": "奇迹领域", "category": "island", "unlocked": false, "description": "奇迹领域片区（已拉取官方区域子图）。" },
     { "id": "area_atlantis", "name": "亚特兰蒂斯", "region": "亚特兰蒂斯", "category": "island", "unlocked": false, "description": "亚特兰蒂斯片区（已拉取官方区域子图）。" },

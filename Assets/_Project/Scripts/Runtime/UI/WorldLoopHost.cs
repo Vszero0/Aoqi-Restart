@@ -31,11 +31,13 @@ namespace Aoqi.Runtime.UI
         QuestPanelController questPanel;
         WorldQuestNpcCatalog npcCatalog;
         WorldQuestNpcLayer npcLayer;
+        CurrencyEffects currency;
+        DateTime taskDay;
         readonly Dictionary<string, (Sprite label, Sprite icon)> signs = new();
         PetAssetCache signCache;
         RectTransform hospital;
         RectTransform itemshop;
-        RectTransform wuwangLayer, axiuTowerLayer, xingTreeLayer;
+        RectTransform wuwangLayer, axiuTowerLayer, xingTreeLayer, goldenBeachLayer;
         OfficialClassicPopupController classicPopup;
         float mapEnteredAt;
         bool questWasOpen;
@@ -49,6 +51,7 @@ namespace Aoqi.Runtime.UI
         XiuErTestPanelController xiuErTestPanel;
         DiamondTaskPanelController diamondTaskPanel;
         CosmeticBlindBoxPanelController cosmeticBlindBoxPanel;
+        GoldenBeachSwimmingController swimmingController;
         OfficialHudWaveBadge diamondTaskBadge, blindBoxBadge, mainQuestBadge;
         PaperdollAssetStore paperdollStore;
         FiveKingChainConfig chain;
@@ -58,6 +61,7 @@ namespace Aoqi.Runtime.UI
 
         public bool QuestOpen => questPanel != null && questPanel.HasActiveOverlay;
         public bool DictionaryOpen => dictPanel != null && dictPanel.IsOpen;
+        public bool IsSwimmingActive => swimmingController != null && swimmingController.IsSwimming;
         public bool HasAnyOpenOverlay => QuestOpen || DictionaryOpen
             || (classicPopup != null && classicPopup.IsOpen)
             || (wildPanel != null && wildPanel.IsOpen) || (challengePanel != null && challengePanel.IsOpen)
@@ -68,6 +72,7 @@ namespace Aoqi.Runtime.UI
             || (xiuErTestPanel != null && xiuErTestPanel.IsOpen)
             || (diamondTaskPanel != null && diamondTaskPanel.IsOpen)
             || (cosmeticBlindBoxPanel != null && cosmeticBlindBoxPanel.IsOpen)
+            || (swimmingController != null && swimmingController.IsOpen)
             || (prologueDirector != null && prologueDirector.HasBlockingOverlay);
         public bool SuppressSceneNameBroadcast => DictionaryOpen ||
             (prologueDirector != null && prologueDirector.SuppressSceneNameBroadcast);
@@ -113,7 +118,7 @@ namespace Aoqi.Runtime.UI
             if (cache == null) cache = hud.gameObject.AddComponent<PetAssetCache>();
             signCache = cache;
             mapEnteredAt = Time.unscaledTime;
-            npcLayer = new WorldQuestNpcLayer(stageRoot, npcCatalog, questPanel, hud.RefreshMovementLock, BindNpcSign);
+            npcLayer = new WorldQuestNpcLayer(stageRoot, npcCatalog, questPanel, hud.RefreshMovementLock, BindNpcSign, flow.SaveActive);
             RefreshWorldNpcs();
 
             var colCat = CollectionService.ParseCatalog(Read(collectionCatalogJson, "pet-collection-catalog.json"));
@@ -166,10 +171,13 @@ namespace Aoqi.Runtime.UI
             axiuGetPanel.OnSwitchToXiuErTest += () => OpenBossChallenge("xiuertest");
             axiuGetPanel.OnGoToBusixing += () => TryNavigateToMap("xingshenjiejindi");
             xiuErTestPanel.OnSwitchToAxiuGet += () => OpenBossChallenge("axiuget");
+            currency = stageRoot.gameObject.AddComponent<CurrencyEffects>();
+            currency.Bind(stageRoot, cache, cnFont, save);
+            hud.Currency = currency;
             flow.OnSaveUpdated += HandleExternalSaveUpdated;
             diamondTaskPanel = stageRoot.gameObject.AddComponent<DiamondTaskPanelController>();
             var diamonds = new DiamondUi(cache, cnFont);
-            diamondTaskPanel.Bind(stageRoot, cache, cnFont, flow, HandleDiamondTaskNavigate, RefreshActivityHudBadges, diamonds);
+            diamondTaskPanel.Bind(stageRoot, cache, cnFont, flow, HandleDiamondTaskNavigate, RefreshActivityHudBadges, diamonds, currency, hud.ShowRewardModal);
             diamondTaskPanel.OnClosed += () => { RefreshActivityHudBadges(); hud.RefreshMovementLock(); };
 
             var dock = stageRoot.Find("OfficialControlBar/CB_btn_usercard") as RectTransform;
@@ -190,7 +198,11 @@ namespace Aoqi.Runtime.UI
                     OpenDiamondTask, RefreshActivityHudBadges, diamonds, draws => hud.ShowBlindBoxReceipt(paperdollStore, draws));
                 cosmeticBlindBoxPanel.OnClosed += () => { RefreshActivityHudBadges(); hud.RefreshMovementLock(); };
             }
+            swimmingController = stageRoot.gameObject.AddComponent<GoldenBeachSwimmingController>();
+            swimmingController.Bind(stageRoot, cache, paperdollStore, cnFont, hud, flow, classicPopup);
             BuildHud(stageRoot, cache);
+            swimmingController.OnMapChanged(CurrentMapId);
+            UpdateTaskDay();
             RefreshActivityHudBadges();
 
             var route = flow.ConsumePendingReturnRoute();
@@ -243,8 +255,10 @@ namespace Aoqi.Runtime.UI
             wuwangLayer.gameObject.SetActive(map.Id == "wuwangsquare");
             axiuTowerLayer.gameObject.SetActive(map.Id == "axiutower");
             xingTreeLayer.gameObject.SetActive(map.Id == "xingshenjiejindi");
+            if (goldenBeachLayer != null) goldenBeachLayer.gameObject.SetActive(map.Id == "goldenbeach");
             hospital.gameObject.SetActive(map.Id == "pet_hospital");
             if (itemshop != null) itemshop.gameObject.SetActive(map.Id == "itemshop");
+            swimmingController?.OnMapChanged(map.Id);
             OnMapEntered?.Invoke(map.Id);
         }
 
@@ -295,6 +309,7 @@ namespace Aoqi.Runtime.UI
 
         void HandleExternalSaveUpdated(PlayerSaveProfile save)
         {
+            currency?.Observe(save);
             questPanel.UpdateSave(save);
             RefreshWorldNpcs();
             dictPanel.UpdateSave(save);
@@ -305,13 +320,33 @@ namespace Aoqi.Runtime.UI
             xiuErTestPanel?.RefreshIfOpen();
             diamondTaskPanel?.RefreshIfOpen();
             cosmeticBlindBoxPanel?.RefreshIfOpen();
+            swimmingController?.RefreshIfSaveUpdated();
             shopPanel?.Refresh();
             RefreshActivityHudBadges();
             hud.RefreshMovementLock();
         }
 
+        void UpdateTaskDay()
+        {
+            var save = flow?.ActiveSave;
+            if (save == null || questPanel == null) return;
+            taskDay = DateTime.Today;
+            var data = save.DailyDiamondTask ??= new();
+            data.Quests = questPanel.Catalog;
+            data.Cultivation = flow.CultivationV1;
+            data.SwimmingAvailable = swimmingController != null && maps?.Catalog?.FindById("goldenbeach")?.Unlocked == true;
+            bool changed = data.LastResetDate != DailyDiamondTaskService.LocalDateKey(taskDay) ||
+                data.TodayIds.Count != DailyDiamondTaskService.BoardSize;
+            DailyDiamondTaskService.EnsureCurrentPeriod(save);
+            int credit = data.MakeupDiamonds;
+            data.MakeupDiamonds = 0;
+            if (changed || credit > 0) flow.SaveActive();
+            if (credit > 0) currency.Play(CurrencyIds.Diamond, credit, reason: "每日任务奖励补发");
+        }
+
         void Update()
         {
+            if (taskDay != DateTime.Today) UpdateTaskDay();
             npcLayer?.Tick();
             // Standalone NPC dialogue can finish without closing the task panel.
             bool open = QuestOpen;
@@ -331,6 +366,7 @@ namespace Aoqi.Runtime.UI
         public bool HandleEscape()
         {
             if (classicPopup != null && classicPopup.TryHandleEscape()) return true;
+            if (swimmingController?.TryHandleEscape() == true) return true;
             if (cosmeticBlindBoxPanel?.TryHandleEscape() == true) return true;
             if (diamondTaskPanel?.TryHandleEscape() == true) return true;
             if (littleStrongPanel?.TryHandleEscape() == true) return true;
@@ -349,6 +385,7 @@ namespace Aoqi.Runtime.UI
         {
             if (!HasAnyOpenOverlay) return false;
             classicPopup?.Close();
+            swimmingController?.CloseAll();
             axiuGetPanel?.Close();
             littleStrongPanel?.Close();
             xiuErTestPanel?.Close();
@@ -385,16 +422,22 @@ namespace Aoqi.Runtime.UI
 
         void HandleDiamondTaskNavigate(string action)
         {
+            if (action.StartsWith("map:", StringComparison.Ordinal))
+            {
+                TryNavigateToMap(action.Substring(4));
+                return;
+            }
             switch (action)
             {
-                case "kingroad": OpenKingRoad(); break;
+                case "card": hud.OpenUserCard(); break;
+                case "bag": hud.OpenPetBag(); break;
+                case "quest": OpenQuest(); break;
                 case "wild": OpenWildCapture(); break;
                 case "littlestrong":
                     TryNavigateToMap("xingshenjiejindi");
                     littleStrongPanel?.Open();
                     hud.RefreshMovementLock();
                     break;
-                case "blindbox": OpenCosmeticBlindBox(); break;
             }
         }
 
@@ -556,6 +599,12 @@ namespace Aoqi.Runtime.UI
             xingTreeLayer.SetAsFirstSibling();
             xingTreeLayer.gameObject.SetActive(CurrentMapId == "xingshenjiejindi");
             Hotspot(xingTreeLayer, "littlestrong", 380, 110, 680, 410, 380, 408, littleStrongPanel.Open);
+
+            goldenBeachLayer = CollectionAssetStore.Node(stage, "GoldenBeachHotspots", 0, 0, 1920, 1120);
+            goldenBeachLayer.SetAsFirstSibling();
+            goldenBeachLayer.gameObject.SetActive(CurrentMapId == "goldenbeach");
+            Hotspot(goldenBeachLayer, "swim_bathhouse", 238, 162, 730, 710, 360, 145, () => swimmingController?.OpenBathHouse());
+            Hotspot(goldenBeachLayer, "swim_notice", 1008, 620, 1274, 820, 1016, 520, () => swimmingController?.OpenNoticeBoard());
 
             hospital = CollectionAssetStore.Node(stage, "HospitalHotspots", 0, 0, 1920, 1120);
             hospital.SetAsFirstSibling();

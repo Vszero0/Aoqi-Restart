@@ -225,6 +225,7 @@ namespace Aoqi.Data
             p.EquippedStarGodIds = slots;
             if (id != p.UnitId) p.PotentialSuspended = !data.Pets[id].SuitPotentials.Contains(p.BoundPotentialId);
             p.UnitId = id;
+            if (level > p.Level) DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.LevelUp);
             p.Level = level;
             if (!evolveOnly) p.Exp = total - overflow;
             SetHp(p,hp);

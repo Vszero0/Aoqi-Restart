@@ -264,12 +264,36 @@ namespace Aoqi.Data
     }
 
     [Serializable]
+    public sealed class SwimmingPoolSaveData
+    {
+        [JsonProperty("remainingSeconds")] public int RemainingSeconds { get; set; } = 900;
+        [JsonProperty("doubleExpActive")] public bool DoubleExpActive { get; set; }
+        [JsonProperty("selectedClothId")] public int SelectedClothId { get; set; }
+        [JsonProperty("totalSwimSeconds")] public int TotalSwimSeconds { get; set; }
+        [JsonProperty("completedSessions")] public int CompletedSessions { get; set; }
+
+        public void Normalize(int gender)
+        {
+            if (RemainingSeconds <= 0 || RemainingSeconds > 900)
+            {
+                RemainingSeconds = 900;
+                DoubleExpActive = false;
+            }
+            if (SelectedClothId != 1 && SelectedClothId != 2)
+                SelectedClothId = gender == 1 ? 2 : 1;
+            if (TotalSwimSeconds < 0) TotalSwimSeconds = 0;
+            if (CompletedSessions < 0) CompletedSessions = 0;
+        }
+    }
+
+    [Serializable]
     public sealed class PlayerSaveProfile
     {
         [JsonProperty("paperdoll")] public PaperdollSaveData Paperdoll { get; set; } = new();
         [JsonProperty("adventure")] public AdventureRecord Adventure { get; set; } = new();
         [JsonProperty("dailyDiamondTask")] public DailyDiamondTaskSaveData DailyDiamondTask { get; set; } = new();
         [JsonProperty("cosmeticBlindBox")] public CosmeticBlindBoxSaveData CosmeticBlindBox { get; set; } = new();
+        [JsonProperty("swimmingPool")] public SwimmingPoolSaveData SwimmingPool { get; set; } = new();
         public const int CurrentSchema = 2;
         public const int BagHealCostPerPetGold = 100;
 
@@ -484,6 +508,8 @@ namespace Aoqi.Data
             DailyDiamondTask.Normalize();
             CosmeticBlindBox ??= new CosmeticBlindBoxSaveData();
             CosmeticBlindBox.Normalize();
+            SwimmingPool ??= new SwimmingPoolSaveData();
+            SwimmingPool.Normalize(Gender);
             MainQuest ??= new MainQuestProgress();
             MainQuest.StoryBookmarks ??= new();
             MainQuest.CompletedQuestIds ??= new List<string>();
@@ -1260,16 +1286,7 @@ namespace Aoqi.Data
             if (countsForAdventure)
             {
                 Adventure.RecordWin();
-                DailyDiamondTaskService.RecordEvent(this, DailyTaskKind.BattleWin);
-                if (!string.IsNullOrWhiteSpace(challengeId) &&
-                    (challengeId.StartsWith("kingroad", StringComparison.OrdinalIgnoreCase)
-                     || challengeId.IndexOf("axiu", StringComparison.OrdinalIgnoreCase) >= 0
-                     || challengeId.IndexOf("xiuer", StringComparison.OrdinalIgnoreCase) >= 0
-                     || challengeId.IndexOf("fiveking", StringComparison.OrdinalIgnoreCase) >= 0
-                     || challengeId.IndexOf("boss", StringComparison.OrdinalIgnoreCase) >= 0))
-                {
-                    DailyDiamondTaskService.RecordEvent(this, DailyTaskKind.Challenge);
-                }
+                DailyDiamondTaskService.RecordEvent(this, DailyTaskKind.Battle);
             }
             MarkChallengeCleared(challengeId);
         }

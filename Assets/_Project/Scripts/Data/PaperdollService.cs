@@ -53,7 +53,7 @@ namespace Aoqi.Data
                 data.EquippedClothIds.Add(clothId);
             }
             if (!HasFlyingGear(save, catalog)) save.Paperdoll.IsFlying = false;
-            DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.StyleOrBlindBox);
+            DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.Style);
             return true;
         }
 
@@ -75,7 +75,7 @@ namespace Aoqi.Data
             data.EquippedClothIds.RemoveAll(old => ids.Any(id => Conflicts(catalog, id, old, skin)));
             data.EquippedClothIds.AddRange(ids);
             if (!HasFlyingGear(save, catalog)) data.IsFlying = false;
-            DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.StyleOrBlindBox);
+            DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.Style);
             return true;
         }
 
@@ -153,6 +153,8 @@ namespace Aoqi.Data
             reason = "尚未解锁该坐骑。";
             if (mountSkinId != 0 && (!data.UnlockedMountSkinIds.Contains(mountSkinId) ||
                 !catalog.V1Mounts.Exists(m => m.SkinId == mountSkinId))) return false;
+            if (mountSkinId > 0 && data.ActiveMountSkinId != mountSkinId)
+                DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.Mount);
             data.ActiveMountSkinId = mountSkinId;
             if (mountSkinId != 0) data.IsFlying = false;
             reason = "";
@@ -164,6 +166,8 @@ namespace Aoqi.Data
             var data = save.Paperdoll;
             if (id != 0 && (!data.UnlockedQiqiIds.Contains(id) || !catalog.QiqiForms.Exists(q => q.Id == id)))
                 return false;
+            if (id > 0 && data.ActiveQiqiId != id)
+                DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.Qiqi);
             data.QiqiInitialized = true;
             data.QiqiFollowing = id != 0;
             if (id != 0) data.ActiveQiqiId = id;
@@ -178,6 +182,8 @@ namespace Aoqi.Data
             if (pet == null || pet.StorageZone == PetStorageZone.Released) return false;
             var data = save.Paperdoll;
             data.FollowPetInstanceId = data.FollowPetInstanceId == petInstanceId ? "" : petInstanceId;
+            if (!string.IsNullOrEmpty(data.FollowPetInstanceId))
+                DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.Follow);
             reason = "";
             return true;
         }

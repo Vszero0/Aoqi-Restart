@@ -10,7 +10,7 @@ using static Aoqi.Runtime.Collection.CollectionAssetStore;
 namespace Aoqi.Runtime.UI
 {
     /// <summary>Flash sst_main stage, illustrated DiamondTaskItem cards and OpenBoxPanel.</summary>
-    public sealed class DiamondTaskPanelController : MonoBehaviour
+    public sealed partial class DiamondTaskPanelController : MonoBehaviour
     {
         const string AssetPrefix = "ui/diamond_task/";
         const float RowStep = 158f, ViewHeight = 782f, TrackBottom = 922f;
@@ -21,7 +21,10 @@ namespace Aoqi.Runtime.UI
 
         RectTransform root, coreLayer, openBoxModal;
         ScrollRect scroll;
-        Button up, down;
+        Button up, down, collectAll;
+        TMP_Text weeklyLabel;
+        CurrencyEffects currency;
+        Action<RewardGrantResult> receipt;
         Image progressFill;
         TMP_Text claimedCount, toastText, openBoxBodyText;
         Image[] todayDigits, weekDigits;
@@ -42,8 +45,10 @@ namespace Aoqi.Runtime.UI
         sealed class TaskRow
         {
             public DailyTaskDef Def;
-            public Image Card;
-            public TMP_Text Progress;
+            public Image Card, Scene;
+            public TMP_Text Progress, Description, Title;
+            public GameObject Replace, Points;
+            public TMP_Text Capped;
             public GameObject Go, Claim, Done;
         }
 
@@ -51,13 +56,14 @@ namespace Aoqi.Runtime.UI
         {
             public int Index, Required, Amount;
             public bool Weekly;
+            public Image Icon;
             public GameObject Locked, Ready, Stamp;
 
             public int Points(DailyDiamondTaskSaveData data) =>
-                Weekly ? data.WeeklyActivePoints : data.DailyActivePoints;
+                Weekly ? (data.PendingWeeks.Count > 0 ? Required : data.WeeklyActivePoints) : data.DailyActivePoints;
 
             public bool Claimed(DailyDiamondTaskSaveData data) =>
-                Weekly ? data.ClaimedWeeklyChest : data.ClaimedDailyMilestones.Contains(Index);
+                Weekly ? data.PendingWeeks.Count == 0 && data.ClaimedWeeklyChest : data.ClaimedDailyMilestones.Contains(Index);
         }
 
         public bool IsOpen => root != null && root.gameObject.activeSelf;
@@ -65,8 +71,11 @@ namespace Aoqi.Runtime.UI
         PlayerSaveProfile Save => flow?.ActiveSave;
 
         internal void Bind(RectTransform stageRoot, PetAssetCache assets, TMP_FontAsset font,
-            GameFlowManager gameFlow, Action<string> navigateAction, Action changedCallback, DiamondUi diamonds)
+            GameFlowManager gameFlow, Action<string> navigateAction, Action changedCallback, DiamondUi diamonds,
+            CurrencyEffects effects, Action<RewardGrantResult> showReceipt)
         {
+            currency = effects;
+            receipt = showReceipt;
             cache = assets;
             cnFont = font;
             flow = gameFlow;
@@ -95,7 +104,11 @@ namespace Aoqi.Runtime.UI
             BuildList();
             BuildRewards();
             wallet = diamonds.CreateWallet(coreLayer, 183, 126);
+            var collect = Art(coreLayer, "ClaimAll", cache.LoadExternalSprite("quest/ui_extra/btn_blue_hex.png"), 474, 128, 194, 65);
+            Label(collect.transform, "一键领取", 0, 0, 194, 65, 31, Color.white, Blue);
+            collectAll = Clickable(collect, ClaimAll);
             BuildOpenBox(close);
+            BuildReveal();
             var toast = diamonds.Plate(coreLayer, 100, 26, 400, 65);
             toastText = Label(toast, "", 16, 0, 368, 65, 28, Color.white);
             toastText.transform.parent.gameObject.SetActive(false);
@@ -111,7 +124,7 @@ namespace Aoqi.Runtime.UI
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 52f;
             scroll.viewport = view;
-            float height = Mathf.Max(ViewHeight, DailyDiamondTaskService.Tasks.Length * RowStep - 8);
+            float height = Mathf.Max(ViewHeight, DailyDiamondTaskService.BoardSize * RowStep - 8);
             scroll.content = Node(view, "Content", 0, 0, 806, height);
 
             card = Load("task_card_bg");
@@ -120,50 +133,49 @@ namespace Aoqi.Runtime.UI
             var go = Load("task_state_1");
             var claim = Load("classic/task_claim");
             var done = Load("task_state_2");
-            foreach (var def in DailyDiamondTaskService.Tasks)
+            var replace = cache.LoadExternalSprite("quest/ui_extra/btn_blue_hex.png");
+            for (int i = 0; i < DailyDiamondTaskService.BoardSize; i++)
             {
-                var bg = Art(scroll.content, def.Id, card, 0, rows.Count * RowStep, 806, 152);
+                var bg = Art(scroll.content, "Task" + i, card, 0, rows.Count * RowStep, 806, 152);
                 var rt = bg.rectTransform;
-                var scene = Art(rt, "Scene", Load("classic/" + def.Id), 0, 1, 300, 150);
-                // Keep the blind-box shortcut on the outfit illustration even after claiming.
-                if (def.Kind == DailyTaskKind.StyleOrBlindBox)
-                    Clickable(scene, () => Navigate(def.GoAction), false);
-
-                string description = def.Kind switch
+                var row = new TaskRow
                 {
-                    DailyTaskKind.Login => "登录奥奇世界",
-                    DailyTaskKind.BattleWin => "赢得1场正式战斗",
-                    DailyTaskKind.Capture => "捕捉1只野生精灵",
-                    DailyTaskKind.Minigame => "参与小不试炼1次",
-                    DailyTaskKind.Challenge => "通关王者之路或五王试炼",
-                    DailyTaskKind.StyleOrBlindBox => "换装或开潮流盲盒1次",
-                    _ => def.Description
+                    Card = bg,
+                    Scene = Art(rt, "Scene", Load("classic/daily_login"), 0, 1, 300, 150),
+                    Title = Label(rt, "", 5, 95, 284, 52, 32, new Color32(255, 222, 80, 255), new Color32(75, 34, 10, 255)),
+                    Description = Label(rt, "", 304, 20, 282, 68, 27, Color.white, new Color32(16, 33, 68, 255)),
+                    Progress = Label(rt, "", 583, 12, 76, 72, 23, Color.white, new Color32(20, 38, 94, 255))
                 };
-                Label(rt, description, 305, 19, 273, 72, 28, Color.white, new Color32(16, 33, 68, 255));
-                var count = Label(rt, "", 573, 19, 74, 72, 23, Color.white, new Color32(20, 38, 94, 255));
-                Number(rt, orange, 329, 99, 74, 35, def.ActivePoints);
-                Art(rt, "ActiveLabel", points, 404, 99, 130, 34);
-                if (def.DirectDiamonds > 0)
-                {
-                    Art(rt, "Diamond", diamond, 561, 88, 54, 54);
-                    Label(rt, $"×{def.DirectDiamonds}", 607, 94, 60, 45, 26, Yellow, Blue);
-                }
+                row.Scene.fillMethod = Image.FillMethod.Vertical;
+                row.Scene.fillOrigin = (int)Image.OriginVertical.Top;
+                row.Title.fontStyle = FontStyles.Bold;
+                row.Description.fontSizeMin = 19;
+                var swap = Art(rt, "Replace", replace, 4, 6, 97, 48);
+                Label(swap.transform, "换一项", 0, 0, 97, 48, 21, Color.white, Blue);
+                Clickable(swap, () => Replace(row.Def.Id));
+                row.Replace = swap.gameObject;
 
+                var pointsGroup = Node(rt, "Points", 0, 0, 806, 152);
+                row.Points = pointsGroup.gameObject;
+                Number(pointsGroup, orange, 329, 99, 74, 35, DailyDiamondTaskService.TaskPoints);
+                Art(pointsGroup, "ActiveLabel", points, 404, 99, 130, 34);
+                row.Capped = Label(rt, "今日活跃已满", 306, 96, 243, 43, 25, Yellow, Blue);
+                Art(rt, "Diamond", diamond, 561, 88, 54, 54);
+                Label(rt, $"×{DailyDiamondTaskService.TaskDiamonds}", 607, 94, 60, 45, 26, Yellow, Blue);
                 var goImage = Art(rt, "Go", go, 678, 18, 115, 115);
                 var claimImage = Art(rt, "Claim", claim, 678, 18, 115, 115);
-                Clickable(goImage, () => Navigate(def.GoAction));
-                Clickable(claimImage, () => ClaimTask(def.Id));
-                rows.Add(new TaskRow
-                {
-                    Def = def, Card = bg, Progress = count,
-                    Go = goImage.gameObject, Claim = claimImage.gameObject,
-                    Done = Art(rt, "Done", done, 670, 19, 130, 111, true).gameObject
-                });
+                Clickable(goImage, () => Navigate(row.Def.GoAction));
+                Clickable(claimImage, () => ClaimTask(row.Def.Id));
+                row.Go = goImage.gameObject;
+                row.Claim = claimImage.gameObject;
+                row.Done = Art(rt, "Done", done, 670, 19, 130, 111, true).gameObject;
+                rows.Add(row);
             }
 
             up = ScrollButton("up", 527, 1);
             down = ScrollButton("down", 658, -1);
             scroll.onValueChanged.AddListener(_ => UpdateArrows());
+            Label(coreLayer, "每日免费换一项", 305, 196, 390, 32, 22, Blue);
             Label(coreLayer, "已领", 1011, 584, 105, 32, 23, Blue);
             claimedCount = Label(coreLayer, "", 1011, 615, 105, 34, 26, Blue);
         }
@@ -218,16 +230,18 @@ namespace Aoqi.Runtime.UI
                 float y = slot.Weekly ? 320 : DailyCenters[slot.Index];
                 if (slot.Weekly)
                 {
-                    Art(coreLayer, "WeeklyChest", Load("weekly_chest"), 1207, 256, 132, 117, true);
-                    Label(coreLayer, "每周宝箱", 1164, 358, 217, 36, 26, Color.white, Blue);
+                    Clickable(Art(coreLayer, "WeeklyChest", Load("weekly_chest"), 1207, 256, 132, 117, true),
+                        () => ShowChest(slot));
+                    weeklyLabel = Label(coreLayer, "每周宝箱", 1164, 358, 217, 36, 26, Color.white, Blue);
                 }
                 else
                 {
                     Art(coreLayer, "Node", node, 1248, y - 42, 85, 85);
                     Number(coreLayer, orange, 1247, y - 17, 86, 34, slot.Required);
                 }
-                Art(coreLayer, "Diamond", diamond, 1367, y - 56, 97, 97);
-                Label(coreLayer, $"×{slot.Amount}", 1450, y - 26, 94, 55, slot.Weekly ? 32 : 35, Yellow);
+                slot.Icon = Art(coreLayer, "Diamond", diamond, 1367, y - 56, 97, 97);
+                Clickable(slot.Icon, () => ShowChest(slot), false);
+                Label(coreLayer, slot.Weekly ? $"×{slot.Amount}+" : $"×{slot.Amount}", 1450, y - 26, 94, 55, slot.Weekly ? 32 : 35, Yellow);
                 var grey = Art(coreLayer, "Locked", locked, 1574, y - 52, 63, 105);
                 var glow = Art(coreLayer, "Ready", ready, 1564, y - 62, 83, 125);
                 Clickable(grey, () => ShowChest(slot), false);
@@ -249,7 +263,7 @@ namespace Aoqi.Runtime.UI
             openBoxModal = Node(coreLayer, "OpenBoxModal", 0, 0, 1920, 1120);
             openBoxModal.gameObject.AddComponent<Image>().color = new Color(0.02f, 0.05f, 0.12f, 0.68f);
             Art(openBoxModal, "OpenBoxBg", Load("openbox_bg"), 384, 314, 1152, 526);
-            openBoxBodyText = Label(openBoxModal, "", 660, 660, 600, 35, 25, Color.white, Blue);
+            openBoxBodyText = Label(openBoxModal, "", 660, 660, 600, 35, 24, Color.white, Blue);
             Clickable(Art(openBoxModal, "Confirm", Load("btn_openbox"), 878, 694, 181, 96), ConfirmChest);
             Clickable(Art(openBoxModal, "Cancel", close, 1284, 330, 62, 62), HideChest);
             HideChest();
@@ -278,6 +292,7 @@ namespace Aoqi.Runtime.UI
         public void Close()
         {
             if (!IsOpen) return;
+            if (opening != null) { FinishReveal(); return; }
             HideChest();
             root.gameObject.SetActive(false);
             OnClosed?.Invoke();
@@ -297,7 +312,9 @@ namespace Aoqi.Runtime.UI
 
         void Update()
         {
-            if (!IsOpen || Save == null || RefreshIfDayChanged()) return;
+            if (!IsOpen || Save == null) return;
+            if (opening != null) { if (reveal.gameObject.activeSelf) TickReveal(); return; }
+            if (RefreshIfDayChanged()) return;
             if (toastTimer > 0 && (toastTimer -= Time.unscaledDeltaTime) <= 0)
                 toastText.transform.parent.gameObject.SetActive(false);
         }
@@ -312,14 +329,15 @@ namespace Aoqi.Runtime.UI
         public bool TryHandleEscape()
         {
             if (!IsOpen) return false;
-            if (openBoxModal.gameObject.activeSelf) HideChest();
+            if (opening != null) FinishReveal();
+            else if (openBoxModal.gameObject.activeSelf) HideChest();
             else Close();
             return true;
         }
 
         public void RefreshIfOpen()
         {
-            if (IsOpen && !RefreshIfDayChanged()) Refresh();
+            if (IsOpen && opening == null && !RefreshIfDayChanged()) Refresh();
         }
 
         public void Refresh()
@@ -327,8 +345,31 @@ namespace Aoqi.Runtime.UI
             if (root == null || Save == null) return;
             var now = DateTime.Now;
             displayedDay = now.Date;
-            wallet.Set(Save.GetCurrency(CurrencyIds.Diamond));
             var data = DailyDiamondTaskService.EnsureCurrentPeriod(Save, now);
+            wallet.Set(Save.GetCurrency(CurrencyIds.Diamond));
+            weeklyLabel.text = data.PendingWeeks.Count == 0 ? "每周宝箱" : $"往期宝箱 ×{data.PendingWeeks.Count}";
+            collectAll.interactable = DailyDiamondTaskService.DailyClaimable(data) > 0;
+            collectAll.image.color = collectAll.interactable ? Color.white : new Color(.62f, .65f, .72f);
+            int index = 0;
+            foreach (var def in DailyDiamondTaskService.Today(data))
+            {
+                var row = rows[index++];
+                if (row.Def == def) continue;
+                row.Def = def;
+                row.Title.text = def.Title;
+                row.Description.text = def.Description;
+                string art = def.Kind switch
+                {
+                    DailyTaskKind.Battle => "daily_battle_win",
+                    DailyTaskKind.TalkDing or DailyTaskKind.TalkDragon => "daily_chat",
+                    _ => def.Id
+                };
+                var scene = Load($"classic/{art}_art");
+                // Legacy packs include the old title in the lower third of the image.
+                row.Scene.type = scene != null ? Image.Type.Simple : Image.Type.Filled;
+                row.Scene.fillAmount = scene != null ? 1f : .635f;
+                row.Scene.sprite = scene ?? Load($"classic/{art}") ?? Load("classic/daily_login");
+            }
             SetDigits(todayDigits, aqua, data.DailyActivePoints);
             SetDigits(weekDigits, orange, data.WeeklyActivePoints);
             progressFill.fillAmount = FillAt(data.DailyActivePoints);
@@ -336,6 +377,7 @@ namespace Aoqi.Runtime.UI
             {
                 bool claimed = slot.Claimed(data);
                 bool ready = slot.Points(data) >= slot.Required;
+                slot.Icon.color = ready && !claimed ? Color.white : new Color(.6f, .67f, .8f);
                 slot.Stamp.SetActive(claimed);
                 slot.Ready.SetActive(!claimed && ready);
                 slot.Locked.SetActive(!claimed && !ready);
@@ -354,6 +396,11 @@ namespace Aoqi.Runtime.UI
                     if (claimed) claimedTasks++;
                     row.Card.rectTransform.anchoredPosition = new Vector2(0, 1 - position++ * RowStep);
                     row.Card.sprite = complete && !claimed ? goldCard : card;
+                    row.Replace.SetActive(!complete && !claimed && !data.Replaced &&
+                        def.Kind != DailyTaskKind.Login && def.Kind != DailyTaskKind.Battle);
+                    bool capped = !claimed && data.DailyActivePoints >= DailyDiamondTaskService.MaxDailyActiveCap;
+                    row.Points.SetActive(!capped);
+                    row.Capped.gameObject.SetActive(capped);
                     row.Go.SetActive(!complete && !claimed);
                     row.Claim.SetActive(complete && !claimed);
                     row.Done.SetActive(claimed);
@@ -383,6 +430,22 @@ namespace Aoqi.Runtime.UI
             return 1f;
         }
 
+        void Replace(string id)
+        {
+            if (Save == null || RefreshIfDayChanged()) return;
+            if (!DailyDiamondTaskService.TryReplace(Save, id)) { ShowToast("暂无可更换的任务"); return; }
+            flow.SaveActive();
+            Refresh();
+            ShowToast("已更换，明日可再换一次");
+        }
+
+        void ClaimAll()
+        {
+            if (Save == null || RefreshIfDayChanged()) return;
+            FinishClaim(DailyDiamondTaskService.ClaimAll(Save), new Vector2(570, -162));
+            ScrollToTop();
+        }
+
         void ClaimTask(string id)
         {
             if (Save == null || RefreshIfDayChanged()) return;
@@ -403,8 +466,14 @@ namespace Aoqi.Runtime.UI
                 ShowToast($"{period}还差 {missing} 点活跃值可领钻石 ×{slot.Amount}");
                 return;
             }
+            if (!slot.Weekly)
+            {
+                FinishClaim(DailyDiamondTaskService.ClaimDailyMilestone(Save, slot.Index),
+                    new Vector2(1415, -DailyCenters[slot.Index]));
+                return;
+            }
             pendingChest = slot;
-            openBoxBodyText.text = $"{period}活跃值达到 {slot.Required} 点，领取钻石 ×{slot.Amount}";
+            openBoxBodyText.text = $"{slot.Amount} 钻 + 幸运加赠（{string.Join("/", DailyDiamondTaskService.BonusTiers)}）+ 物资";
             openBoxModal.SetAsLastSibling();
             openBoxModal.gameObject.SetActive(true);
         }
@@ -418,29 +487,25 @@ namespace Aoqi.Runtime.UI
         void ConfirmChest()
         {
             if (Save == null || RefreshIfDayChanged() || pendingChest == null) return;
-            var slot = pendingChest;
             HideChest();
-            FinishClaim(slot.Weekly
-                ? DailyDiamondTaskService.ClaimWeeklyChest(Save)
-                : DailyDiamondTaskService.ClaimDailyMilestone(Save, slot.Index),
-                new Vector2(1415, slot.Weekly ? -320 : -DailyCenters[slot.Index]));
+            var result = DailyDiamondTaskService.ClaimWeeklyChest(Save);
+            if (!result.Success) { ShowToast(result.Message); return; }
+            opening = result;
+            flow.SaveActive();
+            StartReveal();
         }
 
         void FinishClaim(DailyTaskClaimResult result, Vector2 origin)
         {
             if (result.Success) flow.SaveActive();
             Refresh();
-            string message = result.Message;
             if (result.Success)
             {
-                message = result.ActivePointsGranted > 0 ? $"活跃值 +{result.ActivePointsGranted}" : "";
-                if (result.DiamondsGranted > 0)
-                {
-                    wallet.FlyFrom(origin);
-                    message += $"  钻石 +{result.DiamondsGranted}";
-                }
+                wallet.FlyFrom(origin);
+                currency.Play(CurrencyIds.Diamond, result.DiamondsGranted);
+                if (result.ActivePointsGranted > 0) ShowToast($"活跃值 +{result.ActivePointsGranted}");
             }
-            ShowToast(message.Trim());
+            else ShowToast(result.Message);
             onChanged?.Invoke();
         }
 
@@ -451,7 +516,7 @@ namespace Aoqi.Runtime.UI
             toastTimer = 2.5f;
         }
 
-        // Each counter is at most three digits (six tasks yield 130/day, 910/week).
+        // Each counter is at most three digits (100/day, 700/week).
         static Image[] Number(Transform parent, Sprite[] font, float x, float y, float w, float h, int value)
         {
             var holder = Node(parent, "Number", x, y, w, h);

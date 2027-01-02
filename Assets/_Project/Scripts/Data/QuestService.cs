@@ -82,7 +82,10 @@ namespace Aoqi.Data
             if (save == null || item == null) return new RewardGrantResult { AlreadyClaimed = true };
             string key = SideQuestKey(item.Id);
             if (!save.MainQuest.CompletedQuestIds.Contains(key))
+            {
                 save.MainQuest.CompletedQuestIds.Add(key);
+                DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.Quest);
+            }
             var entries = BuildSideRewardEntries();
             string flag = "side_clear_" + item.Id.ToString(CultureInfo.InvariantCulture);
             return grantRewards != null
@@ -253,7 +256,8 @@ namespace Aoqi.Data
             if (quest == null) return new RewardGrantResult { AlreadyClaimed = true };
 
             string key = QuestKey(questId);
-            save.MarkQuestCompleted(key, nextSummary: $"已完成 · {quest.Name}");
+            if (save.MarkQuestCompleted(key, nextSummary: $"已完成 · {quest.Name}"))
+                DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.Quest);
             var entries = BuildRewardEntries(quest);
             string flag = "tpv2_clear_" + questId.ToString(CultureInfo.InvariantCulture);
             return grantRewards != null

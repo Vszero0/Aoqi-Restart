@@ -507,6 +507,7 @@ namespace Aoqi.Runtime.Flow
             if (ActiveSave == null || string.IsNullOrEmpty(mapId)) return;
             if (ActiveSave.CurrentMapId == mapId) return;
             ActiveSave.CurrentMapId = mapId;
+            if (mapId == "pet_hospital") DailyDiamondTaskService.RecordEvent(ActiveSave, DailyTaskKind.Visit);
             SaveActive();
         }
 
@@ -847,6 +848,8 @@ namespace Aoqi.Runtime.Flow
                     result.ExpChanges = PetProgressionService.ApplyBattleExpAndEvolution(ActiveSave, ProgressionConfig,
                         FullUnitCatalog, request.TeamAPetInstanceIds, exp, Cultivation);
             }
+            if (result != null && !result.Victory && request?.CountsForAdventure == true && !IsPreviewBattleActive)
+                DailyDiamondTaskService.RecordEvent(ActiveSave, DailyTaskKind.Battle);
             RewardGrantResult granted = null;
             if (result?.Victory == true)
             {

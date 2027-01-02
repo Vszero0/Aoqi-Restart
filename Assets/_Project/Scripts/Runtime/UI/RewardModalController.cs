@@ -454,7 +454,12 @@ namespace Aoqi.Runtime.UI
         public void Show(RewardGrantResult result, string customTitle = "恭喜获得以下奖励！")
         {
             if (modalRoot == null || result == null) return;
-            currentResult = result;
+            // Keep the original grant/receipt order intact for the caller.
+            currentResult = new RewardGrantResult { ClaimFlagId = result.ClaimFlagId };
+            foreach (var r in result.Granted)
+                if (r.Source?.Type == RewardType.Currency) currentResult.Granted.Add(r);
+            foreach (var r in result.Granted)
+                if (r.Source?.Type != RewardType.Currency) currentResult.Granted.Add(r);
             cosmetics = null;
             bool warehouse = false;
             foreach (var reward in result.Granted)

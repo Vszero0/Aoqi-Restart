@@ -600,66 +600,184 @@ namespace Aoqi.Tests.EditMode
         }
 
         [Test]
-        public void DailyDiamondTaskTracksGameplayGrantsDiamondsAndResetsAtMidnightAndMonday()
+        public void DailyBoardPersistsAndAllowsOneUnfinishedRandomReplacement()
         {
             var save = PlayerSaveProfile.CreateNew(1, "小奥奇");
-            var wednesday = new DateTime(2027, 1, 6, 14, 0, 0);
-            var data = DailyDiamondTaskService.EnsureCurrentPeriod(save, wednesday);
+            var now = new DateTime(2027, 1, 6, 14, 0, 0);
+            var data = DailyDiamondTaskService.EnsureCurrentPeriod(save, now);
+            var board = DailyDiamondTaskService.Today(data).ToList();
+            Assert.AreEqual(6, data.TodayIds.Distinct().Count());
+            Assert.AreEqual(DailyTaskKind.Login, board[0].Kind);
+            Assert.AreEqual(DailyTaskKind.Battle, board[1].Kind);
+            Assert.AreEqual(1, DailyDiamondTaskService.CountClaimable(save, now));
+            Assert.IsFalse(DailyDiamondTaskService.TryReplace(save, board[1].Id, now));
+            DailyDiamondTaskService.RecordEvent(save, board[2].Kind, 1, now);
+            Assert.IsFalse(DailyDiamondTaskService.TryReplace(save, board[2].Id, now));
+            Assert.IsTrue(DailyDiamondTaskService.TryReplace(save, board[3].Id, now));
+            Assert.IsFalse(data.TodayIds.Contains(board[3].Id));
+            Assert.IsFalse(DailyDiamondTaskService.ClaimTask(save, board[3].Id, now).Success);
+            var loaded = PlayerSaveProfile.FromJson(save.ToJson());
+            CollectionAssert.AreEqual(data.TodayIds, DailyDiamondTaskService.EnsureCurrentPeriod(loaded, now).TodayIds);
+            Assert.IsFalse(DailyDiamondTaskService.TryReplace(loaded, board[4].Id, now));
+            Assert.IsFalse(DailyDiamondTaskService.EnsureCurrentPeriod(loaded, now.AddDays(1)).Replaced);
+        }
 
-            // Auto-login is immediately claimable
-            Assert.AreEqual(1, DailyDiamondTaskService.GetProgress(data, "daily_login"));
-            Assert.AreEqual(1, DailyDiamondTaskService.CountClaimable(save, wednesday));
+        [Test]
+        public void DailyClaimsIncludeNewTiersButNeverConsumeWeeklyChest()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "小奥奇");
+            var now = new DateTime(2027, 1, 6);
+            var data = DailyDiamondTaskService.EnsureCurrentPeriod(save, now);
+            data.WeeklyActivePoints = 200;
+            long before = save.GetCurrency(CurrencyIds.Diamond);
+            var board = DailyDiamondTaskService.Today(data).ToList();
+            foreach (var t in board.Take(5))
+                DailyDiamondTaskService.RecordEvent(save, t.Kind, 1, now);
+            Assert.AreEqual(120, DailyDiamondTaskService.ClaimAll(save, now).DiamondsGranted);
+            Assert.IsFalse(DailyDiamondTaskService.ClaimAll(save, now).Success);
+            Assert.IsFalse(DailyDiamondTaskService.ClaimDailyMilestone(save, 3, now).Success);
+            Assert.IsFalse(DailyDiamondTaskService.ClaimTask(save, board[0].Id, now).Success);
+            DailyDiamondTaskService.RecordEvent(save, board[5].Kind, 1, now);
+            var extra = DailyDiamondTaskService.ClaimTask(save, board[5].Id, now);
+            Assert.AreEqual(0, extra.ActivePointsGranted);
+            Assert.AreEqual(10, extra.DiamondsGranted);
+            Assert.AreEqual(before + 130, save.GetCurrency(CurrencyIds.Diamond));
+            Assert.AreEqual(100, data.DailyActivePoints);
+            Assert.AreEqual(300, data.WeeklyActivePoints);
+            Assert.AreEqual(1, DailyDiamondTaskService.CountClaimable(save, now));
+            Assert.IsFalse(data.ClaimedWeeklyChest);
+        }
 
-            long startDia = save.GetCurrency(CurrencyIds.Diamond);
-            var loginRes = DailyDiamondTaskService.ClaimTask(save, "daily_login", wednesday);
-            Assert.IsTrue(loginRes.Success);
-            Assert.AreEqual(20, data.DailyActivePoints);
-            Assert.AreEqual(20, data.WeeklyActivePoints);
-            Assert.AreEqual(startDia + 10, save.GetCurrency(CurrencyIds.Diamond));
-            Assert.IsFalse(DailyDiamondTaskService.ClaimTask(save, "daily_login", wednesday).Success);
+        [Test]
+        public void SundayMakeupUnlocksStoredChestWithoutInventingOfflineDays()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "小奥奇");
+            var sunday = new DateTime(2027, 1, 10, 23, 59, 59);
+            var data = DailyDiamondTaskService.EnsureCurrentPeriod(save, sunday);
+            data.WeeklyActivePoints = 260;
+            DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.Battle, 1, sunday);
+            Assert.IsFalse(DailyDiamondTaskService.ClaimWeeklyChest(save, sunday).Success);
+            var later = sunday.AddDays(15);
+            long before = save.GetCurrency(CurrencyIds.Diamond);
+            DailyDiamondTaskService.EnsureCurrentPeriod(save, later);
+            Assert.AreEqual(40, data.MakeupDiamonds);
+            Assert.AreEqual(before + 40, save.GetCurrency(CurrencyIds.Diamond));
+            Assert.AreEqual(0, data.WeeklyActivePoints);
+            Assert.AreEqual(0, data.DailyActivePoints);
+            Assert.AreEqual(1, data.PendingWeeks.Count);
+            Assert.AreEqual(2, DailyDiamondTaskService.CountClaimable(save, later));
+            var loaded = PlayerSaveProfile.FromJson(save.ToJson());
+            var prize = DailyDiamondTaskService.ClaimWeeklyChest(loaded, later);
+            Assert.IsTrue(prize.Success);
+            Assert.AreEqual(before + 40 + prize.DiamondsGranted, loaded.GetCurrency(CurrencyIds.Diamond));
+            Assert.AreEqual(DailyDiamondTaskService.ClaimWeeklyChest(save, later).Bonus, prize.Bonus);
+            Assert.IsFalse(loaded.DailyDiamondTask.ClaimedWeeklyChest);
+            Assert.IsFalse(DailyDiamondTaskService.ClaimWeeklyChest(PlayerSaveProfile.FromJson(loaded.ToJson()), later).Success);
+        }
 
-            // Record real gameplay tasks (battle victory + KingRoad challenge + capture + minigame + style)
-            DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.BattleWin, 1, wednesday);
-            DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.Challenge, 1, wednesday);
-            DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.Capture, 1, wednesday);
-            DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.Minigame, 1, wednesday);
-            DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.StyleOrBlindBox, 1, wednesday);
+        [Test]
+        public void LegacyDailyBoardSettlesEarnedRewardsOnceOnUpgrade()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "旧档");
+            var now = new DateTime(2027, 1, 7, 12, 0, 0);
+            var data = save.DailyDiamondTask;
+            data.LastResetDate = DailyDiamondTaskService.LocalDateKey(now);
+            data.LastWeekKey = DailyDiamondTaskService.LocalWeekKey(now);
+            data.ClaimedTaskIds.Add("daily_login");
+            data.DailyActivePoints = data.WeeklyActivePoints = 20;
+            data.TaskProgress["daily_login"] = data.TaskProgress["daily_battle_win"] = 1;
+            long before = save.GetCurrency(CurrencyIds.Diamond);
+            DailyDiamondTaskService.EnsureCurrentPeriod(save, now);
+            Assert.AreEqual(before + 30, save.GetCurrency(CurrencyIds.Diamond));
+            Assert.AreEqual(45, data.WeeklyActivePoints);
+            Assert.IsFalse(DailyDiamondTaskService.ClaimTask(save, "daily_battle", now).Success);
+            Assert.IsFalse(DailyDiamondTaskService.ClaimDailyMilestone(save, 0, now).Success);
+            var loaded = PlayerSaveProfile.FromJson(save.ToJson());
+            DailyDiamondTaskService.EnsureCurrentPeriod(loaded, now);
+            Assert.AreEqual(before + 30, loaded.GetCurrency(CurrencyIds.Diamond));
+            Assert.AreEqual(10, DailyDiamondTaskService.ClaimAll(loaded, now).DiamondsGranted);
+        }
 
-            foreach (var t in DailyDiamondTaskService.Tasks)
+        [Test]
+        public void StoredWeeklyChestsAreIndependentFromCurrentWeekAndOneClick()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "探险家");
+            var now = new DateTime(2027, 1, 4);
+            for (int i = 0; i < 3; i++)
             {
-                if (t.Id == "daily_login") continue;
-                Assert.IsTrue(DailyDiamondTaskService.ClaimTask(save, t.Id, wednesday).Success, t.Id);
+                var data = DailyDiamondTaskService.EnsureCurrentPeriod(save, now.AddDays(7 * i));
+                data.WeeklyActivePoints = 300;
             }
-            Assert.AreEqual(130, data.DailyActivePoints);
-            Assert.AreEqual(130, data.WeeklyActivePoints);
+            var current = now.AddDays(14);
+            var loaded = PlayerSaveProfile.FromJson(save.ToJson());
+            Assert.AreEqual(2, loaded.DailyDiamondTask.PendingWeeks.Count);
+            Assert.AreEqual(20, DailyDiamondTaskService.ClaimAll(loaded, current).DiamondsGranted);
+            for (int count = 3; count > 0; count--)
+            {
+                Assert.AreEqual(count, DailyDiamondTaskService.CountClaimable(loaded, current));
+                Assert.IsTrue(DailyDiamondTaskService.ClaimWeeklyChest(loaded, current).Success);
+                loaded = PlayerSaveProfile.FromJson(loaded.ToJson());
+            }
+            Assert.IsTrue(loaded.DailyDiamondTask.ClaimedWeeklyChest);
+            Assert.IsFalse(DailyDiamondTaskService.ClaimWeeklyChest(loaded, current).Success);
+        }
 
-            // Claim all 4 daily chests (20+30+40+50 = 140 diamonds)
-            long beforeChests = save.GetCurrency(CurrencyIds.Diamond);
-            for (int m = 0; m < DailyDiamondTaskService.DailyMilestones.Length; m++)
-                Assert.IsTrue(DailyDiamondTaskService.ClaimDailyMilestone(save, m, wednesday).Success, $"m={m}");
-            Assert.AreEqual(beforeChests + 140, save.GetCurrency(CurrencyIds.Diamond));
-            Assert.IsFalse(DailyDiamondTaskService.ClaimDailyMilestone(save, 0, wednesday).Success);
+        [Test]
+        public void DailyPoolSkipsUnavailableSystemsAndDistributesActivities()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "冒险家");
+            save.CreatedUtc = "2027-01-01";
+            var now = new DateTime(2027, 1, 4);
+            var seen = new HashSet<DailyTaskKind>();
+            for (int i = 0; i < 30; i++)
+            {
+                var day = DailyDiamondTaskService.EnsureCurrentPeriod(save, now.AddDays(i));
+                var tasks = DailyDiamondTaskService.Today(day).ToArray();
+                Assert.AreEqual(6, tasks.Length);
+                Assert.LessOrEqual(tasks.Count(t => t.Kind is DailyTaskKind.TalkDing or DailyTaskKind.TalkDragon), 1);
+                foreach (var task in tasks) seen.Add(task.Kind);
+            }
+            foreach (var kind in new[] { DailyTaskKind.Mount, DailyTaskKind.Qiqi, DailyTaskKind.Swim,
+                DailyTaskKind.Quest, DailyTaskKind.LevelUp })
+                Assert.IsFalse(seen.Contains(kind), kind.ToString());
+            Assert.IsTrue(seen.Contains(DailyTaskKind.Minigame));
+            Assert.IsTrue(seen.Contains(DailyTaskKind.Style), "新手帽子、服装和鞋子可以直接换装");
+            save.DailyDiamondTask.SwimmingAvailable = true;
+            save.Paperdoll.UnlockedMountSkinIds.Add(101);
+            save.Paperdoll.UnlockedClothIds.Add(102);
+            save.Paperdoll.UnlockedQiqiIds.Add(30002);
+            for (int i = 30; i < 90; i++)
+            {
+                var day = DailyDiamondTaskService.EnsureCurrentPeriod(save, now.AddDays(i));
+                var tasks = DailyDiamondTaskService.Today(day).ToArray();
+                Assert.LessOrEqual(tasks.Count(t => t.GoAction == "card"), 1);
+                foreach (var task in tasks) seen.Add(task.Kind);
+            }
+            Assert.IsTrue(seen.Contains(DailyTaskKind.Swim));
+            Assert.IsTrue(seen.Contains(DailyTaskKind.Mount));
+            Assert.IsTrue(seen.Contains(DailyTaskKind.Qiqi));
+        }
 
-            // Weekly chest requires 350 weekly active points
-            Assert.IsFalse(DailyDiamondTaskService.ClaimWeeklyChest(save, wednesday).Success);
-            data.WeeklyActivePoints = 350;
-            var wkRes = DailyDiamondTaskService.ClaimWeeklyChest(save, wednesday);
-            Assert.IsTrue(wkRes.Success);
-            Assert.AreEqual(200, wkRes.DiamondsGranted);
-
-            // Next day (Thursday 00:05): daily resets cleanly while weekly persists!
-            var thursday = new DateTime(2027, 1, 7, 0, 5, 0);
-            DailyDiamondTaskService.EnsureCurrentPeriod(save, thursday);
-            Assert.AreEqual(0, save.DailyDiamondTask.DailyActivePoints);
-            Assert.AreEqual(0, save.DailyDiamondTask.ClaimedDailyMilestones.Count);
-            Assert.AreEqual(350, save.DailyDiamondTask.WeeklyActivePoints);
-            Assert.IsTrue(save.DailyDiamondTask.ClaimedWeeklyChest);
-
-            // Next week Monday 00:01: weekly resets too!
-            var nextMonday = new DateTime(2027, 1, 11, 0, 1, 0);
-            DailyDiamondTaskService.EnsureCurrentPeriod(save, nextMonday);
-            Assert.AreEqual(0, save.DailyDiamondTask.WeeklyActivePoints);
-            Assert.IsFalse(save.DailyDiamondTask.ClaimedWeeklyChest);
+        [Test]
+        public void WeeklyChestHasFourLuckyTiersAndDistinctPracticalSupplies()
+        {
+            var bonuses = new HashSet<int>();
+            var now = new DateTime(2027, 1, 4);
+            var save = PlayerSaveProfile.CreateNew(1, "小奥奇");
+            save.CreatedUtc = "2027-01-01";
+            for (int i = 0; i < 200; i++, now = now.AddDays(7))
+            {
+                var data = DailyDiamondTaskService.EnsureCurrentPeriod(save, now);
+                data.WeeklyActivePoints = 300;
+                var prize = DailyDiamondTaskService.ClaimWeeklyChest(save, now);
+                Assert.IsTrue(prize.Success);
+                Assert.AreEqual(200 + prize.Bonus, prize.DiamondsGranted);
+                bonuses.Add(prize.Bonus);
+                Assert.That(prize.Supplies.Granted.Count, Is.InRange(1, 2));
+                Assert.AreEqual(prize.Supplies.Granted.Count, prize.Supplies.Granted.Select(r => r.Source.AssetId).Distinct().Count());
+                Assert.IsFalse(DailyDiamondTaskService.ClaimWeeklyChest(save, now).Success);
+            }
+            CollectionAssert.AreEquivalent(new[] { 24, 48, 66, 99 }, bonuses);
         }
 
         [Test]
