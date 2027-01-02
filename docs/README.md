@@ -15,7 +15,7 @@
 - [rules.md](./battle/rules.md) — 经典基础 + 初代神属性时代战斗规则 v2（九宫格、10 阵型、25×25 克制矩阵、6 基础 + 英雄/召唤师职业、官方数值公式、Boss 剥离与 V1 迁移口径）
 - [classic-skills-v1.md](./battle/classic-skills-v1.md) — `CultivationV1` 经典精灵普攻/超杀结算、项目校准参数、战后血量回写与确定性回放验收记录
 - [pet-trial.md](./battle/pet-trial.md) — 图鉴精灵试用系统（1v1 / 3v3 / 5v5 / 3v1 首领体验、单体首领显示参数、详尽战报统计与无副作用沙盒回退）
-- [visual-spec.md](./battle/visual-spec.md) — 官方 Flash 战斗演出规范（T1–T5 五级大招、多段连击、红边震屏、反馈布局调校工作台与表现层 5 模块解耦）
+- [visual-spec.md](./battle/visual-spec.md) — 战斗反馈 P0–P4 收尾基线（Flash 证据、25 fps 动作、判定字与连击、震屏和红边、作者新增音效、Unity 验收样例）
 
 ### 3. 养成、存档与名册 (`progression/`)
 - [精灵培养体系 v1](./progression/精灵培养体系v1.md) — **现役默认培养与战斗数值基线（已实装）**：四线养成（等级/天赋/星神/潜能）、25×25 克制矩阵、战力公式、战斗契约与迁移规范

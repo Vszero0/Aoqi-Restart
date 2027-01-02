@@ -71,6 +71,13 @@
       "w": 1855,
       "h": 1097
     },
+    "main_tips_card": {
+      "png": "main_tips_card.png",
+      "x": 570,
+      "y": 187,
+      "w": 1054,
+      "h": 640
+    },
     "main_btn_close": {
       "png": "main_btn_close.png",
       "x": 1586,
@@ -157,8 +164,8 @@
     },
     "topbar_blood_bar": {
       "png": "topbar_blood_bar.png",
-      "x": 579,
-      "y": 17,
+      "x": 571,
+      "y": 9,
       "w": 564,
       "h": 61
     },

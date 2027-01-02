@@ -5,7 +5,7 @@ description: >-
   FFDec unpacking, and ExternalData/packs/base/ packing workflow for Aoqi-Restart.
   Use whenever checking what assets exist locally vs on official Flash/H5 servers, locating
   missing pet animations/VFX/scenes/NPCs/BGM/UI SWFs, downloading raw official resources,
-  or packing new assets into ExternalData/packs/base/.
+  or packing new assets into ExternalData/packs/base/. Includes Flash battle timeline and HUD rebuilding.
 ---
 
 # Aoqi External Asset Management & Official Fetch Pipeline
@@ -104,6 +104,14 @@ Always disable Windows system proxy in Python (`session.trust_env = False; sessi
   - Export XML tree: `java -jar LocalAssets/tools/ffdec/ffdec.jar -swf2xml <in.swf> <out.xml>`
   - Decompile AS3 scripts: `java -jar LocalAssets/tools/ffdec/ffdec.jar -export script <out_dir> <in.swf>`
   - Export 2× vector sprites: `java -jar LocalAssets/tools/ffdec/ffdec.jar -zoom 2 -export sprite <out_dir> <in.swf>`
+
+### 战斗素材复打包
+
+- 分清项目 ID 与 Flash ID。新精灵按[资产管线](../../../docs/pipeline/asset-pipeline.md)先做基础包再恢复时间轴。已有基础包时直接按项目 ID 暂存时间轴。`pack_battle_timeline.py` 更新两套 Timeline、Hits 和 motionHeights，不补 shock 或播片。发布前核对多行配置、`unitId` 首字段及两种攻击的开关。不要用抽帧的基础包覆盖最终版本。
+- 只合并重复像素，保留每个 ShowFrame、注册点和空帧。FFDec 导出的空图须查原深度上的放置与移除。动作 effect 越界参照星格 100076 的倒数第二帧回退。天闪缺独立技名字时查 `EffectFullScreen200911` 内 #101 第 41 帧。
+- 判定字、格挡盾和火焰取原始位图。数字和状态矢量按 2× 采样，按逻辑尺寸显示。红边 #500 → #499 → #498 使用未裁切的 968×568 位图。保留旧高清备份，战斗内只读官方素材。
+- 在完整基础包上先运行 `python3 .agents/skills/aoqi-asset-pipeline/scripts/pack_battle_callouts.py --check`。差异符合本次目标时再去掉 `--check` 复打，随后复查。比较图块像素、pivot 和透明边距，排版变化会改变 rect。同步 PNG 和 JSON，刷新资产总控台。macOS 间接启动 Java 时仅在该命令前加 `JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-Dapple.awt.UIElement=true"`。
+- [演出验收基线](../../../docs/battle/visual-spec.md)记录原包证据、叠加和实战对照。战斗音效由项目作者额外加入，属于重制版体验增强，保留现有文件及映射。不能按原版缺失清理，也不随图集重建补音。
 
 ### Target Active Pack Layout (`ExternalData/packs/base/`)
 - **Pet Unit (`units/{unitId}/`)** — Run the bundled parameterized 2× MSAA packer [scripts/pack_units.py](./scripts/pack_units.py) (e.g., `python .agents/skills/aoqi-asset-pipeline/scripts/pack_units.py --ids 10,11,12` or `1001:496`; automatically updates `LocalAssets/id-map.json` without touching other units), then finalize roster battle clips with `python .agents/skills/aoqi-asset-pipeline/scripts/pack_battle_timeline.py --ids 10,11,12 --publish` (project IDs only). It restores 25 fps, sprite reuse, frame events and motion heights. Omit `--publish` for staging only. Use `--staged --publish` to validate and install the staged files. Check the 7 base files plus the 2 bag idle files for roster pets.

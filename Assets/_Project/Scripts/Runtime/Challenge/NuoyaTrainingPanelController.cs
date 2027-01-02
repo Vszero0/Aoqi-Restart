@@ -1,9 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aoqi.Data;
 using Aoqi.Runtime.Flow;
+using Newtonsoft.Json.Linq;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using UnityEngine.Video;
 using static Aoqi.Data.ChallengeCoreService;
@@ -11,26 +14,39 @@ using static Aoqi.Runtime.Collection.CollectionAssetStore;
 
 namespace Aoqi.Runtime.UI
 {
+    /// <summary>
+    /// 1:1 Official Flash 诺亚传奇试炼 (interactext/nuoyatraining).
+    /// - MainPanel (226): faithful radiant 诺亚 on altar + hover official tips skill panel +
+    ///   exact official exchange rates (15 传奇光轮→1 诺亚纹章, 15 诺亚纹章→诺亚之心).
+    /// - Boss Room (scene/anneallimit + BattleTopBar 651 + live animated Action70496 GiantBoss):
+    ///   1,250,000 cumulative HP over 5 fights/round, 7 official damage milestones, gold Bless Lv.0-5.
+    /// </summary>
     public sealed class NuoyaTrainingPanelController : FiveKingPanel
     {
-        // === SECTION MAP === Build → RefreshMain → ArenaOverlay (125万血 GiantBoss) → Bless/Guide/Stats → LaunchBossBattle → ResumeAfterBattle → Movie
+        // === SECTION MAP === Build → RefreshMain → ArenaOverlay (anneallimit + Action70496) → Bless/Guide/Stats → LaunchBossBattle → ResumeAfterBattle → Movie
         protected override string PanelId => "nuoyatraining";
         protected override string AssetFolder => "ui/challenges/nuoyatraining";
 
         const float StageW = 1920f, StageH = 1120f;
 
         Action onOpenXiaoNuoGet;
-        TextMeshProUGUI mainEmblemLabel, mainCrystalLabel, mainExchangeHintLabel;
+        TextMeshProUGUI mainEmblemLabel, mainCrystalLabel;
         Image mainStartBtn, mainContinueBtn, mainExHeartBtn, mainExEmblemBtn;
+        Image mainTipsCard;
 
-        // Live GiantBoss Arena overlay (official BattleTopBar + 125万血 cumulative HP bar + animated GiantBoss)
+        // Live GiantBoss Boss Room overlay (scene/anneallimit + official BattleTopBar + animated Action70496)
         RectTransform arenaOverlay, statsOverlay, guideOverlay, blessOverlay, movieOverlay;
-        Image arenaBloodFill, arenaDmgFill;
+        Image arenaBloodFill, arenaDmgFill, arenaBossImg;
         float bloodMaxW, dmgMaxH;
-        TextMeshProUGUI arenaHpText, arenaDmgText, arenaFightsText, arenaBlessText, arenaTapPrompt;
+        TextMeshProUGUI arenaHpText, arenaDmgText, arenaFightsText, arenaBlessText;
         TextMeshProUGUI statsDmgLabel, statsEmblemLabel, statsCrystalLabel;
         TextMeshProUGUI blessCurLvLabel, blessCurPerLabel, blessNextLvLabel, blessNextPerLabel, blessCostLabel;
-        Sprite arenaBgSprite, giantBossPortraitSprite;
+
+        // Animated Action70496 GiantBoss idle frames (explicitly destroyed in OnDestroy)
+        Texture2D giantBossAtlasTex;
+        readonly List<Sprite> giantBossIdleFrames = new();
+        float giantBossFps = 12f;
+        float giantBossAnimTime;
 
         RawImage movieImage;
         VideoPlayer moviePlayer;
@@ -69,21 +85,33 @@ namespace Aoqi.Runtime.UI
             RuntimeChineseFont.ApplyCrispStyle(mainCrystalLabel, useBoldFace: true, withOutline: true,
                 outlineColor: new Color(0.05f, 0.12f, 0.26f, 1f), outlineWidth: 0.28f, withShadow: false);
 
-            var hintRt = Node(core, "MainExHint", 315, 692, 640, 44);
-            mainExchangeHintLabel = Label(hintRt, "", 22f, dark: false);
-            mainExchangeHintLabel.color = new Color32(255, 240, 175, 255);
-            RuntimeChineseFont.ApplyCrispStyle(mainExchangeHintLabel, useBoldFace: true, withOutline: true,
-                outlineColor: new Color(0.15f, 0.08f, 0.02f, 1f), outlineWidth: 0.24f, withShadow: false);
+            // Official hover hitbox over 诺亚 standing on the right golden altar -> reveals official `tips` skill panel
+            var nuoyaHoverRt = Node(core, "NuoyaAltarHover", 1040, 140, 520, 670);
+            var nuoyaHoverImg = nuoyaHoverRt.gameObject.AddComponent<Image>();
+            nuoyaHoverImg.color = Color.clear;
+            nuoyaHoverImg.raycastTarget = true;
 
-            // Replay Intro Movie shortcut on the left title edge
-            var mvHit = Node(core, "IntroMovieBtn", 260, 110, 210, 62);
-            var mvImg = mvHit.gameObject.AddComponent<Image>();
-            mvImg.color = new Color(0.08f, 0.24f, 0.52f, 0.86f);
-            mvHit.gameObject.AddComponent<Button>().onClick.AddListener(() => PlayMovie("IntroduceMv", null));
-            var mvLbl = Label(mvHit, "重温过场动画", 24f, dark: false);
-            mvLbl.color = new Color32(255, 236, 130, 255);
-            RuntimeChineseFont.ApplyCrispStyle(mvLbl, useBoldFace: true, withOutline: true,
-                outlineColor: new Color(0.06f, 0.10f, 0.24f, 1f), outlineWidth: 0.24f, withShadow: false);
+            mainTipsCard = Art(core, "main_tips_card");
+            mainTipsCard.raycastTarget = false;
+            mainTipsCard.gameObject.SetActive(false);
+
+            var trig = nuoyaHoverRt.gameObject.AddComponent<EventTrigger>();
+            var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+            enter.callback.AddListener(_ =>
+            {
+                if (mainTipsCard != null)
+                {
+                    mainTipsCard.transform.SetAsLastSibling();
+                    mainTipsCard.gameObject.SetActive(true);
+                }
+            });
+            var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+            exit.callback.AddListener(_ =>
+            {
+                if (mainTipsCard != null) mainTipsCard.gameObject.SetActive(false);
+            });
+            trig.triggers.Add(enter);
+            trig.triggers.Add(exit);
         }
 
         protected override void Refresh()
@@ -102,17 +130,14 @@ namespace Aoqi.Runtime.UI
             if (mainExEmblemBtn != null)
                 mainExEmblemBtn.color = crystals >= NuoyaCrystalPerEmblem ? Color.white : new Color(0.68f, 0.68f, 0.68f, 1f);
             if (mainExHeartBtn != null)
-                mainExHeartBtn.color = !evolved && emblems >= 1 ? Color.white : new Color(0.65f, 0.65f, 0.65f, 1f);
-            if (mainExchangeHintLabel != null)
-                mainExchangeHintLabel.text = evolved
-                    ? $"已唤醒诺亚之心完成进化！累计击破 {GetNuoyaFullKills(Save)} 次 · {NuoyaCrystalPerEmblem} 光轮可兑 1 纹章"
-                    : $"单机保底：{NuoyaCrystalPerEmblem} 光轮→1 纹章 · 击破 125 万血或 1 纹章直接进化诺亚！";
+                mainExHeartBtn.color = !evolved && emblems >= NuoyaEmblemPerHeart ? Color.white : new Color(0.65f, 0.65f, 0.65f, 1f);
 
             RefreshArenaUI();
         }
 
         protected override void OnOpened()
         {
+            if (mainTipsCard != null) mainTipsCard.gameObject.SetActive(false);
             HideSubOverlays();
             Refresh();
             if (!seenIntroMovie)
@@ -124,6 +149,7 @@ namespace Aoqi.Runtime.UI
 
         public override void Close()
         {
+            if (mainTipsCard != null) mainTipsCard.gameObject.SetActive(false);
             StopMovie(invokeCallback: false);
             HideSubOverlays();
             base.Close();
@@ -151,6 +177,7 @@ namespace Aoqi.Runtime.UI
 
         void OpenBossArena()
         {
+            if (mainTipsCard != null) mainTipsCard.gameObject.SetActive(false);
             EnsureArenaOverlay();
             arenaOverlay.SetAsLastSibling();
             arenaOverlay.gameObject.SetActive(true);
@@ -159,26 +186,64 @@ namespace Aoqi.Runtime.UI
                 OpenStatsModal();
         }
 
+        void LoadGiantBossIdleFrames()
+        {
+            if (giantBossIdleFrames.Count > 0) return;
+            string unitDir = Path.Combine(GameFlowManager.ResolveExternalBasePackDir(), "units", NuoyaGiantBossVisualId.ToString());
+            string pngPath = Path.Combine(unitDir, "actions_atlas.png");
+            string jsonPath = Path.Combine(unitDir, "actions_atlas.json");
+            if (!File.Exists(pngPath) || !File.Exists(jsonPath)) return;
+            try
+            {
+                var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };
+                if (!tex.LoadImage(File.ReadAllBytes(pngPath))) { Destroy(tex); return; }
+                giantBossAtlasTex = tex;
+                var root = JObject.Parse(File.ReadAllText(jsonPath));
+                var idle = root["clips"]?["idle"] as JObject;
+                if (idle == null) return;
+                giantBossFps = Math.Max(6f, (float?)idle["fps"] ?? 12f);
+                var frames = idle["frames"] as JArray;
+                if (frames == null) return;
+                int th = tex.height;
+                foreach (var f in frames)
+                {
+                    var r = f["rect"] as JArray;
+                    if (r == null || r.Count < 4) continue;
+                    int x = (int)r[0], y = (int)r[1], w = (int)r[2], h = (int)r[3];
+                    int unityY = th - y - h;
+                    if (x < 0 || unityY < 0 || x + w > tex.width || unityY + h > th) continue;
+                    giantBossIdleFrames.Add(Sprite.Create(tex, new Rect(x, unityY, w, h), new Vector2(0.5f, 0f), 100f));
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[NuoyaTraining] Failed to load Action70496 idle frames: {ex.Message}");
+            }
+        }
+
         void EnsureArenaOverlay()
         {
             if (arenaOverlay != null) return;
             arenaOverlay = Overlay("NuoyaArenaOverlay", new Color(0.03f, 0.06f, 0.14f, 1f));
 
-            // Arena background (nuoyashengdian map art) + GiantBoss 传奇诺亚 standing in center
-            arenaBgSprite = cache.LoadExternalSprite("maps/nuoyashengdian.png");
+            // Official Boss Trial Room backdrop (scene/anneallimit.swf -> maps/anneallimit.png)
+            var bgSprite = cache.LoadExternalSprite("maps/anneallimit.png");
             var bgRt = Node(arenaOverlay, "ArenaBg", 0, 0, StageW, StageH);
             var bgImg = bgRt.gameObject.AddComponent<Image>();
-            bgImg.sprite = arenaBgSprite;
-            bgImg.color = new Color(0.86f, 0.90f, 1f, 1f);
+            bgImg.sprite = bgSprite;
             bgImg.raycastTarget = false;
 
-            giantBossPortraitSprite = cache.LoadExternalSprite("units/70496/portrait.png")
-                ?? cache.LoadExternalSprite("units/1001/portrait.png");
-            var bossRt = Node(arenaOverlay, "GiantBossCenter", 560, 175, 800, 740);
-            var bossImg = Picture(bossRt, giantBossPortraitSprite, LaunchGiantBossBattle);
-            bossImg.preserveAspect = true;
+            // Live animated Action70496 GiantBoss standing on the platform (official NuoYaTrainingManager.addBoss: x=619, y=350, rotationY=180)
+            LoadGiantBossIdleFrames();
+            var bossRt = Node(arenaOverlay, "GiantBossCenter", 820, 210, 580, 680);
+            bossRt.pivot = new Vector2(0.5f, 0.5f);
+            var fallbackSpr = cache.LoadExternalSprite("units/70496/portrait.png") ?? cache.LoadExternalSprite("units/1001/portrait.png");
+            arenaBossImg = Picture(bossRt, giantBossIdleFrames.Count > 0 ? giantBossIdleFrames[0] : fallbackSpr, LaunchGiantBossBattle);
+            arenaBossImg.preserveAspect = true;
+            // Face left matching official Flash rotationY = 180
+            bossRt.localScale = new Vector3(-1f, 1f, 1f);
 
-            // Official BattleTopBar HUD on top!
+            // Official BattleTopBar HUD on top
             Art(arenaOverlay, "topbar_bg");
             Art(arenaOverlay, "topbar_btn_bag", () => hud.OpenPetBag());
             Art(arenaOverlay, "topbar_btn_formation", () => hud.OpenTactics());
@@ -187,16 +252,20 @@ namespace Aoqi.Runtime.UI
             Art(arenaOverlay, "topbar_btn_bless", OpenBlessModal);
             Art(arenaOverlay, "topbar_btn_leave", () => { arenaOverlay.gameObject.SetActive(false); Refresh(); });
 
-            // Blood bar (125万血)
+            // Official Boss Blood Track (`topbar_blood_bar` track border + crisp crimson inner fill)
             var bloodNode = Nodes["topbar_blood_bar"];
-            var bloodBgRt = Node(arenaOverlay, "BloodBg", (float)bloodNode["x"], (float)bloodNode["y"], (float)bloodNode["w"], (float)bloodNode["h"]);
-            bloodBgRt.gameObject.AddComponent<Image>().color = new Color(0.16f, 0.04f, 0.06f, 0.85f);
-            bloodMaxW = (float)bloodNode["w"];
-            arenaBloodFill = Art(arenaOverlay, "topbar_blood_bar");
+            float bx = (float)bloodNode["x"], by = (float)bloodNode["y"], bw = (float)bloodNode["w"], bh = (float)bloodNode["h"];
+            var trackImg = Art(arenaOverlay, "topbar_blood_bar");
+            trackImg.raycastTarget = false;
+
+            bloodMaxW = Math.Max(4f, bw - 8f);
+            var fillRt = Node(arenaOverlay, "BloodFill", bx + 4f, by + 4f, bloodMaxW, Math.Max(4f, bh - 8f));
+            arenaBloodFill = fillRt.gameObject.AddComponent<Image>();
+            arenaBloodFill.color = new Color32(218, 36, 36, 255);
             arenaBloodFill.raycastTarget = false;
 
-            var hpRt = Node(arenaOverlay, "HpText", (float)bloodNode["x"], (float)bloodNode["y"] - 4, bloodMaxW, (float)bloodNode["h"] + 8);
-            arenaHpText = Label(hpRt, "1250000 / 1250000", 28f, dark: false);
+            var hpRt = Node(arenaOverlay, "HpText", bx, by - 4, bw, bh + 8);
+            arenaHpText = Label(hpRt, "1,250,000 / 1,250,000", 26f, dark: false);
             arenaHpText.color = Color.white;
             RuntimeChineseFont.ApplyCrispStyle(arenaHpText, useBoldFace: true, withOutline: true,
                 outlineColor: new Color(0.18f, 0.02f, 0.04f, 1f), outlineWidth: 0.28f, withShadow: false);
@@ -214,26 +283,16 @@ namespace Aoqi.Runtime.UI
                 outlineColor: new Color(0.28f, 0.04f, 0.02f, 1f), outlineWidth: 0.30f, withShadow: true);
 
             var fRt = Node(arenaOverlay, "FightsLeftTxt", 1630, 882, 230, 72);
-            arenaFightsText = Label(fRt, "剩余 5 轮", 30f, dark: false);
+            arenaFightsText = Label(fRt, "剩余 5/5 轮", 28f, dark: false);
             arenaFightsText.color = new Color32(255, 236, 110, 255);
             RuntimeChineseFont.ApplyCrispStyle(arenaFightsText, useBoldFace: true, withOutline: true,
                 outlineColor: new Color(0.15f, 0.06f, 0.02f, 1f), outlineWidth: 0.28f, withShadow: false);
 
-            var bRt = Node(arenaOverlay, "BlessInfoTxt", 780, 1020, 460, 48);
-            arenaBlessText = Label(bRt, "传奇祝福 Lv.0（+0% 伤害）", 26f, dark: false);
-            arenaBlessText.color = new Color32(140, 240, 255, 255);
+            var bRt = Node(arenaOverlay, "BlessInfoTxt", 520, 1020, 560, 48);
+            arenaBlessText = Label(bRt, "传奇祝福 Lv.0（伤害 +0%） · 点击诺亚开战", 24f, dark: false);
+            arenaBlessText.color = new Color32(160, 240, 255, 255);
             RuntimeChineseFont.ApplyCrispStyle(arenaBlessText, useBoldFace: true, withOutline: true,
                 outlineColor: new Color(0.04f, 0.12f, 0.26f, 1f), outlineWidth: 0.26f, withShadow: false);
-
-            // Prominent center-bottom CTA button to engage GiantBoss 传奇诺亚
-            var tapRt = Node(arenaOverlay, "EngageBossBtn", 730, 868, 460, 78);
-            var tapBg = tapRt.gameObject.AddComponent<Image>();
-            tapBg.color = new Color(0.08f, 0.22f, 0.56f, 0.90f);
-            tapRt.gameObject.AddComponent<Button>().onClick.AddListener(LaunchGiantBossBattle);
-            arenaTapPrompt = Label(tapRt, "点击挑战【125万血 · 传奇诺亚】", 30f, dark: false);
-            arenaTapPrompt.color = new Color32(255, 236, 96, 255);
-            RuntimeChineseFont.ApplyCrispStyle(arenaTapPrompt, useBoldFace: true, withOutline: true,
-                outlineColor: new Color(0.08f, 0.06f, 0.20f, 1f), outlineWidth: 0.28f, withShadow: true);
         }
 
         void RefreshArenaUI()
@@ -257,7 +316,7 @@ namespace Aoqi.Runtime.UI
             if (arenaHpText != null) arenaHpText.text = $"{remHp:N0} / {NuoyaBossMaxHp:N0}";
             if (arenaDmgText != null) arenaDmgText.text = $"{roundDmg:N0}";
             if (arenaFightsText != null) arenaFightsText.text = $"剩余 {remFights}/{NuoyaMaxFightsPerRound} 轮";
-            if (arenaBlessText != null) arenaBlessText.text = $"传奇祝福 Lv.{blessLv}（伤害 +{blessLv * 20}%）";
+            if (arenaBlessText != null) arenaBlessText.text = $"传奇祝福 Lv.{blessLv}（伤害 +{blessLv * 20}%） · 点击诺亚开战";
         }
 
         void LaunchGiantBossBattle()
@@ -272,13 +331,11 @@ namespace Aoqi.Runtime.UI
             int fightNo = GetNuoyaRoundFightsUsed(Save) + 1;
             int blessBp = GetNuoyaBlessDamageBp(Save);
 
-            // Single GiantBoss 传奇诺亚: combat template = 1001 诺亚 Lv.100, visual = 70496 Action70496 (2.19MB GiantBoss!),
-            // FixedMaxHp = 1,250,000, FixedInitialHp = remaining cumulative HP!
             var enemyUnits = new[] { 0, 0, NuoyaUnitId, 0, 0 };
             var enemyLevels = new[] { 0, 0, 100, 0, 0 };
             uint seed = (uint)(20131228 + fightNo * 37 + GetNuoyaFullKills(Save) * 1000);
             var request = flow.CreateBattleRequestFromSave("nuoyatraining_giantboss",
-                $"诺亚极限试炼（第 {fightNo}/{NuoyaMaxFightsPerRound} 轮 · 剩余血量 {remHp:N0}）",
+                $"诺亚传奇试炼（第 {fightNo}/{NuoyaMaxFightsPerRound} 轮 · 剩余血量 {remHp:N0}）",
                 Save.CurrentMapId, "M", enemyUnits, enemyLevels, seed, preferBossTactics: true);
             if (!Array.Exists(request.TeamAUnitIds, id => id != 0))
             {
@@ -303,7 +360,6 @@ namespace Aoqi.Runtime.UI
         public void ResumeAfterBattle(int dealtDamage, bool victory)
         {
             Open();
-            // Auto-heal player bag slightly? Keep faithful HP, user can heal in PetCenter/Hospital or bag.
             var upd = RecordNuoyaTrainingBattle(Save, dealtDamage);
             flow.SaveActive();
             OpenBossArena();
@@ -367,7 +423,7 @@ namespace Aoqi.Runtime.UI
             Refresh();
             Message(s.WasBossDefeated
                 ? $"成功击破 125 万血传奇诺亚！获得 诺亚纹章 ×{s.EmblemsAwarded}、传奇光轮 ×{s.CrystalsAwarded}！"
-                : $"本轮试炼累计伤害 {s.RoundDamage:N0}，获得 传奇光轮 ×{s.CrystalsAwarded}！（可无限次继续开启新一轮）");
+                : $"本轮试炼累计伤害 {s.RoundDamage:N0}，获得 传奇光轮 ×{s.CrystalsAwarded}！（每 15 光轮可兑 1 诺亚纹章）");
         }
 
         void OpenGuideModal()
@@ -407,7 +463,7 @@ namespace Aoqi.Runtime.UI
             blessOverlay.gameObject.SetActive(true);
         }
 
-        TextMeshProUGUI MakeBlessTxt(string name, Newtonsoft.Json.Linq.JToken tok, float size)
+        TextMeshProUGUI MakeBlessTxt(string name, JToken tok, float size)
         {
             var box = Box(blessOverlay, name, tok);
             var lbl = Label(box, "", size, dark: false);
@@ -461,13 +517,13 @@ namespace Aoqi.Runtime.UI
             if (Save == null) return;
             if (HasEvolvedNuoya(Save))
             {
-                Message("你已经完成诺亚进化了！");
+                Message("你已经拥有诺亚之心并完成诺亚进化了！");
                 return;
             }
             var targetPet = FindEvolvableXiaoNuo(Save);
             if (targetPet == null)
             {
-                classicPopup.ShowConfirm("背包和仓库中还没有【小诺】，需要先完成【小诺获得】领取 Lv.10 小诺！\n是否立刻打开【小诺获得】？",
+                classicPopup.ShowConfirm("背包和仓库中还没有【小诺】，需要先完成【伙伴！给我力量吧！】领取 Lv.10 小诺！\n是否立刻打开【小诺获得】？",
                     () => { Close(); onOpenXiaoNuoGet?.Invoke(); });
                 return;
             }
@@ -489,7 +545,16 @@ namespace Aoqi.Runtime.UI
             });
         }
 
-        void Update() => UpdateMovie();
+        void Update()
+        {
+            UpdateMovie();
+            if (arenaOverlay != null && arenaOverlay.gameObject.activeSelf && arenaBossImg != null && giantBossIdleFrames.Count > 0)
+            {
+                giantBossAnimTime += Time.unscaledDeltaTime;
+                int fi = (int)(giantBossAnimTime * giantBossFps) % giantBossIdleFrames.Count;
+                arenaBossImg.sprite = giantBossIdleFrames[fi];
+            }
+        }
 
         // === Embedded 1920x1120 H.264 Cutscene Player ===
         void EnsureMovieOverlay()
@@ -609,6 +674,10 @@ namespace Aoqi.Runtime.UI
                 moviePlayer.Stop();
             }
             if (movieRT != null) { movieRT.Release(); Destroy(movieRT); movieRT = null; }
+            for (int i = 0; i < giantBossIdleFrames.Count; i++)
+                if (giantBossIdleFrames[i] != null) Destroy(giantBossIdleFrames[i]);
+            giantBossIdleFrames.Clear();
+            if (giantBossAtlasTex != null) { Destroy(giantBossAtlasTex); giantBossAtlasTex = null; }
         }
     }
 }

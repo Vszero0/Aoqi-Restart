@@ -3077,6 +3077,132 @@
     "attackChannel": "magic",
     "baseStats8": [
       0,
+      69,
+      446,
+      279,
+      474,
+      69,
+      209,
+      120
+    ],
+    "basicPower": 2930,
+    "element": "美食",
+    "expType": 1,
+    "growthValue": 0,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 200,
+      "crit": 100,
+      "dodge": 0,
+      "hit": 0
+    },
+    "job": 2,
+    "maxLevel": 100,
+    "name": "小米淇",
+    "officialPetId": 252,
+    "potentialPoolSource": "official_pet",
+    "recPotential": 31,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      31,
+      33,
+      30
+    ]
+  },
+  {
+    "attackChannel": "magic",
+    "baseStats8": [
+      0,
+      94,
+      606,
+      379,
+      644,
+      94,
+      284,
+      180
+    ],
+    "basicPower": 3980,
+    "element": "美食",
+    "expType": 1,
+    "growthValue": 0,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 400,
+      "crit": 100,
+      "dodge": 0,
+      "hit": 0
+    },
+    "job": 2,
+    "maxLevel": 100,
+    "name": "米淇",
+    "officialPetId": 253,
+    "potentialPoolSource": "official_pet",
+    "recPotential": 31,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      31,
+      33,
+      30
+    ]
+  },
+  {
+    "attackChannel": "magic",
+    "baseStats8": [
+      0,
+      119,
+      766,
+      479,
+      814,
+      119,
+      359,
+      240
+    ],
+    "basicPower": 5030,
+    "element": "美食",
+    "expType": 1,
+    "growthValue": 0,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 600,
+      "crit": 200,
+      "dodge": 0,
+      "hit": 0
+    },
+    "job": 2,
+    "maxLevel": 100,
+    "name": "米淇淋",
+    "officialPetId": 254,
+    "potentialPoolSource": "official_pet",
+    "recPotential": 31,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      31,
+      33,
+      30
+    ]
+  },
+  {
+    "attackChannel": "magic",
+    "baseStats8": [
+      0,
       173,
       1020,
       463,
@@ -3152,6 +3278,173 @@
     ],
     "suitPotentials": [
       26,
+      27
+    ]
+  },
+  {
+    "attackChannel": "physical",
+    "baseStats8": [
+      524,
+      67,
+      0,
+      67,
+      430,
+      0,
+      269,
+      220
+    ],
+    "basicPower": 3230,
+    "element": "超能",
+    "expType": 1,
+    "growthValue": 0,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 100,
+      "dodge": 100,
+      "hit": 0
+    },
+    "job": 1,
+    "maxLevel": 100,
+    "name": "泰吉",
+    "officialPetId": 337,
+    "potentialPoolSource": "official_pet",
+    "recPotential": 30,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      30,
+      35,
+      23
+    ]
+  },
+  {
+    "attackChannel": "physical",
+    "baseStats8": [
+      719,
+      92,
+      0,
+      92,
+      590,
+      0,
+      369,
+      330
+    ],
+    "basicPower": 4430,
+    "element": "超能",
+    "expType": 1,
+    "growthValue": 0,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 200,
+      "dodge": 200,
+      "hit": 0
+    },
+    "job": 1,
+    "maxLevel": 100,
+    "name": "泰虎",
+    "officialPetId": 338,
+    "potentialPoolSource": "official_pet",
+    "recPotential": 30,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      30,
+      35,
+      23
+    ]
+  },
+  {
+    "attackChannel": "physical",
+    "baseStats8": [
+      914,
+      117,
+      0,
+      117,
+      750,
+      0,
+      469,
+      440
+    ],
+    "basicPower": 5630,
+    "element": "超能",
+    "expType": 1,
+    "growthValue": 0,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 400,
+      "dodge": 400,
+      "hit": 0
+    },
+    "job": 1,
+    "maxLevel": 100,
+    "name": "泰格",
+    "officialPetId": 339,
+    "potentialPoolSource": "official_pet",
+    "recPotential": 30,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      30,
+      35,
+      23
+    ]
+  },
+  {
+    "attackChannel": "physical",
+    "baseStats8": [
+      231,
+      407,
+      0,
+      150,
+      301,
+      455,
+      775,
+      193
+    ],
+    "basicPower": 3955,
+    "element": "武",
+    "expType": 2,
+    "growthValue": 0,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 300,
+      "break": 0,
+      "crit": 0,
+      "dodge": 0,
+      "hit": 0
+    },
+    "job": 6,
+    "maxLevel": 100,
+    "name": "武艺",
+    "officialPetId": 365,
+    "potentialPoolSource": "official_pet",
+    "recPotential": 27,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      24,
       27
     ]
   },
@@ -5758,6 +6051,90 @@
     ],
     "suitPotentials": [
       17
+    ]
+  },
+  {
+    "attackChannel": "physical",
+    "baseStats8": [
+      510,
+      82,
+      0,
+      82,
+      610,
+      82,
+      266,
+      236
+    ],
+    "basicPower": 3642,
+    "element": "飞行",
+    "expType": 1,
+    "growthValue": 0,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 300,
+      "dodge": 0,
+      "hit": 0
+    },
+    "job": 3,
+    "maxLevel": 100,
+    "name": "哆哆咔",
+    "officialPetId": 976,
+    "potentialPoolSource": "official_pet",
+    "recPotential": 30,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      30,
+      26,
+      23
+    ]
+  },
+  {
+    "attackChannel": "physical",
+    "baseStats8": [
+      746,
+      121,
+      0,
+      121,
+      893,
+      121,
+      390,
+      378
+    ],
+    "basicPower": 5330,
+    "element": "飞行",
+    "expType": 1,
+    "growthValue": 0,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 800,
+      "dodge": 0,
+      "hit": 0
+    },
+    "job": 3,
+    "maxLevel": 100,
+    "name": "翼咔童",
+    "officialPetId": 977,
+    "potentialPoolSource": "official_pet",
+    "recPotential": 30,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      30,
+      26,
+      23
     ]
   },
   {

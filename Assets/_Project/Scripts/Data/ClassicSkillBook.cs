@@ -114,7 +114,14 @@ namespace Aoqi.Data
                 case 381: return super ? Strike("疾风影刃") : Make("有几率一击击倒普通敌人。",Technique.Execute,1000,"飞羽瞬杀");
                 case 309: return super ? Boost(Stat.MAtk,4000,"提高自身魔攻。")
                     : Make("对水系精灵必定暴击。",Technique.WaterCrit);
+                case 365: return super ? Make("高几率反弹所受直接伤害的两倍。",Technique.Reflect,20000) : Strike("正形拳");
                 case 366: return super ? Make("反弹所受直接伤害的两倍。",Technique.Reflect,20000) : Strike("正形神拳");
+                case 252: case 253: case 254:
+                    return super ? Strike() : Boost(Stat.Crit, id == 254 ? 3000 : id == 253 ? 2500 : 2000, "魔攻攻击对手，提升自身暴击率。");
+                case 337: case 338: case 339:
+                    return super ? Strike() : id == 337 ? Strike() : Boost(Stat.PAtk, id == 339 ? 2000 : 1500, "有几率提升自身物攻。");
+                case 976: return super ? Boost(Stat.Crit, 3000, "提升自身暴击率30%。") : Strike();
+                case 977: return super ? Boost(Stat.Crit, 3000, "提升自身暴击率30%。") : Boost(Stat.PAtk, 2000, "较高概率提升自身物攻20%。");
                 case 551: return super ? Make("大幅提高物防或魔防。",Technique.SacredGuard)
                     : Make("攻击时无视目标的防御。",Technique.PierceArmor);
                 case 471: return super ? Make("高几率增加40%伤害。",Technique.SlayerBurst,7000,"碎空灭绝波")

@@ -6408,5 +6408,563 @@
     },
     "passive": [],
     "faction": "五王"
+  },
+  {
+    "id": 976,
+    "officialPetId": 976,
+    "name": "哆哆咔",
+    "era": "经典基础时代",
+    "element": "飞行",
+    "role": "射击",
+    "isBoss": false,
+    "basicPower": 3642,
+    "loreSummary": "看清楚！伦家是叫哆哆咔，不是多多卡，别整天财迷似的眼里只有多多卡！嗯，这就是哆哆咔的自白…",
+    "baseStats": {
+      "hp": 2660,
+      "pAtk": 5100,
+      "pDef": 492,
+      "mAtk": 1200,
+      "mDef": 492,
+      "sAtk": 9150,
+      "sDef": 820,
+      "speed": 165
+    },
+    "innateRatesBP": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 300,
+      "dodge": 0,
+      "hit": 0
+    },
+    "normalSkill": {
+      "name": "甩甩甩",
+      "loreDescription": "甩出大把多多卡攻击对手。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "多多卡攻袭",
+      "loreDescription": "提升自身暴击率30%。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 13500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 3000,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": [],
+    "faction": "经典伙伴"
+  },
+  {
+    "id": 977,
+    "officialPetId": 977,
+    "name": "翼咔童",
+    "era": "经典基础时代",
+    "element": "飞行",
+    "role": "射击",
+    "isBoss": false,
+    "basicPower": 5330,
+    "loreSummary": "各种卡片作为羽翼，紧握的双拳可以瞬间迸发强大的力量，没错这就是翼咔童，一个类似阿童木的超人存在。",
+    "baseStats": {
+      "hp": 3900,
+      "pAtk": 7460,
+      "pDef": 726,
+      "mAtk": 1200,
+      "mDef": 726,
+      "sAtk": 13395,
+      "sDef": 1210,
+      "speed": 264
+    },
+    "innateRatesBP": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 800,
+      "dodge": 0,
+      "hit": 0
+    },
+    "normalSkill": {
+      "name": "刷刷刷",
+      "loreDescription": "较高概率提升自身物攻20%。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 2000,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "一卡刷天下",
+      "loreDescription": "提升自身暴击率30%。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14500
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 3000,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": [],
+    "faction": "经典伙伴"
+  },
+  {
+    "id": 365,
+    "officialPetId": 365,
+    "name": "武艺",
+    "era": "经典基础时代",
+    "element": "武",
+    "role": "肉盾",
+    "isBoss": false,
+    "basicPower": 3955,
+    "loreSummary": "从小就很热情正义，锻炼出好身体随时准备和任何邪恶势力作斗争。",
+    "baseStats": {
+      "hp": 7750,
+      "pAtk": 2310,
+      "pDef": 2442,
+      "mAtk": 1200,
+      "mDef": 900,
+      "sAtk": 4515,
+      "sDef": 4550,
+      "speed": 135
+    },
+    "innateRatesBP": {
+      "antiCrit": 0,
+      "block": 300,
+      "break": 0,
+      "crit": 0,
+      "dodge": 0,
+      "hit": 0
+    },
+    "normalSkill": {
+      "name": "正形拳",
+      "loreDescription": "身正所以拳正，拳风刚劲有力。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "霸体正气",
+      "loreDescription": "高几率反弹2倍伤害。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 13000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "block",
+          "amountBP": 2000,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": [],
+    "faction": "经典伙伴"
+  },
+  {
+    "id": 252,
+    "officialPetId": 252,
+    "name": "小米淇",
+    "era": "经典基础时代",
+    "element": "美食",
+    "role": "魔法",
+    "isBoss": false,
+    "basicPower": 2930,
+    "loreSummary": "小米淇从小很贪吃，小小的它立志要来个世界旅行，目的不是看沿路的风景，而是为了吃到各地正宗的美食。",
+    "baseStats": {
+      "hp": 2090,
+      "pAtk": 1200,
+      "pDef": 414,
+      "mAtk": 4460,
+      "mDef": 1674,
+      "sAtk": 7110,
+      "sDef": 690,
+      "speed": 84
+    },
+    "innateRatesBP": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 200,
+      "crit": 100,
+      "dodge": 0,
+      "hit": 0
+    },
+    "normalSkill": {
+      "name": "小情歌",
+      "loreDescription": "魔攻攻击对手，提升自身暴击率。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "magic",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 2000,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "美食诱惑",
+      "loreDescription": "各种诱惑的美食，攻击对方单体。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 13500
+        }
+      ]
+    },
+    "passive": [],
+    "faction": "经典伙伴"
+  },
+  {
+    "id": 253,
+    "officialPetId": 253,
+    "name": "米淇",
+    "era": "经典基础时代",
+    "element": "美食",
+    "role": "魔法",
+    "isBoss": false,
+    "basicPower": 3980,
+    "loreSummary": "米淇虽然对各种美食都有爱好，但它对糖类可以说得上偏爱，所以它嘴里咬着棒棒糖，背上还背着个大大的糖果。",
+    "baseStats": {
+      "hp": 2840,
+      "pAtk": 1200,
+      "pDef": 564,
+      "mAtk": 6060,
+      "mDef": 2274,
+      "sAtk": 9660,
+      "sDef": 940,
+      "speed": 125
+    },
+    "innateRatesBP": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 400,
+      "crit": 100,
+      "dodge": 0,
+      "hit": 0
+    },
+    "normalSkill": {
+      "name": "情歌",
+      "loreDescription": "魔攻攻击对手，提升自身暴击率。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "magic",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 2500,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "美食至上",
+      "loreDescription": "奇怪的美食魔法，攻击对方单体。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14000
+        }
+      ]
+    },
+    "passive": [],
+    "faction": "经典伙伴"
+  },
+  {
+    "id": 254,
+    "officialPetId": 254,
+    "name": "米淇淋",
+    "era": "经典基础时代",
+    "element": "美食",
+    "role": "魔法",
+    "isBoss": false,
+    "basicPower": 5030,
+    "loreSummary": "米淇淋开始努力的学习美食制作，现在已经成为小有名气的美食家了，但听说嘴十分挑剔，还听说最近正在找女朋友，所以整天唱着单身情歌。",
+    "baseStats": {
+      "hp": 3590,
+      "pAtk": 1200,
+      "pDef": 714,
+      "mAtk": 7660,
+      "mDef": 2874,
+      "sAtk": 12210,
+      "sDef": 1190,
+      "speed": 168
+    },
+    "innateRatesBP": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 600,
+      "crit": 200,
+      "dodge": 0,
+      "hit": 0
+    },
+    "normalSkill": {
+      "name": "单身情歌",
+      "loreDescription": "魔攻攻击对手，大幅提升自身暴击率。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "magic",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "crit",
+          "amountBP": 3000,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "美食主义",
+      "loreDescription": "关于美食，米淇淋已经形成了自己的理论。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14500
+        }
+      ]
+    },
+    "passive": [],
+    "faction": "经典伙伴"
+  },
+  {
+    "id": 337,
+    "officialPetId": 337,
+    "name": "泰吉",
+    "era": "经典基础时代",
+    "element": "超能",
+    "role": "利爪",
+    "isBoss": false,
+    "basicPower": 3230,
+    "loreSummary": "泰吉从小就是个乐观的精灵，时刻保持着它微笑的表情。生性好动的它，总喜欢在奥奇城里跑来跑去，一刻也闲不住。",
+    "baseStats": {
+      "hp": 2690,
+      "pAtk": 5240,
+      "pDef": 402,
+      "mAtk": 1200,
+      "mDef": 402,
+      "sAtk": 6450,
+      "sDef": 0,
+      "speed": 154
+    },
+    "innateRatesBP": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 100,
+      "dodge": 100,
+      "hit": 0
+    },
+    "normalSkill": {
+      "name": "虎啸",
+      "loreDescription": "物攻攻击对手，小概率提升自身物攻。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "铁尾鞭击",
+      "loreDescription": "泰吉用钢铁般坚硬的尾巴鞭击对手。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 13500
+        }
+      ]
+    },
+    "passive": [],
+    "faction": "经典伙伴"
+  },
+  {
+    "id": 338,
+    "officialPetId": 338,
+    "name": "泰虎",
+    "era": "经典基础时代",
+    "element": "超能",
+    "role": "利爪",
+    "isBoss": false,
+    "basicPower": 4430,
+    "loreSummary": "身体上突出的肌肉轮廓，是它多年来不断锻炼的最好证明，但是其实它的制胜法宝，并不是它的肌肉，而是它的怒吼和它那如钢铁般坚硬的尾巴。",
+    "baseStats": {
+      "hp": 3690,
+      "pAtk": 7190,
+      "pDef": 552,
+      "mAtk": 1200,
+      "mDef": 552,
+      "sAtk": 8850,
+      "sDef": 0,
+      "speed": 230
+    },
+    "innateRatesBP": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 200,
+      "dodge": 200,
+      "hit": 0
+    },
+    "normalSkill": {
+      "name": "猛虎啸",
+      "loreDescription": "15%几率提升自身物攻。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 1500,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "铁尾连闪",
+      "loreDescription": "钢铁般的虎尾连续鞭击对手，速度极快。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14000
+        }
+      ]
+    },
+    "passive": [],
+    "faction": "经典伙伴"
+  },
+  {
+    "id": 339,
+    "officialPetId": 339,
+    "name": "泰格",
+    "era": "经典基础时代",
+    "element": "超能",
+    "role": "利爪",
+    "isBoss": false,
+    "basicPower": 5630,
+    "loreSummary": "在酷酷的泰格眼里，万事讲究的是速度和效率，比如它跑起来就像是一阵风，还有它最喜欢的战斗方式是速战速决，最好能一招制胜。",
+    "baseStats": {
+      "hp": 4690,
+      "pAtk": 9140,
+      "pDef": 702,
+      "mAtk": 1200,
+      "mDef": 702,
+      "sAtk": 11250,
+      "sDef": 0,
+      "speed": 308
+    },
+    "innateRatesBP": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 400,
+      "dodge": 400,
+      "hit": 0
+    },
+    "normalSkill": {
+      "name": "猛虎狂啸",
+      "loreDescription": "25%几率提升自身物攻。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 2000,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "幻影神鞭",
+      "loreDescription": "钢铁般的虎尾持续鞭击对手，快如幻影。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14500
+        }
+      ]
+    },
+    "passive": [],
+    "faction": "经典伙伴"
   }
 ]

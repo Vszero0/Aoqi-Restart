@@ -1,0 +1,19 @@
+{
+  "layouts": {
+    "xiaonuoget": {
+      "nodes": [
+        "main_bg", "main_btn_close", "main_btn_claim",
+        "main_btn_p0", "main_btn_p1", "main_btn_p2", "main_btn_p3",
+        "main_done_p0", "main_done_p1", "main_done_p2", "main_done_p3",
+        "hint0_bg", "hint0_btn_close", "hint0_btn_go",
+        "hint1_bg", "hint1_btn_close", "hint1_btn_go",
+        "hint2_bg", "hint2_btn_close", "hint2_btn_go",
+        "hint3_bg", "hint3_btn_close", "hint3_btn_go",
+        "comic0_p1_bg", "comic0_p2_bg",
+        "comic1_p1_bg",
+        "comic2_p1_bg", "comic2_p2_bg",
+        "comic3_p1_bg", "comic3_p2_bg"
+      ]
+    }
+  }
+}

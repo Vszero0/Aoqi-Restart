@@ -26,7 +26,7 @@ namespace Aoqi.Tests.EditMode
             Assert.IsTrue(catalog.Balls.Any(b => b.OfficialItemId == 3 && b.Name == "100%精灵球" && b.Guaranteed));
             Assert.IsTrue(catalog.Balls.Any(b => b.OfficialItemId == 4 && b.Name == "VIP精灵球"));
 
-            Assert.AreEqual(162, catalog.Entries.Count);
+            Assert.AreEqual(171, catalog.Entries.Count);
             Assert.AreEqual(3, wild.Habitats.Count);
             CollectionAssert.AreEquivalent(
                 new[] { "habitat_forest", "habitat_shengshouforest", "habitat_fallingstargrass" },
@@ -40,7 +40,7 @@ namespace Aoqi.Tests.EditMode
                     CollectionAssert.Contains(new[]
                     {
                         "xiuer_chain", "aruiprevolve", "lifeking", "getfivekings", "getdishitian",
-                        "getxiaoyan", "xiaoyanevolve", "xiaonuocollectgold", "nuoyatraining"
+                        "getxiaoyan", "xiaoyanevolve", "xiaonuoget", "nuoyatraining"
                     }, entry.TargetId, entry.Name);
                 else if (entry.AcquireMode == PetAcquireMode.WildCapture)
                     Assert.IsTrue(wild.Habitats.Any(h => h.Id == entry.TargetId), $"Missing wild habitat {entry.TargetId} for {entry.Name}");

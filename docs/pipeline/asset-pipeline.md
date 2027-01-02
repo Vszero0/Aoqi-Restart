@@ -55,7 +55,8 @@ ExternalData/packs/base/                  # [Git 忽略] Unity 运行时直接�
   prologue/                               # 序章过场、引导与禁行素材
   collection/                             # 精灵图鉴、战后捕捉动画与 Boss 挑战面板素材
   vfx/battlemovies/, vfx/common/          # T5 专属全屏大招播片与战斗公共特效
-  audio/bgm/, audio/sfx/                  # 场景/战斗 BGM 与战斗音效（MP3 / WAV）
+  audio/bgm/                              # 场景与战斗背景音乐，按 Flash 原包核对
+  audio/sfx/battle/                       # 项目作者为重制版额外加入的战斗音效，保留现状
 ```
 
 ### 命名与视觉约定
@@ -74,11 +75,22 @@ ExternalData/packs/base/                  # [Git 忽略] Unity 运行时直接�
    python .agents/skills/aoqi-asset-pipeline/scripts/audit_local_assets.py
    python .agents/skills/aoqi-asset-pipeline/scripts/audit_local_assets.py --pet 诺亚
    ```
-2. **精灵素材打包与战斗动作高度校准**：
+2. **精灵素材打包与战斗动作高度校准**
+
+   先确认名册、`battle-visual-config.json` 与本地 Flash 原包齐全。下面以诺亚为例，已有基础包且只修时间轴时跳过第一条打包命令。macOS 下仅为调用 Java 的本次命令设置后台参数。
+
    ```bash
-   python .agents/skills/aoqi-asset-pipeline/scripts/pack_units.py --ids 10,11,12
-   python .agents/skills/aoqi-asset-pipeline/scripts/measure_battle_motion.py
+   S=.agents/skills/aoqi-asset-pipeline/scripts
+   JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-Dapple.awt.UIElement=true" python3 "$S/pack_units.py" --ids 1001:496
+   JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-Dapple.awt.UIElement=true" python3 "$S/pack_battle_timeline.py" --ids 1001
+   # 在 LocalAssets/work/battle_25fps/staged/1001 核对帧序、定位和命中标记，确认后发布同一批
+   JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-Dapple.awt.UIElement=true" python3 "$S/pack_battle_timeline.py" --ids 1001 --staged --publish
    ```
+
+   基础打包会抽帧。正式交付用第二步恢复 25 fps，再发布已校验的图集和时间轴。只合并像素相同的图块，每一帧仍保留自己的定位与时长。`measure_battle_motion.py` 只用于单独重测动作高度。时间轴脚本不会补齐 `normalShock`、`superShock` 等独立开关，须另查 `SkillConfigXML`。`update_config` 当前只替换以 `unitId` 开头并按原缩进分行的对象。单行条目若需更新时间，先对照既有多行条目，仅整理目标项，保留发布前断言。发布后同步图集、配置并刷新调校页。
+
+   战斗反馈 HUD 单独用 `pack_battle_callouts.py --check` 对照 Flash。只有确认需要重打时才去掉 `--check`。打包需成对同步 `hud_atlas.png` 与 `hud_atlas.json`，核对未涉及图块像素和注册点，再运行 `build_asset_hub.py --skip-thumbs`。原始位图、矢量采样与透明留边见[战斗演出规范第 3 节](../battle/visual-spec.md)。
+
    只补背包与仓库待机时，用 `pack_units.py --large-only --ids 598,599` 从本地 `peticon<官方ID>_L` 导出完整 25 fps 时间轴，无需重打战斗动作。用 `audit_local_assets.py` 检查 `Flash LARGE bag idle` 覆盖率。缺少专用图集时，背包可能放大战斗待机帧，导致画面模糊。
 
    战后选球栏由 `python .agents/skills/aoqi-asset-pipeline/scripts/pack_battle_capture.py` 从本地 `ui_panels/collection_probe/battle__catch_res.swf` 的拾取窗和卡片拆出。同步 `ui/collection/capture/` 和已有的 `ui/battle/settlement/settlement_btn_plate.png`。球图标和蓝色按钮沿用图鉴预绑定素材。概率明细、库存与按钮文字由 `BattleCaptureOverlayController` 填充，投球动画仍读 `collection/catch_fx/`。
@@ -112,7 +124,8 @@ ExternalData/packs/base/                  # [Git 忽略] Unity 运行时直接�
 ### `actions_atlas.json`（Schema v2）帧事件时钟
 战斗表现层通过图集内嵌的帧事件将动画时间轴与 `Aoqi.Core` 预先算好的 `BattleEvent` 对齐，**绝不反向驱动战斗结算**：
 - 每条 clip 携带 `fps`、`frameCount`、`superCutinFrame`、`sfxFrame`、`hitFrame`、`extraHitFrames`、`sourceSize`、`refHeight` 与逐帧 `rect` / `pivot`。
-- 播放时推进 `(previousFrame, currentFrame]` 跨过的标记，同帧顺序：超杀特写 → 音效 → 伤害/治疗投影；缺失时自动回退为安全默认时序。
+- 正式回放先查 `normalTimeline` / `superTimeline` 的 `effect`，再按目标特效的 `normalHits` / `superHits` 逐段推进。动作图集的 `hitFrame` 表示出特效点，不能把它直接当作每段命中点。跨帧需处理经过的所有标记。
+- `sfxFrame` 是项目回放兼容字段。仅在缺少技能时间轴和命中标记的回退路径使用。原版 Flash 战斗没有音效，项目作者额外加入的战斗音效保持原有素材和播放逻辑，不能据此推导 Flash 命中时点或再叠一份声音。
 
 ### 优雅降级与防误传安全门
 1. **无素材可编译运行**：关键资产缺失时自动降级到占位或 `fallbackVisualUnitId`，不阻塞纯逻辑单测与开源仓库编译。

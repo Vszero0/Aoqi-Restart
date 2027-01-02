@@ -113,6 +113,27 @@
             0,
             0
           ]
+        },
+        {
+          "id": "wild_xiaomiqi",
+          "unitId": 252,
+          "name": "小米淇",
+          "element": "美食",
+          "role": "魔法",
+          "spawnX": 880,
+          "spawnY": 660,
+          "minLevel": 6,
+          "maxLevel": 6,
+          "baseCaptureRatePct": 60,
+          "isRare": false,
+          "formationId": "M",
+          "escortUnitIds": [
+            252,
+            0,
+            0,
+            0,
+            0
+          ]
         }
       ]
     },
@@ -206,6 +227,27 @@
             0,
             0
           ]
+        },
+        {
+          "id": "wild_ssf_wuyi",
+          "unitId": 365,
+          "name": "武艺",
+          "element": "武",
+          "role": "肉盾",
+          "spawnX": 960,
+          "spawnY": 780,
+          "minLevel": 10,
+          "maxLevel": 10,
+          "baseCaptureRatePct": 55,
+          "isRare": false,
+          "formationId": "G",
+          "escortUnitIds": [
+            365,
+            0,
+            0,
+            0,
+            0
+          ]
         }
       ]
     },
@@ -294,6 +336,48 @@
           "formationId": "C",
           "escortUnitIds": [
             116,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "wild_fsg_duoduoka",
+          "unitId": 976,
+          "name": "哆哆咔",
+          "element": "飞行",
+          "role": "射击",
+          "spawnX": 540,
+          "spawnY": 820,
+          "minLevel": 12,
+          "maxLevel": 12,
+          "baseCaptureRatePct": 50,
+          "isRare": false,
+          "formationId": "C",
+          "escortUnitIds": [
+            976,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "wild_fsg_taiji",
+          "unitId": 337,
+          "name": "泰吉",
+          "element": "超能",
+          "role": "利爪",
+          "spawnX": 1280,
+          "spawnY": 840,
+          "minLevel": 12,
+          "maxLevel": 12,
+          "baseCaptureRatePct": 55,
+          "isRare": false,
+          "formationId": "P",
+          "escortUnitIds": [
+            337,
             0,
             0,
             0,

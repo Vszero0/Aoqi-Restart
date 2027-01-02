@@ -229,24 +229,33 @@ namespace Aoqi.Data
         }
 
         // =========================================================================
-        // 诺亚线：小诺收集金币 (interactext/xiaonuocollectgold) + 诺亚极限试炼 (interactext/nuoyatraining)
+        // 诺亚线：伙伴！给我力量吧！(interactext/xiaonuoget) + 诺亚传奇试炼 (interactext/nuoyatraining)
         // =========================================================================
         public const int XiaoNuoUnitId = 495;
         public const int NuoyaUnitId = 1001;
         public const int NuoyaGiantBossVisualId = 70496;
         public const int XiaoNuoGrantLevel = 10;
-        public const int XiaoNuoMaxStage = 4;
-        public static readonly int[] XiaoNuoStageGoldRewards = { 1000, 1500, 2000, 3000 };
-        public static readonly int[] XiaoNuoStageTargetScores = { 1200, 1800, 2400, 3000 };
+        public const int XiaoNuoPartnerCount = 4;
         public static readonly string[] XiaoNuoPowerNames = { "勤奋的力量", "正义的力量", "智慧的力量", "团结的力量" };
-        public const string XiaoNuoClearedNodeId = "xiaonuocollectgold_xiaonuo";
+        public static readonly string[] XiaoNuoPartnerNames = { "哆哆咔", "武月天", "米淇淋", "泰格" };
+        public static readonly string[] XiaoNuoPartnerHabitatMaps = { "fallingstargrass", "shengshouforest", "windbellcrossing", "fallingstargrass" };
+        public static readonly int[][] XiaoNuoPartnerUnitFamilies =
+        {
+            new[] { 976, 977 },           // 0: 哆哆咔 → 翼咔童
+            new[] { 365, 1013 },          // 1: 武艺 → 武月天 (oid 366)
+            new[] { 252, 253, 254 },      // 2: 小米淇 → 米淇 → 米淇淋
+            new[] { 337, 338, 339 },      // 3: 泰吉 → 泰虎 → 泰格
+        };
+        public const string XiaoNuoClearedNodeId = "xiaonuoget_xiaonuo";
         public const string XiaoNuoClaimFlag = "challenge_claim_xiaonuo_495";
-        const string XiaoNuoStageKey = "xiaonuocollectgold_stage";
+        const string XiaoNuoPowerMaskKey = "xiaonuoget_power_mask";
 
+        // 官方原版 ExchangePanel.as 兑换规则：15 传奇光轮→1 诺亚纹章；15 诺亚纹章→诺亚之心
         public const int NuoyaBossMaxHp = 1_250_000;
         public const int NuoyaMaxFightsPerRound = 5;
         public const int NuoyaBlessMaxLevel = 5;
-        public const int NuoyaCrystalPerEmblem = 120;
+        public const int NuoyaCrystalPerEmblem = 15;
+        public const int NuoyaEmblemPerHeart = 15;
         public static readonly int[] NuoyaBlessGoldCosts = { 1000, 1500, 2000, 2500, 3000 };
         public static readonly (int damage, int crystals, int emblems)[] NuoyaMilestones =
         {
@@ -272,57 +281,68 @@ namespace Aoqi.Data
             save != null && (save.ClaimedRewardFlags.Contains(XiaoNuoClaimFlag)
                 || save.ClearedChallengeIds.Contains(XiaoNuoClearedNodeId));
 
-        public static int GetXiaoNuoClearedStage(PlayerSaveProfile save) =>
-            HasClaimedXiaoNuo(save) ? XiaoNuoMaxStage : ReadExtInt(save, XiaoNuoStageKey, XiaoNuoMaxStage);
-
-        public struct XiaoNuoStageClearResult
+        public static bool HasXiaoNuoPartnerPet(PlayerSaveProfile save, int partnerIndex)
         {
-            public int StageCleared;
-            public int GoldAwarded;
-            public bool GrantedXiaoNuo;
-            public bool IsReplayReward;
-            public int ReplayFruitCount;
-            public int ReplayGoldAmount;
+            if (save?.OwnedPets == null || partnerIndex is < 0 or >= XiaoNuoPartnerCount) return false;
+            var family = XiaoNuoPartnerUnitFamilies[partnerIndex];
+            for (int i = 0; i < save.OwnedPets.Count; i++)
+            {
+                var p = save.OwnedPets[i];
+                if (p == null || p.StorageZone == PetStorageZone.Released) continue;
+                for (int j = 0; j < family.Length; j++)
+                    if (p.UnitId == family[j]) return true;
+            }
+            return false;
         }
 
-        public static XiaoNuoStageClearResult RecordXiaoNuoStageClear(PlayerSaveProfile save, int stage1Based,
-            CultivationV1Catalog v1Data, PetProgressionConfig progCfg, CultivationConfigs cultCfg, out OwnedPetInstance grantedPet)
+        public static int GetXiaoNuoPowerMask(PlayerSaveProfile save) =>
+            HasClaimedXiaoNuo(save) ? 0xF : ReadExtInt(save, XiaoNuoPowerMaskKey, 0xF);
+
+        public static bool HasLearnedXiaoNuoPower(PlayerSaveProfile save, int partnerIndex) =>
+            partnerIndex is >= 0 and < XiaoNuoPartnerCount
+            && ((GetXiaoNuoPowerMask(save) & (1 << partnerIndex)) != 0);
+
+        public static int GetXiaoNuoLearnedCount(PlayerSaveProfile save)
         {
-            if (save == null) throw new ArgumentNullException(nameof(save));
-            grantedPet = null;
-            stage1Based = Math.Clamp(stage1Based, 1, XiaoNuoMaxStage);
+            int m = GetXiaoNuoPowerMask(save), c = 0;
+            for (int i = 0; i < XiaoNuoPartnerCount; i++)
+                if ((m & (1 << i)) != 0) c++;
+            return c;
+        }
+
+        public static bool CanClaimXiaoNuo(PlayerSaveProfile save) =>
+            save != null && !HasClaimedXiaoNuo(save) && (GetXiaoNuoPowerMask(save) & 0xF) == 0xF;
+
+        public static bool RecordXiaoNuoPowerLearned(PlayerSaveProfile save, int partnerIndex)
+        {
+            if (save == null || partnerIndex is < 0 or >= XiaoNuoPartnerCount) return false;
+            if (!HasXiaoNuoPartnerPet(save, partnerIndex)) return false;
             save.ExtData ??= new Dictionary<string, string>();
-            bool alreadyClaimed = HasClaimedXiaoNuo(save);
-            var res = new XiaoNuoStageClearResult { StageCleared = stage1Based };
+            int prev = GetXiaoNuoPowerMask(save);
+            int next = prev | (1 << partnerIndex);
+            save.ExtData[XiaoNuoPowerMaskKey] = next.ToString();
+            return next != prev;
+        }
 
-            if (alreadyClaimed)
+        public static bool TryClaimXiaoNuo(PlayerSaveProfile save, CultivationV1Catalog v1Data,
+            PetProgressionConfig progCfg, CultivationConfigs cultCfg, out OwnedPetInstance grantedPet, out string error)
+        {
+            grantedPet = null;
+            if (save == null) { error = "存档未初始化。"; return false; }
+            if (HasClaimedXiaoNuo(save)) { error = "你已经领取过小诺了。"; return false; }
+            if ((GetXiaoNuoPowerMask(save) & 0xF) != 0xF)
             {
-                res.IsReplayReward = true;
-                res.ReplayFruitCount = LittleStrongReplayFruitCount;
-                res.ReplayGoldAmount = LittleStrongReplayGoldAmount;
-                save.AddItem(LittleStrongBigExpFruitItemId, res.ReplayFruitCount);
-                save.AddCurrency(CurrencyIds.Gold, res.ReplayGoldAmount);
-                return res;
+                error = "领悟完全部 4 种伙伴力量后，即可领取小诺哦！";
+                return false;
             }
-
-            int prev = GetXiaoNuoClearedStage(save);
-            if (stage1Based > prev)
-            {
-                save.ExtData[XiaoNuoStageKey] = stage1Based.ToString();
-                int gold = XiaoNuoStageGoldRewards[stage1Based - 1];
-                res.GoldAwarded = gold;
-                save.AddCurrency(CurrencyIds.Gold, gold);
-            }
-            if (GetXiaoNuoClearedStage(save) >= XiaoNuoMaxStage && !HasClaimedXiaoNuo(save))
-            {
-                grantedPet = new PetCultivationServiceV1(save, v1Data, progCfg, cultCfg)
-                    .AcquirePet(XiaoNuoUnitId, PetSourceV1.UniqueFirstClear, XiaoNuoGrantLevel);
-                save.RecordCollectedUnit(XiaoNuoUnitId);
-                save.MarkChallengeCleared(XiaoNuoClearedNodeId);
-                save.ClaimedRewardFlags.Add(XiaoNuoClaimFlag);
-                res.GrantedXiaoNuo = true;
-            }
-            return res;
+            grantedPet = new PetCultivationServiceV1(save, v1Data, progCfg, cultCfg)
+                .AcquirePet(XiaoNuoUnitId, PetSourceV1.UniqueFirstClear, XiaoNuoGrantLevel);
+            if (grantedPet == null) { error = "小诺领取失败，请检查精灵配置。"; return false; }
+            save.RecordCollectedUnit(XiaoNuoUnitId);
+            save.MarkChallengeCleared(XiaoNuoClearedNodeId);
+            save.ClaimedRewardFlags.Add(XiaoNuoClaimFlag);
+            error = null;
+            return true;
         }
 
         public static bool HasEvolvedNuoya(PlayerSaveProfile save) =>
@@ -460,20 +480,20 @@ namespace Aoqi.Data
             evolved = null;
             if (HasEvolvedNuoya(save)) { error = "小诺已经完成过诺亚进化了。"; return false; }
             int emblems = GetNuoyaEmblems(save);
-            if (emblems < 1)
+            if (emblems < NuoyaEmblemPerHeart)
             {
-                error = $"需要至少 1 枚【诺亚纹章】（击败 125 万血传奇诺亚或以 {NuoyaCrystalPerEmblem} 传奇光轮兑换）才能唤醒诺亚之心！";
+                error = $"你的诺亚纹章不足哦！（需要 {NuoyaEmblemPerHeart} 枚，当前 {emblems} 枚；每 {NuoyaCrystalPerEmblem} 个传奇光轮可兑换 1 枚，击败 125 万血可额外获赠 1 枚）";
                 return false;
             }
             var pet = FindEvolvableXiaoNuo(save);
-            if (pet == null) { error = "背包或仓库中没有【小诺】，请先通过小诺收集金币玩法领取！"; return false; }
+            if (pet == null) { error = "背包或仓库中没有【小诺】，请先通过【伙伴！给我力量吧！】领取！"; return false; }
             if (!new PetCultivationServiceV1(save, v1Data, progCfg, cultCfg).EvolveByChallenge(pet, NuoyaUnitId))
             {
                 error = "小诺当前无法进化，请检查进化配置。";
                 return false;
             }
             save.ExtData ??= new Dictionary<string, string>();
-            save.ExtData[NuoyaEmblemsKey] = (emblems - 1).ToString();
+            save.ExtData[NuoyaEmblemsKey] = (emblems - NuoyaEmblemPerHeart).ToString();
             evolved = pet;
             save.RecordCollectedUnit(NuoyaUnitId);
             save.MarkChallengeCleared(NuoyaEvolvedNodeId);

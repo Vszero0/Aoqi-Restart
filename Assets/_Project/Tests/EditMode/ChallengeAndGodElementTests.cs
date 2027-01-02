@@ -775,17 +775,19 @@ namespace Aoqi.Tests.EditMode
         }
 
         [Test]
-        public void Nuoya_XiaoNuoSkyFlyerAndGiantBossCumulativeHpEvolution()
+        public void Nuoya_XiaoNuoPartnerComicsAndGiantBossCumulativeHpEvolution()
         {
             var maps = JObject.Parse(Config("world-maps"))["maps"].ToDictionary(m => (string)m["id"]);
-            Assert.IsTrue((bool)maps["nuoyashengdian"]["unlocked"]);
-            Assert.IsTrue(maps["wuwangsquare"]["portals"].Any(p => (string)p["targetMapId"] == "nuoyashengdian"));
-            Assert.IsTrue(maps["nuoyashengdian"]["portals"].Any(p => (string)p["targetMapId"] == "wuwangsquare"));
+            Assert.IsTrue((bool)maps["annealplatform"]["unlocked"]);
+            Assert.IsTrue(maps["wuwangsquare"]["portals"].Any(p => (string)p["targetMapId"] == "annealplatform"));
+            Assert.IsTrue(maps["annealplatform"]["portals"].Any(p => (string)p["targetMapId"] == "wuwangsquare"));
 
-            var xnLayout = JObject.Parse(Config("xiaonuocollectgold-1to1-layout"));
-            Assert.AreEqual("ui/challenges/xiaonuocollectgold/", (string)xnLayout["assetPrefix"]);
+            var xnLayout = JObject.Parse(Config("xiaonuoget-1to1-layout"));
+            Assert.AreEqual("ui/challenges/xiaonuoget/", (string)xnLayout["assetPrefix"]);
+            Assert.AreEqual(4, ((JObject)xnLayout["comics"]).Count);
             var ntLayout = JObject.Parse(Config("nuoyatraining-1to1-layout"));
             Assert.AreEqual("ui/challenges/nuoyatraining/", (string)ntLayout["assetPrefix"]);
+            Assert.NotNull(ntLayout["nodes"]["main_tips_card"]);
 
             var catalog = WorldConfigReader.ParseCombinedRoster(RosterFile.Read(), Config("world-roster-overlay"), Config("evolution-roster-overlay"));
             var data = CultivationV1Catalog.Load("Assets/_Project/Configs/cultivation-v1");
@@ -794,29 +796,42 @@ namespace Aoqi.Tests.EditMode
             var items = CultivationConfigs.Parse(Config("stargod-classic"), Config("cultivation-items"));
 
             Assert.AreEqual("小诺", catalog[495].Name);
+            Assert.AreEqual("哆哆咔", catalog[976].Name);
+            Assert.AreEqual("翼咔童", catalog[977].Name);
+            Assert.AreEqual("武艺", catalog[365].Name);
+            Assert.AreEqual("小米淇", catalog[252].Name);
+            Assert.AreEqual("米淇淋", catalog[254].Name);
+            Assert.AreEqual("泰吉", catalog[337].Name);
+            Assert.AreEqual("泰格", catalog[339].Name);
             Assert.AreEqual("流光破晓", ClassicSkillBook.Describe(catalog[495], false).Name);
             Assert.AreEqual("传奇星印", ClassicSkillBook.Describe(catalog[495], true).Name);
 
-            // 1. XiaoNuo 4-stage SkyFlyer -> Lv.10 XiaoNuo 495 + replay reward
+            // 1. Official xiaonuoget: blocked without partner pets; unlocks per-partner comic once owned -> Lv.10 XiaoNuo 495
             var save = new PlayerSaveProfile { Schema = 2, Gold = 20000 };
-            OwnedPetInstance xn = null;
-            for (int s = 1; s <= 4; s++)
+            Assert.False(ChallengeCoreService.RecordXiaoNuoPowerLearned(save, 0));
+            Assert.False(ChallengeCoreService.TryClaimXiaoNuo(save, data, levels, items, out _, out _));
+
+            var svc = new PetCultivationServiceV1(save, data, levels, items);
+            svc.AcquirePet(976, PetSourceV1.Gift, 12); // 哆哆咔 (勤奋)
+            svc.AcquirePet(365, PetSourceV1.Gift, 10); // 武艺 (正义)
+            svc.AcquirePet(252, PetSourceV1.Gift, 6);  // 小米淇 (智慧)
+            svc.AcquirePet(337, PetSourceV1.Gift, 12); // 泰吉 (团结)
+
+            for (int i = 0; i < 4; i++)
             {
-                var r = ChallengeCoreService.RecordXiaoNuoStageClear(save, s, data, levels, items, out var pet);
-                Assert.AreEqual(s == 4, r.GrantedXiaoNuo);
-                if (pet != null) xn = pet;
+                Assert.True(ChallengeCoreService.HasXiaoNuoPartnerPet(save, i));
+                Assert.True(ChallengeCoreService.RecordXiaoNuoPowerLearned(save, i));
             }
+            Assert.True(ChallengeCoreService.CanClaimXiaoNuo(save));
+            Assert.True(ChallengeCoreService.TryClaimXiaoNuo(save, data, levels, items, out var xn, out var xnErr), xnErr);
             Assert.NotNull(xn);
             Assert.AreEqual((495, 10), (xn.UnitId, xn.Level));
             Assert.True(ChallengeCoreService.HasClaimedXiaoNuo(save));
-            var rep = ChallengeCoreService.RecordXiaoNuoStageClear(save, 1, data, levels, items, out _);
-            Assert.True(rep.IsReplayReward);
 
-            // 2. NuoyaTraining 1,250,000 HP GiantBoss real BattleV1 + Bless + cumulative HP + milestones
+            // 2. NuoyaTraining 1,250,000 HP GiantBoss real BattleV1 + Bless + cumulative HP + official 15:1 / 15:1 exchange
             Assert.True(ChallengeCoreService.TryUpgradeNuoyaBless(save, out int blv, out _));
             Assert.AreEqual((1, 2000), (blv, ChallengeCoreService.GetNuoyaBlessDamageBp(save)));
 
-            var svc = new PetCultivationServiceV1(save, data, levels, items);
             var striker = svc.AcquirePet(1005, PetSourceV1.Gift, 100);
             var fight1 = BattleSaveBridge.BuildCampaignV1(save, catalog, rules, levels,
                 "P", "M", new[] { striker.InstanceId }, new[] { 1005 }, new[] { 1001 }, new[] { 100 }, 20131228,
@@ -844,21 +859,38 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual(1250000, fight2.TeamB.Members[0].Panel[6]);
             Assert.AreEqual(u1.RemainingHp, fight2.TeamB.Members[0].Hp);
 
-            // Full 1.25M kill -> 40 crystals + 1 emblem -> evolve 495 -> 1001 preserving cultivation
+            // Full 1.25M kill -> 40 crystals + 1 emblem; official 15 crystals -> 1 emblem; 15 emblems -> Nuoya Heart!
             var uKill = ChallengeCoreService.RecordNuoyaTrainingBattle(save, ChallengeCoreService.NuoyaBossMaxHp);
             Assert.True(uKill.BossDefeated && uKill.RoundFinished);
             var settled = ChallengeCoreService.SettleNuoyaTrainingRound(save);
             Assert.AreEqual((40, 1, true), (settled.CrystalsAwarded, settled.EmblemsAwarded, settled.WasBossDefeated));
             Assert.AreEqual((0, 5), (ChallengeCoreService.GetNuoyaRoundDamage(save), ChallengeCoreService.GetNuoyaRemainingFights(save)));
+            // 40 crystals -> exchange 2 emblems (cost 30, 10 left) -> total 3 emblems, still < 15 so evolve fails
+            Assert.True(ChallengeCoreService.TryExchangeNuoyaCrystalForEmblem(save, out _));
+            Assert.True(ChallengeCoreService.TryExchangeNuoyaCrystalForEmblem(save, out _));
+            Assert.False(ChallengeCoreService.TryExchangeNuoyaCrystalForEmblem(save, out _));
+            Assert.AreEqual((10, 3), (ChallengeCoreService.GetNuoyaCrystals(save), ChallengeCoreService.GetNuoyaEmblems(save)));
+            Assert.False(ChallengeCoreService.TryEvolveXiaoNuoToNuoya(save, data, levels, items, out _, out _));
+
+            // Clear 4 more full rounds (+160 crystals, +4 emblems -> 170 crystals, 7 emblems; exchange 8 more -> 15 emblems)
+            for (int r = 0; r < 4; r++)
+            {
+                ChallengeCoreService.RecordNuoyaTrainingBattle(save, ChallengeCoreService.NuoyaBossMaxHp);
+                ChallengeCoreService.SettleNuoyaTrainingRound(save);
+            }
+            for (int e = 0; e < 8; e++)
+                Assert.True(ChallengeCoreService.TryExchangeNuoyaCrystalForEmblem(save, out _));
+            Assert.AreEqual(15, ChallengeCoreService.GetNuoyaEmblems(save));
 
             xn.Level = 72;
             Assert.True(ChallengeCoreService.TryEvolveXiaoNuoToNuoya(save, data, levels, items, out var ny, out var nyErr), nyErr);
             Assert.AreEqual((1001, 72), (ny.UnitId, ny.Level));
+            Assert.AreEqual(0, ChallengeCoreService.GetNuoyaEmblems(save));
             Assert.True(ChallengeCoreService.HasEvolvedNuoya(save));
 
             var rt = PlayerSaveProfile.FromJson(save.ToJson());
             Assert.True(ChallengeCoreService.HasEvolvedNuoya(rt));
-            Assert.AreEqual(1, ChallengeCoreService.GetNuoyaFullKills(rt));
+            Assert.AreEqual(5, ChallengeCoreService.GetNuoyaFullKills(rt));
         }
     }
 }

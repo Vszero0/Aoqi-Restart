@@ -7,11 +7,12 @@ description: >-
   BattleV1Bridge/BattleSaveBridge sync, and EditMode test coverage. Use when editing roster
   overlays, cultivation-v1/*.json, ClassicSkillBook, pet-progression.json, pet-dictionary-bio.json,
   RuleSetFactory, pet/effect assets, or Aoqi.Core / Aoqi.Data battle mechanics.
+  For Flash 战斗表现、演出考古、伤害跳字、判定字、连击板、受击、红边、震屏或倍速回放, use §3D.
 ---
 
 # Aoqi Pet, Evolution, Formation & Battle Content Skill
 
-Use this skill whenever adding/updating **pets, evolutions, formations, skills, passives, hero skills, battle animations/effects, or battle primitives** so the right official source (Flash vs H5) is chosen up front and **both** legacy overlay configs AND the active **CultivationV1 (`cultivation-v1/*.json` + `ClassicSkillBook`)** pipeline stay 100% synchronized.
+只查或改战斗演出时直接读 §3D 和[战斗演出规范](../../../docs/battle/visual-spec.md)。涉及精灵身份、成长、技能规则或战报字段时，再走 §2 和 §3A–C 的双表同步。
 
 ---
 
@@ -37,11 +38,11 @@ Never guess or mix sources blindly. `LocalAssets/raw/` contains BOTH official cl
 1. **Legacy 3-Layer Overlays (indexed by project `unitId`)** — loaded by `GameFlowManager.LoadProjectCatalog()` (later replaces same `id`):
    - `docs/design/mvp-roster.json` (15 core units & bosses)
    - `Assets/_Project/Configs/world-roster-overlay.json` (48 base/world/boss-buster units)
-   - `Assets/_Project/Configs/evolution-roster-overlay.json` (83 evolutions & challenge-driven additions; merged = **146 units**)
+   - `Assets/_Project/Configs/evolution-roster-overlay.json` (evolutions and challenge additions, verify current totals from the merged roster)
    - `ExternalData/packs/base/data/roster.json` (optional runtime overlay)
 2. **Active CultivationV1 Source of Truth (indexed by `officialPetId`)** — loaded by `CultivationV1Catalog`:
-   - `Assets/_Project/Configs/cultivation-v1/pets-v1.json` (**149 entries**), `element-matrix-v1.json` (**25×25 = 625 cells**), `formations-v1.json` (10 formations), `hero-skills-v1.json` (53), `potentials-v1.json` (36), `stargods-v1.json` (46), and **`manifest-v1.json`** (strict SHA-256 fingerprint lock!).
-   - **ID Conflict Isolation**: 17 legacy units have `unitId != officialPetId` (notably `1007` 哆啦梦梦 / `1008` 热血梦梦 / `1013` 武月天 vs official `1007/1008` mechs & `1013` 神盾阿瑞斯). `CultivationV1Catalog` maps `unitId <-> officialPetId` explicitly — NEVER merge by name or assume `unitId == officialPetId`!
+   - `Assets/_Project/Configs/cultivation-v1/pets-v1.json` (count in manifest), `element-matrix-v1.json` (**25×25 = 625 cells**), `formations-v1.json` (10 formations), `hero-skills-v1.json` (53), `potentials-v1.json` (36), `stargods-v1.json` (46), and **`manifest-v1.json`** (strict SHA-256 fingerprint lock!).
+   - **ID Conflict Isolation**: Some legacy units have `unitId != officialPetId` (notably `1007` 哆啦梦梦 / `1008` 热血梦梦 / `1013` 武月天 vs official `1007/1008` mechs & `1013` 神盾阿瑞斯). `CultivationV1Catalog` maps `unitId <-> officialPetId` explicitly — NEVER merge by name or assume `unitId == officialPetId`!
 
 ### Strict `Aoqi.Core` Enums (Era Boundary: 20 Base + 5 Initial God Elements, Pre-2016)
 - **Element (25)**:
@@ -82,7 +83,7 @@ Always verify from `LocalAssets/raw/aoqi-h5/petdictionarydata.json` (`row[8]` = 
    - Register collectable entry (`acquireMode`, `targetId`); if catchable in wild, also export 12-frame walking sheet via `aoqi-world-scene/scripts/export_scenepets_official.py`.
 7. **Runtime 7-File Visual Pack, ID Map & Motion Height**:
    - Run `python .agents/skills/aoqi-asset-pipeline/scripts/pack_units.py --ids <list>` (packs `ExternalData/packs/base/units/{unitId}/` and updates `LocalAssets/id-map.json`).
-   - After adding the roster and visual entries, run `python .agents/skills/aoqi-asset-pipeline/scripts/pack_battle_timeline.py --ids <project IDs> --publish` to finalize 25 fps battle atlases, timing and motion heights. Keep `battle-visual-config.json` compact single-line-per-unit formatting (avoid reformatting the whole file). The base packer alone subsamples battle clips.
+   - Follow [the timeline packaging sequence](../../../docs/pipeline/asset-pipeline.md) and §3D. The base packer subsamples clips. Stage and verify before publishing. The timeline updater expects multiline records with `unitId` first. Preserve unrelated records.
    - Verify `MISSING visuals: 0` via `audit_local_assets.py`.
 8. **EditMode Regression Assertions**:
    - Update exact count & identity tests in `PrologueInfrastructureTests.cs`, `SaveProfileTests.cs`, `CollectionSystemTests.cs`, `BattleIdentityTests.cs`, `ClassicBattleTests.cs`, and `ChallengeAndGodElementTests.cs` (if tied to a challenge/God element).
@@ -103,6 +104,15 @@ Every formation code (10 classic: `P, M, G, C, E, H, D, S, W, Q`) MUST stay sync
 2. **Event & HP Bridge Contract**:
    - Any new `EventKind` or HP-changing effect must be reflected in `BattleV1Compat`, `BattleCastPlan`/`BattlePlaybackController`, and post-battle HP extraction (`BattleSaveBridge` / `BattleV1Bridge`).
 
+### D. 战斗演出与命中反馈
+
+1. **先确认范围。** 只考古时交付证据、逐帧差异和不确定项。只改表现时读取已有战报，不改 Core、数值、技能目标或 RNG。原版 Flash 战斗没有音效，现有战斗音效是项目作者额外加入的重制版体验增强，保持现状。声音不能作为 Flash 命中帧证据。
+2. **分开查身份和时间。** 用项目 `unitId` 找运行时配置，用 `officialPetId` 查 Flash。例如诺亚 1001 → 496 → 200496。查 `SkillConfigXML` 的 action、jump、effect、pos、shock、black、hideother 和嵌入播片。核对动作出特效点与目标特效的全部 `bubble`，保留第一段延迟。复打包用 [aoqi-asset-pipeline](../aoqi-asset-pipeline/SKILL.md)。
+3. **分清一次出手、攻击判定和视觉分段。** 先对照 `BattleCastPlan` 的目标和 `HitRolled`，再跟踪 `Impact → Pulse → ResolveStrike`。不要把一排目标拆成多次攻击，或把六个视觉命中写成六次实际扣血。复测纯盾、破盾穿透、零段、闪避、免疫、格挡、反击与致死。检查生命和护盾累计值守恒、主伤害提交一次。
+4. **按现象排查。** 判定字查 `BattleAvatar.getAvatarPos`、前后朝向和 `ElementBP`。数字挤压先看同目标旧串是否从当前位置继续上推，不能把短暂交叠直接改成分列。连击第一段可闪，第二个有效段建板，末击单跳。受击沿用 `hurt`，不加额外停顿、染色或横摆。状态演出核实 `hd` 和 `beffect`，不把不死星剩 1 HP 当成被动生效证据。
+5. **分开验证三种时间。** 攻击命令共享暴击红边，连击按受伤目标叠加，红边不套震屏锁。震屏在 40/80/120 ms 偏移、归位、解锁。连击板退场独立计时。全屏播片检查预加载、重播和换队释放，浮字静默不能连带关闭 FightingTop。
+6. **验收。** 取[演出规范第 7 节](../../../docs/battle/visual-spec.md)的对应样例，按 [aoqi-unity-verify](../aoqi-unity-verify/SKILL.md) 做常速、4× 和生命周期对照。明确标记推演、实测和临时压力条件，不把测试改招写回正式表。
+
 ---
 
 ## 4. Verification Gate
@@ -112,4 +122,4 @@ Every formation code (10 classic: `P, M, G, C, E, H, D, S, W, Q`) MUST stay sync
    ```bash
    python "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-unity-verify/scripts/verify_unity_build.py"
    ```
-3. Confirm all 5 assemblies compile cleanly (`0 errors`) and all 25 test fixtures pass (`failed=0`).
+3. Confirm all 5 assemblies compile cleanly (`0 errors`) and all current EditMode tests pass (`failed=0`).

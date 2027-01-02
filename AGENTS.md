@@ -46,6 +46,7 @@
 6. **原版体验还原优先红线（Faithful-First，严禁擅自加戏与发散）**：
    - **先复刻原版，后克制微调**：核心玩法循环（战斗/培养/挑战）成型前，交互、视听与流程一律以还原官方 Flash 原版为准；现阶段只允许做**单机化去糟粕与必要止痛**（去氪金、去每日体力/次数锁、降重复操作摩擦），禁止在原版复刻到位前自创子系统或大幅魔改体验。
    - **零 AI 绘美术、零重绘特效、零无据增音效**：严禁引入 AI 绘制/重绘的 UI 图片或特效，严禁给原版无音效的战斗/UI 环节擅自填充非原版音效；单机必需的新增设置/提示控件，**只能复用官方 Flash 原包拆出的底框与按钮样式拼装**，守护怀旧记忆一致性。
+   - **战斗音效保留现状**。原版 Flash 战斗没有音效，现有战斗音效由项目作者额外加入，属于重制版体验增强。不要按“原版缺失”清理或补配。BGM 仍按原版来源核对。
    - **玩法依赖树拉动扩张**：新增地图、精灵、小游戏或机制必须服务于打通当前目标玩法闭环的真实前置依赖（如“阿修挑战 → 补齐不死星玩法 → 回头闭环修尔”），严禁主闭环外横向发散。
 7. **视觉检查卫生**：
    - 批量检视导出图/QA 图时使用拼贴图或交由隔离的子代理查看，避免向主对话直接读入大量图片。
@@ -74,8 +75,8 @@
 - `docs/battle/engine-architecture.md` — `Aoqi.Core` 双引擎架构（现役 `BattleEngineV1` + 兼容旧 `BattleEngine`）、xorshift32 RNG 与回放指纹规范
 - `docs/battle/rules.md` — 经典基础 + 初代神属性时代战斗规则 v2（25×25 克制表、官方 `petdata` 面板公式、Boss 覆写剥离与无学习力口径）
 - `docs/battle/classic-skills-v1.md` & `docs/battle/pet-trial.md` — `CultivationV1` 经典精灵普攻/超杀结算校准与图鉴精灵试用/战报规范
-- `docs/battle/visual-spec.md` — 官方 Flash 战斗演出规范（T1–T5 大招、连击、反馈布局调校工作台与表现层 5 模块解耦）
-- `docs/progression/roster-roadmap.md` & `roster-contract.md` — 时代精灵蓝图、120 宠基线与挑战驱动增量（当前 162 宠 / 165 条 V1 表）、25 属性 `CatalogReader` 校验契约
+- [战斗演出规范与验收基线](docs/battle/visual-spec.md) — P0–P4 已收尾。第 3 节查帧序和挂点，第 7 节查常速、4× 和多目标对照，第 8 节查运行时入口。
+- `docs/progression/roster-roadmap.md` & `roster-contract.md` — 时代精灵蓝图、120 宠基线与挑战驱动增量（当前 171 宠 / 174 条 V1 表）、25 属性 `CatalogReader` 校验契约
 - `docs/progression/save-and-progression.md` — 存档 Schema v2（`PlayerSaveProfile` 含培养 V1 / 纸片人 / 序章 / 挑战进度）、不变量、原子发奖与 `BattleV1Bridge` 往返契约
 - `docs/world/prologue-onboarding.md` — 5–10 分钟序章新手引导（9 拍状态机、三线教学战与 Beat 4 实景奇奇联动，已实装）
 - `docs/world/paperdoll-system.md` — 人物纸片人系统定稿（一代经典魔模、飞行/V1 坐骑/施法/表情、奇奇+跟随宠、人物卡 5 页签、平滑寻路与四层 Y-Sort，Phase 1 已实装）
@@ -87,7 +88,7 @@
 - `aoqi-world-scene` — 1:1 大世界场景 6 层建设规范：地形/碰撞/平滑寻路/BGM、分层动态 FX 与 `WorldDepthSort` 四层遮挡、传送门/入场播报/区域小地图、统一 `WorldHoverSign` 悬浮招牌、1:1 官方野外刷怪生态与 `audit_world_scenes.py` 巡检（**大世界场景专项**）
 - `aoqi-flash-ui-panel` — 官方 Flash SWF → 1:1 Stage-Space 0px 导出 → 视觉 QA → 三层减法 Prefab uGUI 面板重建 SOP（**UI 面板专项**）
 - [`aoqi-challenge-minigame`](.agents/skills/aoqi-challenge-minigame/SKILL.md) — 制作、排查或验收活动小游戏、剧情领宠、条件进化、破阵与 Boss 挑战时先读。Codex 与 Antigravity 共用此入口，未自动发现时直接读链接文件。按实际交互选流程，核对前置、发奖、重进和战后回流。
-- `aoqi-pet-battle-content` — 新增/修改精灵、进化链、阵型、英雄技/被动/DOT 时的 25 属性、双表（overlay + `cultivation-v1`）+ `ClassicSkillBook` + 打包 + 单测同步清单（**战斗与数值内容专项**）
+- [aoqi-pet-battle-content](.agents/skills/aoqi-pet-battle-content/SKILL.md) — 战斗表现与命中反馈先看 §3D。新增/修改精灵、进化链、阵型、英雄技/被动/DOT 时的 25 属性、双表（overlay + `cultivation-v1`）+ `ClassicSkillBook` + 打包 + 单测同步清单（**战斗与数值内容专项**）
 - `aoqi-asset-pipeline` — 四层实时查库（`audit_local_assets.py`）、Flash/H5 官方 CDN 拉取、FFDec 2× MSAA 通用打包（`pack_units.py`）、资产总控台与 Win ↔ macOS 双机 Syncthing 管理 SOP（**外部资源管理专项**）
 
 ---

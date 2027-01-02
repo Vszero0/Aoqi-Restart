@@ -2,7 +2,7 @@
   "layouts": {
     "nuoyatraining": {
       "nodes": [
-        "main_bg", "main_btn_close", "main_btn_start", "main_btn_continue",
+        "main_bg", "main_tips_card", "main_btn_close", "main_btn_start", "main_btn_continue",
         "main_btn_ex_heart", "main_btn_ex_emblem",
         "topbar_bg", "topbar_btn_bag", "topbar_btn_formation", "topbar_btn_warehouse",
         "topbar_btn_guide", "topbar_btn_leave", "topbar_btn_bless",

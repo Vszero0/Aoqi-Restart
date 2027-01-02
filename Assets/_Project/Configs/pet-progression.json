@@ -714,7 +714,49 @@
       "toUnitId": 1001,
       "requiredLevel": 1,
       "method": "challenge",
-      "requirementLabel": "诺亚圣殿【诺亚极限试炼】获得诺亚之心进化"
+      "requirementLabel": "试炼平台【诺亚传奇试炼】兑换诺亚之心进化"
+    },
+    {
+      "fromUnitId": 976,
+      "toUnitId": 977,
+      "requiredLevel": 30,
+      "method": "level",
+      "requirementLabel": "30级自动进化为翼咔童"
+    },
+    {
+      "fromUnitId": 365,
+      "toUnitId": 1013,
+      "requiredLevel": 30,
+      "method": "level",
+      "requirementLabel": "30级自动进化为武月天"
+    },
+    {
+      "fromUnitId": 252,
+      "toUnitId": 253,
+      "requiredLevel": 20,
+      "method": "level",
+      "requirementLabel": "20级自动进化为米淇"
+    },
+    {
+      "fromUnitId": 253,
+      "toUnitId": 254,
+      "requiredLevel": 40,
+      "method": "level",
+      "requirementLabel": "40级自动进化为米淇淋"
+    },
+    {
+      "fromUnitId": 337,
+      "toUnitId": 338,
+      "requiredLevel": 20,
+      "method": "level",
+      "requirementLabel": "20级自动进化为泰虎"
+    },
+    {
+      "fromUnitId": 338,
+      "toUnitId": 339,
+      "requiredLevel": 40,
+      "method": "level",
+      "requirementLabel": "40级自动进化为泰格"
     }
   ],
   "units": {
@@ -1531,6 +1573,51 @@
     },
     "495": {
       "expType": 3,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "976": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "977": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "365": {
+      "expType": 2,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "252": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "253": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "254": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "337": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "338": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "339": {
+      "expType": 1,
       "basicExp": 20,
       "referenceLevel": 100
     }

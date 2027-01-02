@@ -688,14 +688,14 @@
           "targetSpawnY": -2.0
         },
         {
-          "targetMapId": "nuoyashengdian",
-          "label": "诺亚圣殿",
+          "targetMapId": "annealplatform",
+          "label": "试炼平台",
           "x": -6.0,
           "y": -1.0,
           "direction": "left",
           "hasTargetSpawn": true,
-          "targetSpawnX": 0.0,
-          "targetSpawnY": -2.5
+          "targetSpawnX": -1.5,
+          "targetSpawnY": -0.5
         }
       ]
     },
@@ -1068,7 +1068,7 @@
       "category": "city_sub",
       "parentMapId": "aoqi_square",
       "unlocked": true,
-      "bgAsset": "maps/fx/firespace/plate.png",
+      "bgAsset": "maps/firespace.png",
       "obsAsset": "maps/firespace_obs.png",
       "bgmAsset": "audio/bgm/bgm_home.mp3",
       "description": "炽烈熔岩流淌的炎之空间，小炎与龙炎的战神试炼在此开启。",
@@ -1088,25 +1088,25 @@
       ]
     },
     {
-      "id": "nuoyashengdian",
-      "name": "诺亚圣殿",
+      "id": "annealplatform",
+      "name": "试炼平台",
       "region": "五王圣殿",
       "category": "city_sub",
       "parentMapId": "aoqi_square",
       "unlocked": true,
-      "bgAsset": "maps/fx/nuoyashengdian/plate.png",
-      "obsAsset": "maps/nuoyashengdian_obs.png",
+      "bgAsset": "maps/fx/annealplatform/plate.png",
+      "obsAsset": "maps/annealplatform_obs.png",
       "bgmAsset": "audio/bgm/bgm_home.mp3",
-      "description": "星芒流转的时空殿堂，小诺收集金币与诺亚极限试炼的所在地。",
-      "spawnX": 0.0,
-      "spawnY": -2.5,
+      "description": "矗立着诺亚试炼雕像的星芒高台，可在此参与「伙伴！给我力量吧！」领取小诺与「诺亚传奇试炼」。",
+      "spawnX": -1.5,
+      "spawnY": -0.5,
       "portals": [
         {
           "targetMapId": "wuwangsquare",
           "label": "返回五王圣殿",
-          "x": -3.0,
-          "y": -3.8,
-          "direction": "down",
+          "x": 6.5,
+          "y": -0.8,
+          "direction": "right",
           "hasTargetSpawn": true,
           "targetSpawnX": -5.2,
           "targetSpawnY": -1.4
