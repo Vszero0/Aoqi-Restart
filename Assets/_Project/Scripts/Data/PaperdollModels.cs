@@ -76,7 +76,7 @@ namespace Aoqi.Data
     public sealed class PaperdollShootCardDef
     {
         public int Id;
-        public string Key, Name, Icon, Beam, Bump;
+        public string Key, Name, Icon, Beam, Bump, HitMovie, EffectKind;
     }
 
     public sealed class PaperdollMoodDef

@@ -29,10 +29,11 @@ namespace Aoqi.Runtime.UI
 
         readonly Cell[] boxes = new Cell[CosmeticBlindBoxService.PoolCapacity];
         readonly Cell[] prizes = new Cell[CosmeticBlindBoxService.PoolCapacity];
-        RectTransform root, coreLayer, confirmation, drawControls, lockRoot, restoreRoot;
-        Image singleDiamond, freeBadge;
-        Sprite action, sealedBox, chosen, opened, slot, highlight, diamond;
-        TMP_Text balance, countdown, remaining, hint, caption, subtitle, lockLabel, singleCost, allCost;
+        RectTransform root, coreLayer, confirmation, drawControls, restoreRoot;
+        Image singleDiamond, freeBadge, lockButton;
+        readonly Dictionary<string, Sprite> artwork = new();
+        Sprite sealedBox, chosen, opened, slot, highlight, diamond;
+        TMP_Text balance, countdown, remaining, hint, caption, subtitle, singleCost, allCost;
         TMP_Text question, funds, emptyText, toast;
         BlindBoxPreview preview;
         CosmeticBlindBoxRevealOverlay reveal;
@@ -75,7 +76,6 @@ namespace Aoqi.Runtime.UI
             coreLayer = Node(root, "02_Core_Classic", 0, 0, 1920, 1120);
             Node(root, "03_Modern_Optional", 0, 0, 1920, 1120);
             Art(frame, "Album", Load("album"), 0, 0, 1920, 1120).raycastTarget = true;
-            action = Load("action");
             sealedBox = Load("sealed");
             chosen = Load("chosen");
             opened = Load("opened");
@@ -88,18 +88,18 @@ namespace Aoqi.Runtime.UI
             countdown = Label(coreLayer, "", 944, 57, 202, 68, 42, Ink, Color.white);
             Art(coreLayer, "BalanceDiamond", diamond, 1215, 45, 80, 79, true);
             balance = Label(coreLayer, "", 1291, 57, 195, 68, 40, Ink, Color.white);
-            ActionButton("钻石任务", 1495, 41, () => { Close(); onOpenDiamondTask?.Invoke(); }, out _);
+            ActionButton(coreLayer, "tasks", 1495, 41, 274, () => { Close(); onOpenDiamondTask?.Invoke(); });
 
             preview = new BlindBoxPreview(store, coreLayer, new Rect(48, 214, 620, 563));
             caption = Label(coreLayer, "", 78, 800, 560, 64, 46, Ink, Color.white);
             subtitle = Label(coreLayer, "", 96, 865, 528, 43, 28, Ink, Color.white);
-            lockRoot = ActionButton("保留至明日", 83, 930, ToggleLock, out lockLabel);
-            restoreRoot = ActionButton("还原穿搭", 361, 930, () => ShowPreview(null), out _);
+            lockButton = ActionButton(coreLayer, "keep", 69, 930, 284, ToggleLock);
+            restoreRoot = ActionButton(coreLayer, "restore", 363, 930, 284, () => ShowPreview(null)).rectTransform;
             BuildAlbum();
             BuildDrawControls();
             BuildConfirmation();
             reveal = gameObject.AddComponent<CosmeticBlindBoxRevealOverlay>();
-            reveal.Bind(root, store, cnFont, sealedBox, action, slot, () => Save, HandleEquipFromReveal, () =>
+            reveal.Bind(root, store, cnFont, Load, () => Save, HandleEquipFromReveal, () =>
             {
                 Refresh();
                 onChanged?.Invoke();
@@ -136,15 +136,15 @@ namespace Aoqi.Runtime.UI
         void BuildDrawControls()
         {
             drawControls = Node(coreLayer, "Draw", 0, 0, 1920, 1120);
-            var open = cache.LoadExternalSprite(AssetPrefix + "btn_open.png");
-            Click(Art(drawControls, "Open", open, 783, 858, 317, 116, true), OpenOne);
-            Click(Art(drawControls, "OpenAll", Load("all"), 1100, 851, 314, 116), AskOpenAll);
+            const float width = 314;
+            ActionButton(drawControls, "single", 777, 851, width, OpenOne);
+            ActionButton(drawControls, "all", 1101, 851, width, AskOpenAll);
             freeBadge = Art(drawControls, "FirstFree", cache.LoadExternalSprite(AssetPrefix + "badge_free.png"),
-                994, 813, 109, 103, true);
-            singleDiamond = Art(drawControls, "Cost", diamond, 868, 965, 48, 48);
-            singleCost = Label(drawControls, "", 796, 962, 282, 49, 31, Ink);
-            Art(drawControls, "Total", diamond, 1181, 965, 48, 48);
-            allCost = Label(drawControls, "", 1230, 962, 100, 49, 31, Ink);
+                1001, 807, 95, 90, true);
+            singleDiamond = Art(drawControls, "Cost", diamond, 880, 962, 48, 48);
+            singleCost = Label(drawControls, "", 793, 962, 282, 49, 31, Ink);
+            Art(drawControls, "Total", diamond, 1196, 962, 48, 48);
+            allCost = Label(drawControls, "", 1244, 962, 76, 49, 31, Ink);
             emptyText = Label(coreLayer, "", 818, 881, 572, 90, 32, Ink);
             toast = Label(coreLayer, "", 763, 122, 1000, 48, 27, Ink, Color.white);
         }
@@ -157,8 +157,8 @@ namespace Aoqi.Runtime.UI
             Label(confirmation, "全部拆开", 742, 343, 436, 80, 45, new Color32(255, 240, 131, 255), Blue);
             question = Label(confirmation, "", 629, 473, 662, 75, 34, Color.white, Blue);
             funds = Label(confirmation, "", 684, 562, 552, 60, 32, Color.white, Blue);
-            Click(Art(confirmation, "Confirm", Load("yes"), 699, 665, 234, 104), ConfirmAll);
-            Click(Art(confirmation, "Cancel", Load("no"), 981, 665, 234, 104), Cancel);
+            ActionButton(confirmation, "ok", 669, 665, 282, ConfirmAll);
+            ActionButton(confirmation, "back", 969, 665, 282, Cancel);
             Cancel();
         }
 
@@ -267,7 +267,7 @@ namespace Aoqi.Runtime.UI
             hint.text = left == 0 ? "已全部获得" : selected < 0 ? "选一个盲盒拆开吧" : "再点一次即可拆开";
             freeBadge.enabled = !data.FreeDrawUsed;
             singleDiamond.enabled = data.FreeDrawUsed;
-            singleCost.rectTransform.anchoredPosition = new Vector2(data.FreeDrawUsed ? 814 : 796, -962);
+            singleCost.rectTransform.anchoredPosition = new Vector2(data.FreeDrawUsed ? 816 : 793, -962);
             singleCost.text = data.FreeDrawUsed ? CosmeticBlindBoxService.NextSingleDrawCost(data).ToString() : "今日首次免费";
             allCost.text = CosmeticBlindBoxService.DrawAllCost(data).ToString();
         }
@@ -279,10 +279,10 @@ namespace Aoqi.Runtime.UI
             bool canKeep = entry != null && !entry.Opened;
             caption.text = entry != null ? BlindBoxPreview.NameOf(Catalog, entry) : Save.PlayerName;
             subtitle.text = entry == null ? "当前穿搭" : entry.Subtitle + (entry.Opened ? "  已获得" : "");
-            lockRoot.gameObject.SetActive(canKeep);
-            lockLabel.text = canKeep && Save.CosmeticBlindBox.LockedEntryKey == previewEntryKey ? "取消保留" : "保留至明日";
+            lockButton.gameObject.SetActive(canKeep);
+            lockButton.sprite = Load(canKeep && Save.CosmeticBlindBox.LockedEntryKey == previewEntryKey ? "btn_release" : "btn_keep");
             restoreRoot.gameObject.SetActive(entry != null);
-            restoreRoot.anchoredPosition = new Vector2(canKeep ? 361 : 215, -930);
+            restoreRoot.anchoredPosition = new Vector2(canKeep ? 363 : 216, -930);
             foreach (var prize in prizes)
                 prize.Frame.sprite = entry != null && entry == prize.Entry ? highlight : slot;
         }
@@ -391,14 +391,19 @@ namespace Aoqi.Runtime.UI
             toast.gameObject.SetActive(true);
         }
 
-        Sprite Load(string name) => cache.LoadExternalSprite(AssetPrefix + "classic/" + name + ".png");
-
-        RectTransform ActionButton(string name, float x, float y, Action callback, out TMP_Text label)
+        Sprite Load(string name)
         {
-            var image = Art(coreLayer, name, action, x, y, 278, 111);
-            label = Label(image.transform, name, 8, 15, 262, 70, 30, Color.white, Blue);
+            if (!artwork.TryGetValue(name, out var sprite))
+                artwork[name] = sprite = cache.LoadExternalSprite(AssetPrefix + "classic/" + name + ".png");
+            return sprite;
+        }
+
+        // Outlined lettering is baked at 2x with the same Flash button for every action.
+        Image ActionButton(Transform parent, string key, float x, float y, float width, Action callback)
+        {
+            var image = Art(parent, key, Load("btn_" + key), x, y, width, width * 116f / 314f);
             Click(image, callback);
-            return image.rectTransform;
+            return image;
         }
 
         static Image Art(Transform parent, string name, Sprite sprite, float x, float y, float w, float h, bool fit = false)

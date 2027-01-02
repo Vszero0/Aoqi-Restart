@@ -165,7 +165,10 @@ namespace Aoqi.Runtime.UI
         {
             public Rect ArtNorm;
             public Rect BarNorm;
+            public Rect StoryBarNorm;
         }
+
+        const float UnifiedLabelFontSize = 24f;
 
         static bool layoutLoaded;
         static CardLayout cachedLayout;
@@ -174,11 +177,12 @@ namespace Aoqi.Runtime.UI
         {
             if (layoutLoaded) return cachedLayout;
             layoutLoaded = true;
-            // Exact compiled 1:1 defaults aligned with story.png (152x114; bold pop-out ArtNorm + exact Y=[76..104] BarNorm)
+            // Exact compiled 1:1 defaults aligned with story.png (152x114; pop-out ArtNorm ending cleanly at Y=75 + single-layer Y=[75..104] BarNorm)
             cachedLayout = new CardLayout
             {
-                ArtNorm = new Rect(0.0263f, -0.1579f, 0.9605f, 0.8947f),
-                BarNorm = new Rect(0.0329f, 0.6667f, 0.8421f, 0.2544f),
+                ArtNorm = new Rect(0.0263f, -0.1930f, 0.9605f, 0.8509f),
+                BarNorm = new Rect(0.0329f, 0.6579f, 0.8421f, 0.2632f),
+                StoryBarNorm = new Rect(0.0091f, 0.6579f, 0.8858f, 0.2632f),
             };
             string path = Path.Combine(GameFlowManager.ResolveExternalBasePackDir(), "ui", "world_hud", "top_hud_card_layout.json");
             if (!File.Exists(path)) return cachedLayout;
@@ -200,6 +204,14 @@ namespace Aoqi.Runtime.UI
                         bn.Value<float?>("y") ?? cachedLayout.BarNorm.y,
                         bn.Value<float?>("w") ?? cachedLayout.BarNorm.width,
                         bn.Value<float?>("h") ?? cachedLayout.BarNorm.height);
+                }
+                if (obj["storyBarNorm"] is JObject sbn)
+                {
+                    cachedLayout.StoryBarNorm = new Rect(
+                        sbn.Value<float?>("x") ?? cachedLayout.StoryBarNorm.x,
+                        sbn.Value<float?>("y") ?? cachedLayout.StoryBarNorm.y,
+                        sbn.Value<float?>("w") ?? cachedLayout.StoryBarNorm.width,
+                        sbn.Value<float?>("h") ?? cachedLayout.StoryBarNorm.height);
                 }
             }
             catch (Exception e)
@@ -223,7 +235,9 @@ namespace Aoqi.Runtime.UI
             int entryTop,
             int entryHeight,
             int gap,
-            Action onClick)
+            Action onClick,
+            float artScale = 1f,
+            float artOffsetY = 0f)
         {
             var cardBg = cache.LoadExternalSprite("ui/world_hud/top_hud_card_bg.png");
             var cardBar = cache.LoadExternalSprite("ui/world_hud/top_hud_card_bar.png");
@@ -248,6 +262,10 @@ namespace Aoqi.Runtime.UI
             if (artSp != null)
             {
                 var artRt = CreateAnchoredChild(node, "ArtIcon", layout.ArtNorm);
+                if (Mathf.Abs(artScale - 1f) > 0.001f)
+                    artRt.localScale = new Vector3(artScale, artScale, 1f);
+                if (Mathf.Abs(artOffsetY) > 0.001f)
+                    artRt.anchoredPosition += new Vector2(0f, artOffsetY);
                 var artImg = artRt.gameObject.AddComponent<Image>();
                 artImg.sprite = artSp;
                 artImg.preserveAspect = true;
@@ -264,23 +282,8 @@ namespace Aoqi.Runtime.UI
                 barImg.raycastTarget = false;
             }
 
-            // Layer 4: Separated pure-white TMP text matched 1:1 to story.png ("主线-逐梦之途"):
-            // - cnFont (SourceHanSansCN_SDF) is baked from NotoSansSC-Bold.otf (m_LineHeight = 1.448 * pt, CJK height = 0.933 * pt).
-            // - NEVER enable AutoSizing inside a 29px bar (TMP clamps fontSize to 29 / 1.448 = 20pt!).
-            // - Fixed 25.5f renders exact 23.8px CJK glyph height matching story.png's "主线-逐梦之途" 1:1!
-            var lblRt = CreateAnchoredChild(node, "Title", layout.BarNorm, padX: 0f, padY: -8f);
-            lblRt.anchoredPosition += new Vector2(0f, 1.5f);
-            var lbl = lblRt.gameObject.AddComponent<TextMeshProUGUI>();
-            lbl.font = cnFont;
-            lbl.text = title;
-            lbl.fontSize = 25.5f;
-            lbl.enableAutoSizing = false;
-            lbl.fontStyle = FontStyles.Normal;
-            lbl.color = Color.white;
-            lbl.alignment = TextAlignmentOptions.Center;
-            lbl.enableWordWrapping = false;
-            lbl.overflowMode = TextOverflowModes.Overflow;
-            lbl.raycastTarget = false;
+            // Layer 4: Shared unified pure-white TMP label (identical across all 4 top-HUD cards!)
+            AttachUnifiedLabel(node, cnFont, title, layout.BarNorm);
 
             var btn = node.gameObject.AddComponent<Button>();
             btn.targetGraphic = bgImg;
@@ -295,6 +298,141 @@ namespace Aoqi.Runtime.UI
                 badge = OfficialHudWaveBadge.Attach(node, badgeStem, topOffsetY: 1f, scale: 0.96f, xOffset: 2f);
 
             return (leftX - gap, node, badge);
+        }
+
+        /// <summary>
+        /// Mounts the rightmost wide Main Story card using text-free story_card_clean.png
+        /// paired with the EXACT same unified TMP label builder as the left 3 cards.
+        /// </summary>
+        public static (RectTransform root, OfficialHudWaveBadge badge) MountWideStoryEntry(
+            RectTransform stage,
+            Transform beforeSibling,
+            PetAssetCache cache,
+            TMP_FontAsset cnFont,
+            Sprite fallbackBg,
+            int storyX,
+            int entryTop,
+            int entryWidth,
+            int entryHeight,
+            string title,
+            string badgeStem,
+            Action onClick)
+        {
+            var layout = GetLayout();
+            var cleanSp = cache.LoadExternalSprite("ui/world_hud/story_card_clean.png");
+            var legacySp = cleanSp == null ? cache.LoadExternalSprite("ui/world_hud/story.png", new Rect(68, 15, 219, 114)) : null;
+
+            var story = CollectionAssetStore.Node(stage, "StoryJourney", storyX, entryTop, entryWidth, entryHeight);
+            if (beforeSibling != null) story.SetSiblingIndex(beforeSibling.GetSiblingIndex());
+
+            var face = story.gameObject.AddComponent<Image>();
+            face.sprite = cleanSp ?? legacySp ?? fallbackBg;
+            face.type = (cleanSp != null || legacySp != null) ? Image.Type.Simple : Image.Type.Sliced;
+
+            if (cleanSp != null)
+            {
+                AttachUnifiedLabel(story, cnFont, title, layout.StoryBarNorm);
+            }
+            else if (legacySp == null)
+            {
+                var label = CollectionAssetStore.Node(story, "Title", 0, 0, entryWidth, entryHeight).gameObject.AddComponent<TextMeshProUGUI>();
+                label.font = cnFont;
+                label.text = title;
+                label.fontSize = 26;
+                label.color = Color.black;
+                label.alignment = TextAlignmentOptions.Center;
+                label.raycastTarget = false;
+            }
+
+            var quest = story.gameObject.AddComponent<Button>();
+            quest.targetGraphic = face;
+            quest.navigation = new Navigation { mode = Navigation.Mode.None };
+            quest.onClick.AddListener(() => onClick?.Invoke());
+            OfficialUiHoverManager.AttachJuicyButton(quest, 1.09f, 0.96f, 2f, null,
+                centerPivot: true, brightOnHover: true, preserveAspect: true);
+
+            OfficialHudWaveBadge badge = null;
+            if (!string.IsNullOrWhiteSpace(badgeStem))
+                badge = OfficialHudWaveBadge.Attach(story, badgeStem, topOffsetY: -3f, scale: 0.96f);
+
+            return (story, badge);
+        }
+
+        static void AttachUnifiedLabel(RectTransform parent, TMP_FontAsset cnFont, string title, Rect barNorm)
+        {
+            // cnFont (SourceHanSansCN_SDF) is already baked from NotoSansSC-Bold.otf:
+            // FontStyles.Normal + fixed 24f renders crisp, 100% uniform typography across all 4 cards.
+            var lblRt = CreateAnchoredChild(parent, "Title", barNorm, padX: 0f, padY: -8f);
+            lblRt.anchoredPosition += new Vector2(0f, 1.0f);
+            var lbl = lblRt.gameObject.AddComponent<TextMeshProUGUI>();
+            lbl.font = cnFont;
+            lbl.text = title;
+            lbl.fontSize = UnifiedLabelFontSize;
+            lbl.enableAutoSizing = false;
+            lbl.fontStyle = FontStyles.Normal;
+            lbl.color = Color.white;
+            lbl.alignment = TextAlignmentOptions.Center;
+            lbl.enableWordWrapping = false;
+            lbl.overflowMode = TextOverflowModes.Overflow;
+            lbl.raycastTarget = false;
+        }
+
+        public const float DockColumnWidth = 124f;
+        public const float DockColumnHeight = 216f;
+        public const float DockColumnUpper = 114f;
+
+        /// <summary>
+        /// Builds a unified text-free icon + pure-white TMP label inside a bottom-dock hover submenu
+        /// (shared 1:1 by 动作 / 精灵图鉴 / 战前准备 so all three share identical font, size, shadow, and hover glow).
+        /// </summary>
+        public static (RectTransform content, Image icon, Sprite normal, Sprite over) MountDockSubmenuItem(
+            RectTransform topCell,
+            PetAssetCache cache,
+            TMP_FontAsset cnFont,
+            string artRelPath,
+            string overRelPath,
+            string title)
+        {
+            var content = CollectionAssetStore.Node(topCell, "Icon", 0, 0, DockColumnWidth, DockColumnUpper);
+            content.anchorMin = content.anchorMax = content.pivot = new Vector2(0.5f, 0.5f);
+            content.anchoredPosition = Vector2.zero;
+
+            var normal = cache.LoadExternalSprite(artRelPath);
+            var over = cache.LoadExternalSprite(overRelPath);
+
+            Image icon = null;
+            if (normal != null)
+            {
+                var artRt = CollectionAssetStore.Node(content, "Art", 0, 0, 112f, 76f);
+                artRt.anchorMin = artRt.anchorMax = new Vector2(0.5f, 1f);
+                artRt.pivot = new Vector2(0.5f, 1f);
+                artRt.anchoredPosition = new Vector2(0f, -4f);
+                icon = artRt.gameObject.AddComponent<Image>();
+                icon.sprite = normal;
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
+            }
+
+            var lblRt = CollectionAssetStore.Node(content, "Label", 0, 0, DockColumnWidth, 34f);
+            lblRt.anchorMin = lblRt.anchorMax = new Vector2(0.5f, 0f);
+            lblRt.pivot = new Vector2(0.5f, 0f);
+            lblRt.anchoredPosition = new Vector2(0f, 4f);
+            var lbl = lblRt.gameObject.AddComponent<TextMeshProUGUI>();
+            lbl.font = cnFont;
+            lbl.text = title;
+            lbl.fontSize = UnifiedLabelFontSize;
+            lbl.enableAutoSizing = false;
+            lbl.fontStyle = FontStyles.Normal;
+            lbl.color = Color.white;
+            lbl.alignment = TextAlignmentOptions.Center;
+            lbl.enableWordWrapping = false;
+            lbl.overflowMode = TextOverflowModes.Overflow;
+            lbl.raycastTarget = false;
+            var shadow = lblRt.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(4f / 255f, 18f / 255f, 42f / 255f, 0.78f);
+            shadow.effectDistance = new Vector2(0f, -1.5f);
+
+            return (content, icon, normal, over);
         }
 
         static RectTransform CreateFullStretchChild(RectTransform parent, string name)

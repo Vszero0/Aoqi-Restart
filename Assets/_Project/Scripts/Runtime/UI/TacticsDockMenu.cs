@@ -14,7 +14,9 @@ namespace Aoqi.Runtime.UI
     /// </summary>
     public sealed class TacticsDockMenu : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
-        const float Width = 128f, Height = 222f, Upper = 118f;
+        const float Width = TopHudEntryWidget.DockColumnWidth,
+            Height = TopHudEntryWidget.DockColumnHeight,
+            Upper = TopHudEntryWidget.DockColumnUpper;
         RectTransform column, backdrop, content;
         CanvasGroup group;
         float progress, closeAt;
@@ -63,27 +65,13 @@ namespace Aoqi.Runtime.UI
             button.navigation = new Navigation { mode = Navigation.Mode.None };
             button.onClick.AddListener(() => { Hide(); hud.OpenPreBattlePrep(); });
 
-            content = CollectionAssetStore.Node(top, "Icon", 0, 0, 146, 134);
-            content.anchorMin = content.anchorMax = content.pivot = new Vector2(.5f, .5f);
-            content.anchoredPosition = Vector2.zero;
-
-            normal = cache.LoadExternalSprite("ui/world_hud/prebattle_dock.png");
-            if (normal == null)
+            (content, icon, normal, over) = TopHudEntryWidget.MountDockSubmenuItem(
+                top, cache, font,
+                "ui/world_hud/dock_prebattle_art.png",
+                "ui/world_hud/dock_prebattle_art_over.png",
+                "战前准备");
+            if (icon != null)
             {
-                var label = content.gameObject.AddComponent<TextMeshProUGUI>();
-                label.text = "战前准备";
-                label.font = font;
-                label.fontSize = 26;
-                label.alignment = TextAlignmentOptions.Center;
-                label.raycastTarget = false;
-            }
-            else
-            {
-                icon = content.gameObject.AddComponent<Image>();
-                icon.raycastTarget = false;
-                icon.preserveAspect = true;
-                icon.sprite = normal;
-                over = cache.LoadExternalSprite("ui/world_hud/prebattle_dock_over.png");
                 var hover = top.gameObject.AddComponent<SkillHoverTrigger>();
                 hover.Enter = () => { overPrep = true; icon.sprite = over != null ? over : normal; };
                 hover.Exit = () => { overPrep = false; icon.sprite = normal; };

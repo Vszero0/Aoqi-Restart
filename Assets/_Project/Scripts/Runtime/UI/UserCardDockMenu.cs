@@ -59,27 +59,13 @@ namespace Aoqi.Runtime.UI
             button.navigation = new Navigation { mode = Navigation.Mode.None };
             button.onClick.AddListener(() => { Hide(); popup.ToggleShootPanel(); });
 
-            content = CollectionAssetStore.Node(top, "Icon", 0, 0, 139, 112);
-            content.anchorMin = content.anchorMax = content.pivot = new Vector2(.5f, .5f);
-            content.anchoredPosition = Vector2.zero;
-
-            var store = popup.Ui.Store;
-            normal = store.Slice("ui/action/action_dock_up.png");
-            over = store.Slice("ui/action/action_dock_over.png");
-            if (normal == null)
+            (content, icon, normal, over) = TopHudEntryWidget.MountDockSubmenuItem(
+                top, cache, font,
+                "ui/world_hud/dock_action_art.png",
+                "ui/world_hud/dock_action_art_over.png",
+                "动作");
+            if (icon != null)
             {
-                var label = content.gameObject.AddComponent<TextMeshProUGUI>();
-                label.text = "动作";
-                label.font = font;
-                label.fontSize = 26;
-                label.alignment = TextAlignmentOptions.Center;
-                label.raycastTarget = false;
-            }
-            else
-            {
-                icon = content.gameObject.AddComponent<Image>();
-                icon.raycastTarget = false;
-                icon.sprite = normal;
                 var hover = top.gameObject.AddComponent<SkillHoverTrigger>();
                 hover.Enter = () => { overAction = true; icon.sprite = over != null ? over : normal; };
                 hover.Exit = () => { overAction = false; icon.sprite = normal; };
@@ -114,7 +100,7 @@ namespace Aoqi.Runtime.UI
             progress = Mathf.MoveTowards(progress, open ? 1 : 0, Time.unscaledDeltaTime / .14f);
             float t = Mathf.SmoothStep(0, 1, progress);
             group.alpha = t;
-            float scale = Mathf.MoveTowards(content.localScale.x, overAction ? 1.1f : 1f, Time.unscaledDeltaTime);
+            float scale = Mathf.MoveTowards(content.localScale.x, overAction ? 1.1f : 1f, Time.unscaledDeltaTime * 2f);
             content.localScale = Vector3.one * scale;
             backdrop.sizeDelta = new Vector2(Width, Height - Upper * (1 - t));
             content.anchoredPosition = new Vector2(0, -Upper * (1 - t));

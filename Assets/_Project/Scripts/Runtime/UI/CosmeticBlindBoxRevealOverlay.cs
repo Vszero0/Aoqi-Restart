@@ -10,14 +10,7 @@ using static Aoqi.Runtime.Collection.CollectionAssetStore;
 
 namespace Aoqi.Runtime.UI
 {
-    /// <summary>
-    /// Honor-of-Kings 珍品无双-inspired 4-Act Starlight Blind Box Cinematic & 3D Holographic Foil Showcase Overlay:
-    ///   Act 1: Velvet starfield + astrolabe volumetric God Rays + clicked box flies into center stage.
-    ///   Act 2: Interactive swipe/click seal break + dramatic Gold Crit Color-Shift fakeout for Epic/Legendary prizes!
-    ///   Act 3: 4-petal radiant box bloom + expanding chromatic shockwave + radial spark cascade + camera micro-shake.
-    ///   Act 4: 3D mouse-tilting iridescent Holographic Foil Showcase Card displaying the player's own live HD
-    ///          `skinviews/` paperdoll wearing the won cosmetic + one-click 「立即换装」 + multi-draw carousel.
-    /// </summary>
+    // === SECTION MAP: scene construction / timeline / prize browsing / lighting & particles ===
     public sealed class CosmeticBlindBoxRevealOverlay : MonoBehaviour
     {
         enum Phase { Hidden, FlyIn, WaitBreak, Breaking, Blooming, Showcase }
@@ -34,19 +27,19 @@ namespace Aoqi.Runtime.UI
         const int AmbientStarCount = 34;
         const int BurstSparkCount = 44;
 
-        RectTransform root, shakeRoot, ambientLayer, burstLayer, petalsLayer, boxStageRt, cardTiltRt, carouselRow;
+        RectTransform root, shakeRoot, ambientLayer, burstLayer, cardTiltRt, carouselRow;
         RectTransform avatarStageRt;
-        Image backdropImg, radiantBurstImg, whiteFlashImg, flyingBoxImg, swipeHintGlowImg, cardFoilImg;
+        Image backdropImg, radiantBurstImg, whiteFlashImg, cardFoilImg;
         BlindBoxPreview cardPreview;
-        Sprite actionSprite, slotSprite;
-        readonly RectTransform[] petals = new RectTransform[4];
-        readonly Image[] petalImgs = new Image[4];
+        BlindBoxStage stage;
+        Func<string, Sprite> load;
+        readonly List<Image> chips = new();
         readonly List<SparkParticle> sparks = new();
 
-        TMP_Text promptText, critBannerText, rarityBadgeText, itemTitleText, itemSubText, equipBtnText, pageCounterText;
+        TMP_Text promptText, rarityBadgeText, itemTitleText, itemSubText, pageCounterText;
         Button skipBtn, equipBtn, closeBtn, prevBtn, nextBtn;
         Material radiantMat, holoMat;
-        Sprite softCircleSprite, diamondStarSprite, boxClosedSprite;
+        Sprite softCircleSprite, diamondStarSprite;
 
         PaperdollAssetStore store;
         TMP_FontAsset cnFont;
@@ -79,14 +72,12 @@ namespace Aoqi.Runtime.UI
         public bool IsActive => phase != Phase.Hidden;
 
         internal void Bind(RectTransform parentStage, PaperdollAssetStore assetStore, TMP_FontAsset font,
-            Sprite boxClosed, Sprite action, Sprite slot, Func<PlayerSaveProfile> saveGetter, Func<BlindBoxPoolEntry, bool> equipHandler,
+            Func<string, Sprite> loader, Func<PlayerSaveProfile> saveGetter, Func<BlindBoxPoolEntry, bool> equipHandler,
             Action finishedCallback)
         {
             store = assetStore;
             cnFont = font;
-            boxClosedSprite = boxClosed;
-            actionSprite = action;
-            slotSprite = slot;
+            load = loader;
             getSave = saveGetter;
             onEquipRequested = equipHandler;
             onFinished = finishedCallback;
@@ -97,14 +88,13 @@ namespace Aoqi.Runtime.UI
         {
             if (radiantMat != null) Destroy(radiantMat);
             if (holoMat != null) Destroy(holoMat);
-            if (softCircleSprite != null) { Destroy(softCircleSprite.texture); Destroy(softCircleSprite); }
-            if (diamondStarSprite != null) { Destroy(diamondStarSprite.texture); Destroy(diamondStarSprite); }
         }
 
         void BuildIfNeeded(RectTransform parentStage)
         {
             if (root != null || parentStage == null) return;
-            BuildProceduralSprites();
+            softCircleSprite = load("glow");
+            diamondStarSprite = load("glint");
 
             var radShader = Resources.Load<Shader>("Shaders/UIRadiantBurst") ?? Shader.Find("Aoqi/UIRadiantBurst");
             if (radShader != null) radiantMat = new Material(radShader);
@@ -116,7 +106,7 @@ namespace Aoqi.Runtime.UI
 
             // Click/swipe interceptor covers full screen
             backdropImg = root.gameObject.AddComponent<Image>();
-            backdropImg.color = new Color(0.02f, 0.04f, 0.11f, 0f);
+            backdropImg.sprite = load("sky");
             backdropImg.raycastTarget = true;
 
             var trig = root.gameObject.AddComponent<EventTrigger>();
@@ -128,54 +118,20 @@ namespace Aoqi.Runtime.UI
             ambientLayer = Node(shakeRoot, "AmbientStardust", 0, 0, 1920, 1120);
 
             // Volumetric God Rays + Astrolabe Halo + Shockwave layer
-            var radRt = Node(shakeRoot, "RadiantBurst", 960 - 760, 560 - 760, 1520, 1520);
+            var radRt = Node(shakeRoot, "RadiantBurst", 960 - 760, 524 - 760, 1520, 1520);
             radiantBurstImg = radRt.gameObject.AddComponent<Image>();
             radiantBurstImg.sprite = softCircleSprite;
             radiantBurstImg.raycastTarget = false;
             if (radiantMat != null) radiantBurstImg.material = radiantMat;
 
-            // 4-Petal Box Bloom Shards
-            petalsLayer = Node(shakeRoot, "BoxPetals", 0, 0, 1920, 1120);
-            for (int i = 0; i < 4; i++)
-            {
-                var prt = Node(petalsLayer, $"Petal_{i}", 960 - 80, 560 - 80, 160, 160);
-                prt.pivot = new Vector2(0.5f, 0.5f);
-                var pimg = prt.gameObject.AddComponent<Image>();
-                pimg.sprite = diamondStarSprite;
-                pimg.color = Color.clear;
-                pimg.raycastTarget = false;
-                petals[i] = prt;
-                petalImgs[i] = pimg;
-            }
-
-            // Flying Mystery Box stage
-            boxStageRt = Node(shakeRoot, "FlyingBox", 960 - 90, 560 - 90, 180, 180);
-            boxStageRt.pivot = new Vector2(0.5f, 0.5f);
-            flyingBoxImg = boxStageRt.gameObject.AddComponent<Image>();
-            flyingBoxImg.sprite = boxClosedSprite;
-            flyingBoxImg.preserveAspect = true;
-            flyingBoxImg.raycastTarget = false;
-
-            // Golden ribbon seal glow line across box during WaitBreak
-            var ribbonRt = Node(boxStageRt, "SwipeRibbonGlow", -30, 82, 240, 18);
-            swipeHintGlowImg = ribbonRt.gameObject.AddComponent<Image>();
-            swipeHintGlowImg.sprite = softCircleSprite;
-            swipeHintGlowImg.color = new Color(1f, 0.92f, 0.52f, 0f);
-            swipeHintGlowImg.raycastTarget = false;
+            stage = new BlindBoxStage(shakeRoot, load);
 
             // Radial burst sparks layer
             burstLayer = Node(shakeRoot, "BurstSparks", 0, 0, 1920, 1120);
             SpawnParticlePool();
 
-            // Dramatic Gold Crit Banner ("★ 珍品降临 · 金光暴击 ★")
-            critBannerText = MakeLabel(shakeRoot, "★ 珍品降临 · 金光暴击 ★", 410, 152, 1100, 96, 54,
-                new Color(1f, 0.94f, 0.55f), TextAlignmentOptions.Center, true);
-            critBannerText.outlineColor = new Color32(138, 62, 0, 255);
-            critBannerText.outlineWidth = 0.28f;
-            critBannerText.gameObject.SetActive(false);
-
             // Interactive swipe/click prompt
-            promptText = MakeLabel(shakeRoot, "横划或点击屏幕，拆开盲盒", 460, 845, 1000, 64, 30,
+            promptText = MakeLabel(shakeRoot, "轻触或横划，开启盲盒", 460, 939, 1000, 72, 36,
                 new Color(1f, 0.95f, 0.72f), TextAlignmentOptions.Center, true);
             promptText.outlineColor = new Color32(18, 28, 56, 255);
             promptText.outlineWidth = 0.22f;
@@ -189,14 +145,28 @@ namespace Aoqi.Runtime.UI
             whiteFlashImg.color = new Color(1f, 0.98f, 0.88f, 0f);
             whiteFlashImg.raycastTarget = false;
 
-            // Top-right Skip button (always available during Acts 1-3!)
-            var skipRt = Node(root, "BtnSkip", 1684, 36, 194, 62);
-            var skipBg = skipRt.gameObject.AddComponent<Image>();
-            skipBg.sprite = actionSprite;
-            MakeLabel(skipRt, "跳过演出", 0, 0, 194, 62, 24, new Color(0.92f, 0.96f, 1f), TextAlignmentOptions.Center, true);
-            skipBtn = skipRt.gameObject.AddComponent<Button>();
-            skipBtn.targetGraphic = skipBg;
-            skipBtn.onClick.AddListener(SkipToShowcase);
+            skipBtn = ActionButton(root, "skip", 1628, 36, 244, SkipToShowcase);
+        }
+
+        Button ActionButton(Transform parent, string key, float x, float y, float width, Action click)
+        {
+            var rt = Node(parent, key, x, y, width, width * 116f / 314f);
+            var image = rt.gameObject.AddComponent<Image>();
+            image.sprite = load("btn_" + key);
+            var button = rt.gameObject.AddComponent<Button>();
+            button.targetGraphic = image;
+            button.onClick.AddListener(() => click());
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            OfficialUiHoverManager.AttachJuicyButton(button, 1.04f, .96f, 0f, null,
+                centerPivot: true, brightOnHover: true, preserveAspect: false);
+            return button;
+        }
+
+        void Decoration(Transform parent, string key, float x, float y, float w, float h)
+        {
+            var image = Node(parent, key, x, y, w, h).gameObject.AddComponent<Image>();
+            image.sprite = load(key);
+            image.raycastTarget = false;
         }
 
         void BuildHolographicCard()
@@ -211,11 +181,9 @@ namespace Aoqi.Runtime.UI
             cardFoilImg.raycastTarget = true;
             if (holoMat != null) cardFoilImg.material = holoMat;
 
-            // Top rarity crown ribbon inside card
-            var crownBg = Node(cardTiltRt, "RarityCrown", 60, 26, 420, 52);
-            crownBg.gameObject.AddComponent<Image>().color = new Color(0.04f, 0.09f, 0.22f, 0.72f);
-            rarityBadgeText = MakeLabel(crownBg, "★ 珍品传世 · 完整套装 ★", 0, 0, 420, 52, 26,
-                new Color(1f, 0.92f, 0.45f), TextAlignmentOptions.Center, true);
+            Decoration(cardTiltRt, "crest", -12, -48, 564, 130);
+            rarityBadgeText = MakeLabel(cardTiltRt, "", 42, 26, 456, 54, 32,
+                Color.white, TextAlignmentOptions.Center, true);
 
             // Inner character showcase viewport (clipped cleanly inside card!)
             var vp = Node(cardTiltRt, "ShowcaseViewport", 30, 86, 480, 492);
@@ -227,7 +195,7 @@ namespace Aoqi.Runtime.UI
             // Soft star pedestal under paperdoll feet
             var ped = Node(vp, "PedestalGlow", 90, 366, 300, 90);
             var pedImg = ped.gameObject.AddComponent<Image>();
-            pedImg.sprite = softCircleSprite;
+            pedImg.sprite = load("pool");
             pedImg.color = new Color(0.72f, 0.92f, 1f, 0.48f);
             pedImg.raycastTarget = false;
 
@@ -259,28 +227,10 @@ namespace Aoqi.Runtime.UI
             nextBtn.targetGraphic = nImg;
             nextBtn.onClick.AddListener(() => ShowCardIndex(activeIndex + 1));
 
-            // Multi-draw pill strip (bottom)
-            pageCounterText = MakeLabel(shakeRoot, "", 760, 840, 400, 38, 22, new Color(1f, 0.94f, 0.65f), TextAlignmentOptions.Center, true);
-            carouselRow = Node(shakeRoot, "CarouselRow", 360, 882, 1200, 68);
-
-            // Action buttons beneath the card: 「立即换装」 & 「收下奖励」
-            var eqRt = Node(shakeRoot, "BtnEquipNow", 666, 974, 274, 74);
-            var eqImg = eqRt.gameObject.AddComponent<Image>();
-            eqImg.sprite = actionSprite;
-            equipBtnText = MakeLabel(eqRt, "立即换装", 0, 0, 274, 74, 28, Color.white, TextAlignmentOptions.Center, true);
-            equipBtn = eqRt.gameObject.AddComponent<Button>();
-            equipBtn.targetGraphic = eqImg;
-            equipBtn.onClick.AddListener(OnEquipClicked);
-            OfficialUiHoverManager.AttachJuicyButton(equipBtn, 1.07f, 0.96f, 2f, null, centerPivot: true, brightOnHover: true, preserveAspect: false);
-
-            var clRt = Node(shakeRoot, "BtnAcceptClose", 980, 974, 274, 74);
-            var clImg = clRt.gameObject.AddComponent<Image>();
-            clImg.sprite = actionSprite;
-            MakeLabel(clRt, "收下奖励", 0, 0, 274, 74, 28, Color.white, TextAlignmentOptions.Center, true);
-            closeBtn = clRt.gameObject.AddComponent<Button>();
-            closeBtn.targetGraphic = clImg;
-            closeBtn.onClick.AddListener(Close);
-            OfficialUiHoverManager.AttachJuicyButton(closeBtn, 1.07f, 0.96f, 2f, null, centerPivot: true, brightOnHover: true, preserveAspect: false);
+            pageCounterText = MakeLabel(shakeRoot, "", 760, 830, 400, 38, 24, new Color(1f, .94f, .65f), TextAlignmentOptions.Center, true);
+            carouselRow = Node(shakeRoot, "CarouselRow", 360, 870, 1200, 92);
+            equipBtn = ActionButton(shakeRoot, "equip", 634, 974, 314, OnEquipClicked);
+            closeBtn = ActionButton(shakeRoot, "accept", 972, 974, 314, Close);
 
             SetShowcaseControlsActive(false);
         }
@@ -312,21 +262,15 @@ namespace Aoqi.Runtime.UI
             root.SetAsLastSibling();
             root.gameObject.SetActive(true);
             SetShowcaseControlsActive(false);
-            critBannerText.gameObject.SetActive(false);
             promptText.gameObject.SetActive(false);
             skipBtn.gameObject.SetActive(true);
-            boxStageRt.gameObject.SetActive(true);
-            boxStageRt.anchoredPosition = startStagePos;
-            boxStageRt.localScale = Vector3.one;
-            boxStageRt.localEulerAngles = Vector3.zero;
-            flyingBoxImg.color = Color.white;
-            swipeHintGlowImg.color = new Color(1f, 0.92f, 0.52f, 0f);
-            whiteFlashImg.color = new Color(1f, 0.98f, 0.88f, 0f);
+            swiping = false;
+            whiteFlashImg.color = Color.clear;
             shakeRoot.anchoredPosition = Vector2.zero;
-            for (int i = 0; i < 4; i++) petalImgs[i].color = Color.clear;
-
-            // Start with cool sapphire-amethyst anticipation colors (so Epic/Legendary Gold Crit hits hard!)
+            backdropImg.color = Color.clear;
             ApplyRadiantColors(BlindBoxRarity.Normal, false);
+            SetRadiantState(0, 0, .65f);
+            stage.Present(0, startStagePos, 0, 0, 0, Color.white);
             ResetAmbientStars();
         }
 
@@ -356,127 +300,76 @@ namespace Aoqi.Runtime.UI
             UpdateParticles(dt);
             if (radiantMat != null) radiantMat.SetFloat(PropTimeSec, totalTime);
 
-            var topRarity = outcomes[0].Entry.Rarity;
-            bool hasGoldCrit = topRarity >= BlindBoxRarity.Epic;
-
+            var rarity = outcomes[activeIndex].Entry.Rarity;
+            bool premium = rarity >= BlindBoxRarity.Epic;
+            var tint = RarityColors(rarity).b;
             switch (phase)
             {
                 case Phase.FlyIn:
                 {
-                    float u = Mathf.Clamp01(phaseTime / 0.56f);
-                    float ease = 1f - Mathf.Pow(1f - u, 3f);
-                    backdropImg.color = new Color(0.02f, 0.04f, 0.11f, Mathf.Lerp(0f, 0.88f, ease));
-                    var target = new Vector2(960f, -530f);
-                    Vector2 pos = Vector2.Lerp(startStagePos, target, ease);
-                    pos.y += Mathf.Sin(u * Mathf.PI) * 90f; // Graceful parabolic loft
-                    boxStageRt.anchoredPosition = pos;
-                    float sc = Mathf.Lerp(1.0f, 2.35f, ease);
-                    boxStageRt.localScale = new Vector3(sc, sc, 1f);
-                    boxStageRt.localEulerAngles = new Vector3(0, 0, Mathf.Sin(u * Mathf.PI) * -10f);
-                    SetRadiantState(Mathf.Lerp(0.05f, 0.72f, ease), 0f, Mathf.Lerp(0.45f, 0.85f, ease));
-                    if (u >= 1f)
+                    float u = Mathf.Clamp01(phaseTime / .53f);
+                    backdropImg.color = new Color(1, 1, 1, Mathf.SmoothStep(0, 1, u));
+                    stage.Present(totalTime, startStagePos, u, 0, 0, Color.white);
+                    SetRadiantState(.72f * u, 0, .68f + .2f * u);
+                    if (u >= 1)
                     {
                         phase = Phase.WaitBreak;
-                        phaseTime = 0f;
+                        phaseTime = 0;
                         promptText.gameObject.SetActive(true);
                     }
                     break;
                 }
                 case Phase.WaitBreak:
-                {
-                    float bob = Mathf.Sin(totalTime * 3.4f) * 10f;
-                    boxStageRt.anchoredPosition = new Vector2(960f, -530f + bob);
-                    float pulse = 2.35f + 0.06f * Mathf.Sin(totalTime * 4.5f);
-                    boxStageRt.localScale = new Vector3(pulse, pulse, 1f);
-                    boxStageRt.localEulerAngles = new Vector3(0, 0, Mathf.Sin(totalTime * 2.2f) * 3.5f);
-                    swipeHintGlowImg.color = new Color(1f, 0.94f, 0.58f, 0.35f + 0.40f * Mathf.Sin(totalTime * 5.0f));
-                    promptText.alpha = 0.65f + 0.35f * Mathf.Sin(totalTime * 4.0f);
-                    SetRadiantState(0.75f + 0.15f * Mathf.Sin(totalTime * 3.0f), 0f, 0.88f);
+                    promptText.alpha = .84f + .16f * Mathf.Sin(totalTime * 4);
+                    stage.Present(totalTime, startStagePos, 1, 0, 0, Color.white);
+                    SetRadiantState(.70f + .1f * Mathf.Sin(totalTime * 3), 0, .88f);
                     break;
-                }
                 case Phase.Breaking:
                 {
-                    // 0..0.42s: sapphire/violet charge tremble; 0.42s: GOLD CRIT FAKEOUT if Epic/Legendary!
-                    float dur = hasGoldCrit ? 0.96f : 0.62f;
-                    float u = Mathf.Clamp01(phaseTime / dur);
-                    if (hasGoldCrit && !critTriggered && phaseTime >= 0.40f)
+                    float duration = rarity == BlindBoxRarity.Legendary ? 1.12f : premium ? .86f : .48f;
+                    float u = Mathf.Clamp01(phaseTime / duration);
+                    if (!critTriggered && u >= .46f)
                     {
                         critTriggered = true;
-                        ApplyRadiantColors(topRarity, true);
-                        critBannerText.text = topRarity == BlindBoxRarity.Legendary
-                            ? "★ 珍品传世 · 极光圣金降临 ★"
-                            : "◆ 典藏稀世 · 幻彩流金暴击 ◆";
-                        critBannerText.gameObject.SetActive(true);
-                        whiteFlashImg.color = new Color(1f, 0.94f, 0.58f, 0.58f);
-                        SpawnBurstSparks(topRarity, 20);
+                        ApplyRadiantColors(rarity, premium);
+                        if (premium) SpawnBurstSparks(rarity, 18);
                     }
-                    else if (!hasGoldCrit && phaseTime >= 0.25f)
+                    stage.Present(totalTime, startStagePos, 1, u, 0, critTriggered ? tint : Color.white);
+                    // Brief dim before the lid releases.
+                    SetRadiantState(.72f + .93f * Mathf.Sin(u * Mathf.PI) - .35f * u, 0, .88f - u * .31f);
+                    if (u >= 1)
                     {
-                        ApplyRadiantColors(topRarity, false);
+                        phase = Phase.Blooming;
+                        phaseTime = 0;
+                        SpawnBurstSparks(rarity, BurstSparkCount);
                     }
-
-                    // Fade any crit flash quickly
-                    if (whiteFlashImg.color.a > 0f)
-                        whiteFlashImg.color = new Color(1f, 0.95f, 0.68f, Mathf.Max(0f, whiteFlashImg.color.a - dt * 2.8f));
-
-                    // High-frequency energy vibration + scale compression before explosion
-                    float shakeMag = Mathf.Lerp(4f, 22f, u);
-                    boxStageRt.anchoredPosition = new Vector2(960f + Mathf.Sin(phaseTime * 72f) * shakeMag, -530f + Mathf.Cos(phaseTime * 64f) * shakeMag * 0.6f);
-                    float sc = Mathf.Lerp(2.35f, 2.75f, u) - Mathf.Sin(u * Mathf.PI) * 0.18f;
-                    boxStageRt.localScale = new Vector3(sc, sc, 1f);
-                    SetRadiantState(Mathf.Lerp(0.85f, 2.15f, u), 0f, Mathf.Lerp(0.9f, 1.35f, u));
-                    if (critBannerText.gameObject.activeSelf)
-                    {
-                        float bSc = 1.0f + 0.08f * Mathf.Sin(phaseTime * 16f);
-                        critBannerText.transform.localScale = new Vector3(bSc, bSc, 1f);
-                    }
-
-                    if (u >= 1f) EnterBlooming();
                     break;
                 }
                 case Phase.Blooming:
                 {
-                    float u = Mathf.Clamp01(phaseTime / 0.62f);
-                    // Expanding chromatic shockwave + white-gold bloom wash
-                    SetRadiantState(Mathf.Lerp(2.3f, 1.25f, u), u * 1.18f, Mathf.Lerp(1.35f, 1.10f, u));
-                    float flashAlpha = u < 0.25f ? Mathf.Lerp(0.92f, 0.72f, u / 0.25f) : Mathf.Lerp(0.72f, 0f, (u - 0.25f) / 0.75f);
-                    whiteFlashImg.color = new Color(1f, 0.97f, 0.84f, flashAlpha);
-
-                    // Camera micro-shake decaying rapidly
-                    float camShake = (1f - u) * (1f - u) * (hasGoldCrit ? 22f : 11f);
-                    shakeRoot.anchoredPosition = new Vector2(Mathf.Sin(phaseTime * 88f) * camShake, Mathf.Cos(phaseTime * 74f) * camShake);
-
-                    // 4 glowing petals unfurl diagonally outward
-                    Vector2[] dirs = { new(-1, 1), new(1, 1), new(-1, -1), new(1, -1) };
-                    for (int i = 0; i < 4; i++)
-                    {
-                        float ease = 1f - Mathf.Pow(1f - u, 3f);
-                        petals[i].anchoredPosition = new Vector2(960f, -530f) + dirs[i] * (ease * 420f);
-                        petals[i].localEulerAngles = new Vector3(0, 0, ease * (i % 2 == 0 ? 145f : -145f));
-                        float psc = Mathf.Lerp(0.8f, 2.2f, ease);
-                        petals[i].localScale = new Vector3(psc, psc, 1f);
-                        var pc = petalImgs[i].color;
-                        petalImgs[i].color = new Color(pc.r, pc.g, pc.b, Mathf.Clamp01(1f - u * 1.15f));
-                    }
-
-                    if (u >= 1f) EnterShowcase();
+                    float u = Mathf.Clamp01(phaseTime / (premium ? .84f : .58f));
+                    stage.Present(totalTime, startStagePos, 1, 1, u, tint);
+                    float pulse = Mathf.Sin(Mathf.Clamp01((u - .10f) * 1.6f) * Mathf.PI);
+                    SetRadiantState(.78f + pulse * 1.22f, u * 1.1f, .6f + .56f * u);
+                    whiteFlashImg.color = new Color(1f, .95f, .76f, .48f * pulse * pulse);
+                    float shake = (premium ? 9 : 4) * pulse * pulse;
+                    shakeRoot.anchoredPosition = new Vector2(Mathf.Sin(65 * phaseTime), Mathf.Cos(50 * phaseTime)) * shake;
+                    if (u >= 1) EnterShowcase(false);
                     break;
                 }
                 case Phase.Showcase:
                 {
-                    shakeRoot.anchoredPosition = Vector2.zero;
-                    whiteFlashImg.color = new Color(1f, 0.97f, 0.84f, Mathf.Max(0f, whiteFlashImg.color.a - dt * 3f));
-                    SetRadiantState(0.92f + 0.16f * Mathf.Sin(totalTime * 2.2f), 0f, 1.12f);
-
-                    // Smooth card entrance pop + live 3D mouse-tracking holographic tilt!
-                    float pop = Mathf.Clamp01(phaseTime / 0.34f);
-                    float popEase = 1f - Mathf.Pow(1f - pop, 3f);
-                    float cardScale = Mathf.Lerp(0.76f, 1.0f, popEase);
-                    cardTiltRt.localScale = new Vector3(cardScale, cardScale, 1f);
+                    float enter = Mathf.Clamp01(phaseTime / (premium ? .62f : .38f));
+                    float eased = 1 - Mathf.Pow(1 - enter, 3);
+                    stage.Showcase(totalTime, enter, rarity, tint);
+                    SetRadiantState(.78f + .1f * Mathf.Sin(totalTime * 2.2f), 0, 1.12f);
+                    cardTiltRt.anchoredPosition = new Vector2(960, -466 - 115 * (1 - eased));
+                    float scale = .64f + .36f * eased + .055f * Mathf.Sin(enter * Mathf.PI);
+                    cardTiltRt.localScale = new Vector3(scale, scale, 1);
 
                     Vector2 targetTilt = ComputeNormalizedMouseTilt();
                     currentTilt = Vector2.Lerp(currentTilt, targetTilt, dt * 8.5f);
-                    cardTiltRt.localEulerAngles = new Vector3(-currentTilt.y * 12f, currentTilt.x * 14f, currentTilt.x * -1.8f);
+                    cardTiltRt.localEulerAngles = new Vector3(-currentTilt.y * 12f, currentTilt.x * 12f + 77 * (1 - eased), currentTilt.x * -1.8f);
                     if (holoMat != null)
                     {
                         holoMat.SetVector(PropTilt, new Vector4(currentTilt.x, currentTilt.y, 0f, 0f));
@@ -496,44 +389,32 @@ namespace Aoqi.Runtime.UI
             phase = Phase.Breaking;
             phaseTime = 0f;
             promptText.gameObject.SetActive(false);
-            swipeHintGlowImg.color = Color.clear;
         }
 
-        void EnterBlooming()
-        {
-            phase = Phase.Blooming;
-            phaseTime = 0f;
-            boxStageRt.gameObject.SetActive(false);
-            var topRarity = outcomes[0].Entry.Rarity;
-            Color petalTint = RarityColors(topRarity).b;
-            for (int i = 0; i < 4; i++)
-            {
-                petals[i].anchoredPosition = new Vector2(960f, -530f);
-                petalImgs[i].color = petalTint;
-            }
-            SpawnBurstSparks(topRarity, BurstSparkCount);
-        }
-
-        void EnterShowcase()
+        void EnterShowcase(bool skip)
         {
             phase = Phase.Showcase;
-            phaseTime = 0f;
-            boxStageRt.gameObject.SetActive(false);
+            phaseTime = skip ? 1 : 0;
+            shakeRoot.anchoredPosition = Vector2.zero;
             promptText.gameObject.SetActive(false);
-            critBannerText.gameObject.SetActive(false);
             skipBtn.gameObject.SetActive(false);
-            backdropImg.color = new Color(0.02f, 0.04f, 0.11f, 0.90f);
+            backdropImg.color = Color.white;
+            whiteFlashImg.color = Color.clear;
             SetShowcaseControlsActive(true);
             RebuildCarouselStrip();
             ShowCardIndex(0);
+            var rarity = outcomes[0].Entry.Rarity;
+            stage.Showcase(totalTime, skip ? 1 : 0, rarity, RarityColors(rarity).b);
+            cardTiltRt.localEulerAngles = new Vector3(0, skip ? 0 : 77, 0);
+            cardTiltRt.anchoredPosition = new Vector2(960, skip ? -466 : -581);
+            cardTiltRt.localScale = Vector3.one * (skip ? 1 : .64f);
+            SetRadiantState(.8f, 0, 1.12f);
+            if (!skip && rarity >= BlindBoxRarity.Epic) SpawnBurstSparks(rarity, BurstSparkCount);
         }
 
         void SkipToShowcase()
         {
-            if (phase == Phase.Hidden || phase == Phase.Showcase) return;
-            ApplyRadiantColors(outcomes[0].Entry.Rarity, outcomes[0].Entry.Rarity >= BlindBoxRarity.Epic);
-            whiteFlashImg.color = new Color(1f, 0.98f, 0.88f, 0.35f);
-            EnterShowcase();
+            if (phase != Phase.Hidden && phase != Phase.Showcase) EnterShowcase(true);
         }
 
         void ShowCardIndex(int index)
@@ -553,19 +434,22 @@ namespace Aoqi.Runtime.UI
             ApplyRadiantColors(entry.Rarity, entry.Rarity >= BlindBoxRarity.Epic);
 
             rarityBadgeText.text = crownLabel;
-            rarityBadgeText.color = colB;
+            rarityBadgeText.color = Color.Lerp(colB, Color.white, .55f);
             itemTitleText.text = BlindBoxPreview.NameOf(store.Catalog, entry);
             itemSubText.text = $"{entry.Subtitle}  ·  已获得";
 
-            if (pageCounterText != null)
-                pageCounterText.text = $"第 {activeIndex + 1} / {outcomes.Count} 件获得奖励";
-
-            equipBtnText.text = entry.Kind switch
+            pageCounterText.text = $"已获得   {activeIndex + 1} / {outcomes.Count}";
+            for (int i = 0; i < chips.Count; i++)
             {
-                BlindBoxRewardKind.Mount => "立即骑乘",
-                BlindBoxRewardKind.QiqiForm => "立即跟随",
-                _ => "立即换装"
-            };
+                chips[i].color = i == activeIndex ? Color.white : new Color(.67f, .67f, .8f);
+                chips[i].rectTransform.localScale = Vector3.one * (i == activeIndex ? 1.08f : .90f);
+            }
+            equipBtn.image.sprite = load(entry.Kind switch
+            {
+                BlindBoxRewardKind.Mount => "btn_ride",
+                BlindBoxRewardKind.QiqiForm => "btn_follow",
+                _ => "btn_equip"
+            });
             equipBtn.interactable = true;
 
             cardPreview.Show(entry, getSave());
@@ -573,28 +457,23 @@ namespace Aoqi.Runtime.UI
 
         void RebuildCarouselStrip()
         {
-            for (int i = carouselRow.childCount - 1; i >= 0; i--)
-                Destroy(carouselRow.GetChild(i).gameObject);
+            foreach (var chip in chips) Destroy(chip.gameObject);
+            chips.Clear();
             if (outcomes.Count <= 1) return;
-
-            int n = outcomes.Count;
-            float pillW = Mathf.Min(126f, 1140f / n - 8f);
-            float totalW = n * (pillW + 8f) - 8f;
-            float startX = (1200f - totalW) * 0.5f;
-            for (int i = 0; i < n; i++)
+            float x = 600 - 48 * outcomes.Count;
+            for (int i = 0; i < outcomes.Count; i++)
             {
-                int idx = i;
-                var e = outcomes[i].Entry;
-                var (_, colB, _, _) = RarityStyle(e.Rarity, e.Kind);
-                var rt = Node(carouselRow, $"Chip_{i}", startX + i * (pillW + 8f), 6, pillW, 54);
-                var img = rt.gameObject.AddComponent<Image>();
-                img.color = new Color(colB.r * 0.35f, colB.g * 0.35f, colB.b * 0.35f, 0.90f);
-                img.sprite = slotSprite;
-                string shortNm = BlindBoxPreview.NameOf(store.Catalog, e);
-                MakeLabel(rt, shortNm, 4, 0, pillW - 8, 54, 17, Color.white, TextAlignmentOptions.Center, true);
-                var btn = rt.gameObject.AddComponent<Button>();
-                btn.targetGraphic = img;
-                btn.onClick.AddListener(() => ShowCardIndex(idx));
+                int index = i;
+                var rt = Node(carouselRow, $"Prize_{i}", 0, 0, 88, 88);
+                rt.pivot = Vector2.one * .5f;
+                rt.anchoredPosition = new Vector2(x + 48 + i * 96, -46);
+                var image = rt.gameObject.AddComponent<Image>();
+                image.sprite = load("prize");
+                chips.Add(image);
+                new BlindBoxPreview(store, rt, new Rect(9, 9, 70, 70)).Show(outcomes[i].Entry);
+                var button = rt.gameObject.AddComponent<Button>();
+                button.targetGraphic = image;
+                button.onClick.AddListener(() => ShowCardIndex(index));
             }
         }
 
@@ -604,7 +483,7 @@ namespace Aoqi.Runtime.UI
             var entry = outcomes[activeIndex].Entry;
             if (onEquipRequested != null && onEquipRequested(entry))
             {
-                equipBtnText.text = "已使用";
+                equipBtn.image.sprite = load("btn_used");
                 equipBtn.interactable = false;
             }
         }
@@ -686,10 +565,10 @@ namespace Aoqi.Runtime.UI
             var (a, b) = RarityColors(r);
             return r switch
             {
-                BlindBoxRarity.Legendary => (a, b, 1.25f, "★ 珍品传世 · 完整套装大奖 ★"),
-                BlindBoxRarity.Epic => (a, b, 1.05f, k == BlindBoxRewardKind.QiqiForm ? "◆ 典藏稀世 · 奇奇形态 ◆" : "◆ 典藏稀世 · 经典坐骑 ◆"),
-                BlindBoxRarity.Rare => (a, b, 0.82f, "◇ 臻彩稀有 · 飞行 / 载具 / 法阵 ◇"),
-                _ => (a, b, 0.52f, "· 潮流精选 · 时尚单品 ·")
+                BlindBoxRarity.Legendary => (a, b, 1.25f, "完整套装大奖"),
+                BlindBoxRarity.Epic => (a, b, 1.05f, k == BlindBoxRewardKind.QiqiForm ? "典藏奇奇形态" : "典藏坐骑"),
+                BlindBoxRarity.Rare => (a, b, 0.82f, "稀有装扮"),
+                _ => (a, b, 0.52f, "潮流单品")
             };
         }
 
@@ -709,7 +588,7 @@ namespace Aoqi.Runtime.UI
                 var rt = Node(burstLayer, $"Brst_{i}", 0, 0, 34, 34);
                 rt.pivot = new Vector2(0.5f, 0.5f);
                 var img = rt.gameObject.AddComponent<Image>();
-                img.sprite = i % 2 == 0 ? diamondStarSprite : softCircleSprite;
+                img.sprite = i % 2 == 0 ? diamondStarSprite : load("spark");
                 img.color = Color.clear;
                 img.raycastTarget = false;
                 sparks.Add(new SparkParticle { Rt = rt, Img = img, Ambient = false, Age = 99f, Life = 1f });
@@ -740,10 +619,10 @@ namespace Aoqi.Runtime.UI
                 var s = sparks[i];
                 if (s.Ambient) continue;
                 float ang = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
-                float spd = UnityEngine.Random.Range(280f, 980f);
+                float spd = UnityEngine.Random.Range(530f, 1500f);
                 s.Pos = new Vector2(960f, -530f);
                 s.Vel = new Vector2(Mathf.Cos(ang) * spd, Mathf.Sin(ang) * spd);
-                s.Drag = UnityEngine.Random.Range(1.4f, 2.8f);
+                s.Drag = UnityEngine.Random.Range(1.0f, 1.75f);
                 s.Gravity = UnityEngine.Random.Range(-180f, -420f);
                 s.BaseScale = UnityEngine.Random.Range(0.55f, 1.65f);
                 s.Spin = UnityEngine.Random.Range(-260f, 260f);
@@ -791,36 +670,6 @@ namespace Aoqi.Runtime.UI
             }
         }
 
-        void BuildProceduralSprites()
-        {
-            // 1. Soft radial glow circle (64x64)
-            var t1 = new Texture2D(64, 64, TextureFormat.RGBA32, false);
-            var px1 = new Color[64 * 64];
-            for (int y = 0; y < 64; y++)
-            for (int x = 0; x < 64; x++)
-            {
-                float dx = (x - 31.5f) / 31.5f, dy = (y - 31.5f) / 31.5f;
-                float a = Mathf.Exp(-(dx * dx + dy * dy) * 3.8f) * Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
-                px1[y * 64 + x] = new Color(1f, 1f, 1f, a);
-            }
-            t1.SetPixels(px1); t1.Apply();
-            softCircleSprite = Sprite.Create(t1, new Rect(0, 0, 64, 64), Vector2.one * 0.5f, 100f);
-
-            // 2. Crisp 4-point diamond star sparkle (64x64)
-            var t2 = new Texture2D(64, 64, TextureFormat.RGBA32, false);
-            var px2 = new Color[64 * 64];
-            for (int y = 0; y < 64; y++)
-            for (int x = 0; x < 64; x++)
-            {
-                float dx = Mathf.Abs(x - 31.5f) / 31.5f, dy = Mathf.Abs(y - 31.5f) / 31.5f;
-                float cross = Mathf.Exp(-dx * 12f) * Mathf.Exp(-dy * 2.2f) + Mathf.Exp(-dy * 12f) * Mathf.Exp(-dx * 2.2f);
-                float core = Mathf.Exp(-(dx * dx + dy * dy) * 14f);
-                px2[y * 64 + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(cross * 0.85f + core));
-            }
-            t2.SetPixels(px2); t2.Apply();
-            diamondStarSprite = Sprite.Create(t2, new Rect(0, 0, 64, 64), Vector2.one * 0.5f, 100f);
-        }
-
         static void AddTrigger(EventTrigger trig, EventTriggerType type, Action<BaseEventData> cb)
         {
             var e = new EventTrigger.Entry { eventID = type };
@@ -839,8 +688,7 @@ namespace Aoqi.Runtime.UI
             t.enableAutoSizing = true;
             t.fontSizeMin = size * .65f;
             t.fontSizeMax = size;
-            if (parent.GetComponent<Image>()?.sprite == actionSprite)
-                RuntimeChineseFont.ApplyCrispStyle(t, withOutline: true, outlineColor: new Color32(37, 102, 195, 255));
+            RuntimeChineseFont.ApplyCrispStyle(t, withOutline: true, outlineColor: new Color32(42, 21, 75, 255));
             t.fontSize = size;
             t.color = color;
             t.alignment = align;

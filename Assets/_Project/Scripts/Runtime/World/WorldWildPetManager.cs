@@ -557,7 +557,11 @@ namespace Aoqi.Runtime.World
                 SetHovered(null);
                 return;
             }
-            if (playerCtrl == null) return;
+            if (playerCtrl == null || playerCtrl.IsAimingMagic)
+            {
+                SetHovered(null);
+                return;
+            }
             var cam = Camera.main;
             if (cam == null) return;
 
@@ -658,6 +662,67 @@ namespace Aoqi.Runtime.World
             hoveredActor = null;
         }
 
+        public bool TryApplyMagicEffect(Vector2 worldPos, string effectKind, Vector2 castOrigin,
+            out Vector2 hitPos, out Transform followTarget, out string petName)
+        {
+            hitPos = default;
+            followTarget = null;
+            petName = null;
+            WildPetActor best = null;
+            float bestDist = 1.15f;
+            for (int i = 0; i < activeActors.Count; i++)
+            {
+                var a = activeActors[i];
+                if (!a.IsRevealed || a.Root == null) continue;
+                float d = Vector2.Distance(worldPos, a.CurrentPos + new Vector2(0f, 0.42f));
+                if (d < bestDist)
+                {
+                    bestDist = d;
+                    best = a;
+                }
+            }
+            if (best == null) return false;
+
+            switch (effectKind)
+            {
+                case "freeze":
+                    best.FreezeTimer = 4.0f;
+                    best.IsWalking = false;
+                    break;
+                case "burn":
+                    best.FleeTimer = 2.8f;
+                    best.FleeFrom = castOrigin;
+                    best.IsWalking = false;
+                    break;
+                case "water":
+                case "mummy":
+                    best.SlowTimer = 4.0f;
+                    break;
+                case "shrink":
+                    best.ShrinkTimer = 5.0f;
+                    break;
+                case "slap":
+                case "arrow":
+                    best.SquashTimer = 1.6f;
+                    best.IsWalking = false;
+                    best.IdleWaitTimer = Mathf.Max(best.IdleWaitTimer, 1.5f);
+                    break;
+                case "prank":
+                    best.PrankTimer = 3.0f;
+                    best.IsWalking = false;
+                    break;
+                case "cheer":
+                case "pumpkin":
+                    best.CheerTimer = 2.0f;
+                    break;
+            }
+
+            hitPos = best.CurrentPos;
+            followTarget = best.Root;
+            petName = best.Encounter?.Name ?? "野怪";
+            return true;
+        }
+
         void UpdateActors(float dt)
         {
             for (int i = 0; i < activeActors.Count; i++)
@@ -665,8 +730,45 @@ namespace Aoqi.Runtime.World
                 var a = activeActors[i];
                 if (!a.IsRevealed || a.Root == null) continue;
 
+                // Magic interaction timers
+                if (a.FreezeTimer > 0f) a.FreezeTimer = Mathf.Max(0f, a.FreezeTimer - dt);
+                if (a.FleeTimer > 0f) a.FleeTimer = Mathf.Max(0f, a.FleeTimer - dt);
+                if (a.SlowTimer > 0f) a.SlowTimer = Mathf.Max(0f, a.SlowTimer - dt);
+                if (a.ShrinkTimer > 0f) a.ShrinkTimer = Mathf.Max(0f, a.ShrinkTimer - dt);
+                if (a.SquashTimer > 0f) a.SquashTimer = Mathf.Max(0f, a.SquashTimer - dt);
+                if (a.PrankTimer > 0f) a.PrankTimer = Mathf.Max(0f, a.PrankTimer - dt);
+                if (a.CheerTimer > 0f) a.CheerTimer = Mathf.Max(0f, a.CheerTimer - dt);
+
                 // 1. Official RoundPointStrategy roaming AI (4s idle pause -> walk at 0.4x speed within radius!)
-                if (chasingActor == a)
+                if (a.FreezeTimer > 0f)
+                {
+                    a.IsWalking = false;
+                }
+                else if (a.PrankTimer > 0f)
+                {
+                    a.IsWalking = false;
+                    a.FacingRight = ((int)(a.PrankTimer * 8f) % 2) == 0;
+                    a.FacingBack = ((int)(a.PrankTimer * 4f) % 2) == 1;
+                }
+                else if (a.FleeTimer > 0f && chasingActor != a)
+                {
+                    Vector2 away = a.CurrentPos - a.FleeFrom;
+                    if (away.sqrMagnitude < 0.001f) away = Vector2.right;
+                    Vector2 dir = away.normalized;
+                    Vector2 nextPos = a.CurrentPos + dir * (RoamSpeed * 2.1f * dt);
+                    if (IsWorldWalkable(nextPos) && Vector2.Distance(nextPos, a.AnchorPos) <= RoamRadius * 2.4f)
+                    {
+                        a.CurrentPos = nextPos;
+                        a.IsWalking = true;
+                        if (Mathf.Abs(dir.x) > 0.05f) a.FacingRight = dir.x > 0f;
+                        a.FacingBack = dir.y > 0.15f;
+                    }
+                    else
+                    {
+                        a.IsWalking = false;
+                    }
+                }
+                else if (chasingActor == a)
                 {
                     a.IsWalking = false;
                     if (playerCtrl != null)
@@ -680,7 +782,8 @@ namespace Aoqi.Runtime.World
                 {
                     Vector2 delta = a.RoamTarget - a.CurrentPos;
                     float dist = delta.magnitude;
-                    float step = RoamSpeed * dt;
+                    float speedScale = a.SlowTimer > 0f ? 0.35f : 1f;
+                    float step = RoamSpeed * speedScale * dt;
                     if (dist <= step + 0.04f)
                     {
                         a.CurrentPos = a.RoamTarget;
@@ -723,7 +826,21 @@ namespace Aoqi.Runtime.World
                 }
 
                 // 2. Apply position + unified official Y-depth sorting (shared stride-80 bands with Player, FollowPet, NPCs, overlap props)
-                a.Root.position = new Vector3(a.CurrentPos.x, a.CurrentPos.y, 0f);
+                float hopY = a.CheerTimer > 0f ? Mathf.Abs(Mathf.Sin(a.CheerTimer * 10f)) * 0.28f : 0f;
+                a.Root.position = new Vector3(a.CurrentPos.x, a.CurrentPos.y + hopY, 0f);
+                float baseScale = a.ShrinkTimer > 0f ? 0.68f : 1f;
+                float sxMul = baseScale;
+                float syMul = baseScale;
+                if (a.SquashTimer > 0f)
+                {
+                    float w = Mathf.Sin(a.SquashTimer * 18f) * 0.22f * Mathf.Clamp01(a.SquashTimer);
+                    sxMul *= 1f + w;
+                    syMul *= 1f - w * 0.85f;
+                }
+                a.Visual.localScale = new Vector3(a.BaseVisualScale.x * sxMul, a.BaseVisualScale.y * syMul, a.BaseVisualScale.z);
+                a.PetSr.color = a.FreezeTimer > 0f
+                    ? new Color32(155, 222, 255, 255)
+                    : a.SlowTimer > 0f ? new Color32(180, 225, 245, 255) : Color.white;
                 a.PetSr.sortingOrder = WorldDepthSort.EntityOrder(a.CurrentPos.y);
                 a.ShadowSr.sortingOrder = WorldDepthSort.EntityShadowOrder(a.CurrentPos.y);
                 a.PetSr.flipX = a.FacingRight;
@@ -1190,6 +1307,14 @@ namespace Aoqi.Runtime.World
             public bool IsRevealed;
             public bool IsWalking;
             public bool IsHovered;
+            public float FreezeTimer;
+            public float FleeTimer;
+            public Vector2 FleeFrom;
+            public float SlowTimer;
+            public float ShrinkTimer;
+            public float SquashTimer;
+            public float PrankTimer;
+            public float CheerTimer;
         }
     }
 }

@@ -756,6 +756,13 @@ namespace Aoqi.Tests.EditMode
                 "ui/world_hud/top_hud_card_bg.png",
                 "ui/world_hud/top_hud_card_bar.png",
                 "ui/world_hud/top_hud_card_layout.json",
+                "ui/world_hud/story_card_clean.png",
+                "ui/world_hud/dock_action_art.png",
+                "ui/world_hud/dock_action_art_over.png",
+                "ui/world_hud/dock_dictionary_art.png",
+                "ui/world_hud/dock_dictionary_art_over.png",
+                "ui/world_hud/dock_prebattle_art.png",
+                "ui/world_hud/dock_prebattle_art_over.png",
                 "ui/world_hud/cosmetic_blindbox_art.png",
                 "ui/world_hud/diamond_task_art.png",
                 "ui/world_hud/kingroad_art.png",
@@ -778,11 +785,9 @@ namespace Aoqi.Tests.EditMode
                 "ui/diamond_task/openbox_bg.png",
                 "ui/diamond_task/btn_openbox.png",
                 "ui/diamond_task/layout.json",
-                "ui/cosmetic_blindbox/btn_open.png",
                 "ui/cosmetic_blindbox/badge_free.png",
                 "ui/cosmetic_blindbox/classic/album.png",
                 "ui/cosmetic_blindbox/classic/close.png",
-                "ui/cosmetic_blindbox/classic/action.png",
                 "ui/cosmetic_blindbox/classic/sealed.png",
                 "ui/cosmetic_blindbox/classic/chosen.png",
                 "ui/cosmetic_blindbox/classic/opened.png",
@@ -790,16 +795,87 @@ namespace Aoqi.Tests.EditMode
                 "ui/cosmetic_blindbox/classic/highlight.png",
                 "ui/cosmetic_blindbox/classic/heart.png",
                 "ui/cosmetic_blindbox/classic/won.png",
-                "ui/cosmetic_blindbox/classic/all.png",
                 "ui/cosmetic_blindbox/classic/confirm.png",
-                "ui/cosmetic_blindbox/classic/yes.png",
-                "ui/cosmetic_blindbox/classic/no.png",
+                "ui/cosmetic_blindbox/classic/btn_single.png",
+                "ui/cosmetic_blindbox/classic/btn_all.png",
+                "ui/cosmetic_blindbox/classic/btn_tasks.png",
+                "ui/cosmetic_blindbox/classic/btn_restore.png",
+                "ui/cosmetic_blindbox/classic/btn_keep.png",
+                "ui/cosmetic_blindbox/classic/btn_release.png",
+                "ui/cosmetic_blindbox/classic/btn_ok.png",
+                "ui/cosmetic_blindbox/classic/btn_back.png",
+                "ui/cosmetic_blindbox/classic/btn_skip.png",
+                "ui/cosmetic_blindbox/classic/btn_equip.png",
+                "ui/cosmetic_blindbox/classic/btn_ride.png",
+                "ui/cosmetic_blindbox/classic/btn_follow.png",
+                "ui/cosmetic_blindbox/classic/btn_accept.png",
+                "ui/cosmetic_blindbox/classic/btn_used.png",
+                "ui/cosmetic_blindbox/classic/base.png",
+                "ui/cosmetic_blindbox/classic/lid.png",
+                "ui/cosmetic_blindbox/classic/sky.png",
+                "ui/cosmetic_blindbox/classic/dial.png",
+                "ui/cosmetic_blindbox/classic/orbit.png",
+                "ui/cosmetic_blindbox/classic/wing.png",
+                "ui/cosmetic_blindbox/classic/rays.png",
+                "ui/cosmetic_blindbox/classic/shine.png",
+                "ui/cosmetic_blindbox/classic/spark.png",
+                "ui/cosmetic_blindbox/classic/star.png",
+                "ui/cosmetic_blindbox/classic/glint.png",
+                "ui/cosmetic_blindbox/classic/crest.png",
+                "ui/cosmetic_blindbox/classic/pool.png",
+                "ui/cosmetic_blindbox/classic/glow.png",
+                "ui/cosmetic_blindbox/classic/prize.png",
             };
             foreach (string rel in required)
                 Assert.IsTrue(File.Exists(basePack + rel), rel);
 
             Assert.IsTrue(File.Exists("Assets/_Project/Resources/Shaders/UIHolographicFoil.shader"));
             Assert.IsTrue(File.Exists("Assets/_Project/Resources/Shaders/UIRadiantBurst.shader"));
+        }
+
+        [Test]
+        public void ActionPanelV2DualFlyFormAndTenShootCardsWorkEndToEnd()
+        {
+            const string root = "ExternalData/packs/base/paperdoll/";
+            if (!File.Exists(root + "paperdoll_catalog.json")) return;
+            var catalog = PaperdollCatalogReader.Parse(File.ReadAllText(root + "paperdoll_catalog.json"));
+
+            // 1. All 10 shoot cards + fixed official VFX bindings + dual-state flight button
+            Assert.AreEqual(10, catalog.ShootCards.Count);
+            Assert.AreEqual("vfx/shoot/shoot_6_beam", catalog.ShootCards.Single(c => c.Id == 3).Beam);
+            Assert.AreEqual("vfx/shoot/shoot_6_bump", catalog.ShootCards.Single(c => c.Id == 3).Bump);
+            Assert.AreEqual("vfx/shoot/shoot_9_beam", catalog.ShootCards.Single(c => c.Id == 4).Beam);
+            Assert.AreEqual("vfx/shoot/shoot_9_bump", catalog.ShootCards.Single(c => c.Id == 4).Bump);
+            Assert.IsTrue(File.Exists(root + "ui/action/sp_btn_fly_land.png"));
+            Assert.IsTrue(File.Exists(root + "ui/action/slot_empty.png"));
+            foreach (var card in catalog.ShootCards)
+            {
+                Assert.IsTrue(File.Exists(root + card.Icon), card.Icon);
+                Assert.IsTrue(File.Exists(root + $"ui/action/qkey_{card.Key}.png"), card.Key);
+                Assert.IsTrue(File.Exists(root + card.Beam + ".png"), card.Beam);
+                Assert.IsTrue(File.Exists(root + card.Bump + ".png"), card.Bump);
+                Assert.IsTrue(File.ReadAllText(root + card.Beam + ".json").Contains("\"frameWidth\""), card.Beam);
+                Assert.IsTrue(File.ReadAllText(root + card.Bump + ".json").Contains("\"frameWidth\""), card.Bump);
+                Assert.IsFalse(string.IsNullOrEmpty(card.EffectKind), card.Name);
+            }
+
+            // 2. Dual-form flyer (722 <-> 734) real switch + disabled when not wearing dual-form
+            var save = PlayerSaveProfile.CreateNew(1, "DualFly");
+            Assert.AreEqual(0, PaperdollService.GetWearingDualFlyForm(save, catalog));
+            Assert.IsFalse(PaperdollService.TrySwitchDualFlyForm(save, catalog, 2, null, out _));
+
+            save.Paperdoll.UnlockedClothIds.Add(722);
+            save.Paperdoll.EquippedClothIds.Add(722);
+            Assert.AreEqual(1, PaperdollService.GetWearingDualFlyForm(save, catalog));
+            Assert.IsFalse(PaperdollService.TrySwitchDualFlyForm(save, catalog, 1, null, out _));
+            Assert.IsTrue(PaperdollService.TrySwitchDualFlyForm(save, catalog, 2, null, out _));
+            Assert.AreEqual(2, PaperdollService.GetWearingDualFlyForm(save, catalog));
+            Assert.IsTrue(save.Paperdoll.EquippedClothIds.Contains(734));
+            Assert.IsFalse(save.Paperdoll.EquippedClothIds.Contains(722));
+
+            Assert.IsTrue(PaperdollService.TrySwitchDualFlyForm(save, catalog, 1, null, out _));
+            Assert.AreEqual(1, PaperdollService.GetWearingDualFlyForm(save, catalog));
+            Assert.IsTrue(save.Paperdoll.EquippedClothIds.Contains(722));
         }
     }
 }

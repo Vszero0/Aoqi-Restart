@@ -1123,6 +1123,27 @@ namespace Aoqi.Runtime.World
             }
         }
 
+        public bool TryFindNpcNear(Vector2 worldPos, float radius, out string npcName, out Vector2 npcPos)
+        {
+            npcName = null;
+            npcPos = default;
+            float best = radius;
+            for (int i = 0; i < worldNpcAnims.Count; i++)
+            {
+                var sr = worldNpcAnims[i].renderer;
+                if (sr == null || !sr.enabled) continue;
+                Vector2 p = sr.transform.position;
+                float d = Vector2.Distance(worldPos, p);
+                if (d < best)
+                {
+                    best = d;
+                    npcName = sr.gameObject.name;
+                    npcPos = p;
+                }
+            }
+            return npcName != null;
+        }
+
         void ClearTextureCache()
         {
             foreach (var kv in texCache)

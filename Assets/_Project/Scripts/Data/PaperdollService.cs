@@ -91,6 +91,50 @@ namespace Aoqi.Data
         public static bool HasFlyingGear(PlayerSaveProfile save, PaperdollCatalog catalog) =>
             catalog.Items.Exists(i => i.CanFly && save.Paperdoll.EquippedClothIds.Contains(i.Id));
 
+        public static int GetWearingDualFlyForm(PlayerSaveProfile save, PaperdollCatalog catalog)
+        {
+            if (save?.Paperdoll == null || catalog?.Items == null) return 0;
+            foreach (var id in save.Paperdoll.EquippedClothIds)
+            {
+                var item = catalog.Items.Find(i => i.Id == id && i.FlyForm > 0);
+                if (item != null) return item.FlyForm;
+            }
+            return 0;
+        }
+
+        public static bool TrySwitchDualFlyForm(PlayerSaveProfile save, PaperdollCatalog catalog, int targetForm,
+            Func<int, PaperdollSkinMeta> skin, out string message)
+        {
+            message = "双形态飞行器专用：穿戴「凌空飞刃6星」或「凌空飞刃翅膀态」后可切换形态。";
+            if (save?.Paperdoll == null || catalog?.Items == null || (targetForm != 1 && targetForm != 2))
+                return false;
+
+            int currentForm = GetWearingDualFlyForm(save, catalog);
+            if (currentForm == 0) return false;
+            if (currentForm == targetForm)
+            {
+                message = $"当前已是形态{targetForm}。";
+                return false;
+            }
+
+            var targetItem = catalog.Items.Find(i => i.FlyForm == targetForm && !i.IsBase);
+            if (targetItem == null)
+            {
+                message = "未找到对应的双形态飞行器数据。";
+                return false;
+            }
+
+            var data = save.Paperdoll;
+            if (!data.UnlockedClothIds.Contains(targetItem.Id))
+                data.UnlockedClothIds.Add(targetItem.Id);
+            data.EquippedClothIds.RemoveAll(id => catalog.Items.Exists(i => i.Id == id && i.FlyForm > 0));
+            data.EquippedClothIds.RemoveAll(id => Conflicts(catalog, targetItem.Id, id, skin));
+            data.EquippedClothIds.Add(targetItem.Id);
+            data.FlyForm = targetForm;
+            message = $"已切换为形态{targetForm}：{targetItem.Name}";
+            return true;
+        }
+
         public static bool TrySetFlying(PlayerSaveProfile save, PaperdollCatalog catalog, bool fly,
             string currentMapId, out string reason)
         {

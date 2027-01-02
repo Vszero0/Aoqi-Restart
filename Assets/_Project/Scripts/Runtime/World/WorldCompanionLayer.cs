@@ -15,6 +15,34 @@ namespace Aoqi.Runtime.World
         PaperdollSkinMeta qiqiSkin, petSkin;
         Vector3 shoulder, trail;
         bool petBack, petRight;
+        float petShrinkTimer, petSquashTimer, petCheerTimer;
+
+        public Vector3 FollowPetPosition => trail;
+        public bool HasFollowPet => petSkin != null && pet != null && pet.enabled;
+
+        public bool TryApplyMagicHit(Vector2 worldPos, string effectKind, out Vector2 hitPos, out Transform followTarget)
+        {
+            hitPos = default;
+            followTarget = null;
+            if (!HasFollowPet) return false;
+            if (Vector2.Distance(worldPos, (Vector2)trail + new Vector2(0f, 0.35f)) > 1.05f) return false;
+
+            switch (effectKind)
+            {
+                case "shrink":
+                    petShrinkTimer = 5.0f;
+                    break;
+                case "slap":
+                    petSquashTimer = 1.6f;
+                    break;
+                default:
+                    petCheerTimer = 2.0f;
+                    break;
+            }
+            hitPos = trail;
+            followTarget = pet.transform;
+            return true;
+        }
 
         public void Initialize(PaperdollAssetStore assets, WorldPaperdollView avatar)
         {
@@ -84,10 +112,28 @@ namespace Aoqi.Runtime.World
                 WorldGridPathfinder.ResolveFacing(delta.x, delta.y, ref petRight, ref petBack);
             }
 
+            if (petShrinkTimer > 0f) petShrinkTimer = Mathf.Max(0f, petShrinkTimer - dt);
+            if (petSquashTimer > 0f) petSquashTimer = Mathf.Max(0f, petSquashTimer - dt);
+            if (petCheerTimer > 0f) petCheerTimer = Mathf.Max(0f, petCheerTimer - dt);
+
             if (petSkin != null)
             {
-                Draw(pet, petSkin, trail, petBack, petRight, moving ? frame % 4 : 4 + frame % 2);
-                Draw(shadow, store.Skin(2), trail, false, false, 0);
+                float sMul = petShrinkTimer > 0f ? 0.68f : 1f;
+                float sxMul = sMul;
+                float syMul = sMul;
+                float hopY = 0f;
+                if (petSquashTimer > 0f)
+                {
+                    float w = Mathf.Sin(petSquashTimer * 18f) * 0.22f * Mathf.Clamp01(petSquashTimer);
+                    sxMul *= 1f + w;
+                    syMul *= 1f - w * 0.85f;
+                }
+                else if (petCheerTimer > 0f)
+                {
+                    hopY = Mathf.Abs(Mathf.Sin(petCheerTimer * 10f)) * 0.26f;
+                }
+                Draw(pet, petSkin, trail + Vector3.up * hopY, petBack, petRight, moving ? frame % 4 : 4 + frame % 2, sxMul, syMul);
+                Draw(shadow, store.Skin(2), trail, false, false, 0, sMul, sMul);
             }
 
             UpdateSorting();
@@ -103,11 +149,12 @@ namespace Aoqi.Runtime.World
             if (qiqi) qiqi.sortingOrder = WorldDepthSort.EntityBaseOrder(shoulder.y) + WorldDepthSort.QiqiVisualOffset;
         }
 
-        void Draw(SpriteRenderer sr, PaperdollSkinMeta skin, Vector3 origin, bool back, bool right, int col)
+        void Draw(SpriteRenderer sr, PaperdollSkinMeta skin, Vector3 origin, bool back, bool right, int col,
+            float scaleXMul = 1f, float scaleYMul = 1f)
         {
             if (skin == null) return;
             sr.sprite = store.Cell(skin, skin.Parts[0], back ? 1 : 0, col, out var offset);
-            var scale = new Vector3(right ? -2f : 2f, 2f, 1f);
+            var scale = new Vector3((right ? -2f : 2f) * scaleXMul, 2f * scaleYMul, 1f);
             sr.transform.localScale = scale;
             sr.transform.position = origin + Vector3.Scale(offset, scale);
         }

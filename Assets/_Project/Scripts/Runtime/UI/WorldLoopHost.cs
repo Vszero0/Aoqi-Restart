@@ -463,41 +463,20 @@ namespace Aoqi.Runtime.UI
         {
             var overlay = stage.Find("OfficialWorldMapOverlay");
             const int storyX = 1677, entryTop = 20, entryWidth = 219, entryHeight = 114, gap = 16;
-            var story = CollectionAssetStore.Node(stage, "StoryJourney", storyX, entryTop, entryWidth, entryHeight);
-            if (overlay != null) story.SetSiblingIndex(overlay.GetSiblingIndex());
-            var face = story.gameObject.AddComponent<Image>();
-            face.sprite = cache.LoadExternalSprite("ui/world_hud/story.png", new Rect(68, 15, 219, 114));
-            if (face.sprite == null)
-            {
-                face.sprite = creamPillSprite;
-                face.type = Image.Type.Sliced;
-                var label = CollectionAssetStore.Node(story, "Title", 0, 0, 219, 114).gameObject.AddComponent<TextMeshProUGUI>();
-                label.font = cnFont;
-                label.text = "主线任务";
-                label.fontSize = 26;
-                label.color = Color.black;
-                label.alignment = TextAlignmentOptions.Center;
-                label.raycastTarget = false;
-            }
-            var quest = story.gameObject.AddComponent<Button>();
-            quest.targetGraphic = face;
-            quest.navigation = new Navigation { mode = Navigation.Mode.None };
-            quest.onClick.AddListener(hud.OpenQuest);
-
-            // This button is created after the static HUD scan on some scene loads.
-            OfficialUiHoverManager.AttachJuicyButton(quest, 1.09f, .96f, 2f, null,
-                centerPivot: true, brightOnHover: true, preserveAspect: true);
-            mainQuestBadge = OfficialHudWaveBadge.Attach(story, "badge_yourenwula", topOffsetY: -3f, scale: 0.96f);
 
             // Unified modern slanted dark-glass + pure-white separated-text top-HUD entries (Plan A2):
+            // All 4 entries share identical single-layer RGBA(0,0,0,232) bottom bars & identical cnFont TMP typography:
             // [潮流盲盒] [钻石任务] [王者之路] [主线-逐梦之途]
+            (_, mainQuestBadge) = TopHudEntryWidget.MountWideStoryEntry(stage, overlay, cache, cnFont, creamPillSprite,
+                storyX, entryTop, entryWidth, entryHeight, "主线-逐梦之途", "badge_yourenwula", hud.OpenQuest);
+
             float nextRightX = storyX - gap;
             (nextRightX, _, _) = TopHudEntryWidget.MountCardEntry(stage, overlay, cache, cnFont, creamPillSprite,
                 "KingRoadEntry", "ui/world_hud/kingroad_art.png", "王者之路", null,
-                nextRightX, entryTop, entryHeight, gap, OpenKingRoad);
+                nextRightX, entryTop, entryHeight, gap, OpenKingRoad, artScale: 0.86f, artOffsetY: -5f);
             (nextRightX, _, diamondTaskBadge) = TopHudEntryWidget.MountCardEntry(stage, overlay, cache, cnFont, creamPillSprite,
                 "DiamondTaskEntry", "ui/world_hud/diamond_task_art.png", "钻石任务", "badge_kelingjiangla",
-                nextRightX, entryTop, entryHeight, gap, OpenDiamondTask);
+                nextRightX, entryTop, entryHeight, gap, OpenDiamondTask, artScale: 1.14f, artOffsetY: 3f);
             if (cosmeticBlindBoxPanel != null)
             {
                 (nextRightX, _, blindBoxBadge) = TopHudEntryWidget.MountCardEntry(stage, overlay, cache, cnFont, creamPillSprite,

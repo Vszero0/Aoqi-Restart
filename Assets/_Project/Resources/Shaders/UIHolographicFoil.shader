@@ -51,6 +51,7 @@ Shader "Aoqi/UIHolographicFoil"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_local _ UNITY_UI_CLIP_RECT
             #include "UnityCG.cginc"
             #include "UnityUI.cginc"
 
@@ -161,7 +162,9 @@ Shader "Aoqi/UIHolographicFoil"
                 baseCol += borderCol * (innerLine * 0.55);
 
                 fixed4 col = fixed4(baseCol, mask * i.color.a);
-                col.a *= UnityGet2DClipping(i.worldPosition.xy, _ClipRect);
+                #ifdef UNITY_UI_CLIP_RECT
+                    col.a *= UnityGet2DClipping(i.worldPosition.xy, _ClipRect);
+                #endif
                 return col;
             }
             ENDCG
