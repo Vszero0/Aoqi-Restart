@@ -198,7 +198,7 @@ function selectMode(next){
     $('params').append(line);
   }
   $('caption').textContent={
-    combo:'从最后一击开始预览。上排是连击次数，下排是累计生命伤害。长数字会按最大宽度等比缩小。',
+    combo:'预览所选末击。选 2 看入场，选 3 以上看刷新。累计伤害在上方，破盾另起一行。单跳按均分示意，实战按战报拆分。',
     digit:'预览普通攻击或连击中的单段扣血。弱效使用灰字，强效使用红字。',
     buff:'从精灵身体中心播放，3 帧淡入、25 帧上下移动 30 px、10 帧淡出。同帧多属性分列显示。',
     element:'属性提示以脚底为基准。单独调校此层时隐藏伤害数字。'
@@ -238,7 +238,6 @@ function blit(img,s,x,y,sx=1,sy=sx){
 const sprite=(key,x,y,sx,sy=sx)=>blit(image(BATTLE.hud),BATTLE.sprites[key],x,y,sx,sy);
 const dims=k=>BATTLE.sprites[k].rect.slice(2);
 const smooth=p=>p*p*(3-2*p);
-const fade=(t,d)=>clamp(1-(t-d)/250,0,1);
 const point=(x,y,w,h)=>({x,y,w,h});
 const grid=[
  [[[302.4,299.5],[202.4,299.5],[102.4,299.5]],[[341.2,377],[239.7,377],[135,377]],[[372.1,460.7],[270.5,460.7],[165.7,460.7]]],
@@ -265,7 +264,7 @@ function actor(unit,facing,row,t,other=false){
 
   blit(image(motion.image),frame,x,y,facing*scale,scale);
   ctx.restore();
-  if(other || (mode==='browse' && !['L4','L5'].includes($('layer').value) && selected!=='death_wing') || (mode==='combo' && (t>=($('shield').checked?1200:1160) || ($('kind').value==='normal' && !$('shield').checked)))){
+  if(other || (mode==='browse' && !['L4','L5'].includes($('layer').value) && selected!=='death_wing')){
     const mult=boss?1.4:1;
     for(const [k,dy] of [['hp',-6.2],['qi',5]]){
       sprite('flash_'+k+'_bg',x,y-bar+dy*mult,.64*mult);
@@ -298,25 +297,59 @@ function place(x,y,w,h){
   }
   occupied.push(best);return best;
 }
+// Preview the selected final bubble, with the stage tween only for hit 2.
 function combo(c,a,f,t){
-  const title=c.titleScale/100,total=c.totalScale/100;
-  const rows=[[...String(bounded('hits'))].map(n=>'hit_num_'+n).concat('multihit_word'),
-              [...String(bounded('loss'))].map(n=>'total_hp_'+n)];
-  const factor=(key,i)=>i?total:key==='multihit_word'?title*248/dims(key)[0]:title;
-  const widths=rows.map((r,i)=>r.reduce((sum,k)=>sum+dims(k)[0]*factor(k,i),0));
-  const tallest=Math.max(...rows.flatMap((r,i)=>r.map(k=>dims(k)[1]*factor(k,i))));
-  const width=Math.max(...widths), scale=Math.min(1,c.comboWidth/width);
-  box=place(a.x+f*c.comboX,a.hit-c.comboY,width*1.12*scale,(tallest+c.rowGap)*scale);
-  const alpha=fade(t,c.holdMs);
-  ctx.save();ctx.globalAlpha=alpha;ctx.translate(box.x-20*(1-alpha),box.y);
-  ctx.scale(scale*(1+.12*clamp(1-t/120,0,1)),scale);
-  rows.forEach((row,i)=>{
-    let x=-widths[i]/2;
-    for(const key of row){
-      const size=factor(key,i),w=dims(key)[0]*size;
-      sprite(key,x+w/2,(i?1:-1)*c.rowGap/2,size);x+=w;
-    }
+  const hits=bounded('hits'),hp=bounded('loss'),shield=$('shield').checked?508:0;
+  const title=c.titleScale/100,total=c.totalScale/100,frame=Math.floor(t/40);
+  const ease=n=>1-(1-clamp(n,0,1))**2;
+  const exit=t>=c.holdMs,slide=ease((t-c.holdMs)/120);
+  const settle=hits===2?ease((t-40)/120):1;
+  const bounce=hits===2 && t<40?ease(t/40):1-settle;
+  const x=a.midX+f*c.comboX,y=a.top-c.comboY;
+  const tx=Math.min(792,Math.max(200,x)+68),ty=Math.max(175,y);
+  const cx=x+(tx-x)*settle-Math.min(20,tx-200)*slide,cy=y+(ty-y)*settle;
+  const lit=frame===1||frame===2,parts=[];
+  parts.push([lit?'multihit_flash':'multihit_word',38.15+(lit?123.6:124)*title,-62.95+(lit?51.8:52)*title,title*2]);
+  const count=Array.from(String(hits),n=>'hit_num_'+n);
+  let w=0,h=0;
+  const xs=count.map((key,i)=>{
+    if(i)w-=10;
+    const at=w,[dw,dh]=dims(key+'_f1');
+    w+=dw*title;h=Math.max(h,dh*title);return at;
   });
+  if(!exit)count.forEach((key,i)=>parts.push([frame<4?key+'_f'+(frame+1):key,23.15+xs[i]-w/2,-10.6-h,title]));
+  let widest=w/2;
+  function damage(row,value,line,visible){
+    const key='total_'+row+'_',seq=Array.from(String(value),n=>key+n);
+    const width=seq.reduce((n,k)=>n+dims(k)[0]*total+5,-5);
+    widest=Math.max(widest,width);
+    if(!visible)return;
+    parts.push([key+'unit',23.15+(row==='hp'?49.75:50.2),line-9.2,total]);
+    let at=23.15-width;
+    for(const k of seq){
+      const [dw,dh]=dims(k);parts.push([k,at+dw*total/2,line-dh*total/2,total]);at+=dw*total+5;
+    }
+  }
+  damage('hp',hp,-10.6-c.rowGap,!exit);
+  if(shield)damage('sp',shield,-55.6-c.rowGap,true);
+  const scale=Math.min(1,c.comboWidth/(widest+15+248*title))*(1+.5*bounce);
+  const high=10.6+c.rowGap+60*total+(shield?45:0),right=38.15+248*title,left=23.15-widest;
+  box=point(cx+(left+right)*scale/2,cy-high*scale/2,(right-left)*scale,high*scale);
+  occupied.push(box);
+  // Show an example single jump. The actual per-hit amount comes from the Unity replay.
+  const amount=Math.ceil(hp/hits),color={weak:'gray',normal:'yellow',strong:'red'}[$('kind').value];
+  const keys=Array.from('-'+amount,n=>'num_'+color+'_'+(n==='-'?'minus':n));
+  const width=keys.reduce((n,k)=>n+dims(k)[0]-4,4);
+  digits(keys,tx-122-Math.min(172,width*.5)*c.digitScale/200,a.top-c.digitY,c.digitScale/100,t);
+  // Horizontal motion blur is an approximation here. Unity uses the sprite shader.
+  const blur=15*Math.max(bounce,slide),samples=blur>.1?15:1;
+  ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);
+  for(const [key,px,py,size] of parts){
+    for(let i=0;i<samples;i++){
+      ctx.globalAlpha=1/(samples-i*.6);
+      sprite(key,px+blur*((2*i+1)/samples-1)/scale,py,size);
+    }
+  }
   ctx.restore();
 }
 function verdict(key,x,y,scale,t){
@@ -325,10 +358,9 @@ function verdict(key,x,y,scale,t){
   sprite(key,Math.round(r.x-w/2)+w/2,Math.round(r.y-h/2)+h/2,scale);
   ctx.restore();return r;
 }
-function digits(keys,x,y,factor,t,summary){
+function digits(keys,x,y,factor,t){
   const width=keys.reduce((n,k)=>n+dims(k)[0]-4,4),height=Math.max(...keys.map(k=>dims(k)[1]));
   const scale=Math.min(.5,172/width)*factor;
-  if(summary){ x=summary.x;y=summary.y+summary.h/2+(height*scale+7)/2+4; }
   const r=place(x,y,width*scale,height*scale+3);
   const frame=t/40,zoom=frame<1?.5+.4*frame:frame<15?.9+.1*(frame-1)/14:1-.29*clamp((frame-15)/15,0,1);
   ctx.save();ctx.globalAlpha=clamp((30-frame)/15,0,1);
@@ -338,17 +370,16 @@ function digits(keys,x,y,factor,t,summary){
   ctx.restore();return r;
 }
 function pop(c,a,f,t,type){
-  const kind=$('kind').value,shield=type==='shield';
+  const kind=$('kind').value;
   if(type==='element'){
     if(kind==='normal')return;
     const r=verdict('callout_'+kind,a.x+f*c.elementX,a.y-c.elementY,c.elementScale/100,t);
     if(mode===type)box=r;
     return;
   }
-  const prefix='num_'+(shield?'shield':{weak:'gray',normal:'yellow',strong:'red'}[kind])+'_';
-  const keys=[prefix+'minus',...String(shield?508:bounded('loss')).split('').map(n=>prefix+n)];
-  if(shield)keys.unshift(prefix+'head');
-  const r=digits(keys,a.midX+f*c.digitX,a.top-c.digitY,shield?1:c.digitScale/100,t,shield?box:null);
+  const prefix='num_'+{weak:'gray',normal:'yellow',strong:'red'}[kind]+'_';
+  const keys=[prefix+'minus',...String(bounded('loss')).split('').map(n=>prefix+n)];
+  const r=digits(keys,a.midX+f*c.digitX,a.top-c.digitY,c.digitScale/100,t);
   if(mode===type)box=r;
 }
 function buffs(c,a,f,t){
@@ -369,7 +400,7 @@ function buffs(c,a,f,t){
 function duration(){
   if(mode==='browse')return sceneDuration();
   if(mode==='buff')return 38000/24;
-  return mode==='combo'?(comparing?baseline:config).holdMs+250:mode==='digit'?1200:1160;
+  return mode==='combo'?(comparing?baseline:config).holdMs+120:mode==='digit'?1200:1160;
 }
 function render(){
   const c=comparing?baseline:config, f=+$('side').value, row=+$('row').value;
@@ -398,7 +429,6 @@ function render(){
   else{
     if(mode==='combo'){
       combo(c,a,f,currentTime);
-      if($('shield').checked)pop(c,a,f,currentTime,'shield');
     }
     if(mode==='digit')pop(c,a,f,currentTime,'digit');
     pop(c,a,f,currentTime,'element');
@@ -406,7 +436,7 @@ function render(){
   ctx.setTransform(2,0,0,2,0,0);
   if($('hud').checked && !(mode==='browse' && ['L5','end'].includes($('layer').value))) drawHud(unit,other);
   if($('guides').checked && box && !playing && !comparing){
-    const base=mode==='buff'?a.center:mode==='element'?a.y:mode==='digit'?a.top:a.hit;
+    const base=mode==='buff'?a.center:mode==='element'?a.y:a.top;
     ctx.save();ctx.strokeStyle='white';ctx.shadowColor='#000';ctx.shadowBlur=4;ctx.lineWidth=1.3;
     ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(a.x,Math.min(base,box.y)-25);ctx.stroke();
     ctx.strokeRect(box.x-box.w/2,box.y-box.h/2,box.w,box.h);
@@ -505,7 +535,7 @@ $('save').onclick=async()=>{
   }catch(e){error(e);}
   finally{$('save').disabled=false;}
 };
-if(!BATTLE.units.length || !BATTLE.sprites.multihit_word){
+if(!BATTLE.units.length || !BATTLE.sprites.multihit_flash){
   say('缺少基础包或战斗图集，请检查 ExternalData 后刷新总控台。',true);
 }else{
   BATTLE.units.sort((a,b)=>a.id-b.id);

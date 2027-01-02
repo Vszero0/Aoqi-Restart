@@ -430,13 +430,6 @@ namespace Aoqi.Runtime
         {
             if (!layer) return null;
             var start = BattleFeedbackRig.Anchor(target, FeedbackSlot.Combo, layout);
-            // Flash moves a second board on the same baseline down 30 px.
-            foreach (var item in active)
-                if (item.Key.Item2 == FeedbackSlot.Combo && Mathf.Abs(item.Value.bounds.yMin - start.y) < .001f)
-                {
-                    start.y -= .30f;
-                    break;
-                }
             // Flash clamps the target point 200 px from the left and 175 px from the top.
             // Also keep the right edge of the unmirrored title inside the 16:9 stage.
             var destination = new Vector2(Mathf.Clamp(start.x, -2.8f, 3.12f), Mathf.Min(start.y, .95f));
@@ -444,6 +437,16 @@ namespace Aoqi.Runtime
             if (active.ContainsKey((target, FeedbackSlot.DamageDigit, 0)) ||
                 active.ContainsKey((target, FeedbackSlot.ShieldDigit, 0)))
                 destination.x = Mathf.Min(3.12f, destination.x + .68f);
+            // Stagger boards that share a row and would actually overlap after clamping.
+            foreach (var item in active)
+            {
+                var other = item.Value.bounds;
+                if (item.Key.Item2 != FeedbackSlot.Combo || Mathf.Abs(other.yMin - destination.y) > .001f ||
+                    other.xMax <= destination.x - 1.18f || other.xMin >= destination.x + 1.66f) continue;
+                start.y -= .30f;
+                destination.y -= .30f;
+                break;
+            }
             int index = ++comboIndex;
             var root = BattleStageView.Node(layer, "Combo", start);
             var combo = new BattleComboView(stage, assets, layout, root, start, destination);

@@ -126,7 +126,7 @@ function drawScene(u,a,f,t){
     region('头顶条 / 技名',clamp(x,100,860),head,180,28);
     region('增减益 / 状态',x,center,124,30);
     region('强效 / 弱效',x,y+14,114,26);
-    region('连击汇总',clamp(x+f*config.comboX,80,880),clamp(hit-config.comboY,154,450),132,46);
+    region('连击汇总',clamp(a.midX+f*config.comboX+68,200,792),Math.max(175,a.top-config.comboY)-50,280,100);
     region('伤害 / 治疗',x+f*145,hit+42,118,30);
     region('战报',480,492,360,50);
     region('控制区',836,468,210,28);
@@ -177,7 +177,7 @@ function drawScene(u,a,f,t){
   if(k==='heal'||k==='shield'){
     const shield=k==='shield',prefix=shield?'num_shield_':'num_green_';
     const seq=(shield?['head','minus']:['plus']).concat(['1','2','8','0']).map(n=>prefix+n);
-    digits(seq,a.midX,a.top,1,t,null);
+    digits(seq,a.midX,a.top,1,t);
   }
   if(k==='hero'){sprite('panel_card_bg',480,112,370/256,46/160);sprite('icon_hero',321,112,.6);sprite('callout_hero',364,112,.6);textAt('英雄技名称与效果',524,112);}
   if(k==='queue')region('当前出手',422,67,100,32);

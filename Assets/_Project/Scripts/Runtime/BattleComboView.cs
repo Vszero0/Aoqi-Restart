@@ -45,6 +45,7 @@ namespace Aoqi.Runtime
                 parts.Add(stage.Draw(Root, name, sprite, BattleStageLayers.MultiHitCombo, Vector2.zero, Vector2.one, Color.white));
             var part = parts[used++];
             part.name = name;
+            part.sortingOrder = BattleStageLayers.MultiHitCombo + (name == "HitWord" ? 0 : 1);
             part.sprite = sprite;
             part.enabled = true;
             part.transform.localScale = Vector3.one * size;
@@ -64,12 +65,13 @@ namespace Aoqi.Runtime
             int index = 0;
             foreach (char digit in hits.ToString())
             {
+                string key = "hit_num_" + digit;
+                var held = assets.Hud(key);
+                if (!held) continue;
                 if (index == countFrames.Count) countFrames.Add(new Sprite[5]);
                 var frames = countFrames[index++];
-                string key = "hit_num_" + digit;
-                frames[4] = assets.Hud(key);
-                for (int i = 0; i < 4; i++) frames[i] = assets.Hud(key + "_f" + (i + 1)) ?? frames[4];
-                if (!frames[0]) continue;
+                frames[4] = held;
+                for (int i = 0; i < 4; i++) frames[i] = assets.Hud(key + "_f" + (i + 1)) ?? held;
                 if (width > 0) width -= .10f;
                 Part("HitNum", frames[0], title, width, 0);
                 width += frames[0].bounds.size.x * title;
@@ -118,7 +120,7 @@ namespace Aoqi.Runtime
             hitAge += delta;
             if (float.IsPositiveInfinity(delta) || (final && hitAge >= layout.holdMs * .001f + 3 / Fps))
                 return false;
-            if (age <= 8 / Fps || frame != 7 || (final && hitAge >= layout.holdMs * .001f)) Draw();
+            if (frame != 7 || (final && hitAge >= layout.holdMs * .001f)) Draw();
             return true;
         }
 
