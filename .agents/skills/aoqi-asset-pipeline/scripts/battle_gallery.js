@@ -1,5 +1,6 @@
 const stats=[[1,'物攻'],[2,'魔攻'],[3,'物防'],[4,'魔防'],[5,'超攻'],[6,'超防'],[8,'命中'],[9,'闪避'],[10,'暴击'],[11,'格挡'],[12,'减伤'],[13,'嘲讽']];
-const words={crit:'暴击',block:'格挡',miss:'闪避',counter:'反击',weak:'弱效',strong:'强效',immune:'免疫',freeze:'冰冻',burn:'烧伤',poison:'中毒',stun:'眩晕',sleep:'睡眠',hero:'英雄',passive:'被动',undying:'不死',dispel:'驱散'};
+const words={strong_grass:'神强效 · 神草',strong_water:'神强效 · 神水',strong_fire:'神强效 · 神火',strong_dark:'神强效 · 神暗',strong_light:'神强效 · 神光',
+ crit:'暴击',block:'格挡',miss:'闪避',counter:'反击',weak:'弱效',strong:'强效',immune:'免疫',freeze:'冰冻',burn:'烧伤',poison:'中毒',stun:'眩晕',sleep:'睡眠',hero:'英雄',passive:'被动',undying:'不死',dispel:'驱散'};
 const common={full_anger:'满气势',full_anger_gold:'满气势 · 金焰',block_shield:'格挡护罩',death_wing:'阵亡光翼',
  unique_charge_normal:'超杀蓄力',unique_charge_black:'黑屏蓄力'};
 const layers={
@@ -50,10 +51,11 @@ function sceneClip(u,k){
   if(k.startsWith('action:'))return k==='action:idle' && $('row').value==='3' && u.boss?u.boss:u.actions[k.slice(7)];
   if(k.startsWith('fx:'))return u.effects[k.slice(3)];
   if($('layer').value==='L5')return BATTLE.movies[k==='own'?u.visual.superMovie:k];
-  return BATTLE.common[k];
+  return k==='block_shield'?null:BATTLE.common[k];
 }
 function sceneDuration(){
   const k=sceneKey(),clip=sceneClip(selectedUnit(),k);
+  if(k==='block_shield'||k.startsWith('callout_'))return 1160;
   return clip?Math.round(1000*clip.frames.length/clip.fps):k==='red'?160:k==='shake'?220:k==='title'?1160:1200;
 }
 function showDesign(){
@@ -68,7 +70,7 @@ function showDesign(){
     L6:'出手队列位于正上方，战报在底部中央，控制区在右下角。悬停卡跟随指针避开屏幕边缘。',
     end:'独立页面覆盖战场。试用仅展示统计，提供回放、重试和切换场景，不结算奖励。'
   };
-  const note={move:'接近目标后回到原落脚点。实际距离取决于双方体型。',blink:'未命中时向后滑动并回位。',death_wing:'阵亡时精灵淡出，光翼在头顶条位置播放。',title:'超杀技名在头顶显示，最长约 1.16 秒。',heal:'治疗数字位于头顶。',shield:'灵盾数字位于头顶。破盾累计在连击板下方。',debug:'开发入口受场景和运行模式控制，具体面板跟随 Unity 调试界面。'};
+  const note={block_shield:'15 帧护罩，25 fps 循环。和格挡字一起淡入、停留、淡出。',move:'接近目标后回到原落脚点。实际距离取决于双方体型。',blink:'未命中时向后滑动并回位。',death_wing:'阵亡时精灵淡出，光翼在头顶条位置播放。',title:'超杀技名在头顶显示，最长约 1.16 秒。',heal:'治疗数字位于头顶。',shield:'灵盾数字位于头顶。破盾时盾伤累计在生命伤害上方。',debug:'开发入口受场景和运行模式控制，具体面板跟随 Unity 调试界面。'};
   const missing=!clip&&(group==='L5'||k.startsWith('fx:')) || k==='title'&&!u.title;
   const diagram=['map','move','blink','bolt','shake','dim','reflect','revive'].includes(k)||['L6','end'].includes(group);
   const status=missing?'当前精灵没有对应素材':diagram?'区域示意 · 只读':clip?clip.frames.length+' 帧 · '+clip.fps+' fps · 只读':'图层预览 · 只读';
@@ -147,7 +149,7 @@ function drawScene(u,a,f,t){
   if(clip && k.startsWith('full_'))effect(x,y-70*ratio,180*ratio);
   if(clip && k==='death_wing')effect(x,head,115);
   if(clip && k.startsWith('unique_'))effect(x,center,k.endsWith('black')?280:230);
-  if(clip && k==='block_shield')effect(a.midX,a.midY,170,f);
+  if(k==='block_shield'||k==='callout_block')shieldMovie(a,t);
   if(clip && k.startsWith('fx:')){
     const key=k.slice(3),line=v[key+'Timeline']||{},size=(line.effectSize??(key==='super'?2.72:1.64))*100;
     const ground=y-(line.groundLift??.4)*size*clip.sourceSize[1]/Math.max(...clip.sourceSize);
@@ -166,7 +168,7 @@ function drawScene(u,a,f,t){
     const word=k.slice(8),feet=[x+f*config.elementX,y-config.elementY,config.elementScale/100];
     const front=[a.front,a.midY,1];
     const anchor=({crit:[a.front,a.top,1],miss:front,block:front,counter:[a.back,a.midY,1],
-      immune:[a.midX,a.midY,1],weak:feet,strong:feet})[word];
+      immune:[a.midX,a.midY,1],weak:feet,strong:feet})[word]||(word.startsWith('strong_')?feet:null);
     if(anchor)verdict(k,...anchor,t);
     else {
       const [w,b]=dims(k),r=place(x-114*f,hit-62,w*.55,b*.55);

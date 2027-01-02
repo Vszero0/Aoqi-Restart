@@ -85,7 +85,7 @@ header{padding-bottom:10px}.rail,.tools,.numbers,.footer{padding:8px 12px}.hint{
     <span class="label">预览样例</span>
     <label id="hitsBox">连击<input type="number" id="hits" min="2" max="99" value="6" style="width:62px"></label>
     <label id="lossBox">伤害<input type="number" id="loss" min="1" max="999999999" value="12345"></label>
-    <select id="kind" aria-label="属性效果"><option value="weak">弱效</option><option value="strong">强效</option><option value="normal">普通</option></select>
+    <select id="kind" aria-label="属性效果"><option value="weak">弱效</option><option value="strong">强效</option><option value="normal">普通</option><option value="strong_grass">神草强效</option><option value="strong_water">神水强效</option><option value="strong_fire">神火强效</option><option value="strong_dark">神暗强效</option><option value="strong_light">神光强效</option></select>
     <label id="shieldBox"><input type="checkbox" id="shield">破盾 508</label>
     <select id="stat" aria-label="属性"></select>
     <select id="count" aria-label="图标数量" hidden></select>
@@ -199,9 +199,9 @@ function selectMode(next){
   }
   $('caption').textContent={
     combo:'预览所选末击。选 2 看入场，选 3 以上看刷新。累计伤害在上方，破盾另起一行。单跳按均分示意，实战按战报拆分。',
-    digit:'预览普通攻击或连击中的单段扣血。弱效使用灰字，强效使用红字。',
+    digit:'预览普通攻击或连击中的单段扣血。弱效为灰字，强效为红字，神强效按攻击方属性配色。',
     buff:'从精灵身体中心播放，3 帧淡入、25 帧上下移动 30 px、10 帧淡出。同帧多属性分列显示。',
-    element:'属性提示以脚底为基准。单独调校此层时隐藏伤害数字。'
+    element:'属性提示从脚底注册点向下排。单独调校此层时隐藏伤害数字。'
   }[mode];
   sync();
 }
@@ -274,7 +274,7 @@ function actor(unit,facing,row,t,other=false){
   ctx.restore();
   const {rect:[,,w0,h0],pivot:[px,py]}=clip.frames[0], bodyScale=h/clip.height;
   const top=y-(1-py)*h0*bodyScale, midX=x+facing*(.5-px)*w0*bodyScale;
-  const front=x+facing*(1-px)*w0*bodyScale, back=x-facing*px*w0*bodyScale;
+  const front=x+((facing===1?1:0)-px)*w0*bodyScale, back=x+((facing===1?0:1)-px)*w0*bodyScale;
   return {x,y,h,top,midX,front,back,midY:top+h0*bodyScale/2,center:y-h*.5,head:y-bar,hit:Math.max(y-Math.max(72,bar*.78),118)};
 }
 // Same stage margins and candidate order as BattleFeedbackPresenter.Place.
@@ -337,9 +337,9 @@ function combo(c,a,f,t){
   box=point(cx+(left+right)*scale/2,cy-high*scale/2,(right-left)*scale,high*scale);
   occupied.push(box);
   // Show an example single jump. The actual per-hit amount comes from the Unity replay.
-  const amount=Math.ceil(hp/hits),color={weak:'gray',normal:'yellow',strong:'red'}[$('kind').value];
+  const amount=Math.ceil(hp/hits),color=palette($('kind').value);
   const keys=Array.from('-'+amount,n=>'num_'+color+'_'+(n==='-'?'minus':n));
-  const width=keys.reduce((n,k)=>n+dims(k)[0]-4,4);
+  const width=stripWidth(keys);
   digits(keys,tx-122-Math.min(172,width*.5)*c.digitScale/200,a.top-c.digitY,c.digitScale/100,t);
   // Horizontal motion blur is an approximation here. Unity uses the sprite shader.
   const blur=15*Math.max(bounce,slide),samples=blur>.1?15:1;
@@ -352,21 +352,40 @@ function combo(c,a,f,t){
   }
   ctx.restore();
 }
+const easeOut=t=>1-(1-clamp(t,0,1))**2;
+const palette=k=>k.startsWith('strong_')?k.slice(7):({weak:'gray',normal:'yellow',strong:'red'})[k];
+const verdictAlpha=t=>t<120?.1+.9*easeOut(t/120):1-easeOut((t-760)/400);
+function shieldMovie(a,t){
+  const index=Math.floor(Math.floor(t/40)%15/2);
+  ctx.save();ctx.globalAlpha=verdictAlpha(t);
+  sprite('block_shield_'+index,a.midX+(index>=5?1:0),a.midY,1);ctx.restore();
+}
 function verdict(key,x,y,scale,t){
-  const [w,h]=dims(key).map(n=>n*scale),r=place(x,y,w,h);
-  ctx.save();ctx.globalAlpha=t<120?.1+.9*t/120:clamp((1160-t)/400,0,1);
+  const [dx,dy]=({callout_crit:[.45,.5],callout_block:[.45,.5],callout_miss:[0,.6],
+    callout_weak:[0,15],callout_strong:[.35,16.35]})[key]||(key.startsWith('callout_strong_')?[4.45,21.5]:[0,0]);
+  const [w,h]=dims(key).map(n=>n*scale);
+  const r=point(clamp(x+dx*scale,12+w/2,948-w/2),clamp(y+dy*scale,15+h/2,525-h/2),w,h);
+  ctx.save();ctx.globalAlpha=verdictAlpha(t);
   sprite(key,Math.round(r.x-w/2)+w/2,Math.round(r.y-h/2)+h/2,scale);
   ctx.restore();return r;
 }
+const gap=(keys,i)=>i>0&&/_[0-9]$/.test(keys[i-1])?4:0;
+const stripWidth=keys=>keys.reduce((n,k,i)=>n+dims(k)[0]-gap(keys,i),0);
 function digits(keys,x,y,factor,t){
-  const width=keys.reduce((n,k)=>n+dims(k)[0]-4,4),height=Math.max(...keys.map(k=>dims(k)[1]));
+  const width=stripWidth(keys),height=Math.max(...keys.map(k=>dims(k)[1]));
   const scale=Math.min(.5,172/width)*factor;
-  const r=place(x,y,width*scale,height*scale+3);
-  const frame=t/40,zoom=frame<1?.5+.4*frame:frame<15?.9+.1*(frame-1)/14:1-.29*clamp((frame-15)/15,0,1);
-  ctx.save();ctx.globalAlpha=clamp((30-frame)/15,0,1);
-  ctx.translate(r.x,r.y-1.5+3*clamp(1-frame,0,1));ctx.scale(scale*zoom,scale*zoom);
+  const r=place(x,y-(height*scale+3)/2,width*scale,height*scale+3);
+  const frame=t/40,zoom=frame<1?.5+.4*easeOut(frame):frame<15?.9+.1*easeOut((frame-1)/14):1-.29*easeOut((frame-15)/15);
+  ctx.save();ctx.globalAlpha=1-easeOut((frame-15)/15);
+  ctx.translate(r.x,r.y+(height*scale+3)/2-3*easeOut(frame));ctx.scale(scale*zoom,scale*zoom);
+  const color=keys[0].split('_')[1],bg={grass:[56.25,88,20.5],water:[53.8,86.7,12.9],
+    fire:[54.2,84,18.25],light:[52.15,80,19.95],dark:[51.1,100.45,14.65]}[color];
+  if(bg){
+    const key='num_'+color+'_bg';
+    sprite(key,80+width*(.5-bg[0]/bg[1]),-bg[2]*2,width/dims(key)[0],1);
+  }
   let cur=-width/2;
-  for(const key of keys){const w=dims(key)[0];sprite(key,cur+w/2,0,1);cur+=w-4;}
+  keys.forEach((key,i)=>{const w=dims(key)[0];cur-=gap(keys,i);sprite(key,cur+w/2,-height/2,1);cur+=w;});
   ctx.restore();return r;
 }
 function pop(c,a,f,t,type){
@@ -377,7 +396,7 @@ function pop(c,a,f,t,type){
     if(mode===type)box=r;
     return;
   }
-  const prefix='num_'+{weak:'gray',normal:'yellow',strong:'red'}[kind]+'_';
+  const prefix='num_'+palette(kind)+'_';
   const keys=[prefix+'minus',...String(bounded('loss')).split('').map(n=>prefix+n)];
   const r=digits(keys,a.midX+f*c.digitX,a.top-c.digitY,c.digitScale/100,t);
   if(mode===type)box=r;

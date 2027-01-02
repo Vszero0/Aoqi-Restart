@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Aoqi.Core;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Rendering;
 
 namespace Aoqi.Runtime
 {
@@ -95,10 +96,11 @@ namespace Aoqi.Runtime
             }, caster, () => Release(node, caster, FeedbackSlot.SkillTitle, 0));
         }
 
-        internal void Word(UnitActorView target, string kind, string fallback, int lane = 0, float sustain = 0)
+        internal void Word(UnitActorView target, string kind, string fallback, int lane = 0)
         {
             if (!layer) return;
-            var slot = kind switch
+            bool divine = kind != null && kind.StartsWith("strong_", StringComparison.Ordinal);
+            var slot = (divine ? "strong" : kind) switch
             {
                 "strong" or "weak" => FeedbackSlot.Feet,
                 "crit" => FeedbackSlot.Crit,
@@ -109,11 +111,11 @@ namespace Aoqi.Runtime
             };
             int index = slot == FeedbackSlot.Status && kind != null ? StringComparer.Ordinal.GetHashCode(kind) : 0;
             var sprite = kind == null ? null : assets.Word(kind);
-            if (kind == "block")
-                stage.Effect(assets.Effect("block_shield"), BattleFeedbackRig.Anchor(target, FeedbackSlot.Center, layout), 1.7f, target.Facing);
+            if (divine && !sprite) { sprite = assets.Word("strong"); divine = false; }
+            if (kind == "block") BlockShield(target);
             if (!sprite)
             {
-                Float(target, fallback, SandboxWidgets.Gold, 1 + lane, slot, index, sustain);
+                Float(target, fallback, SandboxWidgets.Gold, 1 + lane, slot, index);
                 return;
             }
             // Native JPEG3 callouts are 1x. Flash vector status art is rasterized at 2x.
@@ -122,48 +124,127 @@ namespace Aoqi.Runtime
             scale = Mathf.Min(scale, Mathf.Min(1.20f / sprite.bounds.size.x, .47f / sprite.bounds.size.y));
             if (slot == FeedbackSlot.Feet) scale *= layout.elementScale * .01f;
             var word = stage.Draw(layer, kind, sprite, BattleStageLayers.FeedbackWord, Vector2.zero, Vector2.one, Color.white);
-            Pop(word.transform, target, slot, index, (Vector2)sprite.bounds.size * scale, scale,
-                alpha => word.color = new Color(1, 1, 1, alpha), sustain);
+            var bounds = (Vector2)sprite.bounds.size * scale;
+            if (slot == FeedbackSlot.Status)
+            {
+                Pop(word.transform, target, slot, index, bounds, scale, alpha => word.color = new Color(1, 1, 1, alpha));
+                return;
+            }
+
+            // Effect5/6/7 and 10000/10001 are not centered on their registration point.
+            // Position each instance independently, including repeats on the same bubble track.
+            Vector2 offset = kind switch
+            {
+                "strong" => new Vector2(.35f, -16.35f),
+                "weak" => new Vector2(0, -15),
+                "crit" or "block" => new Vector2(.45f, -.5f),
+                "dodge" => new Vector2(0, -.6f),
+                _ => divine ? new Vector2(4.45f, -21.5f) : Vector2.zero
+            };
+            Vector2 center = BattleFeedbackRig.Anchor(target, slot, layout) + offset * (.01f * scale);
+            center.x = Mathf.Clamp(center.x, -4.68f + bounds.x / 2, 4.68f - bounds.x / 2);
+            center.y = Mathf.Clamp(center.y, -2.55f + bounds.y / 2, 2.55f - bounds.y / 2);
+            Vector2 edge = center - bounds * .5f;
+            word.transform.localPosition = (Vector2)Vector2Int.RoundToInt(edge * 100f) * .01f + bounds * .5f;
+            word.transform.localScale = Vector3.one * scale;
+            EffectMovie(target, word.transform, alpha => word.color = new Color(1, 1, 1, alpha));
+        }
+
+        void BlockShield(UnitActorView target)
+        {
+            var first = assets.Hud("block_shield_0");
+            Vector2 center = BattleFeedbackRig.Anchor(target, FeedbackSlot.Center, layout);
+            if (!first)
+            {
+                stage.Effect(assets.Effect("block_shield"), center, 1.38f, 1);
+                return;
+            }
+            var shield = stage.Draw(layer, "BlockShield", first, BattleStageLayers.FeedbackWord - 1,
+                center, Vector2.one, Color.white);
+            int last = -1;
+            EffectMovie(target, shield.transform, alpha => shield.color = new Color(1, 1, 1, alpha), frame =>
+            {
+                // Effect10 has no stop script. Frames 1..14 hold in pairs, F15 lasts one tick.
+                int index = frame % 15 / 2;
+                if (index == last) return;
+                last = index;
+                shield.sprite = assets.Hud("block_shield_" + index);
+                shield.transform.localPosition = center + (index >= 5 ? Vector2.right * .01f : Vector2.zero);
+            });
+        }
+
+        static float Ease(float t) => 1 - (1 - t) * (1 - t);
+
+        void EffectMovie(UnitActorView target, Transform node, Action<float> fade, Action<int> draw = null)
+        {
+            bool visible = target.VisibleForFeedback;
+            int frames = visible ? 29 : 24;
+            stage.Animate(node, frames / FlashFps, progress =>
+            {
+                float f = frames * progress;
+                float alpha = !visible ? 1 - Ease(progress) : f < 3 ? .1f + .9f * Ease(f / 3)
+                    : 1 - Ease(Mathf.Clamp01((f - 19) / 10));
+                fade(alpha);
+                draw?.Invoke(Mathf.FloorToInt(f + .0001f));
+            }, visible ? target : null);
         }
 
         internal void Number(UnitActorView target, string palette, string text, Color fallbackColor, bool shieldHead = false)
         {
             if (!layer) return;
-            var channel = shieldHead ? FeedbackSlot.ShieldDigit : palette == "green" ? FeedbackSlot.HealDigit : FeedbackSlot.DamageDigit;
+            var bg = assets.Hud("num_" + palette + "_bg");
+            if (!bg && palette is ("grass" or "water" or "fire" or "dark" or "light"))
+                palette = "red"; // Pre-P3 external packs.
             var glyphs = new List<Sprite>();
             if (shieldHead)
             {
                 var head = assets.Hud($"num_{palette}_head");
                 if (head) glyphs.Add(head);
             }
+            // NumberUtil.genArtNum applies spacing only between actual digits.
+            int firstDigit = glyphs.Count + (text.Length > 0 && text[0] is '+' or '-' ? 1 : 0);
             foreach (char ch in text)
             {
                 string key = ch == '-' ? "minus" : ch == '+' ? "plus" : ch >= '0' && ch <= '9' ? ch.ToString() : null;
                 var spr = key != null ? assets.Hud($"num_{palette}_{key}") : null;
-                if (!spr) { Float(target, (shieldHead ? "护盾 " : "") + text, fallbackColor, shieldHead ? -1 : 0, channel); return; }
+                if (!spr) { Float(target, (shieldHead ? "护盾 " : "") + text, fallbackColor, shieldHead ? -1 : 0, FeedbackSlot.DamageDigit); return; }
                 glyphs.Add(spr);
             }
             var node = BattleStageView.Node(layer, "Digits", Vector2.zero);
             var renderers = new List<SpriteRenderer>(glyphs.Count);
+
             float totalWidth = 0, height = 0;
             const float overlap = .04f; // Flash spacing -2 px at 2x density.
             for (int i = 0; i < glyphs.Count; i++)
             {
-                totalWidth += glyphs[i].bounds.size.x - (i > 0 ? overlap : 0);
+                totalWidth += glyphs[i].bounds.size.x - (i > firstDigit ? overlap : 0);
                 height = Mathf.Max(height, glyphs[i].bounds.size.y);
+            }
+            if (bg)
+            {
+                // addArtNumBackground sets the Flash origin at x=40 and stretches only X.
+                var (left, width, centerY) = palette switch
+                {
+                    "grass" => (56.25f, 88f, 20.5f), "water" => (53.8f, 86.7f, 12.9f),
+                    "fire" => (54.2f, 84f, 18.25f), "light" => (52.15f, 80f, 19.95f),
+                    _ => (51.1f, 100.45f, 14.65f)
+                };
+                renderers.Add(stage.Draw(node, "NumberBackground", bg, BattleStageLayers.FeedbackNumber - 1,
+                    new Vector2(.8f + totalWidth * (.5f - left / width), centerY * .02f),
+                    new Vector2(totalWidth / bg.bounds.size.x, 1), Color.white));
             }
             float cursorX = -totalWidth * .5f;
             for (int i = 0; i < glyphs.Count; i++)
             {
                 float w = glyphs[i].bounds.size.x;
                 var sr = stage.Draw(node, "G", glyphs[i], BattleStageLayers.FeedbackNumber + i,
-                    new Vector2(cursorX + w * .5f, 0), Vector2.one, Color.white);
+                    new Vector2(cursorX + w * .5f, height * .5f), Vector2.one, Color.white);
                 renderers.Add(sr);
-                cursorX += w - overlap;
+                cursorX += w - (i >= firstDigit ? overlap : 0);
             }
             float scale = Mathf.Min(.5f, 1.72f / totalWidth);
-            if (channel == FeedbackSlot.DamageDigit) scale *= layout.digitScale * .01f;
-            Pop(node, target, channel, 0, new Vector2(totalWidth, height) * scale, scale, alpha =>
+            scale *= layout.digitScale * .01f;
+            AnimateDigits(node, target, new Vector2(totalWidth, height) * scale, scale, alpha =>
             {
                 var c = new Color(1, 1, 1, alpha);
                 foreach (var sr in renderers) sr.color = c;
@@ -182,18 +263,22 @@ namespace Aoqi.Runtime
             Vector2 anchor = BattleFeedbackRig.Anchor(target, slot, layout);
             size += new Vector2(.04f, .04f);
             // Leave room for the count on the baseline without sending the last hit into the body.
-            bool singleHit = slot is FeedbackSlot.DamageDigit or FeedbackSlot.ShieldDigit;
+            bool singleHit = slot == FeedbackSlot.DamageDigit;
             if (singleHit)
+            {
+                // NumberUtil.adjustPosition centers X and places the bottom at TOP.
+                anchor.y += size.y * .5f - .02f;
                 foreach (var item in active)
                 {
                     if (item.Key.Item1 != target || item.Key.Item2 != FeedbackSlot.Combo) continue;
                     var board = item.Value.bounds;
-                    if (anchor.y < board.yMin - size.y / 2 || anchor.y > board.yMax) continue;
+                    if (anchor.y < board.yMin - size.y / 2 || anchor.y - size.y / 2 > board.yMax) continue;
                     float left = board.xMin - size.x / 2;
                     float right = board.xMax + size.x / 2;
                     anchor.x = left >= -4.68f + size.x / 2 ? left : right;
                     break;
                 }
+            }
             Rect best = default;
             float least = float.MaxValue;
             for (int i = 0; i < 5; i++)
@@ -217,7 +302,7 @@ namespace Aoqi.Runtime
                 if (least == 0) break;
             }
             var position = best.center;
-            if (slot is FeedbackSlot.DamageDigit or FeedbackSlot.HealDigit or FeedbackSlot.ShieldDigit)
+            if (singleHit)
                 best.yMax += DigitExitLift;
             active[key] = (node, best);
             return position;
@@ -317,7 +402,7 @@ namespace Aoqi.Runtime
         internal void Float(UnitActorView target, string value, Color color, int lane = 0) =>
             Float(target, value, color, lane, FeedbackSlot.Status, lane);
 
-        void Float(UnitActorView target, string value, Color color, int lane, FeedbackSlot slot, int index = 0, float sustain = 0)
+        void Float(UnitActorView target, string value, Color color, int lane, FeedbackSlot slot, int index = 0)
         {
             if (!layer) return;
             var node = BattleStageView.Node(layer, "Feedback", Vector2.zero);
@@ -330,32 +415,22 @@ namespace Aoqi.Runtime
                 color.a = alpha;
                 label.color = color;
                 shadow.color = new Color(.08f, .025f, .05f, .95f * alpha);
-            }, sustain: sustain);
+            });
         }
 
         void Pop(Transform node, UnitActorView target, FeedbackSlot slot, int index, Vector2 bounds,
-            float size, Action<float> fade, float sustain = 0)
+            float size, Action<float> fade)
         {
-            if (slot is FeedbackSlot.DamageDigit or FeedbackSlot.ShieldDigit or FeedbackSlot.HealDigit)
+            if (slot == FeedbackSlot.DamageDigit)
             {
-                AnimateDigits(node, target, slot, bounds, size, fade);
+                AnimateDigits(node, target, bounds, size, fade);
                 return;
             }
             if (slot != FeedbackSlot.Status)
             {
-                Vector2 center = Place(node, target, slot, index, bounds);
-                // Align native bitmap edges, including odd-size glyphs, to the 960x540 pixel grid.
-                Vector2 edge = center - bounds * .5f;
-                node.localPosition = (Vector2)Vector2Int.RoundToInt(edge * 100f) * .01f + bounds * .5f;
+                node.localPosition = BattleFeedbackRig.Anchor(target, slot, layout);
                 node.localScale = Vector3.one * size;
-                bool visible = target.VisibleForFeedback;
-                float frames = visible ? 29 + sustain * FlashFps : 24;
-                stage.Animate(node, frames / FlashFps, progress =>
-                {
-                    float frame = frames * progress;
-                    fade(!visible ? 1 - progress : frame < 3 ? Mathf.Lerp(.1f, 1, frame / 3)
-                        : Mathf.Clamp01((frames - frame) / 10));
-                }, visible ? target : null, () => Release(node, target, slot, index));
+                EffectMovie(target, node, fade);
                 return;
             }
             const float peak = 1.1f;
@@ -373,14 +448,18 @@ namespace Aoqi.Runtime
             }, target, () => Release(node, target, slot, index));
         }
 
-        void RetirePulse(UnitActorView target, FeedbackSlot channel) => active.Remove((target, channel, 0));
-
-        void AnimateDigits(Transform node, UnitActorView target, FeedbackSlot slot, Vector2 bounds, float size,
+        void AnimateDigits(Transform node, UnitActorView target, Vector2 bounds, float size,
             Action<float> fade)
         {
-            RetirePulse(target, slot);
-            if (slot == FeedbackSlot.DamageDigit) RetirePulse(target, FeedbackSlot.ShieldDigit);
-            var origin = Place(node, target, slot, 0, bounds + Vector2.up * .03f) - Vector2.up * .015f;
+            // BattleAvatar.showBubble uses ONE layer per target for HP, shield and healing.
+            // Sort whole numbers, so a retiring glyph cannot interleave with the new strip.
+            const FeedbackSlot slot = FeedbackSlot.DamageDigit;
+            var key = (target, slot, 0);
+            if (active.Remove(key, out var old) && old.node)
+                old.node.GetComponent<SortingGroup>().sortingOrder = BattleStageLayers.FeedbackNumber - 1;
+            node.gameObject.AddComponent<SortingGroup>().sortingOrder = BattleStageLayers.FeedbackNumber;
+            var origin = Place(node, target, slot, 0, bounds + Vector2.up * .03f)
+                - Vector2.up * (bounds.y * .5f + .015f);
             node.localPosition = origin;
             node.localScale = Vector3.one * (.5f * size);
             target.PushOverlayHide();
@@ -399,7 +478,7 @@ namespace Aoqi.Runtime
                 }
                 bool retiring = latest != node;
                 frame += delta * FlashFps;
-                if (frame >= (retiring ? 14 : 30))
+                if (frame + .0001f >= (retiring ? 14 : 30))
                 {
                     Release(node, target, slot, 0);
                     target.PopOverlayHide();
@@ -409,17 +488,17 @@ namespace Aoqi.Runtime
                 }
                 if (retiring)
                 {
-                    float remaining = 1 - frame / 14;
-                    alpha = exitAlpha * remaining * remaining;
-                    node.localPosition = origin + Vector2.up * (DigitExitLift * (1 - remaining * remaining));
+                    float progress = Ease(frame / 14);
+                    alpha = exitAlpha * (1 - progress);
+                    node.localPosition = origin + Vector2.up * (DigitExitLift * progress);
                 }
                 else
                 {
-                    float scale = frame < 1 ? Mathf.Lerp(.5f, .9f, frame)
-                        : frame < 15 ? Mathf.Lerp(.9f, 1, (frame - 1) / 14) : Mathf.Lerp(1, .71f, (frame - 15) / 15);
+                    float scale = frame < 1 ? Mathf.Lerp(.5f, .9f, Ease(frame))
+                        : frame < 15 ? Mathf.Lerp(.9f, 1, Ease((frame - 1) / 14)) : Mathf.Lerp(1, .71f, Ease((frame - 15) / 15));
                     node.localScale = Vector3.one * (size * scale);
-                    node.localPosition = origin + Vector2.up * (.03f * Mathf.Min(1, frame));
-                    alpha = Mathf.Clamp01((30 - frame) / 15);
+                    node.localPosition = origin + Vector2.up * (.03f * Ease(Mathf.Min(1, frame)));
+                    alpha = 1 - Ease(Mathf.Clamp01((frame - 15) / 15));
                 }
                 fade(alpha);
                 return true;
@@ -434,8 +513,7 @@ namespace Aoqi.Runtime
             // Also keep the right edge of the unmirrored title inside the 16:9 stage.
             var destination = new Vector2(Mathf.Clamp(start.x, -2.8f, 3.12f), Mathf.Min(start.y, .95f));
             // Keep single jumps to the left of the label. The first bubble is already on screen.
-            if (active.ContainsKey((target, FeedbackSlot.DamageDigit, 0)) ||
-                active.ContainsKey((target, FeedbackSlot.ShieldDigit, 0)))
+            if (active.ContainsKey((target, FeedbackSlot.DamageDigit, 0)))
                 destination.x = Mathf.Min(3.12f, destination.x + .68f);
             // Stagger boards that share a row and would actually overlap after clamping.
             foreach (var item in active)
@@ -500,8 +578,6 @@ namespace Aoqi.Runtime
         Feet,
         Center,
         DamageDigit,
-        ShieldDigit,
-        HealDigit,
         Crit,
         SideFront,
         SideBack,
@@ -519,7 +595,8 @@ namespace Aoqi.Runtime
             Rect body = actor.FeedbackBounds;
             var center = feet + new Vector2(facing * body.center.x, body.center.y);
             var top = new Vector2(center.x, feet.y + body.yMax);
-            float front = feet.x + facing * body.xMax;
+            // getAvatarPos swaps left and right for FRONT/BACK. Only the midpoint is mirrored.
+            float front = feet.x + (facing > 0 ? body.xMax : body.xMin);
             float headY = feet.y + actor.BarOffsetY;
             float hitY = Mathf.Min(feet.y + Mathf.Max(.72f, actor.BarOffsetY * .78f), 1.52f);
             return slot switch
@@ -527,10 +604,9 @@ namespace Aoqi.Runtime
                 FeedbackSlot.Feet => feet + new Vector2(facing * layout.elementX, layout.elementY) * .01f,
                 FeedbackSlot.Center => center,
                 FeedbackSlot.DamageDigit => top + new Vector2(facing * layout.digitX, layout.digitY) * .01f,
-                FeedbackSlot.ShieldDigit or FeedbackSlot.HealDigit => top,
                 FeedbackSlot.Crit => new Vector2(front, top.y),
                 FeedbackSlot.SideFront => new Vector2(front, center.y),
-                FeedbackSlot.SideBack => new Vector2(feet.x + facing * body.xMin, center.y),
+                FeedbackSlot.SideBack => new Vector2(feet.x + (facing > 0 ? body.xMin : body.xMax), center.y),
                 FeedbackSlot.Status => new Vector2(feet.x - facing * 1.14f, hitY + .62f),
                 FeedbackSlot.Combo => top + new Vector2(facing * layout.comboX, layout.comboY) * .01f,
                 FeedbackSlot.SkillTitle => new Vector2(Mathf.Clamp(feet.x, -3.48f, 3.48f), Mathf.Min(headY + .24f, 2.15f)),

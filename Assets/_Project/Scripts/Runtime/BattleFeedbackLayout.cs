@@ -11,7 +11,7 @@ namespace Aoqi.Runtime
         public int comboX = 0, comboY = 0, titleScale = 50, totalScale = 50, rowGap = 58, comboWidth = 320, holdMs = 2000;
         public int buffX, buffY = 0, buffScale = 100, buffGap = 50;
         public int digitX, digitY, digitScale = 100;
-        public int elementX, elementY = 8, elementScale = 100;
+        public int elementX, elementY = 0, elementScale = 100;
 
         internal static BattleFeedbackLayout Load()
         {

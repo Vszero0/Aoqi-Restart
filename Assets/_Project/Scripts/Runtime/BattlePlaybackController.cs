@@ -42,6 +42,7 @@ namespace Aoqi.Runtime
         readonly IReadOnlyList<BattleEvent> events;
         readonly Dictionary<string,string> rolls = new Dictionary<string,string>();
         readonly HashSet<(UnitActorView target, string kind)> impactWords = new();
+        readonly List<(UnitActorView target, HitRoll roll)> verdicts = new();
         readonly Dictionary<UnitActorView, HitTotal> totals = new();
         BattleCastPlan plan;
         int strikeIndex, pulseIndex;
@@ -342,6 +343,7 @@ namespace Aoqi.Runtime
             RestoreCast();
             foreach (var target in totals.Keys) target.PreviewHit(0, 0);
             totals.Clear();
+            verdicts.Clear();
             pulseIndex = 0;
             awaitingContact = false;
             foreach (var target in targets)
@@ -437,21 +439,43 @@ namespace Aoqi.Runtime
             }
         }
 
-        // The visual verdict spans the hit markers. Recorded events still commit only at the last one.
-        float RemainingHitSpan => hitPulses.Length > 1
-            ? effectDuration * (hitPulses[^1] - hitPulses[pulseIndex]) : 0f;
-
-        void ElementWord(UnitActorView target, int bp, float sustain)
+        // RaceTypeConfigXML overwrites its defaults from restraint_coefficient.
+        // Use the recorded multiplier, never infer damage from the two fighters.
+        static string Palette(int bp, Element? source) => bp switch
         {
-            if (bp == 10000) return;
-            string kind = bp > 10000 ? "strong" : "weak";
-            if (clip == null || impactWords.Add((target, kind)))
-                stage.Feedback.Word(target, kind, bp > 10000 ? "强效" : "弱效", lane: 2, sustain: sustain);
+            <= 8000 => "gray",
+            < 12000 => "yellow",
+            _ => source switch
+            {
+                Element.神草 => "grass", Element.神水 => "water", Element.神火 => "fire",
+                Element.神暗 => "dark", Element.神光 => "light", _ => "red"
+            }
+        };
+
+        void ElementWord(UnitActorView target, string palette)
+        {
+            if (palette == "yellow") return;
+            if (palette == "gray") stage.Word(target, "weak", "弱效");
+            else stage.Word(target, palette == "red" ? "strong" : "strong_" + palette, "强效");
+        }
+
+        void Verdict(UnitActorView target, HitRoll roll)
+        {
+            if (roll.Immune || !roll.Hit)
+            {
+                if (roll.Immune) stage.Word(target, "immune", "免疫");
+                else stage.Word(target, "dodge", "闪避");
+                target.SlideBackward();
+                return;
+            }
+            if (roll.Blocked) stage.Word(target, "block", "格挡");
+            if (roll.Critical) stage.Word(target, "crit", "暴击");
         }
 
         void Impact()
         {
             var vc = actor.VisualConfig;
+            verdicts.Clear();
             impactWords.Clear();
             rolls.Clear();
             bool connected = false, critical = false, blocked = false;
@@ -466,7 +490,8 @@ namespace Aoqi.Runtime
                     connected |= roll.Hit;
                     critical |= roll.Critical;
                     blocked |= roll.Blocked;
-                    Apply(entry, sustain: roll.Hit ? RemainingHitSpan : 0);
+                    verdicts.Add((stage[entry.TargetId], roll));
+                    Apply(entry, deferVerdict: true);
                     continue;
                 }
                 if (entry.Kind == EventKind.DamageResolved)
@@ -491,7 +516,7 @@ namespace Aoqi.Runtime
                 hold = .045f;
                 stage.Shake(super ? .09f : .05f);
             }
-            if (totals.Count == 0) { ResolveStrike(); return; }
+            if (totals.Count == 0 && verdicts.Count == 0) { ResolveStrike(); return; }
             if (hitPulses.Length > 1)
                 foreach (var total in totals.Values)
                 {
@@ -523,7 +548,10 @@ namespace Aoqi.Runtime
         {
             bool multi = hitPulses.Length > 1;
             bool last = pulseIndex + 1 >= hitPulses.Length;
-            if (multi) stage.FlashRedScreen();
+            // Each Flash bubble starts fresh clips, including a repeated miss. Do not
+            // replay the event itself (combat state, text log and sound are per strike).
+            if (multi && totals.Count > 0) stage.FlashRedScreen();
+            foreach (var (target, roll) in verdicts) Verdict(target, roll);
             foreach (var (target, total) in totals)
             {
                 int hp = total.Hp, shield = total.Shield;
@@ -536,15 +564,16 @@ namespace Aoqi.Runtime
                     target.PreviewHit(last ? 0 : total.Hp, last ? 0 : total.Shield);
                 }
                 if (hp <= 0 && shield <= 0) continue;
-                if (++total.Hits == 1)
-                    ElementWord(target, total.ElementBP, RemainingHitSpan);
+                total.Hits++;
+                string palette = Palette(total.ElementBP, actor.Template.Element);
+                ElementWord(target, palette);
                 if (target.Alive) target.Play("hurt");
 
                 if (total.Hits == 2) total.Combo = stage.Feedback.BeginCombo(target);
                 // A bubble displays shield first, including a split that also breaks through to HP.
                 // Both losses still reach the running totals and the recorded event is committed once.
                 if (shield > 0) stage.Number(target, "shield", "-" + shield, Color.cyan, shieldHead: true);
-                else ShowDamage(target, hp, total.ElementBP);
+                else ShowDamage(target, hp, palette);
                 total.Combo?.Refresh(total.Hits, total.Hp, total.Shield, pulseIndex == total.LastHit);
             }
             if (last) ResolveStrike();
@@ -567,18 +596,18 @@ namespace Aoqi.Runtime
             totals.Clear();
         }
 
-        void ShowDamage(UnitActorView target, int loss, int elementBp)
+        void ShowDamage(UnitActorView target, int loss, string palette)
         {
-            var (palette, tint) = elementBp switch
+            Color tint = palette switch
             {
-                < 10000 => ("gray", new Color(.76f, .80f, .86f)),
-                > 10000 => ("red", new Color(1f, .36f, .28f)),
-                _ => ("yellow", SandboxWidgets.Gold)
+                "gray" => new Color(.76f, .80f, .86f),
+                "yellow" => SandboxWidgets.Gold,
+                _ => new Color(1f, .36f, .28f)
             };
             stage.Number(target, palette, "-" + loss, tint);
         }
 
-        void Apply(BattleEvent entry, bool shown = false, float sustain = 0)
+        void Apply(BattleEvent entry, bool shown = false, bool deferVerdict = false)
         {
             if (entry.Kind == EventKind.HeroSkillActivated)
             {
@@ -594,7 +623,7 @@ namespace Aoqi.Runtime
             void ImpactWord(string kind, string text, int lane = 0)
             {
                 if (clip == null || impactWords.Add((target, kind)))
-                    stage.Feedback.Word(target, kind, text, lane, sustain);
+                    stage.Word(target, kind, text, lane);
             }
             switch (entry.Kind)
             {
@@ -665,21 +694,11 @@ namespace Aoqi.Runtime
                 case EventKind.HitRolled:
                     var roll = (HitRoll)entry.Payload;
                     rolls[entry.TargetId] = (roll.Critical ? "暴击 " : "") + (roll.Blocked ? "格挡 " : "");
+                    if (!deferVerdict) Verdict(target, roll);
                     if (roll.Immune)
-                    {
-                        target.SlideBackward();
-                        stage.StatusWord(target, Stat.Immune);
                         log($"<color=#5CE1FF>[{target.Name}]</color> <color=#FFE88A>免疫</color> 了本次攻击");
-                        break;
-                    }
-                    if (!roll.Hit)
-                    {
-                        target.SlideBackward();
-                        ImpactWord("dodge", "闪避");
+                    else if (!roll.Hit)
                         log($"<color=#5CE1FF>[{target.Name}]</color> <color=#A6D4FF>闪避</color>");
-                    }
-                    if (roll.Critical) ImpactWord("crit", "暴击");
-                    if (roll.Blocked) ImpactWord("block", "格挡", roll.Critical ? 1 : 0);
                     break;
                 case EventKind.DamageResolved:
                     var damage = (Damage)entry.Payload;
@@ -690,13 +709,19 @@ namespace Aoqi.Runtime
                         prefix = entry.SkillKey == "reflect" ? "反弹 " : "反击 ";
                         if (impactWords.Add((source, entry.SkillKey))) stage.Word(source, entry.SkillKey, prefix.Trim(), lane: 1);
                     }
-                    if (!shown && damage.Loss > 0) ShowDamage(target, damage.Loss, damage.ElementBP);
-                    if (!shown && (damage.Loss > 0 || damage.Absorbed > 0)) ElementWord(target, damage.ElementBP, 0);
-                    string element = damage.ElementBP switch
+                    var palette = Palette(damage.ElementBP, damage.ElementBP >= 12000 && entry.SourceId != null
+                        ? stage[entry.SourceId].Template.Element : null);
+                    if (!shown && (damage.Loss > 0 || damage.Absorbed > 0))
                     {
-                        > 10000 => "<color=#FFAE42>[强效]</color>",
-                        < 10000 => "<color=#9EB2C7>[弱效]</color>",
-                        _ => ""
+                        ElementWord(target, palette);
+                        if (damage.Loss > 0) ShowDamage(target, damage.Loss, palette);
+                    }
+                    string element = palette switch
+                    {
+                        "red" => "<color=#FFAE42>[强效]</color>",
+                        "gray" => "<color=#9EB2C7>[弱效]</color>",
+                        "yellow" => "",
+                        _ => "<color=#FFAE42>[神强效]</color>"
                     };
                     log($"<color=#5CE1FF>[{target.Name}]</color> 受到 {element}<color=#FF7A52>{prefix}{Math.Min(0, -damage.Loss)}</color>");
                     break;

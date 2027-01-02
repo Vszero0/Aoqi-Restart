@@ -17,11 +17,20 @@ FFDEC = ROOT / "LocalAssets/tools/ffdec/ffdec.jar"
 
 # Native JPEG3 + alpha, identity placements in Effect5..9 and Effect10000..10001.
 WORDS = {"miss": 85, "block": 122, "crit": 132, "counter": 128, "immune": 94,
-         "strong": 91, "weak": 88}
+         "strong": 91, "weak": 88, "strong_grass": 41, "strong_water": 6,
+         "strong_fire": 13, "strong_dark": 44, "strong_light": 38}
+# Effect10 (#121) uses the original JPEG3s twice each, except the last frame.
+SHIELD = {f"block_shield_{i}": 105 + 2*i for i in range(8)}
+BACKGROUNDS = {"water": 507, "fire": 515, "light": 526, "grass": 530, "dark": 535}
 STATUS = {"hero": 2, "sleep": 10, "dispel": 13, "stun": 15, "undying": 25,
           "poison": 31, "burn": 66, "freeze": 108, "passive": 115}
 # Child sprites of Number* in common_res. Order is 0..9, plus, minus and optional head.
 NUMBERS = {
+    "grass": (*range(466, 486, 2), 462, 464),
+    "water": (147, 149, 151, 167, *range(153, 165, 2), 143, 145),
+    "fire": (*range(224, 254, 3), 256, 254),
+    "dark": (343, 363, *range(345, 361, 2), 339, 341),
+    "light": (*range(440, 460, 2), 436, 438),
     "red": (430, 400, 406, 409, 412, 415, 418, 421, 424, 427, 433, 403),
     "green": (191, 171, 175, 177, 179, 181, 183, 185, 187, 189, 173, 193),
     "yellow": (*range(309, 337, 3), 303, 306),
@@ -46,7 +55,8 @@ def flash_tiles(java, tmp, pivots):
         folder = extract(java, tmp, package, "image", mapping.values())
         for name, cid in mapping.items():
             im = Image.open(folder / f"{cid}.png").convert("RGBA")
-            yield name, im.crop(im.getbbox())
+            # Keep the native registration canvas for the expanding shield.
+            yield name, im if name in SHIELD else im.crop(im.getbbox())
 
     def vectors(package, mapping):
         folder = extract(java, tmp, package, "sprite", mapping.values())
@@ -70,12 +80,13 @@ def flash_tiles(java, tmp, pivots):
                                 raise ValueError(f"HitNum #{cid} F{held} no longer holds F5")
                 yield key, tile
 
-    yield from bitmap("battle_common_effect", {"callout_" + k: v for k, v in WORDS.items()})
+    yield from bitmap("battle_common_effect", {**{"callout_" + k: v for k, v in WORDS.items()}, **SHIELD})
     yield from bitmap("ui_res", {"multihit_word": 454, "multihit_flash": 456})  # #458 A B B A A A
     yield from vectors("buffer_res", {"callout_" + k: v for k, v in STATUS.items()})
     keys = [*'0123456789', 'plus', 'minus', 'head']
-    yield from vectors("common_res", {f"num_{color}_{key}": cid for color, ids in NUMBERS.items()
-                                      for key, cid in zip(keys, ids)})
+    digits = {f"num_{color}_{key}": cid for color, ids in NUMBERS.items() for key, cid in zip(keys, ids)}
+    digits.update({f"num_{color}_bg": cid for color, cid in BACKGROUNDS.items()})
+    yield from vectors("common_res", digits)
     yield from vectors("ui_res", {f"hit_num_{n}": cid for n, cid in enumerate([398, *range(425, 400, -3)])})
     for package, prefix in [("damage_health", "hp"), ("damage_shield", "sp")]:
         digits = {f"total_{prefix}_{n}": 3 + 4*n for n in range(10)}
@@ -130,7 +141,7 @@ def main():
     pivots = {}
     with tempfile.TemporaryDirectory(dir=WORK) as tmp:
         original = dict(flash_tiles(args.java, Path(tmp), pivots))
-    feedback = {k for k in tiles if k.startswith(("callout_", "num_", "hit_num_", "total_", "multihit_"))}
+    feedback = {k for k in tiles if k.startswith(("callout_", "num_", "hit_num_", "total_", "multihit_", "block_shield_"))}
     if feedback - original.keys():
         raise ValueError(f"Unmapped feedback keys: {sorted(feedback - original.keys())}")
     changed = []

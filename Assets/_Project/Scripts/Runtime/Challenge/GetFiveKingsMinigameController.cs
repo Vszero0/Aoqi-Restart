@@ -87,8 +87,9 @@ namespace Aoqi.Runtime.UI
             Art(core, "start_btn_close", Close);
 
             var chBox = Box(core, "StartChance", layout["startChanceText"]);
-            startChanceLabel = Label(chBox, "不限", 28f, dark: true);
-            startChanceLabel.color = new Color32(120, 48, 8, 255);
+            startChanceLabel = Label(chBox, "今天还可以进入：不限", 30f, dark: true);
+            startChanceLabel.color = new Color32(102, 22, 8, 255);
+            RuntimeChineseFont.ApplyCrispStyle(startChanceLabel, useBoldFace: true, withOutline: false, withShadow: false);
 
             tooltip = new ItemHoverTooltip(core, cache);
             var startTexts = (JArray)layout["startItemTexts"];
