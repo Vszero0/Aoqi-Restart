@@ -800,8 +800,9 @@ namespace Aoqi.Tests.EditMode
             var poolB = CosmeticBlindBoxService.EnsureDailyPool(saveB, realCatalog, day1);
 
             Assert.AreEqual(12, poolA.PoolEntries.Count);
-            Assert.AreEqual(1, poolA.PoolEntries.Count(e => e.Kind == BlindBoxRewardKind.Suit));
-            Assert.AreEqual(1, poolA.PoolEntries.Count(e => e.Kind == BlindBoxRewardKind.QiqiForm));
+            Assert.AreEqual(1, poolA.PoolEntries.Count(e => e.Role == BlindBoxRole.Grand));
+            Assert.AreEqual(2, poolA.PoolEntries.Count(e => e.Role == BlindBoxRole.Featured));
+            Assert.AreEqual(9, poolA.PoolEntries.Count(e => e.Role == BlindBoxRole.Daily));
             Assert.AreEqual(12, poolA.PoolEntries.Select(e => e.EntryKey).Distinct().Count());
             Assert.AreEqual(12, poolA.PoolEntries.Select(e => e.BoxIndex).Distinct().Count());
 
@@ -825,13 +826,13 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual(7, picked.Entry.BoxIndex);
             Assert.IsFalse(poolB.PoolEntries.Last().Opened);
 
-            // Lock the Legendary Suit to carry over to Day 2
-            var suitEntry = poolA.PoolEntries.First(e => e.Kind == BlindBoxRewardKind.Suit);
-            Assert.IsTrue(CosmeticBlindBoxService.TryToggleLock(saveA, realCatalog, suitEntry.EntryKey, out bool locked, out _, day1));
+            // Lock the featured jackpot regardless of which category it rolled.
+            var grand = poolA.PoolEntries.Single(e => e.Role == BlindBoxRole.Grand);
+            Assert.IsTrue(CosmeticBlindBoxService.TryToggleLock(saveA, realCatalog, grand.EntryKey, out bool locked, out _, day1));
             Assert.IsTrue(locked);
 
             // First draw is FREE (0 diamonds), even with 0 diamonds in wallet!
-            var nonSuit = poolA.PoolEntries.First(e => e.Kind == BlindBoxRewardKind.SingleItem);
+            var nonSuit = poolA.PoolEntries.First(e => e.Role == BlindBoxRole.Daily);
             var free = CosmeticBlindBoxService.QuoteBox(saveA, nonSuit.BoxIndex);
             Assert.IsTrue(CosmeticBlindBoxService.TryOpenBox(saveA, realCatalog, free, out var freeOut, out _, day1));
             Assert.IsTrue(freeOut.WasFree);
@@ -840,7 +841,7 @@ namespace Aoqi.Tests.EditMode
             Assert.IsTrue(CosmeticBlindBoxService.TryEquipOutcome(saveA, realCatalog, freeOut.Entry));
 
             // Second draw fails when diamonds < 40, succeeds once funded
-            var nextBox = poolA.PoolEntries.First(e => !e.Opened && e.EntryKey != suitEntry.EntryKey);
+            var nextBox = poolA.PoolEntries.First(e => !e.Opened && e.EntryKey != grand.EntryKey);
             var paid = CosmeticBlindBoxService.QuoteBox(saveA, nextBox.BoxIndex);
             Assert.IsFalse(CosmeticBlindBoxService.TryOpenBox(saveA, realCatalog, paid, out _, out string err, day1));
             Assert.IsTrue(err.Contains("钻石任务"));
@@ -848,11 +849,11 @@ namespace Aoqi.Tests.EditMode
             Assert.IsTrue(CosmeticBlindBoxService.TryOpenBox(saveA, realCatalog, paid, out var paidOut, out _, day1));
             Assert.AreEqual(40, paidOut.DiamondCost);
 
-            // Advance to Day 2 (00:02): locked suit MUST carry into Day 2 pool and lock resets!
+            // Advance to Day 2 (00:02): locked jackpot MUST carry into Day 2 pool and lock resets!
             var poolDay2 = CosmeticBlindBoxService.EnsureDailyPool(saveA, realCatalog, day2);
             Assert.IsFalse(poolDay2.FreeDrawUsed);
             Assert.IsTrue(string.IsNullOrEmpty(poolDay2.LockedEntryKey));
-            Assert.IsTrue(poolDay2.PoolEntries.Any(e => e.EntryKey == suitEntry.EntryKey));
+            Assert.IsTrue(poolDay2.PoolEntries.Any(e => e.EntryKey == grand.EntryKey));
 
             // Draw All Remaining clears the entire pool in one go with exact cost math!
             int expectedAllCost = CosmeticBlindBoxService.DrawAllCost(poolDay2);
@@ -862,7 +863,7 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual(expectedAllCost, spent);
             Assert.AreEqual(poolDay2.PoolEntries.Count, allOuts.Count);
             Assert.AreEqual(0, CosmeticBlindBoxService.RemainingUnopenedCount(poolDay2));
-            Assert.IsTrue(CosmeticBlindBoxService.IsOwned(saveA, realCatalog, suitEntry.Kind, suitEntry.TargetId));
+            Assert.IsTrue(CosmeticBlindBoxService.IsOwned(saveA, realCatalog, grand.Kind, grand.TargetId));
             string settled = saveA.ToJson();
             var receipt = CosmeticBlindBoxService.BuildReceipt(realCatalog, allOuts);
             Assert.AreEqual(allOuts.Sum(d => d.Entry.Kind == BlindBoxRewardKind.Suit

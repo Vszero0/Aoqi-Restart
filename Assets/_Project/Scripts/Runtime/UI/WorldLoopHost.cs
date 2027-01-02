@@ -178,6 +178,7 @@ namespace Aoqi.Runtime.UI
                 var actions = stageRoot.gameObject.AddComponent<WorldActionPopupController>();
                 actions.Bind(stageRoot, dock, playerCtrl, cnFont);
                 paperdollStore = actions.Ui?.Store;
+                BlindBoxDecorCatalog.Populate(paperdollStore);
                 var card = stageRoot.gameObject.AddComponent<UserCardPanelController>();
                 card.Bind(actions, playerCtrl, maps, cache, hud, colCat, questPanel.Catalog, chain);
                 card.BindActivityShortcuts(OpenDiamondTask, OpenCosmeticBlindBox);

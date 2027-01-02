@@ -194,6 +194,32 @@ namespace Aoqi.Data
         public List<int> UnlockedMountSkinIds { get; set; } = new();
         public List<int> UnlockedQiqiIds { get; set; } = new();
         public List<int> UnlockedUserCardSkinIds { get; set; } = new();
+        public List<int> UnlockedPosterIds { get; set; } = new();
+        public List<int> UnlockedBackgroundIds { get; set; } = new();
+        public int ActivePosterId { get; set; } = 1;
+        public int ActiveBackgroundId { get; set; } = 1;
+        public bool BattleDecorInitialized { get; set; }
+
+        public bool TryEquipBattleDecor(BlindBoxRewardKind kind, int id)
+        {
+            if (id < 1) return false;
+            if (kind == BlindBoxRewardKind.LoadingPoster && UnlockedPosterIds.Contains(id)) ActivePosterId = id;
+            else if (kind == BlindBoxRewardKind.BattleBackground && UnlockedBackgroundIds.Contains(id)) ActiveBackgroundId = id;
+            else return false;
+            return true;
+        }
+
+        // Older versions kept the two equipped styles in machine-wide preferences.
+        public void ImportBattleDecor(int poster, int background)
+        {
+            if (BattleDecorInitialized) return;
+            BattleDecorInitialized = true;
+            if (poster > 1 && !UnlockedPosterIds.Contains(poster)) UnlockedPosterIds.Add(poster);
+            if (background > 1 && !UnlockedBackgroundIds.Contains(background)) UnlockedBackgroundIds.Add(background);
+            TryEquipBattleDecor(BlindBoxRewardKind.LoadingPoster, poster);
+            TryEquipBattleDecor(BlindBoxRewardKind.BattleBackground, background);
+        }
+
         public int ActiveUserCardSkinId { get; set; } = 1;
         public int ActiveMountSkinId { get; set; }
         public bool IsFlying { get; set; }
@@ -211,6 +237,12 @@ namespace Aoqi.Data
             UnlockedMountSkinIds = Unique(UnlockedMountSkinIds);
             UnlockedQiqiIds = Unique(UnlockedQiqiIds);
             UnlockedUserCardSkinIds = Unique(UnlockedUserCardSkinIds);
+            UnlockedPosterIds = Unique(UnlockedPosterIds);
+            UnlockedBackgroundIds = Unique(UnlockedBackgroundIds);
+            if (!UnlockedPosterIds.Contains(1)) UnlockedPosterIds.Insert(0, 1);
+            if (!UnlockedBackgroundIds.Contains(1)) UnlockedBackgroundIds.Insert(0, 1);
+            if (ActivePosterId < 1 || !UnlockedPosterIds.Contains(ActivePosterId)) ActivePosterId = 1;
+            if (ActiveBackgroundId < 1 || !UnlockedBackgroundIds.Contains(ActiveBackgroundId)) ActiveBackgroundId = 1;
             if (!UnlockedUserCardSkinIds.Contains(1)) UnlockedUserCardSkinIds.Insert(0, 1);
             if (ActiveUserCardSkinId < 1 || ActiveUserCardSkinId > 7 || !UnlockedUserCardSkinIds.Contains(ActiveUserCardSkinId))
                 ActiveUserCardSkinId = 1;
@@ -369,6 +401,7 @@ namespace Aoqi.Data
             var profile = new PlayerSaveProfile
             {
                 Schema = CurrentSchema,
+                Paperdoll = new PaperdollSaveData { BattleDecorInitialized = true },
                 SlotIndex = Math.Max(1, slotIndex),
                 PlayerName = trimmed,
                 Gender = gender == 1 ? 1 : 0,

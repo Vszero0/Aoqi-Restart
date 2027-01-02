@@ -544,6 +544,7 @@ namespace Aoqi.Runtime.UI
         {
             slot.FrameBg.sprite = entry.Rarity >= BlindBoxRarity.Epic ? slotGoldSprite :
                 entry.Rarity == BlindBoxRarity.Rare ? slotPurpleSprite : slotBlueSprite;
+            slot.FrameBg.color = entry.Rarity == BlindBoxRarity.Epic ? new Color32(255, 182, 107, 255) : Color.white;
             slot.IconImg.enabled = false;
             slot.Cosmetic ??= new BlindBoxPreview(cosmeticStore, slot.IconImg.transform,
                 new Rect(0, 0, PageLayout.IconSize, PageLayout.IconSize));
@@ -551,7 +552,7 @@ namespace Aoqi.Runtime.UI
             slot.AmountLbl.text = "";
             slot.TooltipName = slot.NameLbl.text = BlindBoxPreview.NameOf(cosmeticStore.Catalog, entry);
             slot.TooltipOwned = "已永久解锁";
-            slot.TooltipDesc = entry.Subtitle;
+            slot.TooltipDesc = $"{CosmeticBlindBoxService.RarityName(entry.Rarity)} · {entry.Subtitle}";
         }
 
         void BindSlot(SlotView slot, GrantedRewardRecord rec)
@@ -564,6 +565,7 @@ namespace Aoqi.Runtime.UI
             Sprite icon = ResolveRewardIcon(src);
             Sprite frame = ResolveSlotFrame(src);
 
+            slot.FrameBg.color = Color.white;
             slot.FrameBg.sprite = frame ?? slotPurpleSprite ?? slotGoldSprite;
             slot.IconImg.sprite = icon ?? defaultItemSprite;
             slot.IconImg.enabled = slot.IconImg.sprite != null;

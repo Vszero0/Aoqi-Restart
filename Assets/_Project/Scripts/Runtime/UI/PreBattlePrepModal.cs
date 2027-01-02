@@ -410,6 +410,11 @@ namespace Aoqi.Runtime.UI
             if (cellIndex < 0 || cellIndex >= gridCells.Count) return;
             string itemId = gridCells[cellIndex].ItemId;
             if (string.IsNullOrEmpty(itemId)) return;
+            if (!PreBattleLoadoutService.IsUnlocked(itemId, activeTab == PrepTab.Posters))
+            {
+                statusText.text = "尚未获得，可在潮流盲盒中解锁。";
+                return;
+            }
 
             if (activeTab == PrepTab.Posters)
                 PreBattleLoadoutService.SetLoadingPoster(itemId);
@@ -462,13 +467,15 @@ namespace Aoqi.Runtime.UI
             if (activeTab == PrepTab.Posters)
             {
                 var activeP = PreBattleLoadoutService.ResolvePoster(cur.LoadingPosterId);
-                statusText.text = $"当前战前加载海报：【{activeP.name}】  ·  {activeP.animNote}  （全部 15 套均为真动态视频，点击即换）";
+                int owned = Array.FindAll(posters, p => PreBattleLoadoutService.IsUnlocked(p.id, true)).Length;
+                statusText.text = $"当前海报【{activeP.name}】    已收集 {owned} / {posters.Length}    点击已获得的海报切换";
                 RenderPosterGrid(cur.LoadingPosterId);
             }
             else if (activeTab == PrepTab.BattleBgs)
             {
                 var activeBg = PreBattleLoadoutService.ResolveBattleBackground(cur.BattleBackgroundId);
-                statusText.text = $"当前战斗场地背景：【{activeBg.name}】  ·  共 {battleBgs.Length} 套官方场地，装备后下次进战斗立即替换战场背景";
+                int owned = Array.FindAll(battleBgs, b => PreBattleLoadoutService.IsUnlocked(b.id, false)).Length;
+                statusText.text = $"当前场地【{activeBg.name}】    已收集 {owned} / {battleBgs.Length}    装备后下次战斗生效";
                 RenderBattleBgGrid(cur.BattleBackgroundId);
             }
             else if (activeTab == PrepTab.CardFaces)
@@ -527,14 +534,15 @@ namespace Aoqi.Runtime.UI
                     continue;
                 }
                 var item = posters[idx];
+                bool unlocked = PreBattleLoadoutService.IsUnlocked(item.id, true);
                 bool selected = string.Equals(item.id, activeId, StringComparison.OrdinalIgnoreCase);
                 cell.RootGo.SetActive(true);
                 cell.ItemId = item.id;
                 cell.ThumbImg.sprite = GetCachedThumb(item.ThumbFullPath);
-                cell.ThumbImg.color = cell.ThumbImg.sprite != null ? Color.white : new Color(0.10f, 0.20f, 0.38f, 1f);
+                cell.ThumbImg.color = unlocked ? Color.white : new Color(.42f, .43f, .5f, 1f);
                 cell.TitleTmp.text = $"{item.order:00} {item.name}";
                 cell.TitleTmp.color = selected ? ActiveGoldText : IdleText;
-                cell.SubTmp.text = $"▶ 动态 {item.frames}f";
+                cell.SubTmp.text = unlocked ? "动态海报" : "潮流盲盒解锁";
                 cell.BorderImg.color = selected ? CardBorderSelected : CardBorderIdle;
                 cell.BgImg.color = selected ? CardBgSelected : CardBgIdle;
                 cell.ActiveBadgeGo.SetActive(selected);
@@ -561,14 +569,15 @@ namespace Aoqi.Runtime.UI
                     continue;
                 }
                 var item = battleBgs[idx];
+                bool unlocked = PreBattleLoadoutService.IsUnlocked(item.id, false);
                 bool selected = string.Equals(item.id, activeId, StringComparison.OrdinalIgnoreCase);
                 cell.RootGo.SetActive(true);
                 cell.ItemId = item.id;
                 cell.ThumbImg.sprite = GetCachedThumb(item.ThumbFullPath);
-                cell.ThumbImg.color = cell.ThumbImg.sprite != null ? Color.white : new Color(0.10f, 0.20f, 0.38f, 1f);
+                cell.ThumbImg.color = unlocked ? Color.white : new Color(.42f, .43f, .5f, 1f);
                 cell.TitleTmp.text = $"{item.order:00} {item.name}";
                 cell.TitleTmp.color = selected ? ActiveGoldText : IdleText;
-                cell.SubTmp.text = item.order == 1 ? "经典默认" : "2× 高清场地";
+                cell.SubTmp.text = !unlocked ? "潮流盲盒解锁" : item.order == 1 ? "经典默认" : "高清场地";
                 cell.BorderImg.color = selected ? CardBorderSelected : CardBorderIdle;
                 cell.BgImg.color = selected ? CardBgSelected : CardBgIdle;
                 cell.ActiveBadgeGo.SetActive(selected);

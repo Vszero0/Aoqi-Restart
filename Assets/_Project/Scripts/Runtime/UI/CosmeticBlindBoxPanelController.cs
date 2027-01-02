@@ -24,7 +24,7 @@ namespace Aoqi.Runtime.UI
             public Image Frame, Stamp, Heart;
             public BlindBoxPreview Preview;
             public BlindBoxPoolEntry Entry;
-            public TMP_Text Caption;
+            public TMP_Text Caption, Tag;
         }
 
         readonly Cell[] boxes = new Cell[CosmeticBlindBoxService.PoolCapacity];
@@ -40,7 +40,7 @@ namespace Aoqi.Runtime.UI
         Sprite disabledSingle;
         readonly Dictionary<string, Sprite> artwork = new();
         Sprite sealedBox, chosen, opened, slot, highlight;
-        TMP_Text countdown, remaining, hint, caption, subtitle;
+        TMP_Text countdown, remaining, hint, caption, subtitle, prizeRole;
         TMP_Text question, emptyText, toast;
         BlindBoxPreview preview;
         CosmeticBlindBoxRevealOverlay reveal;
@@ -98,7 +98,9 @@ namespace Aoqi.Runtime.UI
             countdown = Label(coreLayer, "", 924, 57, 239, 68, 43, Ink);
             ActionButton(coreLayer, "tasks", 1495, 41, 274, () => { Close(); onOpenDiamondTask?.Invoke(); });
 
-            preview = new BlindBoxPreview(store, coreLayer, new Rect(48, 214, 620, 563));
+            var badge = diamonds.Plate(coreLayer, 194, 197, 328, 54);
+            prizeRole = Label(badge, "", 9, 0, 310, 54, 31, Color.white);
+            preview = new BlindBoxPreview(store, coreLayer, new Rect(48, 259, 620, 518));
             caption = Label(coreLayer, "", 65, 794, 586, 69, 50, Ink);
             category = diamonds.Plate(coreLayer, 0, 867, 184, 46, new Color32(236, 226, 255, 255));
             subtitle = Label(category, "", 10, 0, 164, 46, 27, muted);
@@ -125,7 +127,7 @@ namespace Aoqi.Runtime.UI
             remaining = Label(coreLayer, "", 955, 218, 132, 65, 39, Pink);
             hint = Label(coreLayer, "", 1107, 218, 293, 65, 28, Ink);
             Label(coreLayer, "今日奖品", 1495, 235, 323, 56, 35, Ink);
-            Label(coreLayer, "点击奖品试穿，可保留 1 件至明日", 1459, 951, 398, 58, 22, Ink);
+            Label(coreLayer, "点击奖品预览，可保留 1 件至明日", 1459, 951, 398, 58, 22, Ink);
             var stamp = Load("won");
             var heart = Load("heart");
             for (int i = 0; i < boxes.Length; i++)
@@ -140,6 +142,8 @@ namespace Aoqi.Runtime.UI
                 var rt = prize.Frame.rectTransform;
                 prize.Preview = new BlindBoxPreview(store, rt, new Rect(11, 10, 114, 107));
                 prize.Caption = Label(rt, "", 5, 119, 126, 32, 22, Color.white);
+                var tag = diamonds.Plate(rt, 55, 4, 80, 34);
+                prize.Tag = Label(tag, "", 5, 0, 70, 34, 22, Color.white);
                 prize.Stamp = Art(rt, "Won", stamp, 15, 48, 108, 70);
                 prize.Heart = Art(rt, "Keep", heart, 0, 0, 48, 44);
                 Click(prize.Frame, () => { if (Current()) ShowPreview(prize.Entry); });
@@ -275,29 +279,47 @@ namespace Aoqi.Runtime.UI
                 if (prize.Entry == null) continue;
                 prize.Preview.Show(prize.Entry);
                 prize.Caption.text = BlindBoxPreview.NameOf(Catalog, prize.Entry);
+                bool featured = prize.Entry.Role is BlindBoxRole.Grand or BlindBoxRole.Featured;
+                prize.Tag.transform.parent.gameObject.SetActive(featured);
+                prize.Tag.text = prize.Entry.Role == BlindBoxRole.Grand ? "大奖" : "精选";
+                prize.Tag.color = TierColor(prize.Entry.Rarity);
                 prize.Stamp.enabled = prize.Entry.Opened;
                 prize.Heart.enabled = data.LockedEntryKey == prize.Entry.EntryKey;
             }
             ShowPreview(entries.Find(e => e.EntryKey == previewEntryKey));
             drawControls.gameObject.SetActive(left > 0);
             emptyText.gameObject.SetActive(left == 0);
-            emptyText.text = entries.Count == 0 ? "本版本外观已全部收集" : "今日盲盒已全部拆开，明天再来吧！";
+            emptyText.text = left == 0 && CosmeticBlindBoxService.IsCollectionComplete(Save, Catalog) ? "本版本外观已全部收集" : "今日盲盒已全部拆开，明天再来吧！";
             RefreshSelection();
             freeBadge.enabled = !data.FreeDrawUsed;
             singleCost.Set(CosmeticBlindBoxService.NextSingleDrawCost(data), "今日首次免费");
             allCost.Set(CosmeticBlindBoxService.DrawAllCost(data), "免费");
         }
 
+        static Color TierColor(BlindBoxRarity rarity) => rarity switch
+        {
+            BlindBoxRarity.Legendary => new Color32(255, 230, 87, 255),
+            BlindBoxRarity.Epic => new Color32(255, 182, 102, 255),
+            BlindBoxRarity.Rare => new Color32(233, 183, 255, 255),
+            _ => new Color32(156, 225, 255, 255)
+        };
+
         void ShowPreview(BlindBoxPoolEntry entry)
         {
             previewEntryKey = entry?.EntryKey;
             preview.Show(entry, Save);
+            prizeRole.transform.parent.gameObject.SetActive(entry != null);
+            if (entry != null)
+            {
+                prizeRole.text = $"{CosmeticBlindBoxService.RoleName(entry.Role)}  ·  {CosmeticBlindBoxService.RarityName(entry.Rarity)}";
+                prizeRole.color = TierColor(entry.Rarity);
+            }
             bool canKeep = entry != null && !entry.Opened;
             caption.text = entry != null ? BlindBoxPreview.NameOf(Catalog, entry) : Save.PlayerName;
             caption.color = entry?.Rarity switch
             {
                 BlindBoxRarity.Legendary => Color.white,
-                BlindBoxRarity.Epic => new Color32(24, 89, 179, 255),
+                BlindBoxRarity.Epic => new Color32(176, 69, 13, 255),
                 BlindBoxRarity.Rare => new Color32(122, 43, 180, 255),
                 _ => Ink
             };
@@ -440,7 +462,9 @@ namespace Aoqi.Runtime.UI
             if (ok)
             {
                 flow.SaveActive();
-                player?.RefreshAppearanceFromSave();
+                if (entry.Kind is BlindBoxRewardKind.LoadingPoster or BlindBoxRewardKind.BattleBackground)
+                    PreBattleLoadoutService.NotifyEquipped();
+                else player?.RefreshAppearanceFromSave();
                 onChanged?.Invoke();
             }
             return ok;

@@ -18,6 +18,9 @@ namespace Aoqi.Data
         public List<PaperdollFollowPetDef> FollowPets = new();
         public List<PaperdollShootCardDef> ShootCards = new();
         public List<PaperdollMoodDef> Moods = new();
+        public Dictionary<string, BlindBoxRarity> BlindBoxRarities = new();
+        // Populated from installed manifests. Never serialized into a save.
+        [Newtonsoft.Json.JsonIgnore] public readonly List<BlindBoxDecorDef> Decorations = new();
     }
 
     public sealed class PaperdollItemDef

@@ -33,7 +33,13 @@ namespace Aoqi.Runtime.UI
         {
             pose.Clear();
             var catalog = store.Catalog;
-            if (entry?.Kind == BlindBoxRewardKind.Mount || entry?.Kind == BlindBoxRewardKind.QiqiForm)
+            if (entry?.Kind is BlindBoxRewardKind.LoadingPoster or BlindBoxRewardKind.BattleBackground or BlindBoxRewardKind.UserCardSkin)
+            {
+                var decor = catalog.Decorations.Find(d => d.Kind == entry.Kind && d.Id == entry.TargetId);
+                var art = decor == null ? null : store.Slice(decor.PreviewPath);
+                if (art) pose[0] = (art, Vector2.zero, art.rect.size);
+            }
+            else if (entry?.Kind == BlindBoxRewardKind.Mount || entry?.Kind == BlindBoxRewardKind.QiqiForm)
             {
                 AddWorldSkin(entry.TargetId, entry.Kind == BlindBoxRewardKind.Mount);
             }

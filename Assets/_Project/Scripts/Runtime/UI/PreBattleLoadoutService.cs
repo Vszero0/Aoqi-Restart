@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Aoqi.Runtime.Flow;
+using Aoqi.Data;
 using Newtonsoft.Json;
 using UnityEngine;
 
@@ -129,7 +130,7 @@ namespace Aoqi.Runtime.UI
 
     /// <summary>
     /// Authoritative runtime service managing all 5 Pre-Battle Preparation slots,
-    /// PlayerPrefs persistence, external pack discovery, and change notifications.
+    /// Per-save battle decor, shared preferences for the other slots and pack discovery.
     /// </summary>
     public static class PreBattleLoadoutService
     {
@@ -157,7 +158,14 @@ namespace Aoqi.Runtime.UI
             get
             {
                 if (cached == null) cached = Load();
-                return cached.Clone();
+                var current = cached.Clone();
+                var pd = GameFlowManager.Instance?.ActiveSave?.Paperdoll;
+                if (pd != null)
+                {
+                    current.LoadingPosterId = $"style_{pd.ActivePosterId:D2}";
+                    current.BattleBackgroundId = $"bg_{pd.ActiveBackgroundId:D2}";
+                }
+                return current;
             }
         }
 
@@ -209,17 +217,48 @@ namespace Aoqi.Runtime.UI
             Normalize(cached);
             PlayerPrefs.SetString(PrefsKey, JsonConvert.SerializeObject(cached));
             PlayerPrefs.Save();
-            OnLoadoutChanged?.Invoke(cached.Clone());
+            NotifyEquipped();
         }
 
         // === Mutators for all 5 slots ===
 
-        public static void SetLoadingPoster(string posterId)
+        internal static int StyleNumber(string key, bool poster)
         {
-            if (cached == null) cached = Load();
-            cached.LoadingPosterId = string.IsNullOrWhiteSpace(posterId) ? DefaultPosterId : posterId.Trim();
-            SaveAndNotify();
+            string prefix = poster ? "style_" : "bg_";
+            if (key == null || !key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                || !int.TryParse(key.Substring(prefix.Length), out int id) || id <= 0) return 0;
+            return string.Equals(key, $"{prefix}{id:D2}", StringComparison.OrdinalIgnoreCase) ? id : 0;
         }
+
+        internal static void ImportLegacyDecor(PlayerSaveProfile save)
+        {
+            if (save?.Paperdoll == null || save.Paperdoll.BattleDecorInitialized) return;
+            cached ??= Load();
+            save.Paperdoll.ImportBattleDecor(StyleNumber(cached.LoadingPosterId, true),
+                StyleNumber(cached.BattleBackgroundId, false));
+        }
+
+        internal static bool IsUnlocked(string key, bool poster)
+        {
+            var pd = GameFlowManager.Instance?.ActiveSave?.Paperdoll;
+            int id = StyleNumber(key, poster);
+            return id == 1 || (pd != null && (poster ? pd.UnlockedPosterIds : pd.UnlockedBackgroundIds).Contains(id));
+        }
+
+        internal static void NotifyEquipped() => OnLoadoutChanged?.Invoke(Current);
+
+        static void EquipDecor(string key, bool poster)
+        {
+            var flow = GameFlowManager.Instance;
+            var pd = flow?.ActiveSave?.Paperdoll;
+            var kind = poster ? BlindBoxRewardKind.LoadingPoster : BlindBoxRewardKind.BattleBackground;
+            int id = string.IsNullOrWhiteSpace(key) ? 1 : StyleNumber(key.Trim(), poster);
+            if (pd == null || !pd.TryEquipBattleDecor(kind, id)) return;
+            flow.SaveActive();
+            NotifyEquipped();
+        }
+
+        public static void SetLoadingPoster(string posterId) => EquipDecor(posterId, true);
 
         public static void SetCardFace(string cardFaceId)
         {
@@ -228,12 +267,7 @@ namespace Aoqi.Runtime.UI
             SaveAndNotify();
         }
 
-        public static void SetBattleBackground(string bgId)
-        {
-            if (cached == null) cached = Load();
-            cached.BattleBackgroundId = string.IsNullOrWhiteSpace(bgId) ? DefaultBattleBgId : bgId.Trim();
-            SaveAndNotify();
-        }
+        public static void SetBattleBackground(string bgId) => EquipDecor(bgId, false);
 
         public static void SetProgressRunner(string runnerId)
         {

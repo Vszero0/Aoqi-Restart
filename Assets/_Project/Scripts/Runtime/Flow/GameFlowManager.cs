@@ -314,7 +314,9 @@ namespace Aoqi.Runtime.Flow
             if (!File.Exists(path)) return null;
             try
             {
-                return SaveMigrationV1.LoadSlot(path, CultivationV1);
+                var save = SaveMigrationV1.LoadSlot(path, CultivationV1);
+                Aoqi.Runtime.UI.PreBattleLoadoutService.ImportLegacyDecor(save);
+                return save;
             }
             catch (Exception e)
             {

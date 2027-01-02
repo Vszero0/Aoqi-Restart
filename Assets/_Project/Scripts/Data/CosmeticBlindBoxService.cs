@@ -12,16 +12,17 @@ namespace Aoqi.Data
         Suit = 1,
         QiqiForm = 2,
         Mount = 3,
-        UserCardSkin = 4
+        UserCardSkin = 4,
+        LoadingPoster = 5,
+        BattleBackground = 6
     }
 
     public enum BlindBoxRarity
     {
-        Normal = 0,     // 蓝晶 · 常规单品
-        Rare = 1,       // 紫曜 · 飞行翅膀 / 豪车 / 法阵
-        Epic = 2,       // 幻彩流金 · 奇奇形态 / 典藏坐骑 / 形象卡皮肤
-        Legendary = 3   // 极光圣金 · 今日完整套装大奖
+        Normal = 0, Rare = 1, Epic = 2, Legendary = 3
     }
+
+    public enum BlindBoxRole { Daily, Grand, Featured, Extra }
 
     [Serializable]
     public sealed class BlindBoxPoolEntry
@@ -33,12 +34,14 @@ namespace Aoqi.Data
         [JsonProperty("displayName")] public string DisplayName { get; set; } = "";
         [JsonProperty("subtitle")] public string Subtitle { get; set; } = "";
         [JsonProperty("rarity")] public BlindBoxRarity Rarity { get; set; }
+        [JsonProperty("role")] public BlindBoxRole Role { get; set; }
         [JsonProperty("opened")] public bool Opened { get; set; }
     }
 
     [Serializable]
     public sealed class CosmeticBlindBoxSaveData
     {
+        [JsonProperty("daysWithoutLegendary")] public int DaysWithoutLegendary { get; set; }
         [JsonProperty("poolDate")] public string PoolDate { get; set; } = "";
         [JsonProperty("freeDrawUsed")] public bool FreeDrawUsed { get; set; }
         [JsonProperty("lockedEntryKey")] public string LockedEntryKey { get; set; } = "";
@@ -47,11 +50,22 @@ namespace Aoqi.Data
 
         internal void Normalize()
         {
+            DaysWithoutLegendary = Math.Clamp(DaysWithoutLegendary, 0, CosmeticBlindBoxService.LegendaryInterval - 1);
             PoolEntries ??= new List<BlindBoxPoolEntry>();
             PoolEntries.RemoveAll(e => e == null || string.IsNullOrEmpty(e.EntryKey));
             LockedEntryKey ??= "";
             LockedSourceDate ??= "";
             PoolDate ??= "";
+            // Legacy pools had a sorted prize list but no role field. Preserve all box
+            // indices, ownership, prices and locks until the next normal rollover.
+            if (PoolEntries.Count > 0 && PoolEntries.All(e => e.Role == BlindBoxRole.Daily)
+                && PoolEntries[0].Rarity >= BlindBoxRarity.Epic)
+            {
+                PoolEntries[0].Role = BlindBoxRole.Grand;
+                foreach (var entry in PoolEntries.Skip(1).Where(e => e.Rarity >= BlindBoxRarity.Rare)
+                    .Take(CosmeticBlindBoxService.FeaturedCount))
+                    entry.Role = BlindBoxRole.Featured;
+            }
         }
     }
 
@@ -82,30 +96,12 @@ namespace Aoqi.Data
         public List<int> NewlyUnlockedClothIds { get; set; } = new();
     }
 
-    /// <summary>
-    /// Nintendo Switch Sports-inspired finite no-duplicate daily cosmetic blind box (「潮流盲盒」):
-    /// - Refreshes at local 00:00 independently per save slot (deterministic per save+date).
-    /// - Up to 12 slots: 1 Legendary Complete Suit + 1 Epic Qiqi Form + 0..1 Epic Mount/CardSkin
-    ///   + Pure Standalone items (suitId==0, never splintering unowned suits!).
-    /// - 1 Free draw/day; 40 Diamonds per extra draw; draw-all empties the remaining pool.
-    /// - Free lock of 1 unopened item to carry over into tomorrow's pool.
-    /// </summary>
-    public static class CosmeticBlindBoxService
+    // Eligibility and role selection live in BlindBoxPool. Purchases use the saved, shuffled
+    // layout and never roll rarity or change the contents of an unopened box.
+    public static partial class CosmeticBlindBoxService
     {
         public const int PoolCapacity = 12;
         public const int DrawCostDiamonds = 40;
-
-        // Curated non-roster showcase mounts eligible for the Blind Box (never pet-linked mounts like Golden Dragon / Super Mengmeng!)
-        static readonly HashSet<int> ShowcaseMountSkinIds = new()
-        {
-            100423, // 经典骑宠#423 (独立坐骑)
-            100420, // 金猪志祥
-            100421, // 银猪志祥
-            100422, // 土猪志祥
-            100607, // 星光萨摩
-            101039, // 熊猫酒仙
-            101102, // 流光天马
-        };
 
         public static string EntryKeyOf(BlindBoxRewardKind kind, int targetId) => kind switch
         {
@@ -113,6 +109,8 @@ namespace Aoqi.Data
             BlindBoxRewardKind.QiqiForm => $"qiqi:{targetId}",
             BlindBoxRewardKind.Mount => $"mount:{targetId}",
             BlindBoxRewardKind.UserCardSkin => $"skin:{targetId}",
+            BlindBoxRewardKind.LoadingPoster => $"poster:{targetId}",
+            BlindBoxRewardKind.BattleBackground => $"bg:{targetId}",
             _ => $"item:{targetId}"
         };
 
@@ -145,6 +143,10 @@ namespace Aoqi.Data
                     return pd.UnlockedMountSkinIds.Contains(targetId);
                 case BlindBoxRewardKind.UserCardSkin:
                     return pd.UnlockedUserCardSkinIds.Contains(targetId);
+                case BlindBoxRewardKind.LoadingPoster:
+                    return pd.UnlockedPosterIds.Contains(targetId);
+                case BlindBoxRewardKind.BattleBackground:
+                    return pd.UnlockedBackgroundIds.Contains(targetId);
                 default:
                     return false;
             }
@@ -162,12 +164,11 @@ namespace Aoqi.Data
 
             if (!string.Equals(data.PoolDate, today, StringComparison.Ordinal))
             {
-                string carryLock = !string.IsNullOrEmpty(data.LockedEntryKey) ? data.LockedEntryKey : "";
+                data.PoolEntries = BuildDailyPool(save, catalog, now.Date);
                 data.PoolDate = today;
                 data.FreeDrawUsed = false;
                 data.LockedEntryKey = "";
                 data.LockedSourceDate = "";
-                data.PoolEntries = BuildDailyPool(save, catalog, today, carryLock);
             }
             else
             {
@@ -190,133 +191,6 @@ namespace Aoqi.Data
             return data;
         }
 
-        static List<BlindBoxPoolEntry> BuildDailyPool(PlayerSaveProfile save, PaperdollCatalog catalog, string today, string carryLockKey)
-        {
-            var pd = save.Paperdoll;
-            uint seed = ComputeSeed(save, today);
-            var rng = new DeterministicRng(seed);
-
-            // Identify all item IDs belonging to ANY suit so pure standalone items never splinter full suits!
-            var suitItemIds = new HashSet<int>();
-            foreach (var s in catalog.Suits)
-            {
-                if (s?.ItemIds == null) continue;
-                foreach (int id in s.ItemIds) suitItemIds.Add(id);
-            }
-
-            // Gather unowned candidates by category
-            var zeroOwnedSuits = new List<PaperdollSuitDef>();
-            var partialOwnedSuits = new List<PaperdollSuitDef>();
-            foreach (var s in catalog.Suits)
-            {
-                if (s == null || s.ItemIds == null || s.ItemIds.Length == 0) continue;
-                int ownedCount = s.ItemIds.Count(pd.UnlockedClothIds.Contains);
-                if (ownedCount >= s.ItemIds.Length) continue;
-                if (ownedCount == 0) zeroOwnedSuits.Add(s);
-                else partialOwnedSuits.Add(s);
-            }
-
-            var unownedQiqi = catalog.QiqiForms
-                .Where(q => q != null && !pd.UnlockedQiqiIds.Contains(q.Id))
-                .ToList();
-
-            var unownedMounts = catalog.V1Mounts
-                .Where(m => m != null && !m.AutoUnlockByPet && ShowcaseMountSkinIds.Contains(m.SkinId) && !pd.UnlockedMountSkinIds.Contains(m.SkinId))
-                .ToList();
-
-            var unownedStandalone = catalog.Items
-                .Where(i => i != null && !i.IsBase && i.Id != 9 && !suitItemIds.Contains(i.Id) && !pd.UnlockedClothIds.Contains(i.Id))
-                .ToList();
-
-            var picked = new List<BlindBoxPoolEntry>(PoolCapacity);
-            var usedKeys = new HashSet<string>(StringComparer.Ordinal);
-            bool hasSuit = false, hasQiqi = false, hasMount = false;
-
-            bool TryAdd(BlindBoxPoolEntry entry)
-            {
-                if (entry == null || picked.Count >= PoolCapacity || !usedKeys.Add(entry.EntryKey))
-                    return false;
-                picked.Add(entry);
-                if (entry.Kind == BlindBoxRewardKind.Suit) hasSuit = true;
-                else if (entry.Kind == BlindBoxRewardKind.QiqiForm) hasQiqi = true;
-                else if (entry.Kind == BlindBoxRewardKind.Mount) hasMount = true;
-                return true;
-            }
-
-            // 1. Honor yesterday's carried lock first (if still unowned!)
-            if (!string.IsNullOrEmpty(carryLockKey))
-            {
-                var carried = ResolveEntryByKey(save, catalog, carryLockKey);
-                if (carried != null && !IsOwned(save, catalog, carried.Kind, carried.TargetId))
-                    TryAdd(carried);
-            }
-
-            // 2. Guaranteed 1 Complete Suit Grand Prize (prefer completely unowned suits first)
-            if (!hasSuit)
-            {
-                var suitPool = zeroOwnedSuits.Count > 0 ? zeroOwnedSuits : partialOwnedSuits;
-                if (suitPool.Count > 0)
-                {
-                    var s = suitPool[rng.NextInt(suitPool.Count)];
-                    TryAdd(CreateSuitEntry(s));
-                }
-            }
-
-            // 3. Guaranteed 1 Qiqi Form (until all 10 collected)
-            if (!hasQiqi && unownedQiqi.Count > 0)
-            {
-                var q = unownedQiqi[rng.NextInt(unownedQiqi.Count)];
-                TryAdd(CreateQiqiEntry(q));
-            }
-
-            // 4. 0..1 Showcase Mount (55% daily appearance rate while unowned mounts remain)
-            if (!hasMount && unownedMounts.Count > 0 && rng.NextInt(100) < 55)
-            {
-                var m = unownedMounts[rng.NextInt(unownedMounts.Count)];
-                TryAdd(CreateMountEntry(m));
-            }
-
-            // 5. Fill remaining slots with pure standalone items (prefer mixing Rare wings/cars/circles + Normal pieces)
-            var rareStandalone = unownedStandalone.Where(IsRareStandalone).ToList();
-            var normalStandalone = unownedStandalone.Where(i => !IsRareStandalone(i)).ToList();
-            rng.Shuffle(rareStandalone);
-            rng.Shuffle(normalStandalone);
-
-            // Guarantee up to 2..3 Rare standalone slots (wings / luxury cars / magic circles) if available
-            int rareQuota = Math.Min(3, rareStandalone.Count);
-            for (int i = 0; i < rareQuota && picked.Count < PoolCapacity; i++)
-                TryAdd(CreateSingleEntry(rareStandalone[i]));
-
-            // Fill with Normal standalone items
-            for (int i = 0; i < normalStandalone.Count && picked.Count < PoolCapacity; i++)
-                TryAdd(CreateSingleEntry(normalStandalone[i]));
-
-            // Overflow fallback: remaining Rare standalone, then remaining unowned Qiqi/Mounts/Suits if standalone ran dry
-            for (int i = rareQuota; i < rareStandalone.Count && picked.Count < PoolCapacity; i++)
-                TryAdd(CreateSingleEntry(rareStandalone[i]));
-            foreach (var q in unownedQiqi)
-                if (picked.Count < PoolCapacity) TryAdd(CreateQiqiEntry(q));
-            foreach (var m in unownedMounts)
-                if (picked.Count < PoolCapacity) TryAdd(CreateMountEntry(m));
-            foreach (var s in zeroOwnedSuits.Concat(partialOwnedSuits))
-                if (picked.Count < PoolCapacity) TryAdd(CreateSuitEntry(s));
-
-            // Sort display list by rarity descending (Grand Prize Suit first -> Epic -> Rare -> Normal)
-            picked = picked
-                .OrderByDescending(e => (int)e.Rarity)
-                .ThenBy(e => (int)e.Kind)
-                .ThenBy(e => e.TargetId)
-                .ToList();
-
-            // Independently shuffle BoxIndex (0..N-1) so center mystery boxes have genuine surprise!
-            var boxOrder = Enumerable.Range(0, picked.Count).ToList();
-            rng.Shuffle(boxOrder);
-            for (int i = 0; i < picked.Count; i++)
-                picked[i].BoxIndex = boxOrder[i];
-
-            return picked;
-        }
-
         static bool IsRareStandalone(PaperdollItemDef item) =>
             item != null && (item.CanFly || item.AvatarType == 9 || item.AvatarType == 10 || item.AvatarType == 14);
 
@@ -326,8 +200,8 @@ namespace Aoqi.Data
             Kind = BlindBoxRewardKind.Suit,
             TargetId = s.SuitId,
             DisplayName = s.Name,
-            Subtitle = s.CanFly ? $"完整飞行套装 · {s.ItemIds.Length}件" : $"今日大奖套装 · {s.ItemIds.Length}件",
-            Rarity = BlindBoxRarity.Legendary
+            Subtitle = s.CanFly ? $"完整飞行套装 · {s.ItemIds.Length}件" : $"完整套装 · {s.ItemIds.Length}件",
+            Rarity = s.CanFly ? BlindBoxRarity.Legendary : s.ItemIds.Length >= 5 ? BlindBoxRarity.Epic : BlindBoxRarity.Rare
         };
 
         static BlindBoxPoolEntry CreateQiqiEntry(PaperdollQiqiDef q) => new()
@@ -335,9 +209,9 @@ namespace Aoqi.Data
             EntryKey = EntryKeyOf(BlindBoxRewardKind.QiqiForm, q.Id),
             Kind = BlindBoxRewardKind.QiqiForm,
             TargetId = q.Id,
-            DisplayName = q.Name,
-            Subtitle = "典藏奇奇形态",
-            Rarity = BlindBoxRarity.Epic
+            DisplayName = q.DisplayName,
+            Subtitle = "奇奇形态",
+            Rarity = q.Id < 30100 ? BlindBoxRarity.Rare : BlindBoxRarity.Epic
         };
 
         static BlindBoxPoolEntry CreateMountEntry(PaperdollMountDef m) => new()
@@ -346,7 +220,7 @@ namespace Aoqi.Data
             Kind = BlindBoxRewardKind.Mount,
             TargetId = m.SkinId,
             DisplayName = m.Name,
-            Subtitle = "典藏经典坐骑",
+            Subtitle = "独立坐骑",
             Rarity = BlindBoxRarity.Epic
         };
 
@@ -359,31 +233,6 @@ namespace Aoqi.Data
             Subtitle = string.IsNullOrEmpty(item.AvatarTypeName) ? "时尚单品" : item.AvatarTypeName,
             Rarity = IsRareStandalone(item) ? BlindBoxRarity.Rare : BlindBoxRarity.Normal
         };
-
-        static BlindBoxPoolEntry ResolveEntryByKey(PlayerSaveProfile save, PaperdollCatalog catalog, string key)
-        {
-            if (string.IsNullOrEmpty(key)) return null;
-            int sep = key.IndexOf(':');
-            if (sep <= 0 || !int.TryParse(key.Substring(sep + 1), out int id)) return null;
-            string prefix = key.Substring(0, sep);
-            switch (prefix)
-            {
-                case "suit":
-                    var s = catalog.Suits.Find(x => x.SuitId == id);
-                    return s != null ? CreateSuitEntry(s) : null;
-                case "qiqi":
-                    var q = catalog.QiqiForms.Find(x => x.Id == id);
-                    return q != null ? CreateQiqiEntry(q) : null;
-                case "mount":
-                    var m = catalog.V1Mounts.Find(x => x.SkinId == id);
-                    return m != null ? CreateMountEntry(m) : null;
-                case "item":
-                    var it = catalog.Items.Find(x => x.Id == id && !x.IsBase);
-                    return it != null ? CreateSingleEntry(it) : null;
-                default:
-                    return null;
-            }
-        }
 
         public static int RemainingUnopenedCount(CosmeticBlindBoxSaveData data) =>
             data?.PoolEntries?.Count(e => !e.Opened) ?? 0;
@@ -447,6 +296,11 @@ namespace Aoqi.Data
             return entry == null ? null : new BlindBoxDrawQuote(save, entry);
         }
 
+        // A pack can be removed after today's pool was saved. Never spend a draw on missing art.
+        static bool MissingDecoration(PaperdollCatalog catalog, BlindBoxPoolEntry entry) =>
+            (entry.Kind is BlindBoxRewardKind.LoadingPoster or BlindBoxRewardKind.BattleBackground or BlindBoxRewardKind.UserCardSkin)
+            && !catalog.Decorations.Exists(d => d.Kind == entry.Kind && d.Id == entry.TargetId);
+
         public static bool TryOpenBox(PlayerSaveProfile save, PaperdollCatalog catalog, BlindBoxDrawQuote quote,
             out BlindBoxDrawOutcome outcome, out string error, DateTime? nowOverride = null)
         {
@@ -471,6 +325,12 @@ namespace Aoqi.Data
                 || IsOwned(save, catalog, target.Kind, target.TargetId))
             {
                 error = "盲盒或价格已更新，请重新确认";
+                return false;
+            }
+
+            if (MissingDecoration(catalog, target))
+            {
+                error = "装饰资源未安装，未消耗本次机会";
                 return false;
             }
 
@@ -510,6 +370,11 @@ namespace Aoqi.Data
                 return false;
             }
 
+            if (unopened.Any(e => MissingDecoration(catalog, e)))
+            {
+                error = "奖池中有未安装的装饰资源，未消耗钻石";
+                return false;
+            }
             totalCost = DrawAllCost(data);
             if (totalCost > 0 && save.GetCurrency(CurrencyIds.Diamond) < totalCost)
             {
@@ -528,7 +393,8 @@ namespace Aoqi.Data
                 outcomes.Add(UnlockAndMarkOpened(save, catalog, data, unopened[i], itemCost, free));
             }
             // Sort outcomes so highest rarity lands with maximum impact in the reveal carousel
-            outcomes = outcomes.OrderByDescending(o => (int)o.Entry.Rarity).ThenBy(o => o.Entry.BoxIndex).ToList();
+            outcomes = outcomes.OrderByDescending(o => o.Entry.Role == BlindBoxRole.Grand)
+                .ThenByDescending(o => (int)o.Entry.Rarity).ThenBy(o => o.Entry.BoxIndex).ToList();
             DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.StyleOrBlindBox, 1, nowOverride);
             return true;
         }
@@ -575,6 +441,12 @@ namespace Aoqi.Data
                 case BlindBoxRewardKind.Mount:
                     if (!pd.UnlockedMountSkinIds.Contains(target.TargetId))
                         pd.UnlockedMountSkinIds.Add(target.TargetId);
+                    break;
+                case BlindBoxRewardKind.LoadingPoster:
+                    if (!pd.UnlockedPosterIds.Contains(target.TargetId)) pd.UnlockedPosterIds.Add(target.TargetId);
+                    break;
+                case BlindBoxRewardKind.BattleBackground:
+                    if (!pd.UnlockedBackgroundIds.Contains(target.TargetId)) pd.UnlockedBackgroundIds.Add(target.TargetId);
                     break;
                 case BlindBoxRewardKind.UserCardSkin:
                     if (!pd.UnlockedUserCardSkinIds.Contains(target.TargetId))
@@ -632,6 +504,9 @@ namespace Aoqi.Data
                     return PaperdollService.TrySetQiqi(save, catalog, entry.TargetId);
                 case BlindBoxRewardKind.Mount:
                     return PaperdollService.TrySetMount(save, catalog, entry.TargetId, out _);
+                case BlindBoxRewardKind.LoadingPoster:
+                case BlindBoxRewardKind.BattleBackground:
+                    return save.Paperdoll.TryEquipBattleDecor(entry.Kind, entry.TargetId);
                 case BlindBoxRewardKind.UserCardSkin:
                     return PaperdollService.TrySetUserCardSkin(save, entry.TargetId, out _);
                 default:

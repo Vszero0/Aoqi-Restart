@@ -531,7 +531,7 @@ namespace Aoqi.Runtime.UI
                 var descLbl = ui.Text(card.transform, entry.Desc, 16f, 108f, w - 32f, 76f, 17, T.InkSecondary, TextAlignmentOptions.Center, false);
                 descLbl.enableWordWrapping = true;
 
-                string status = active ? "当前使用" : !installed ? "皮肤包待装配" : unlocked ? "点击切换" : "暂未解锁";
+                string status = active ? "当前使用" : !installed ? "皮肤包待装配" : unlocked ? "点击切换" : "潮流盲盒解锁";
                 var band = Node(card.transform, "StatusBg", 14f, h - 54f, w - 28f, 38f).gameObject.AddComponent<Image>();
                 band.color = active ? T.AccentPrimary : installed && unlocked ? new Color32(42, 130, 210, 230) : T.CardDarkSurface;
                 band.raycastTarget = false;

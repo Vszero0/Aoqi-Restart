@@ -381,7 +381,8 @@ namespace Aoqi.Runtime.UI
                 case Phase.Breaking:
                 {
                     // A full hold goes straight to the impact beat. Short taps finish the wind-up.
-                    float duration = (1 - charge) * (rarity == BlindBoxRarity.Legendary ? 1.12f : premium ? .86f : .48f);
+                    bool legendary = rarity == BlindBoxRarity.Legendary;
+                    float duration = (1 - charge) * (legendary ? 1.12f : premium ? .86f : rarity == BlindBoxRarity.Rare ? .62f : .48f);
                     float u = duration > 0 ? Mathf.Lerp(charge, 1, phaseTime / duration) : 1;
                     if (!critTriggered && u >= .46f)
                     {
@@ -392,7 +393,12 @@ namespace Aoqi.Runtime.UI
                     stage.Present(totalTime, startStagePos, 1, u, 0, critTriggered ? tint : Color.white);
                     // Brief dim before the lid releases.
                     SetRadiantState(.72f + .93f * Mathf.Sin(u * Mathf.PI) - .35f * u, 0, .88f - u * .31f);
-                    if (phaseTime >= duration + .08f)
+                    if (legendary)
+                    {
+                        float dim = Mathf.SmoothStep(0, 1, (phaseTime - duration) / .18f);
+                        whiteFlashImg.color = new Color(.055f, .025f, .12f, .72f * dim);
+                    }
+                    if (phaseTime >= duration + (legendary ? .22f : .08f))
                     {
                         phase = Phase.Blooming;
                         phaseTime = 0;
@@ -402,12 +408,15 @@ namespace Aoqi.Runtime.UI
                 }
                 case Phase.Blooming:
                 {
-                    float u = Mathf.Clamp01(phaseTime / (premium ? .84f : .58f));
+                    bool legendary = rarity == BlindBoxRarity.Legendary;
+                    float u = Mathf.Clamp01(phaseTime / (legendary ? 1.03f : premium ? .84f : .58f));
                     stage.Present(totalTime, startStagePos, 1, 1, u, tint);
                     float pulse = Mathf.Sin(Mathf.Clamp01((u - .10f) * 1.6f) * Mathf.PI);
                     SetRadiantState(.78f + pulse * 1.22f, u * 1.1f, .6f + .56f * u);
-                    whiteFlashImg.color = new Color(1f, .95f, .76f, .48f * pulse * pulse);
-                    float shake = (premium ? 9 : 4) * pulse * pulse;
+                    whiteFlashImg.color = legendary && u < .1f
+                        ? new Color(.055f, .025f, .12f, .72f * (1 - 10 * u))
+                        : new Color(1f, .95f, .76f, (legendary ? .62f : .4f) * pulse * pulse);
+                    float shake = (legendary ? 12 : premium ? 9 : 4) * pulse * pulse;
                     shakeRoot.anchoredPosition = new Vector2(Mathf.Sin(65 * phaseTime), Mathf.Cos(50 * phaseTime)) * shake;
                     if (u >= 1) EnterShowcase(false);
                     break;
@@ -510,7 +519,12 @@ namespace Aoqi.Runtime.UI
             var outcome = outcomes[activeIndex];
             var entry = outcome.Entry;
 
-            var (colA, colB, holoStrength, crownLabel) = RarityStyle(entry.Rarity, entry.Kind);
+            var (colA, colB) = RarityColors(entry.Rarity);
+            float holoStrength = entry.Rarity switch
+            {
+                BlindBoxRarity.Legendary => 1.25f, BlindBoxRarity.Epic => 1.05f,
+                BlindBoxRarity.Rare => .82f, _ => .52f
+            };
             if (holoMat != null)
             {
                 holoMat.SetColor(PropRarityA, colA);
@@ -519,7 +533,7 @@ namespace Aoqi.Runtime.UI
             }
             ApplyRadiantColors(entry.Rarity, entry.Rarity >= BlindBoxRarity.Epic);
 
-            rarityBadgeText.text = crownLabel;
+            rarityBadgeText.text = $"{CosmeticBlindBoxService.RarityName(entry.Rarity)}  ·  {CosmeticBlindBoxService.RoleName(entry.Role)}";
             rarityBadgeText.color = Color.Lerp(colB, Color.white, .55f);
             itemTitleText.text = BlindBoxPreview.NameOf(store.Catalog, entry);
             itemSubText.text = entry.Kind == BlindBoxRewardKind.Suit
@@ -616,22 +630,10 @@ namespace Aoqi.Runtime.UI
         static (Color a, Color b) RarityColors(BlindBoxRarity r) => r switch
         {
             BlindBoxRarity.Legendary => (new Color(0.45f, 0.24f, 0.05f), new Color(1.00f, 0.84f, 0.24f)),
-            BlindBoxRarity.Epic => (new Color(0.40f, 0.14f, 0.56f), new Color(1.00f, 0.56f, 0.92f)),
+            BlindBoxRarity.Epic => (new Color(.72f, .21f, .04f), new Color(1f, .55f, .15f)),
             BlindBoxRarity.Rare => (new Color(0.22f, 0.14f, 0.58f), new Color(0.72f, 0.48f, 1.00f)),
             _ => (new Color(0.10f, 0.26f, 0.56f), new Color(0.42f, 0.84f, 1.00f))
         };
-
-        static (Color a, Color b, float holo, string label) RarityStyle(BlindBoxRarity r, BlindBoxRewardKind k)
-        {
-            var (a, b) = RarityColors(r);
-            return r switch
-            {
-                BlindBoxRarity.Legendary => (a, b, 1.25f, "完整套装大奖"),
-                BlindBoxRarity.Epic => (a, b, 1.05f, k == BlindBoxRewardKind.QiqiForm ? "典藏奇奇形态" : "典藏坐骑"),
-                BlindBoxRarity.Rare => (a, b, 0.82f, "稀有装扮"),
-                _ => (a, b, 0.52f, "潮流单品")
-            };
-        }
 
         void SpawnParticlePool()
         {
