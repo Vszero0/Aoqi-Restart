@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Aoqi.Data;
 using Aoqi.Runtime.Flow;
-using Newtonsoft.Json.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,50 +9,58 @@ using static Aoqi.Runtime.Collection.CollectionAssetStore;
 
 namespace Aoqi.Runtime.UI
 {
-    /// <summary>
-    /// Official 1:1 Classic 「钻石任务」 panel (`dailytask20200724/sst_main` + `dailytaskservice_res` + `OpenBoxPanel_Res`).
-    /// Drives sustainable single-player daily/weekly Diamond rewards from real gameplay milestones
-    /// (login, battle victory, wild capture, minigame, KingRoad/FiveKing challenge, styling/blind-box).
-    /// </summary>
+    /// <summary>Flash sst_main stage, illustrated DiamondTaskItem cards and OpenBoxPanel.</summary>
     public sealed class DiamondTaskPanelController : MonoBehaviour
     {
         const string AssetPrefix = "ui/diamond_task/";
+        const float RowStep = 158f, ViewHeight = 782f, TrackBottom = 922f;
+        // Daily trays, bottom to top. The separate weekly chest is never a fill target.
+        static readonly float[] DailyCenters = { 841f, 712f, 584f, 454f };
+        static readonly Color Blue = new Color32(0, 70, 179, 255);
+        static readonly Color Yellow = new Color32(255, 252, 51, 255);
 
-        RectTransform root, frameLayer, coreLayer, optionalLayer;
-        RectTransform listContent, progressFillRt, openBoxModal;
-        TMP_Text diamondHeaderText, dailySummaryText, weeklySummaryText, toastText, openBoxBodyText;
-        readonly List<MilestoneSlotWidgets> milestoneSlots = new();
-        readonly List<GameObject> taskRowObjects = new();
-
+        RectTransform root, coreLayer, openBoxModal;
+        ScrollRect scroll;
+        Button up, down;
+        Image progressFill;
+        TMP_Text claimedCount, toastText, openBoxBodyText;
+        Image[] todayDigits, weekDigits;
+        readonly Sprite[] orange = new Sprite[10], aqua = new Sprite[10];
+        readonly List<TaskRow> rows = new();
+        readonly List<RewardSlot> rewards = new();
+        Sprite card, goldCard, diamond;
         PetAssetCache cache;
         TMP_FontAsset cnFont;
         GameFlowManager flow;
-        JObject layout;
-
-        Sprite spPanelBg, spBtnClose, spBtnClaim, spStampClaimed, spMilestoneNode;
-        Sprite spDiamondIcon, spWeeklyChest, spTaskCardBg, spTaskGo, spTaskDone;
-        Sprite spOpenBoxBg, spBtnOpenBox;
-
         Action<string> onNavigateAction;
         Action onChanged;
-        int pendingChestMilestone = -2; // 0..3 = daily milestone, 4 = weekly chest
+        DateTime displayedDay;
         float toastTimer;
+        RewardSlot pendingChest;
 
-        sealed class MilestoneSlotWidgets
+        sealed class TaskRow
         {
-            public int Index;
-            public TMP_Text ReqLabel;
-            public TMP_Text AmountLabel;
-            public Image ActionImg;
-            public Button ActionBtn;
-            public TMP_Text ActionCaption;
-            public Image StampImg;
-            public Image IconImg;
+            public DailyTaskDef Def;
+            public Image Card;
+            public TMP_Text Progress;
+            public GameObject Go, Claim, Done;
+        }
+
+        sealed class RewardSlot
+        {
+            public int Index, Required, Amount;
+            public bool Weekly;
+            public GameObject Locked, Ready, Stamp;
+
+            public int Points(DailyDiamondTaskSaveData data) =>
+                Weekly ? data.WeeklyActivePoints : data.DailyActivePoints;
+
+            public bool Claimed(DailyDiamondTaskSaveData data) =>
+                Weekly ? data.ClaimedWeeklyChest : data.ClaimedDailyMilestones.Contains(Index);
         }
 
         public bool IsOpen => root != null && root.gameObject.activeSelf;
         public event Action OnClosed;
-
         PlayerSaveProfile Save => flow?.ActiveSave;
 
         internal void Bind(RectTransform stageRoot, PetAssetCache assets, TMP_FontAsset font,
@@ -65,530 +71,441 @@ namespace Aoqi.Runtime.UI
             flow = gameFlow;
             onNavigateAction = navigateAction;
             onChanged = changedCallback;
-            EnsureBound(stageRoot);
-        }
-
-        void Awake()
-        {
-            if (root != null) root.gameObject.SetActive(false);
-        }
-
-        void Update()
-        {
-            if (!IsOpen) return;
-            if (toastTimer > 0f)
-            {
-                toastTimer -= Time.unscaledDeltaTime;
-                if (toastTimer <= 0f && toastText != null)
-                    toastText.transform.parent.gameObject.SetActive(false);
-            }
-            // Gentle pulse on claimable chest icons
-            float pulse = 1f + 0.055f * Mathf.Sin(Time.unscaledTime * 5.2f);
-            var data = Save != null ? DailyDiamondTaskService.EnsureCurrentPeriod(Save) : null;
-            if (data == null) return;
-            for (int i = 0; i < milestoneSlots.Count; i++)
-            {
-                var slot = milestoneSlots[i];
-                bool ready = slot.Index == 4
-                    ? (!data.ClaimedWeeklyChest && data.WeeklyActivePoints >= DailyDiamondTaskService.WeeklyChestRequiredPoints)
-                    : (data.DailyActivePoints >= DailyDiamondTaskService.DailyMilestones[slot.Index].RequiredPoints
-                       && !data.ClaimedDailyMilestones.Contains(slot.Index));
-                if (slot.ActionBtn != null && slot.ActionBtn.gameObject.activeSelf)
-                    slot.ActionBtn.transform.localScale = ready ? new Vector3(pulse, pulse, 1f) : Vector3.one;
-            }
-        }
-
-        void EnsureBound(RectTransform stageRoot)
-        {
             if (root != null || stageRoot == null || cache == null) return;
-            LoadAssets();
 
             root = Node(stageRoot, "DiamondTaskPanel", 0, 0, 1920, 1120);
             root.gameObject.SetActive(false);
-
-            // 3-layer subtraction hierarchy
-            frameLayer = Node(root, "01_Frame_Static", 0, 0, 1920, 1120);
+            var frame = Node(root, "01_Frame_Static", 0, 0, 1920, 1120);
             coreLayer = Node(root, "02_Core_Classic", 0, 0, 1920, 1120);
-            optionalLayer = Node(root, "03_Modern_Optional", 0, 0, 1920, 1120);
+            Node(root, "03_Modern_Optional", 0, 0, 1920, 1120);
+            frame.gameObject.AddComponent<Image>().color = new Color32(4, 21, 56, 153);
 
-            // Full-screen translucent dimmer
-            var dim = frameLayer.gameObject.AddComponent<Image>();
-            dim.color = new Color(0.03f, 0.07f, 0.14f, 0.72f);
-            dim.raycastTarget = true;
+            Art(frame, "Panel", Load("classic/panel"), 0, 0, 1920, 1120);
+            var close = Load("btn_close");
+            Clickable(Art(coreLayer, "Close", close, 1761, 131, 67, 67), Close);
+            Label(coreLayer, "每日 00:00 重置", 1226, 141, 360, 46, 28, Yellow);
+            diamond = Load("diamond_icon");
+            for (int i = 0; i < 10; i++)
+            {
+                orange[i] = Load($"classic/orange_{i}");
+                aqua[i] = Load($"classic/aqua_{i}");
+            }
 
-            var bgRect = ReadRect("panelBg", 52, 2, 1825, 1106);
-            PlaceArt(frameLayer, "PanelBg", spPanelBg, bgRect[0], bgRect[1], bgRect[2], bgRect[3]);
-
-            // Close button (official btn_close)
-            var clRect = ReadRect("btnClose", 1761, 131, 67, 67);
-            var closeImg = PlaceArt(coreLayer, "BtnClose", spBtnClose, clRect[0], clRect[1], clRect[2], clRect[3]);
-            var closeBtn = MakeJuicyBtn(closeImg, Close);
-            if (spBtnClose == null)
-                MakeLabel(closeImg.rectTransform, "×", 0, 0, clRect[2], clRect[3], 38, Color.white, TextAlignmentOptions.Center, true);
-
-            // Top-right player diamond pill + reset note
-            var pill = MakeCardBg(coreLayer, "DiamondBadge", 1226, 132, 480, 56, new Color(0.05f, 0.17f, 0.34f, 0.85f));
-            if (spDiamondIcon != null)
-                PlaceArt(pill, "Icon", spDiamondIcon, 14, 6, 44, 44, true);
-            diamondHeaderText = MakeLabel(pill, "当前钻石：0", 66, 0, 260, 56, 26, new Color(1f, 0.94f, 0.56f), TextAlignmentOptions.MidlineLeft, true);
-            MakeLabel(pill, "每日0点重置", 322, 0, 148, 56, 20, new Color(0.72f, 0.89f, 1f), TextAlignmentOptions.MidlineRight, false);
-
-            // Left Scrollable Task List inside official dark-blue viewport
-            var vp = ReadRect("listViewport", 170, 240, 1016, 712);
-            var scrollRt = Node(coreLayer, "TaskScroll", vp[0], vp[1], vp[2], vp[3]);
-            scrollRt.gameObject.AddComponent<RectMask2D>();
-            var scroll = scrollRt.gameObject.AddComponent<ScrollRect>();
-            scroll.horizontal = false;
-            scroll.vertical = true;
-            scroll.movementType = ScrollRect.MovementType.Clamped;
-            scroll.scrollSensitivity = 36f;
-
-            listContent = Node(scrollRt, "Content", 0, 0, vp[2], 720);
-            listContent.anchorMin = new Vector2(0, 1);
-            listContent.anchorMax = new Vector2(0, 1);
-            listContent.pivot = new Vector2(0, 1);
-            scroll.viewport = scrollRt;
-            scroll.content = listContent;
-
-            // Vertical active-point bar (grows upward from bottom milestone to top daily milestone!)
-            var track = ReadRect("activeTrack", 1290, 412, 22, 412);
-            var trackBg = MakeCardBg(coreLayer, "ActiveTrackBg", track[0], track[1], track[2], track[3], new Color(0.06f, 0.16f, 0.30f, 0.85f));
-            progressFillRt = Node(trackBg, "Fill", 3, 3, track[2] - 6, 0);
-            progressFillRt.anchorMin = new Vector2(0, 0);
-            progressFillRt.anchorMax = new Vector2(1, 0);
-            progressFillRt.pivot = new Vector2(0.5f, 0);
-            progressFillRt.anchoredPosition = new Vector2(0, 3);
-            progressFillRt.sizeDelta = new Vector2(-6, 0);
-            var fillImg = progressFillRt.gameObject.AddComponent<Image>();
-            fillImg.color = new Color(0.24f, 0.85f, 1f, 1f);
-
-            // Right-side 5 milestone rows (0..3 = Daily 25/50/75/100; 4 = Weekly 350 Big Diamond Chest)
-            BuildMilestoneSlots();
-
-            // Bottom-right active-point summary card (replaces old seasonal '暑期' text cleanly)
-            var footer = MakeCardBg(coreLayer, "ActiveSummaryCard", 1226, 900, 520, 96, new Color(0.06f, 0.18f, 0.36f, 0.90f));
-            dailySummaryText = MakeLabel(footer, "今日活跃度：0 / 100", 20, 8, 300, 40, 24, new Color(1f, 0.93f, 0.48f), TextAlignmentOptions.MidlineLeft, true);
-            weeklySummaryText = MakeLabel(footer, "本周累计活跃：0 / 350（周一重置）", 20, 50, 330, 38, 20, new Color(0.76f, 0.92f, 1f), TextAlignmentOptions.MidlineLeft, false);
-
-            // 03_Modern_Optional: Quick jump from Diamond Task -> Cosmetic Blind Box!
-            var goBb = MakeCardBg(optionalLayer, "BtnGoBlindBox", 1564, 916, 168, 64, new Color(0.18f, 0.56f, 0.96f, 1f));
-            MakeLabel(goBb, "去抽盲盒 →", 0, 0, 168, 64, 23, Color.white, TextAlignmentOptions.Center, true);
-            MakeJuicyBtn(goBb.GetComponent<Image>(), () => { Close(); onNavigateAction?.Invoke("blindbox"); });
-
-            // Official OpenBox Chest Claim Modal (hidden until clicking a ready milestone chest)
-            BuildOpenBoxModal();
-
-            // Lightweight feedback toast banner
-            var toastBg = MakeCardBg(coreLayer, "ToastBanner", 560, 1004, 800, 58, new Color(0.04f, 0.14f, 0.28f, 0.94f));
-            toastText = MakeLabel(toastBg, "", 16, 0, 768, 58, 24, new Color(1f, 0.94f, 0.52f), TextAlignmentOptions.Center, true);
-            toastBg.gameObject.SetActive(false);
+            BuildList();
+            BuildRewards();
+            BuildOpenBox(close);
+            toastText = Label(coreLayer, "", 161, 130, 500, 60, 27, Color.white, Blue);
+            toastText.gameObject.SetActive(false);
         }
 
-        void BuildMilestoneSlots()
+        void BuildList()
         {
-            milestoneSlots.Clear();
-            var msArr = layout?["milestones"] as JArray;
-            for (int i = 0; i < 5; i++)
+            var view = Node(coreLayer, "TaskScroll", 173.5f, 237, 806, ViewHeight);
+            view.gameObject.AddComponent<Image>().color = Color.clear;
+            view.gameObject.AddComponent<RectMask2D>();
+            scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 52f;
+            scroll.viewport = view;
+            float height = Mathf.Max(ViewHeight, DailyDiamondTaskService.Tasks.Length * RowStep - 8);
+            scroll.content = Node(view, "Content", 0, 0, 806, height);
+
+            card = Load("task_card_bg");
+            goldCard = Load("classic/task_gold");
+            var points = Load("classic/points");
+            var go = Load("task_state_1");
+            var claim = Load("classic/task_claim");
+            var done = Load("task_state_2");
+            foreach (var def in DailyDiamondTaskService.Tasks)
             {
-                int idx = i;
-                float nodeX = 1250f, nodeY = 790f - i * 130f;
-                float btnX = 1600f, btnY = 846f - i * 130f;
-                if (msArr != null && i < msArr.Count)
+                var bg = Art(scroll.content, def.Id, card, 0, rows.Count * RowStep, 806, 152);
+                var rt = bg.rectTransform;
+                var scene = Art(rt, "Scene", Load("classic/" + def.Id), 0, 1, 300, 150);
+                // Keep the blind-box shortcut on the outfit illustration even after claiming.
+                if (def.Kind == DailyTaskKind.StyleOrBlindBox)
+                    Clickable(scene, () => Navigate(def.GoAction), false);
+
+                string description = def.Kind switch
                 {
-                    var m = msArr[i];
-                    nodeX = (float)m["nodePos"][0];
-                    nodeY = (float)m["nodePos"][1];
-                    btnX = (float)m["btnPos"][0];
-                    btnY = (float)m["btnPos"][1];
+                    DailyTaskKind.Login => "登录奥奇世界",
+                    DailyTaskKind.BattleWin => "赢得1场正式战斗",
+                    DailyTaskKind.Capture => "捕捉1只野生精灵",
+                    DailyTaskKind.Minigame => "参与小不试炼1次",
+                    DailyTaskKind.Challenge => "通关王者之路或五王试炼",
+                    DailyTaskKind.StyleOrBlindBox => "换装或开潮流盲盒1次",
+                    _ => def.Description
+                };
+                Label(rt, description, 305, 19, 273, 72, 28, Color.white, new Color32(16, 33, 68, 255));
+                var count = Label(rt, "", 573, 19, 74, 72, 23, Color.white, new Color32(20, 38, 94, 255));
+                Number(rt, orange, 329, 99, 74, 35, def.ActivePoints);
+                Art(rt, "ActiveLabel", points, 404, 99, 130, 34);
+                if (def.DirectDiamonds > 0)
+                {
+                    Art(rt, "Diamond", diamond, 561, 88, 54, 54);
+                    Label(rt, $"×{def.DirectDiamonds}", 607, 94, 60, 45, 26, Yellow, Blue);
                 }
 
-                // Node pill on the left of the row
-                var nodeImg = PlaceArt(coreLayer, $"MilestoneNode_{idx}", spMilestoneNode, nodeX - 24, nodeY - 12, 92, 62, true);
-                string reqTxt = idx == 4 ? "周350" : DailyDiamondTaskService.DailyMilestones[idx].RequiredPoints.ToString();
-                var reqLbl = MakeLabel(nodeImg.rectTransform, reqTxt, 0, 0, 92, 62, idx == 4 ? 19 : 22, Color.white, TextAlignmentOptions.Center, true);
-
-                // Reward icon (Diamond for 0..3, Weekly Treasure Chest for 4) + amount label
-                Sprite iconSp = idx == 4 ? spWeeklyChest : spDiamondIcon;
-                float iw = idx == 4 ? 78f : 56f;
-                float ih = idx == 4 ? 64f : 56f;
-                var iconImg = PlaceArt(coreLayer, $"MilestoneIcon_{idx}", iconSp, btnX - 188, btnY - ih * 0.5f, iw, ih, true);
-                int rewardAmt = idx == 4 ? DailyDiamondTaskService.WeeklyChestDiamondReward : DailyDiamondTaskService.DailyMilestones[idx].DiamondReward;
-                var amtLbl = MakeLabel(coreLayer, idx == 4 ? $"周大礼\n×{rewardAmt}" : $"×{rewardAmt}",
-                    btnX - 110, btnY - 34, 86, 68, idx == 4 ? 19 : 24, new Color(1f, 0.94f, 0.52f), TextAlignmentOptions.Center, true);
-
-                // Claim action button (official vertical btn_claim)
-                var btnImg = PlaceArt(coreLayer, $"BtnClaimMilestone_{idx}", spBtnClaim, btnX - 24, btnY - 52, 64, 104, true);
-                var btn = MakeJuicyBtn(btnImg, () => OnMilestoneClicked(idx));
-                var cap = spBtnClaim == null
-                    ? MakeLabel(btnImg.rectTransform, "领\n取", 0, 0, 64, 104, 22, Color.white, TextAlignmentOptions.Center, true)
-                    : null;
-
-                // Official "已获得" seal (shown when claimed)
-                var stampImg = PlaceArt(coreLayer, $"StampClaimed_{idx}", spStampClaimed, btnX - 42, btnY - 34, 102, 68, true);
-                stampImg.gameObject.SetActive(false);
-
-                milestoneSlots.Add(new MilestoneSlotWidgets
+                var goImage = Art(rt, "Go", go, 678, 18, 115, 115);
+                var claimImage = Art(rt, "Claim", claim, 678, 18, 115, 115);
+                Clickable(goImage, () => Navigate(def.GoAction));
+                Clickable(claimImage, () => ClaimTask(def.Id));
+                rows.Add(new TaskRow
                 {
-                    Index = idx,
-                    ReqLabel = reqLbl,
-                    AmountLabel = amtLbl,
-                    ActionImg = btnImg,
-                    ActionBtn = btn,
-                    ActionCaption = cap,
-                    StampImg = stampImg,
-                    IconImg = iconImg
+                    Def = def, Card = bg, Progress = count,
+                    Go = goImage.gameObject, Claim = claimImage.gameObject,
+                    Done = Art(rt, "Done", done, 670, 19, 130, 111, true).gameObject
                 });
             }
+
+            up = ScrollButton("up", 527, 1);
+            down = ScrollButton("down", 658, -1);
+            scroll.onValueChanged.AddListener(_ => UpdateArrows());
+            Label(coreLayer, "已领", 1011, 584, 105, 32, 23, Blue);
+            claimedCount = Label(coreLayer, "", 1011, 615, 105, 34, 26, Blue);
         }
 
-        void BuildOpenBoxModal()
+        Button ScrollButton(string name, float y, int direction)
+        {
+            var sp = cache.LoadExternalSprite($"paperdoll/ui/collections/{name}.png");
+            var arrow = Art(coreLayer, name, sp, 1019, y, 88, 56, true);
+            var button = Clickable(arrow, () =>
+            {
+                float range = scroll.content.rect.height - ViewHeight;
+                if (range <= 0) return;
+                scroll.StopMovement();
+                scroll.verticalNormalizedPosition = Mathf.Clamp01(scroll.verticalNormalizedPosition + direction * RowStep / range);
+                UpdateArrows();
+            }, false);
+            var colors = button.colors;
+            colors.disabledColor = new Color(0.45f, 0.6f, 0.7f, 0.45f);
+            button.colors = colors;
+            return button;
+        }
+
+        void UpdateArrows()
+        {
+            float offset = scroll.content.anchoredPosition.y;
+            up.interactable = offset > 0.5f;
+            down.interactable = offset < scroll.content.rect.height - ViewHeight - 0.5f;
+        }
+
+        void BuildRewards()
+        {
+            progressFill = Art(coreLayer, "DailyFill", Load("classic/active_fill"),
+                1283.4f, DailyCenters[^1], 14, TrackBottom - DailyCenters[^1]);
+            progressFill.type = Image.Type.Filled;
+            progressFill.fillMethod = Image.FillMethod.Vertical;
+            progressFill.fillOrigin = (int)Image.OriginVertical.Bottom;
+
+            var node = Load("classic/node");
+            var ready = Load("classic/claim_ready");
+            var locked = Load("classic/claim_locked");
+            var seal = Load("stamp_claimed");
+            foreach (var milestone in DailyDiamondTaskService.DailyMilestones)
+                rewards.Add(new RewardSlot { Index = milestone.Index, Required = milestone.RequiredPoints, Amount = milestone.DiamondReward });
+            rewards.Add(new RewardSlot
+            {
+                Weekly = true, Required = DailyDiamondTaskService.WeeklyChestRequiredPoints,
+                Amount = DailyDiamondTaskService.WeeklyChestDiamondReward
+            });
+
+            foreach (var slot in rewards)
+            {
+                float y = slot.Weekly ? 320 : DailyCenters[slot.Index];
+                if (slot.Weekly)
+                {
+                    Art(coreLayer, "WeeklyChest", Load("weekly_chest"), 1207, 256, 132, 117, true);
+                    Label(coreLayer, "每周宝箱", 1164, 358, 217, 36, 26, Color.white, Blue);
+                }
+                else
+                {
+                    Art(coreLayer, "Node", node, 1248, y - 42, 85, 85);
+                    Number(coreLayer, orange, 1247, y - 17, 86, 34, slot.Required);
+                }
+                Art(coreLayer, "Diamond", diamond, 1367, y - 56, 97, 97);
+                Label(coreLayer, $"×{slot.Amount}", 1450, y - 26, 94, 55, slot.Weekly ? 32 : 35, Yellow);
+                var grey = Art(coreLayer, "Locked", locked, 1574, y - 52, 63, 105);
+                var glow = Art(coreLayer, "Ready", ready, 1564, y - 62, 83, 125);
+                Clickable(grey, () => ShowChest(slot), false);
+                Clickable(glow, () => ShowChest(slot));
+                slot.Locked = grey.gameObject;
+                slot.Ready = glow.gameObject;
+                slot.Stamp = Art(coreLayer, "Claimed", seal, 1549, y - 60, 104, 119, true).gameObject;
+            }
+            Label(coreLayer, "本周活跃值", 1310, 899, 156, 46, 25, Blue);
+            weekDigits = Number(coreLayer, orange, 1475, 905, 80, 33, 0);
+            Label(coreLayer, "/", 1557, 898, 22, 46, 29, Blue);
+            Number(coreLayer, orange, 1580, 905, 80, 33, DailyDiamondTaskService.WeeklyChestRequiredPoints);
+            todayDigits = Number(coreLayer, aqua, 1480, 974, 110, 43, 0);
+            Number(coreLayer, aqua, 1611, 974, 102, 43, DailyDiamondTaskService.MaxDailyActiveCap);
+        }
+
+        void BuildOpenBox(Sprite close)
         {
             openBoxModal = Node(coreLayer, "OpenBoxModal", 0, 0, 1920, 1120);
-            var dim = openBoxModal.gameObject.AddComponent<Image>();
-            dim.color = new Color(0.02f, 0.05f, 0.12f, 0.68f);
-            dim.raycastTarget = true;
-
-            var rBg = ReadRect("openboxBg", 384, 314, 1152, 526);
-            PlaceArt(openBoxModal, "OpenBoxBg", spOpenBoxBg, rBg[0], rBg[1], rBg[2], rBg[3]);
-
-            openBoxBodyText = MakeLabel(openBoxModal, "恭喜达成活跃度目标！打开宝箱领取钻石奖励！",
-                rBg[0] + 140, rBg[1] + 296, rBg[2] - 280, 76, 28, new Color(1f, 0.96f, 0.72f), TextAlignmentOptions.Center, true);
-
-            var rBtn = ReadRect("btnOpenbox", 878, 694, 181, 96);
-            var openImg = PlaceArt(openBoxModal, "BtnConfirmOpenBox", spBtnOpenBox, rBtn[0], rBtn[1], rBtn[2], rBtn[3]);
-            MakeJuicyBtn(openImg, ConfirmPendingChest);
-            if (spBtnOpenBox == null)
-                MakeLabel(openImg.rectTransform, "打 开", 0, 0, rBtn[2], rBtn[3], 30, Color.white, TextAlignmentOptions.Center, true);
-
-            var cl = PlaceArt(openBoxModal, "BtnCloseOpenBox", spBtnClose, rBg[0] + rBg[2] - 110, rBg[1] + 44, 62, 62);
-            MakeJuicyBtn(cl, () => openBoxModal.gameObject.SetActive(false));
-            openBoxModal.gameObject.SetActive(false);
+            openBoxModal.gameObject.AddComponent<Image>().color = new Color(0.02f, 0.05f, 0.12f, 0.68f);
+            Art(openBoxModal, "OpenBoxBg", Load("openbox_bg"), 384, 314, 1152, 526);
+            openBoxBodyText = Label(openBoxModal, "", 660, 660, 600, 35, 25, Color.white, Blue);
+            Clickable(Art(openBoxModal, "Confirm", Load("btn_openbox"), 878, 694, 181, 96), ConfirmChest);
+            Clickable(Art(openBoxModal, "Cancel", close, 1284, 330, 62, 62), HideChest);
+            HideChest();
         }
 
         public void Open()
         {
-            if (root == null) return;
-            if (Save != null)
-            {
-                DailyDiamondTaskService.EnsureCurrentPeriod(Save);
-                flow.SaveActive();
-            }
-            if (openBoxModal != null) openBoxModal.gameObject.SetActive(false);
+            if (root == null || Save == null) return;
+            HideChest();
+            toastText.gameObject.SetActive(false);
             root.SetAsLastSibling();
             root.gameObject.SetActive(true);
             Refresh();
+            flow.SaveActive();
+            ScrollToTop();
+        }
+
+        void ScrollToTop()
+        {
+            scroll.StopMovement();
+            scroll.content.anchoredPosition = Vector2.zero;
+            UpdateArrows();
         }
 
         public void Close()
         {
             if (!IsOpen) return;
-            if (openBoxModal != null) openBoxModal.gameObject.SetActive(false);
+            HideChest();
             root.gameObject.SetActive(false);
             OnClosed?.Invoke();
+        }
+
+        bool RefreshIfDayChanged()
+        {
+            if (DateTime.Today == displayedDay) return false;
+            HideChest();
+            toastText.gameObject.SetActive(false);
+            Refresh();
+            flow.SaveActive();
+            ScrollToTop();
+            onChanged?.Invoke();
+            return true;
+        }
+
+        void Update()
+        {
+            if (!IsOpen || Save == null || RefreshIfDayChanged()) return;
+            if (toastTimer > 0 && (toastTimer -= Time.unscaledDeltaTime) <= 0)
+                toastText.gameObject.SetActive(false);
+        }
+
+        void Navigate(string action)
+        {
+            if (string.IsNullOrEmpty(action)) return;
+            Close();
+            onNavigateAction?.Invoke(action);
         }
 
         public bool TryHandleEscape()
         {
             if (!IsOpen) return false;
-            if (openBoxModal != null && openBoxModal.gameObject.activeSelf)
-            {
-                openBoxModal.gameObject.SetActive(false);
-                return true;
-            }
-            Close();
+            if (openBoxModal.gameObject.activeSelf) HideChest();
+            else Close();
             return true;
         }
 
         public void RefreshIfOpen()
         {
-            if (IsOpen) Refresh();
+            if (IsOpen && !RefreshIfDayChanged()) Refresh();
         }
 
         public void Refresh()
         {
             if (root == null || Save == null) return;
+            var now = DateTime.Now;
+            displayedDay = now.Date;
+            var data = DailyDiamondTaskService.EnsureCurrentPeriod(Save, now);
+            SetDigits(todayDigits, aqua, data.DailyActivePoints);
+            SetDigits(weekDigits, orange, data.WeeklyActivePoints);
+            progressFill.fillAmount = FillAt(data.DailyActivePoints);
+            foreach (var slot in rewards)
+            {
+                bool claimed = slot.Claimed(data);
+                bool ready = slot.Points(data) >= slot.Required;
+                slot.Stamp.SetActive(claimed);
+                slot.Ready.SetActive(!claimed && ready);
+                slot.Locked.SetActive(!claimed && !ready);
+            }
+
+            // Keep the same six rows and listeners. Stable order within each state.
+            int claimedTasks = 0, position = 0;
+            for (int rank = 0; rank < 3; rank++)
+            {
+                foreach (var row in rows)
+                {
+                    var def = row.Def;
+                    bool claimed = DailyDiamondTaskService.IsTaskClaimed(data, def.Id);
+                    bool complete = DailyDiamondTaskService.IsTaskCompleted(data, def);
+                    if (rank != (claimed ? 2 : complete ? 0 : 1)) continue;
+                    if (claimed) claimedTasks++;
+                    row.Card.rectTransform.anchoredPosition = new Vector2(0, 1 - position++ * RowStep);
+                    row.Card.sprite = complete && !claimed ? goldCard : card;
+                    row.Go.SetActive(!complete && !claimed);
+                    row.Claim.SetActive(complete && !claimed);
+                    row.Done.SetActive(claimed);
+                    row.Progress.text = $"({DailyDiamondTaskService.GetProgress(data, def.Id)}/{def.TargetCount})";
+                }
+            }
+            claimedCount.text = $"{claimedTasks} / {rows.Count}";
+            UpdateArrows();
+        }
+
+        // The first segment is shorter than the others. Interpolate between actual node centers.
+        static float FillAt(int points)
+        {
+            int previous = 0;
+            float start = TrackBottom;
+            foreach (var milestone in DailyDiamondTaskService.DailyMilestones)
+            {
+                float end = DailyCenters[milestone.Index];
+                if (points <= milestone.RequiredPoints)
+                {
+                    float t = Mathf.InverseLerp(previous, milestone.RequiredPoints, points);
+                    return (TrackBottom - Mathf.Lerp(start, end, t)) / (TrackBottom - DailyCenters[^1]);
+                }
+                previous = milestone.RequiredPoints;
+                start = end;
+            }
+            return 1f;
+        }
+
+        void ClaimTask(string id)
+        {
+            if (Save != null && !RefreshIfDayChanged()) FinishClaim(DailyDiamondTaskService.ClaimTask(Save, id));
+        }
+
+        void ShowChest(RewardSlot slot)
+        {
+            if (Save == null || RefreshIfDayChanged()) return;
             var data = DailyDiamondTaskService.EnsureCurrentPeriod(Save);
-
-            if (diamondHeaderText != null)
-                diamondHeaderText.text = $"当前钻石：{Save.GetCurrency(CurrencyIds.Diamond):N0}";
-            if (dailySummaryText != null)
-                dailySummaryText.text = $"今日活跃度：{data.DailyActivePoints} / {DailyDiamondTaskService.MaxDailyActiveCap}";
-            if (weeklySummaryText != null)
-                weeklySummaryText.text = $"本周累计：{data.WeeklyActivePoints} / {DailyDiamondTaskService.WeeklyChestRequiredPoints}（周一重置）";
-
-            // Update vertical fill bar
-            if (progressFillRt != null)
+            if (slot.Claimed(data)) return;
+            int missing = slot.Required - slot.Points(data);
+            string period = slot.Weekly ? "本周" : "今日";
+            if (missing > 0)
             {
-                float ratio = Mathf.Clamp01(data.DailyActivePoints / (float)DailyDiamondTaskService.MaxDailyActiveCap);
-                float trackH = ReadRect("activeTrack", 1290, 412, 22, 412)[3] - 6f;
-                progressFillRt.sizeDelta = new Vector2(-6f, Mathf.Max(0f, trackH * ratio));
-            }
-
-            // Update 5 milestone slots
-            foreach (var slot in milestoneSlots)
-            {
-                bool claimed = slot.Index == 4
-                    ? data.ClaimedWeeklyChest
-                    : data.ClaimedDailyMilestones.Contains(slot.Index);
-                bool ready = slot.Index == 4
-                    ? (!claimed && data.WeeklyActivePoints >= DailyDiamondTaskService.WeeklyChestRequiredPoints)
-                    : (!claimed && data.DailyActivePoints >= DailyDiamondTaskService.DailyMilestones[slot.Index].RequiredPoints);
-
-                slot.StampImg.gameObject.SetActive(claimed);
-                slot.ActionBtn.gameObject.SetActive(!claimed);
-                if (!claimed)
-                {
-                    slot.ActionImg.color = ready ? Color.white : new Color(0.55f, 0.62f, 0.72f, 0.78f);
-                }
-            }
-
-            RebuildTaskRows(data);
-        }
-
-        void RebuildTaskRows(DailyDiamondTaskSaveData data)
-        {
-            for (int i = 0; i < taskRowObjects.Count; i++)
-                if (taskRowObjects[i] != null) Destroy(taskRowObjects[i]);
-            taskRowObjects.Clear();
-
-            // Order: Claimable first -> Incomplete -> Claimed last!
-            var ordered = new List<DailyTaskDef>(DailyDiamondTaskService.Tasks);
-            ordered.Sort((a, b) =>
-            {
-                int Rank(DailyTaskDef d)
-                {
-                    if (DailyDiamondTaskService.IsTaskClaimed(data, d.Id)) return 2;
-                    return DailyDiamondTaskService.IsTaskCompleted(data, d) ? 0 : 1;
-                }
-                int r = Rank(a).CompareTo(Rank(b));
-                return r != 0 ? r : Array.IndexOf(DailyDiamondTaskService.Tasks, a).CompareTo(Array.IndexOf(DailyDiamondTaskService.Tasks, b));
-            });
-
-            const float rowH = 128f;
-            const float gap = 12f;
-            float y = 8f;
-            for (int i = 0; i < ordered.Count; i++)
-            {
-                var def = ordered[i];
-                int prog = DailyDiamondTaskService.GetProgress(data, def.Id);
-                bool completed = prog >= def.TargetCount;
-                bool claimed = DailyDiamondTaskService.IsTaskClaimed(data, def.Id);
-
-                var rowRt = Node(listContent, $"TaskRow_{def.Id}", 14, y, 988, rowH);
-                taskRowObjects.Add(rowRt.gameObject);
-
-                var bg = rowRt.gameObject.AddComponent<Image>();
-                if (spTaskCardBg != null)
-                {
-                    bg.sprite = spTaskCardBg;
-                    bg.type = Image.Type.Simple;
-                    bg.color = claimed ? new Color(0.76f, 0.82f, 0.90f, 0.82f) : Color.white;
-                }
-                else
-                {
-                    bg.color = claimed ? new Color(0.14f, 0.24f, 0.38f, 0.85f) : new Color(0.12f, 0.36f, 0.64f, 0.95f);
-                }
-
-                // Left diamond/emblem badge
-                var badge = MakeCardBg(rowRt, "IconBadge", 28, 22, 84, 84,
-                    completed ? new Color(0.10f, 0.52f, 0.44f, 0.92f) : new Color(0.08f, 0.24f, 0.48f, 0.92f));
-                if (spDiamondIcon != null)
-                    PlaceArt(badge, "Gem", spDiamondIcon, 12, 12, 60, 60, true);
-
-                // Title + Description
-                MakeLabel(rowRt, def.Title, 134, 16, 440, 42, 27, new Color(0.08f, 0.19f, 0.36f), TextAlignmentOptions.MidlineLeft, true);
-                MakeLabel(rowRt, def.Description, 134, 62, 480, 44, 20, new Color(0.16f, 0.30f, 0.48f), TextAlignmentOptions.MidlineLeft, false);
-
-                // Progress & Reward pills
-                string rewardTxt = def.DirectDiamonds > 0
-                    ? $"+{def.ActivePoints} 活跃  |  💎+{def.DirectDiamonds}"
-                    : $"+{def.ActivePoints} 活跃";
-                var rewPill = MakeCardBg(rowRt, "RewardPill", 572, 18, 232, 42, new Color(0.07f, 0.22f, 0.42f, 0.90f));
-                MakeLabel(rewPill, rewardTxt, 6, 0, 220, 42, 19, new Color(1f, 0.94f, 0.52f), TextAlignmentOptions.Center, true);
-
-                var progPill = MakeCardBg(rowRt, "ProgPill", 572, 68, 232, 40,
-                    completed ? new Color(0.10f, 0.54f, 0.32f, 0.92f) : new Color(0.16f, 0.28f, 0.44f, 0.85f));
-                MakeLabel(progPill, completed ? $"已达成 ({prog}/{def.TargetCount})" : $"进度 {prog}/{def.TargetCount}",
-                    0, 0, 232, 40, 20, Color.white, TextAlignmentOptions.Center, true);
-
-                // Right action slot: Claimed Stamp / Claim Button / Go Button
-                if (claimed)
-                {
-                    if (spTaskDone != null)
-                        PlaceArt(rowRt, "DoneStamp", spTaskDone, 834, 14, 124, 100, true);
-                    else
-                        MakeLabel(rowRt, "已领取", 826, 26, 138, 76, 24, new Color(0.35f, 0.65f, 0.45f), TextAlignmentOptions.Center, true);
-                }
-                else if (completed)
-                {
-                    var claimCard = MakeCardBg(rowRt, "BtnClaimTask", 826, 28, 138, 72, new Color(0.98f, 0.58f, 0.12f, 1f));
-                    MakeLabel(claimCard, "领取奖励", 0, 0, 138, 72, 24, Color.white, TextAlignmentOptions.Center, true);
-                    string tid = def.Id;
-                    MakeJuicyBtn(claimCard.GetComponent<Image>(), () => OnClaimTaskClicked(tid));
-                }
-                else
-                {
-                    string act = def.GoAction;
-                    if (spTaskGo != null)
-                    {
-                        var goImg = PlaceArt(rowRt, "BtnGoTask", spTaskGo, 838, 12, 114, 104, true);
-                        MakeJuicyBtn(goImg, () => { Close(); onNavigateAction?.Invoke(act); });
-                    }
-                    else
-                    {
-                        var goCard = MakeCardBg(rowRt, "BtnGoTask", 826, 28, 138, 72, new Color(0.16f, 0.54f, 0.94f, 1f));
-                        MakeLabel(goCard, "前 往", 0, 0, 138, 72, 25, Color.white, TextAlignmentOptions.Center, true);
-                        MakeJuicyBtn(goCard.GetComponent<Image>(), () => { Close(); onNavigateAction?.Invoke(act); });
-                    }
-                }
-
-                y += rowH + gap;
-            }
-            listContent.sizeDelta = new Vector2(listContent.sizeDelta.x, Mathf.Max(712f, y + 12f));
-        }
-
-        void OnClaimTaskClicked(string taskId)
-        {
-            if (Save == null) return;
-            var res = DailyDiamondTaskService.ClaimTask(Save, taskId);
-            if (!res.Success)
-            {
-                ShowToast(res.Message);
+                ShowToast($"{period}还差 {missing} 点活跃值可领钻石 ×{slot.Amount}");
                 return;
             }
-            flow.SaveActive();
-            ShowToast(res.Message);
-            Refresh();
-            onChanged?.Invoke();
-        }
-
-        void OnMilestoneClicked(int idx)
-        {
-            if (Save == null) return;
-            var data = DailyDiamondTaskService.EnsureCurrentPeriod(Save);
-            if (idx == 4)
-            {
-                if (data.ClaimedWeeklyChest) { ShowToast("本周钻石大宝箱已领取。"); return; }
-                if (data.WeeklyActivePoints < DailyDiamondTaskService.WeeklyChestRequiredPoints)
-                {
-                    ShowToast($"本周累计活跃度还差 {DailyDiamondTaskService.WeeklyChestRequiredPoints - data.WeeklyActivePoints} 点即可开启 200 钻石大宝箱！");
-                    return;
-                }
-                pendingChestMilestone = 4;
-                openBoxBodyText.text = $"本周活跃度已达 {DailyDiamondTaskService.WeeklyChestRequiredPoints}！\n点击开启即可领取 钻石 ×{DailyDiamondTaskService.WeeklyChestDiamondReward}";
-                openBoxModal.SetAsLastSibling();
-                openBoxModal.gameObject.SetActive(true);
-                return;
-            }
-
-            var def = DailyDiamondTaskService.DailyMilestones[idx];
-            if (data.ClaimedDailyMilestones.Contains(idx)) { ShowToast("今日该宝箱已领取。"); return; }
-            if (data.DailyActivePoints < def.RequiredPoints)
-            {
-                ShowToast($"今日活跃度还差 {def.RequiredPoints - data.DailyActivePoints} 点即可领取 钻石 ×{def.DiamondReward}！");
-                return;
-            }
-            pendingChestMilestone = idx;
-            openBoxBodyText.text = $"今日活跃度已达 {def.RequiredPoints} 点！\n点击开启即可领取 钻石 ×{def.DiamondReward}";
+            pendingChest = slot;
+            openBoxBodyText.text = $"{period}活跃值达到 {slot.Required} 点，领取钻石 ×{slot.Amount}";
             openBoxModal.SetAsLastSibling();
             openBoxModal.gameObject.SetActive(true);
         }
 
-        void ConfirmPendingChest()
+        void HideChest()
         {
-            if (Save == null || pendingChestMilestone < 0) return;
-            DailyTaskClaimResult res = pendingChestMilestone == 4
-                ? DailyDiamondTaskService.ClaimWeeklyChest(Save)
-                : DailyDiamondTaskService.ClaimDailyMilestone(Save, pendingChestMilestone);
-            pendingChestMilestone = -2;
+            pendingChest = null;
             openBoxModal.gameObject.SetActive(false);
-            if (res.Success)
-            {
-                flow.SaveActive();
-                onChanged?.Invoke();
-            }
-            ShowToast(res.Message);
+        }
+
+        void ConfirmChest()
+        {
+            if (Save == null || RefreshIfDayChanged() || pendingChest == null) return;
+            var slot = pendingChest;
+            HideChest();
+            FinishClaim(slot.Weekly
+                ? DailyDiamondTaskService.ClaimWeeklyChest(Save)
+                : DailyDiamondTaskService.ClaimDailyMilestone(Save, slot.Index));
+        }
+
+        void FinishClaim(DailyTaskClaimResult result)
+        {
+            if (result.Success) flow.SaveActive();
             Refresh();
+            string message = result.Message;
+            if (result.Success)
+            {
+                message = result.ActivePointsGranted > 0 ? $"活跃值 +{result.ActivePointsGranted}" : "";
+                if (result.DiamondsGranted > 0) message += $"  钻石 +{result.DiamondsGranted}";
+            }
+            ShowToast(message.Trim());
+            onChanged?.Invoke();
         }
 
-        void ShowToast(string msg)
+        void ShowToast(string message)
         {
-            if (toastText == null || string.IsNullOrEmpty(msg)) return;
-            toastText.text = msg;
-            toastText.transform.parent.SetAsLastSibling();
-            toastText.transform.parent.gameObject.SetActive(true);
-            toastTimer = 3.2f;
+            toastText.text = message;
+            toastText.gameObject.SetActive(true);
+            toastTimer = 2.5f;
         }
 
-        void LoadAssets()
+        // Each counter is at most three digits (six tasks yield 130/day, 910/week).
+        static Image[] Number(Transform parent, Sprite[] font, float x, float y, float w, float h, int value)
         {
-            string layoutPath = Path.Combine(GameFlowManager.ResolveExternalBasePackDir(), "ui", "diamond_task", "layout.json");
-            if (File.Exists(layoutPath))
-                layout = JObject.Parse(File.ReadAllText(layoutPath));
-
-            spPanelBg = cache.LoadExternalSprite(AssetPrefix + "panel_bg.png");
-            spBtnClose = cache.LoadExternalSprite(AssetPrefix + "btn_close.png");
-            spBtnClaim = cache.LoadExternalSprite(AssetPrefix + "btn_claim.png");
-            spStampClaimed = cache.LoadExternalSprite(AssetPrefix + "stamp_claimed.png");
-            spMilestoneNode = cache.LoadExternalSprite(AssetPrefix + "milestone_node.png");
-            spDiamondIcon = cache.LoadExternalSprite(AssetPrefix + "diamond_icon.png");
-            spWeeklyChest = cache.LoadExternalSprite(AssetPrefix + "weekly_chest.png");
-            spTaskCardBg = cache.LoadExternalSprite(AssetPrefix + "task_card_bg.png");
-            spTaskGo = cache.LoadExternalSprite(AssetPrefix + "task_state_1.png");
-            spTaskDone = cache.LoadExternalSprite(AssetPrefix + "task_state_2.png");
-            spOpenBoxBg = cache.LoadExternalSprite(AssetPrefix + "openbox_bg.png");
-            spBtnOpenBox = cache.LoadExternalSprite(AssetPrefix + "btn_openbox.png");
+            var holder = Node(parent, "Number", x, y, w, h);
+            var digits = new Image[3];
+            for (int i = 0; i < digits.Length; i++)
+                digits[i] = Art(holder, "Digit", font[0], 0, 0, h * .78f, h, true);
+            SetDigits(digits, font, value);
+            return digits;
         }
 
-        float[] ReadRect(string key, float x, float y, float w, float h)
+        static void SetDigits(Image[] digits, Sprite[] font, int value)
         {
-            if (layout?[key] is JArray arr && arr.Count >= 4)
-                return new[] { (float)arr[0], (float)arr[1], (float)arr[2], (float)arr[3] };
-            return new[] { x, y, w, h };
+            string text = Mathf.Clamp(value, 0, 999).ToString();
+            float width = ((RectTransform)digits[0].transform.parent).rect.width;
+            float step = digits[0].rectTransform.sizeDelta.x;
+            float start = (width - step * text.Length) * .5f;
+            for (int i = 0; i < digits.Length; i++)
+            {
+                digits[i].gameObject.SetActive(i < text.Length);
+                if (i >= text.Length) continue;
+                digits[i].sprite = font[text[i] - '0'];
+                digits[i].rectTransform.anchoredPosition = new Vector2(start + step * i, 0);
+            }
         }
 
-        static Image PlaceArt(Transform parent, string name, Sprite sprite, float x, float y, float w, float h, bool preserveAspect = false)
+        Sprite Load(string name) => cache.LoadExternalSprite(AssetPrefix + name + ".png");
+
+        static Image Art(Transform parent, string name, Sprite sprite, float x, float y, float w, float h, bool fit = false)
         {
-            var rt = Node(parent, name, x, y, w, h);
-            var img = rt.gameObject.AddComponent<Image>();
-            img.sprite = sprite;
-            img.preserveAspect = preserveAspect;
-            img.color = sprite != null ? Color.white : new Color(0.14f, 0.28f, 0.48f, 0.9f);
-            return img;
+            var image = Node(parent, name, x, y, w, h).gameObject.AddComponent<Image>();
+            image.sprite = sprite;
+            image.preserveAspect = fit;
+            image.raycastTarget = false;
+            image.enabled = sprite != null;
+            return image;
         }
 
-        static RectTransform MakeCardBg(Transform parent, string name, float x, float y, float w, float h, Color color)
+        TMP_Text Label(Transform parent, string text, float x, float y, float w, float h,
+            float size, Color color, Color? outline = null)
         {
-            var rt = Node(parent, name, x, y, w, h);
-            var img = rt.gameObject.AddComponent<Image>();
-            img.color = color;
-            return rt;
+            var label = Node(parent, "Text", x, y, w, h).gameObject.AddComponent<TextMeshProUGUI>();
+            label.font = cnFont;
+            RuntimeChineseFont.ApplyCrispStyle(label, withOutline: outline.HasValue,
+                outlineColor: outline, withShadow: outline.HasValue);
+            label.text = text;
+            label.color = color;
+            label.alignment = TextAlignmentOptions.Center;
+            label.fontSize = size;
+            label.enableWordWrapping = false;
+            label.enableAutoSizing = true;
+            label.fontSizeMax = size;
+            label.fontSizeMin = size * .7f;
+            label.raycastTarget = false;
+            return label;
         }
 
-        TMP_Text MakeLabel(Transform parent, string text, float x, float y, float w, float h, float size,
-            Color color, TextAlignmentOptions align, bool bold)
+        static Button Clickable(Image target, Action action, bool animate = true)
         {
-            var rt = Node(parent, "Text", x, y, w, h);
-            var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
-            t.font = cnFont;
-            t.text = text;
-            t.fontSize = size;
-            t.color = color;
-            t.alignment = align;
-            t.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
-            t.raycastTarget = false;
-            return t;
-        }
-
-        static Button MakeJuicyBtn(Image target, Action onClick)
-        {
-            var btn = target.gameObject.AddComponent<Button>();
-            btn.targetGraphic = target;
-            btn.navigation = new Navigation { mode = Navigation.Mode.None };
-            btn.onClick.AddListener(() => onClick?.Invoke());
-            OfficialUiHoverManager.AttachJuicyButton(btn, 1.07f, 0.96f, 2f, null,
-                centerPivot: true, brightOnHover: true, preserveAspect: target.preserveAspect);
-            return btn;
+            target.raycastTarget = true;
+            var button = target.gameObject.AddComponent<Button>();
+            button.targetGraphic = target;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            button.onClick.AddListener(() => action());
+            if (animate)
+                OfficialUiHoverManager.AttachJuicyButton(button, 1.07f, 0.96f, 2f, null,
+                    centerPivot: true, brightOnHover: true, preserveAspect: target.preserveAspect);
+            return button;
         }
     }
 }
