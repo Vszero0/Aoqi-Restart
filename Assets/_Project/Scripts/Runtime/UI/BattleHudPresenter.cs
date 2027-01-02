@@ -94,7 +94,7 @@ namespace Aoqi.Runtime
         {
             paused = playback?.Paused ?? false;
             audible = audio.Audible;
-            view.Controls(paused, showcase ? 1 : Rate, audible);
+            view.Controls(paused, Rate, audible, showcase);
         }
 
         internal void Tick(float delta)

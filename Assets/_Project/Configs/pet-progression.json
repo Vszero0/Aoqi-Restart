@@ -707,7 +707,7 @@
       "toUnitId": 1005,
       "requiredLevel": 1,
       "method": "challenge",
-      "requirementLabel": "炽炎圣殿【龙炎进化】通过战神四炼挑战"
+      "requirementLabel": "炎之领域【龙炎进化】通过战神四炼挑战"
     },
     {
       "fromUnitId": 495,
@@ -1617,6 +1617,11 @@
       "referenceLevel": 100
     },
     "339": {
+      "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "170": {
       "expType": 1,
       "basicExp": 20,
       "referenceLevel": 100

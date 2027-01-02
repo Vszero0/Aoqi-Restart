@@ -710,9 +710,11 @@ namespace Aoqi.Tests.EditMode
         public void LongYan_XiaoYanCardFlipAndFourTrialsEvolution()
         {
             var maps = JObject.Parse(Config("world-maps"))["maps"].ToDictionary(m => (string)m["id"]);
-            Assert.IsTrue((bool)maps["firespace"]["unlocked"]);
-            Assert.IsTrue(maps["wuwangsquare"]["portals"].Any(p => (string)p["targetMapId"] == "firespace"));
-            Assert.IsTrue(maps["firespace"]["portals"].Any(p => (string)p["targetMapId"] == "wuwangsquare"));
+            Assert.IsTrue((bool)maps["yanspace"]["unlocked"]);
+            CollectionAssert.AreEquivalent(
+                new[] { "aoqi_square", "axiutower", "templeoflife", "dishitianjinhua", "yanspace", "annealplatform" },
+                maps["wuwangsquare"]["portals"].Select(p => (string)p["targetMapId"]));
+            Assert.IsTrue(maps["yanspace"]["portals"].Any(p => (string)p["targetMapId"] == "wuwangsquare"));
 
             var gxyLayout = JObject.Parse(Config("getxiaoyan-1to1-layout"));
             Assert.AreEqual("ui/challenges/getxiaoyan/", (string)gxyLayout["assetPrefix"]);
@@ -774,6 +776,210 @@ namespace Aoqi.Tests.EditMode
             Assert.True(ChallengeCoreService.AreAllXiaoYanTrialsCleared(rt));
         }
 
+        [TestCase(365, 1013, "undergroundtemple", "wuyuetian")]
+        [TestCase(252, 254, "windbellcrossing", "miqilin")]
+        public void PartnerGuide_UsesTheSameSceneAndPanelForBothForms(int first, int last, string scene, string activity)
+        {
+            int index = ChallengeCoreService.XiaoNuoPartnerIndex(first);
+            Assert.AreEqual(index, ChallengeCoreService.XiaoNuoPartnerIndex(last));
+            Assert.AreEqual(scene, ChallengeCoreService.XiaoNuoPartnerMap(index));
+            var maps = WorldConfigReader.ParseMapCatalog(Config("world-maps"));
+            Assert.IsTrue(maps.FindById(scene).Unlocked);
+            var entry = CollectionService.ParseCatalog(Config("pet-collection-catalog")).Entries.Single(e => e.UnitId == first);
+            Assert.AreEqual(activity, entry.TargetId);
+            var layout = JObject.Parse(Config(entry.TargetId + "-1to1-layout"));
+            Assert.AreEqual($"ui/challenges/{activity}/", (string)layout["assetPrefix"]);
+            foreach (var key in new[] { "clean", "start", "close", "progress" })
+                Assert.IsNotNull(layout["nodes"][key], key);
+        }
+
+        [Test]
+        public void WuYueTrial_RequiresKeyUpAndCommitsOnlyOnceOnExitOrTimeout()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "小奥奇", 0, ClassicStarterIds.XiaoBao);
+            var first = new WuYueTrial(save, 3);
+            Assert.AreEqual(3, first.Letters.Select(x => x.X).Distinct().Count());
+            Assert.NotNull(first.KeyDown(first.Letters[0].Key));
+            Assert.IsNull(first.KeyDown(first.Letters[1].Key));
+            first.SetPaused(true);
+            for (int i = 0; i < 100; i++) first.Step();
+            Assert.AreEqual(60, first.SecondsLeft);
+            Assert.IsNull(first.KeyDown(first.Letters[1].Key));
+            Assert.True(first.Finish());
+            Assert.False(first.Finish());
+            save = PlayerSaveProfile.FromJson(save.ToJson());
+
+            // Playing every wave clears 30 + 40 + 30 targets per full minute.
+            for (int round = 0; round < 2; round++)
+            {
+                var game = new WuYueTrial(save, round);
+                for (int i = 0; i < 60 * WuYueTrial.FramesPerSecond && !game.Finished; i++)
+                {
+                    foreach (var letter in game.Letters)
+                    {
+                        if (letter.FadeFrames > 0 || game.Finished) continue;
+                        Assert.AreSame(letter, game.KeyDown(letter.Key));
+                        game.KeyUp();
+                    }
+                    game.Step();
+                }
+                Assert.True(game.Finished);
+                Assert.AreEqual(round == 1, game.Won);
+                Assert.True(game.Finish());
+                Assert.AreEqual(round == 0 ? 101 : 200, ChallengeCoreService.WuYueHits(save));
+            }
+            Assert.True(new WuYueTrial(save, 7).Finished);
+            Assert.False(ChallengeCoreService.RecordXiaoNuoPowerLearned(save, 1));
+            var svc = new PetCultivationServiceV1(save, data, levels, items);
+            var pet = svc.ClaimWuYi();
+            Assert.AreEqual(365, pet.UnitId);
+            Assert.IsNull(svc.ClaimWuYi());
+            Assert.IsNull(ChallengeCoreService.WuYueFollower(save));
+            save.Paperdoll.FollowPetInstanceId = pet.InstanceId;
+            Assert.AreSame(pet, ChallengeCoreService.WuYueFollower(save));
+            Assert.IsNull(svc.CompleteWuYueTraining());
+            save.ExtData["wuyuetian_train_hits"] = "200";
+            Assert.AreEqual(20, svc.CompleteWuYueTraining().Level);
+            Assert.IsNull(svc.CompleteWuYueTraining());
+            save.ExtData["wuyuetian_train_hits"] = "200";
+            Assert.AreEqual(1013, svc.CompleteWuYueTraining().UnitId);
+            pet.StorageZone = PetStorageZone.Released;
+            Assert.IsNull(ChallengeCoreService.WuYueFollower(save));
+        }
+
+        [Test]
+        public void MiQiLinTrial_ProtectsAfterHitsAndNeverCountsFailureOrCancel()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "小奥奇", 0, ClassicStarterIds.XiaoBao);
+            var game = new MiQiLinTrial(save, 15, 480);
+            void Tick() => game.Step(470, (fruit, fork) => false, fruit => true);
+            Tick();
+            Tick();
+            Assert.AreEqual(2, game.Lives);
+            Assert.True(game.Hurt);
+            game.SetPaused(true);
+            for (int i = 0; i < 48; i++) Tick();
+            Assert.True(game.Hurt);
+            game.SetPaused(false);
+            for (int i = 0; i < 12; i++) Tick();
+            Assert.True(game.Protected);
+            Assert.False(game.Hurt);
+            for (int i = 0; i < 36; i++) Tick();
+            Assert.AreEqual(0, game.Lives);
+            Assert.False(game.Finish());
+            var cancelled = new MiQiLinTrial(save, 17, 480);
+            Assert.False(cancelled.Finish());
+            var idle = new MiQiLinTrial(save, 18, 480);
+            for (int i = 0; i < 60 * MiQiLinTrial.FramesPerSecond; i++)
+                idle.Step(470, (fruit, fork) => false, fruit => false);
+            Assert.True(idle.Finished);
+            Assert.False(idle.Finish());
+            Assert.AreEqual(0, ChallengeCoreService.MiQiLinWins(save));
+        }
+
+        [Test]
+        public void MiQiLinTrial_FourFruitGoalsAndThreeDistinctWins()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "小奥奇", 0, ClassicStarterIds.XiaoBao);
+            Assert.AreEqual((7, 7, 8, 2), ChallengeCoreService.MiQiLinTarget(29));
+            Assert.AreEqual((9, 8, 10, 3), ChallengeCoreService.MiQiLinTarget(30));
+            Assert.AreEqual((7, 11, 12, 3), ChallengeCoreService.MiQiLinTarget(55));
+            Assert.AreEqual((8, 10, 10, 4), ChallengeCoreService.MiQiLinTarget(75));
+            Assert.AreEqual((12, 12, 14, 4), ChallengeCoreService.MiQiLinTarget(90));
+            for (int round = 0; round < 4; round++)
+            {
+                var game = new MiQiLinTrial(save, round, 480);
+                // Supply perfect fork contacts independently of the missing spHitArea artwork.
+                int melonHits = 0, splits = 0;
+                for (int i = 0; i < 60 * MiQiLinTrial.FramesPerSecond && !game.Finished; i++)
+                {
+                    game.Aim(480, true);
+                    game.Step(470, (fruit, fork) =>
+                    {
+                        if (fruit.Type == MiQiLinTrial.Kind.Watermelon) melonHits++;
+                        if (fruit.Type == MiQiLinTrial.Kind.BigDurian) splits++;
+                        return true;
+                    }, fruit => false);
+                }
+                Assert.True(game.Won);
+                Assert.GreaterOrEqual(melonHits, 4 * game.Goal.watermelons);
+                Assert.GreaterOrEqual(2 * splits, game.Goal.smallDurians);
+                Assert.AreEqual(round < 3, game.Finish());
+                Assert.False(game.Finish());
+                save = PlayerSaveProfile.FromJson(save.ToJson());
+            }
+            Assert.AreEqual(3, ChallengeCoreService.MiQiLinWins(save));
+            Assert.False(ChallengeCoreService.RecordXiaoNuoPowerLearned(save, 2));
+            var svc = new PetCultivationServiceV1(save, data, levels, items);
+            Assert.AreEqual(1, save.GetItemCount(ChallengeCoreService.MiQiLinEgg));
+            Assert.AreEqual(252, svc.HatchMiQiLin().UnitId);
+            Assert.AreEqual(0, save.GetItemCount(ChallengeCoreService.MiQiLinEgg));
+            Assert.IsNull(svc.HatchMiQiLin());
+        }
+
+        [Test]
+        public void TrainerTrial_ShopPickupMagicTeamAndWolfAreSeparateSaveBoundaries()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "小奥奇", 0, ClassicStarterIds.XiaoBao);
+            Assert.AreEqual("trainingcamp", TrainerTrial.Destination(save));
+            Assert.True(TrainerTrial.Advance(save, TrainerStep.Swordmaster));
+            Assert.AreEqual("practiceroom", TrainerTrial.Destination(save));
+            save.AddItem("ball_1", 1);
+            Assert.False(TrainerTrial.Purchased(save, "ball_1"));
+            Assert.True(TrainerTrial.Advance(save, TrainerStep.Heart));
+            Assert.AreEqual("itemshop", TrainerTrial.Destination(save));
+            Assert.False(TrainerTrial.Purchased(save, "exp"));
+            Assert.False(TrainerTrial.Advance(save, TrainerStep.Shop));
+            Assert.True(TrainerTrial.Purchased(save, "ball_1"));
+            save = PlayerSaveProfile.FromJson(save.ToJson());
+            Assert.AreEqual("practiceroom", TrainerTrial.Destination(save));
+            Assert.False(TrainerTrial.WonBattle(save, TrainerTrial.CaptureBattle, true));
+            var svc = new PetCultivationServiceV1(save, data, levels, items);
+            Assert.False(TrainerTrial.Equip(save, "ball_2"));
+            Assert.True(TrainerTrial.Equip(save, "ball_1"));
+            Assert.AreEqual("ball_1", TrainerTrial.Equipped(PlayerSaveProfile.FromJson(save.ToJson())));
+            Assert.AreEqual(1, save.GetItemCount("ball_1"));
+            var ball = CollectionService.ParseCatalog(Config("pet-collection-catalog")).Balls.Single(b => b.ItemId == "ball_1");
+            var attempt = CollectionService.TryCaptureWildPet(save, TrainerTrial.Spark, new BattleCaptureSummary { Victory = true },
+                ball, 2u, deferPickup: true, wildLevel: 10);
+            Assert.True(attempt.Success);
+            Assert.IsNull(TrainerTrial.Equipped(save));
+            Assert.AreEqual(TrainerStep.Capture, TrainerTrial.Step(save));
+            Assert.True(CollectionService.PickupWildPet(save, attempt));
+            Assert.False(CollectionService.PickupWildPet(save, attempt));
+            save = PlayerSaveProfile.FromJson(save.ToJson());
+            svc = new PetCultivationServiceV1(save, data, levels, items);
+            var spark = save.FindPet(attempt.CreatedInstanceId);
+            Assert.AreEqual(170, spark.UnitId);
+            Assert.AreEqual(TrainerStep.Power, TrainerTrial.Step(save));
+            Assert.True(TrainerTrial.Advance(save, TrainerStep.Power));
+            Assert.False(TrainerTrial.HitCrystal(save, 2));
+            Assert.True(TrainerTrial.HitCrystal(save, 1));
+            Assert.True(TrainerTrial.Advance(save, TrainerStep.Wisdom));
+            var slots = save.GetFormationSlots();
+            for (int i = 0; i < slots.Length; i++) slots[i] = spark.InstanceId;
+            Assert.False(TrainerTrial.Advance(save, TrainerStep.Formation));
+            for (int i = 1; i < 4; i++) slots[i] = svc.AcquirePet(i, PetSourceV1.Gift, 10).InstanceId;
+            Assert.True(TrainerTrial.Advance(save, TrainerStep.Formation));
+            Assert.IsNull(svc.ClaimTrainerTiger());
+            Assert.False(TrainerTrial.WonBattle(save, TrainerTrial.CaptureBattle, true));
+            Assert.False(TrainerTrial.WonBattle(save, TrainerTrial.WolfBattle, false));
+            Assert.True(TrainerTrial.WonBattle(save, TrainerTrial.WolfBattle, true));
+            save = PlayerSaveProfile.FromJson(save.ToJson());
+            svc = new PetCultivationServiceV1(save, data, levels, items);
+            var pet = svc.ClaimTrainerTiger();
+            Assert.AreEqual((339, 50, "王者无敌"), (pet.UnitId, pet.Level, pet.TalentTier));
+            Assert.IsNull(svc.ClaimTrainerTiger());
+            Assert.True(TrainerTrial.Advance(save, TrainerStep.Reward));
+            Assert.AreEqual("trainingcamp", TrainerTrial.Destination(save));
+            Assert.False(ChallengeCoreService.RecordXiaoNuoPowerLearned(save, 3));
+            Assert.True(TrainerTrial.Advance(save, TrainerStep.Report));
+            Assert.False(TrainerTrial.Advance(save, TrainerStep.Report));
+            save = PlayerSaveProfile.FromJson(save.ToJson());
+            Assert.AreEqual(TrainerStep.Done, TrainerTrial.Step(save));
+            Assert.True(ChallengeCoreService.RecordXiaoNuoPowerLearned(save, 3));
+        }
+
         [Test]
         public void Nuoya_XiaoNuoPartnerComicsAndGiantBossCumulativeHpEvolution()
         {
@@ -806,7 +1012,7 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual("流光破晓", ClassicSkillBook.Describe(catalog[495], false).Name);
             Assert.AreEqual("传奇星印", ClassicSkillBook.Describe(catalog[495], true).Name);
 
-            // 1. Official xiaonuoget: blocked without partner pets; unlocks per-partner comic once owned -> Lv.10 XiaoNuo 495
+            // The first three comics require pets. The fourth checks the swordmaster's quest.
             var save = new PlayerSaveProfile { Schema = 2, Gold = 20000 };
             Assert.False(ChallengeCoreService.RecordXiaoNuoPowerLearned(save, 0));
             Assert.False(ChallengeCoreService.TryClaimXiaoNuo(save, data, levels, items, out _, out _));
@@ -815,11 +1021,14 @@ namespace Aoqi.Tests.EditMode
             svc.AcquirePet(976, PetSourceV1.Gift, 12); // 哆哆咔 (勤奋)
             svc.AcquirePet(365, PetSourceV1.Gift, 10); // 武艺 (正义)
             svc.AcquirePet(252, PetSourceV1.Gift, 6);  // 小米淇 (智慧)
-            svc.AcquirePet(337, PetSourceV1.Gift, 12); // 泰吉 (团结)
+            var taiji = svc.AcquirePet(337, PetSourceV1.Gift, 12);
+            Assert.False(ChallengeCoreService.RecordXiaoNuoPowerLearned(save, 3), "持有泰吉不能替代剑圣任务");
+            taiji.StorageZone = PetStorageZone.Released;
+            save.MainQuest.CompletedQuestIds.Add(QuestService.SideQuestKey(148));
 
             for (int i = 0; i < 4; i++)
             {
-                Assert.True(ChallengeCoreService.HasXiaoNuoPartnerPet(save, i));
+                Assert.True(ChallengeCoreService.MeetsXiaoNuoPartnerRequirement(save, i));
                 Assert.True(ChallengeCoreService.RecordXiaoNuoPowerLearned(save, i));
             }
             Assert.True(ChallengeCoreService.CanClaimXiaoNuo(save));

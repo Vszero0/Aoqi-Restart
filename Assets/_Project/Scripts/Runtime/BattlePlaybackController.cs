@@ -47,7 +47,10 @@ namespace Aoqi.Runtime
         BattleCastPlan plan;
         int strikeIndex, pulseIndex;
         readonly System.Random visualRng = new System.Random(20120427);
-        string animationKey, castKey, pendingMovie, skillName;
+        string animationKey, castKey, skillName;
+        enum Intro { None, BeforeAttack, Charge, BeforeTitle }
+        Intro intro;
+        float introTime, introDuration;
         float[] hitPulses;
         SkillTimeline timeline;
         float approachStart, jumpPause, returnStart, contact, effectStart, effectDuration;
@@ -208,7 +211,11 @@ namespace Aoqi.Runtime
             if (dash)
             {
                 var target = targets[0];
-                var contactPoint = target.Home - Vector2.right * ((actor.MeleeReach + target.MeleeReach) * actor.Facing);
+                var from = actor.Pose(super);
+                var to = target.Pose(super);
+                var contactPoint = from.Geometry != null && to.Geometry != null
+                    ? target.Home + new Vector2(to.FrontX - from.FrontX, to.Origin.y - from.Origin.y + .01f)
+                    : target.Home - Vector2.right * ((actor.MeleeReach + target.MeleeReach) * actor.Facing);
                 // A large attacker would leave the frame if it used a top-row target's feet.
                 if (actor.LargeBoss) contactPoint.y = Mathf.Min(contactPoint.y, 1.9f - actor.BodyHeightUnits);
                 travel = contactPoint - actor.Home;
@@ -221,14 +228,14 @@ namespace Aoqi.Runtime
             awaitingContact = composite = false;
             elapsed = -windup;
             skillName = info.Name;
-            pendingMovie = null;
+            intro = Intro.None;
             if (super)
             {
-                actor.ExtinguishFullAnger();
-                if (vc.SuperBlackScreen) stage.SetSuperBlackScreen(true);
-                if (vc.SuperHideOther) stage.HideOthersForSuper(actor, targets);
-                elapsed -= stage.PlaySuperCharge(actor, vc.SuperBlackScreen);
-                if (timeline == null || timeline.Hide == 0) pendingMovie = vc.SuperMovie;
+                // SkillEmbedEffectXML.cmdMap: bac precedes BeforeSequentialAttackCommand.
+                if (vc.SuperMovieTiming == "bac")
+                    StartIntro(Intro.BeforeAttack, stage.PlaySuperMovie(vc.SuperMovie, actor.Team));
+                else
+                    BeginCharge();
             }
             nextFrame = 0;
             rolls.Clear();
@@ -239,6 +246,50 @@ namespace Aoqi.Runtime
             }
             while (events[cursor].Kind == EventKind.QiChanged && ((Change)events[cursor].Payload).Reason == ChangeReason.Super)
                 Apply(events[cursor++]);
+        }
+
+        void StartIntro(Intro phase, float duration)
+        {
+            intro = phase;
+            introDuration = duration;
+            introTime = 0;
+        }
+
+        void BeginCharge()
+        {
+            var vc = actor.VisualConfig;
+            actor.ExtinguishFullAnger();
+            if (vc.SuperBlackScreen) stage.SetSuperBlackScreen(true);
+            StartIntro(Intro.Charge, stage.PlaySuperCharge(actor, vc.SuperBlackScreen));
+        }
+
+        // Split the playback step at each AS3 completion callback, including at 4x.
+        // All current ssnc movies belong to remote skills, immediately before the title.
+        bool AdvanceIntro(ref float delta)
+        {
+            while (intro != Intro.None)
+            {
+                float remaining = introDuration - introTime;
+                if (delta < remaining)
+                {
+                    introTime += delta;
+                    stage.Tick(delta);
+                    return false;
+                }
+                stage.Tick(remaining);
+                delta -= remaining;
+                var vc = actor.VisualConfig;
+                if (intro == Intro.BeforeAttack) BeginCharge();
+                else if (intro == Intro.Charge)
+                {
+                    if (vc.SuperHideOther) stage.HideOthersForSuper(actor, targets);
+                    if (vc.SuperMovieTiming == "ssnc")
+                        StartIntro(Intro.BeforeTitle, stage.PlaySuperMovie(vc.SuperMovie, actor.Team));
+                    else intro = Intro.None;
+                }
+                else intro = Intro.None;
+            }
+            return true;
         }
 
         float FrameTime(int frame)
@@ -264,14 +315,7 @@ namespace Aoqi.Runtime
                 if (delta <= 0f) return;
             }
             if (clip == null) Begin();
-            // Consume the charge up to the movie boundary before starting the approach.
-            if (!string.IsNullOrEmpty(pendingMovie) && elapsed + delta >= -windup)
-            {
-                delta += elapsed + windup;
-                Advance(-windup);
-                elapsed -= stage.PlaySuperMovie(pendingMovie, actor.Team);
-                pendingMovie = null;
-            }
+            if (!AdvanceIntro(ref delta)) return;
             var timing = clip.Timing;
             int hit = timeline == null ? timing.HitFrame ?? timing.FrameCount / 2
                 : timeline.Frame(timeline.Effect, timing.FrameCount);
@@ -283,25 +327,24 @@ namespace Aoqi.Runtime
                 if (current == 0)
                 {
                     if (super) stage.Feedback.SetCutinMuted(false);
+                    if (super && !dash) stage.ShowSkillName(actor, skillName);
                     actor.Play(animationKey, approachStart, jumpPause);
+                    stage.PlayActionLayers(timeline, clip, approachStart, jumpPause);
                 }
-                if (super && (timeline == null || timeline.Hide == 0)
-                    && current == (jumpPause > 0 ? Mathf.Max(1, timeline.Frame(timeline.Jump, timing.FrameCount)) : 0))
+                if (super && dash && current == (timeline == null ? 0 : Mathf.Max(1, timeline.Frame(timeline.Jump, timing.FrameCount))))
                     stage.ShowSkillName(actor, skillName);
-                if (timeline != null && timeline.Hide > 0 && !string.IsNullOrEmpty(actor.VisualConfig.SuperMovie))
+                if (timeline != null && timeline.Hide > 0)
                 {
-                    int hide = timeline.Frame(timeline.Hide, timing.FrameCount);
-                    int show = timeline.Frame(timeline.Show, timing.FrameCount);
-                    if (current == hide && stage.PlaySuperMovie(actor.VisualConfig.SuperMovie, actor.Team,
-                        (float)(show - hide) / timing.Fps) > 0)
+                    if (current == timeline.Frame(timeline.Hide, timing.FrameCount))
                     {
                         actor.SetCastHidden(true);
                         foreach (var target in targets) target.SetCastHidden(true);
+                        stage.Feedback.SetCutinMuted(true);
                     }
-                    if (current == show)
+                    if (current == timeline.Frame(timeline.Show, timing.FrameCount))
                     {
                         RestoreCast();
-                        if (super) stage.ShowSkillName(actor, skillName);
+                        stage.Feedback.SetCutinMuted(false);
                     }
                 }
                 if (timeline == null && hitPulses.Length == 0 && current == (timing.SfxFrame ?? hit))
@@ -334,6 +377,7 @@ namespace Aoqi.Runtime
 
         void FinishAction()
         {
+            intro = Intro.None;
             RestoreCast();
             foreach (var target in totals.Keys) target.PreviewHit(0, 0);
             totals.Clear();
@@ -390,36 +434,26 @@ namespace Aoqi.Runtime
         {
             var vc = actor.VisualConfig;
             var strike = plan.Strikes[strikeIndex];
-            bool atFeet = (super ? vc.SuperPos : vc.NormalPos) == 10;
-            if (timeline != null && skill != null && timeline.CastWidth > 0 && strike.Targets.Count > 0)
+            bool atRegistration = (super ? vc.SuperPos : vc.NormalPos) == 10;
+            var geometry = actor.Pose(super).Geometry;
+            // A composite contains the caster. Show it just once, from its first frame.
+            composite = skill != null && timeline?.Composite == true && strike.Targets.Count > 0;
+            if (composite) actor.SetCastHidden(true);
+            foreach (string id in strike.Targets)
             {
-                // These effects include the attacker. Draw one composite even for area hits.
-                float width = timeline.CastWidth;
-                var anchor = stage[strike.Targets[0]].Center;
-                var offset = timeline.ImpactOffset;
-                if (timeline.BeamStart > 0)
+                var target = stage[id];
+                if (geometry != null && skill != null)
+                    stage.SkillEffect(skill, target, geometry, super, atRegistration);
+                else
                 {
-                    // The beam ends at the right edge of the source canvas. Extend past the viewport.
-                    width = Mathf.Max(width, (stage.ViewHalfWidth + .18f - anchor.x * actor.Facing) / (.5f - offset.x));
-                }
-                var origin = anchor - new Vector2(offset.x * actor.Facing, offset.y) * width;
-                composite = true;
-                actor.SetCastHidden(true);
-                // Hold the first full-width beam through the two cropped lead-in frames.
-                stage.Effect(skill, origin, width, actor.Facing, firstFrame: Mathf.Max(0, timeline.BeamStart - 1));
-            }
-            else
-            {
-                foreach (string id in strike.Targets)
-                {
-                    var target = stage[id];
-                    // The packed effects use center pivots even for ground-registered Flash clips.
-                    float size = timeline?.EffectSize ?? (super ? 2.72f : 1.64f);
-                    var point = atFeet ? target.Feet : target.Center;
-                    if (atFeet && skill != null)
-                        point.y += (timeline?.GroundLift ?? .40f) * size * skill.SourceHeight / skill.SourceMaxSide;
+                    // Compatibility for packs without measured attack geometry.
+                    float size = super ? 2.72f : 1.64f;
+                    var point = atRegistration ? target.Feet : target.Center;
+                    if (atRegistration && skill != null)
+                        point.y += .40f * size * skill.SourceHeight / skill.SourceMaxSide;
                     stage.Effect(skill, point, size, actor.Facing);
                 }
+                if (composite) break;
             }
             effectStart = elapsed;
             effectDuration = skill?.Duration ?? (hitPulses.Length > 1 ? .55f : 0f);

@@ -107,9 +107,14 @@ Always disable Windows system proxy in Python (`session.trust_env = False; sessi
 
 ### 战斗素材复打包
 
+- 试炼 70496 与序章 9901–9906 用 [pack_battle_special.py](scripts/pack_battle_special.py) 暂存。按包内 Effect 类查技能和 `sf`，同步图集、视觉配置和动作前后景。不能剪掉透明帧或把并行图层当播片。
+- 普攻复打后跑 `measure_super_geometry.py --normal --ids <id>`，复核后加 `--write`。近身取首帧形状边界，特效取全片裁切范围。保留 Action 根层平移。Unity 导入四条边时均须换算成世界单位，左右阵营都要用原表复算。
+- 超杀复打后按项目 ID 跑 `measure_super_geometry.py --ids <id>`，复核后加 `--write`。FFDec 取 `getRectWithFilters()`，分别还原动作首姿脚点和特效整段中心相对 SWF 原点的偏移。先核对内部导出类，挑战包名可能与技能编号不同。
+
 - 分清项目 ID 与 Flash ID。新精灵按[资产管线](../../../docs/pipeline/asset-pipeline.md)先做基础包再恢复时间轴。已有基础包时直接按项目 ID 暂存时间轴。`pack_battle_timeline.py` 更新两套 Timeline、Hits 和 motionHeights，不补 shock 或播片。发布前核对多行配置、`unitId` 首字段及两种攻击的开关。不要用抽帧的基础包覆盖最终版本。
 - 只合并重复像素，保留每个 ShowFrame、注册点和空帧。FFDec 导出的空图须查原深度上的放置与移除。动作 effect 越界参照星格 100076 的倒数第二帧回退。天闪缺独立技名字时查 `EffectFullScreen200911` 内 #101 第 41 帧。
 - 判定字、格挡盾和火焰取原始位图。数字和状态矢量按 2× 采样，按逻辑尺寸显示。红边 #500 → #499 → #498 使用未裁切的 968×568 位图。保留旧高清备份，战斗内只读官方素材。
+- 战斗 HUD 重打后用 [pack_battle_controls.py](scripts/pack_battle_controls.py) `--check` 查倍速和暂停区，去掉该参数更新旧包。×4 取 `ui_res` 的 #90、#83 和 #370 第 5 帧，勿用系统字体或旧脚本重画圆框。
 - 在完整基础包上先运行 `python3 .agents/skills/aoqi-asset-pipeline/scripts/pack_battle_callouts.py --check`。差异符合本次目标时再去掉 `--check` 复打，随后复查。比较图块像素、pivot 和透明边距，排版变化会改变 rect。同步 PNG 和 JSON，刷新资产总控台。macOS 间接启动 Java 时仅在该命令前加 `JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-Dapple.awt.UIElement=true"`。
 - [演出验收基线](../../../docs/battle/visual-spec.md)记录原包证据、叠加和实战对照。战斗音效由项目作者额外加入，属于重制版体验增强，保留现有文件及映射。不能按原版缺失清理，也不随图集重建补音。
 

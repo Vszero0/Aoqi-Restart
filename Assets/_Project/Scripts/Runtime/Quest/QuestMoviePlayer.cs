@@ -16,6 +16,7 @@ namespace Aoqi.Runtime.Quest
         readonly RawImage videoImage;
         readonly VideoPlayer videoPlayer;
         readonly Button skipButton;
+        Button embeddedClose;
 
         RenderTexture videoRT;
         QuestAssetEntry[] frames = Array.Empty<QuestAssetEntry>();
@@ -70,7 +71,8 @@ namespace Aoqi.Runtime.Quest
             root.gameObject.SetActive(false);
         }
 
-        public void Play(string movieKey, string skipSpriteKey, Action finished)
+        public void Play(string movieKey, string skipSpriteKey, Action finished, string videoFile = null,
+            Rect? embeddedCloseRect = null)
         {
             activeMovieKey = movieKey ?? "";
             onFinished = finished;
@@ -80,9 +82,20 @@ namespace Aoqi.Runtime.Quest
             currentIndex = -1;
             videoPreparing = false;
 
-            UpdateSkipButton(skipSpriteKey);
+            if (skipButton != null) skipButton.gameObject.SetActive(!embeddedCloseRect.HasValue);
+            if (embeddedCloseRect is Rect bounds)
+            {
+                // The scene clip already draws its own close button.
+                if (embeddedClose == null)
+                    embeddedClose = store.PlaceHitbox(root, "MovieClose", 0, 0, 0, 0, Finish);
+                var rt = (RectTransform)embeddedClose.transform;
+                rt.anchoredPosition = new Vector2(bounds.x, -bounds.y);
+                rt.sizeDelta = bounds.size;
+            }
+            else UpdateSkipButton(skipSpriteKey);
+            if (embeddedClose != null) embeddedClose.gameObject.SetActive(embeddedCloseRect.HasValue);
 
-            string videoPath = store.MovieVideoPath(activeMovieKey);
+            string videoPath = videoFile ?? store.MovieVideoPath(activeMovieKey);
             if (!string.IsNullOrEmpty(videoPath))
             {
                 StartVideoPlayback(videoPath);

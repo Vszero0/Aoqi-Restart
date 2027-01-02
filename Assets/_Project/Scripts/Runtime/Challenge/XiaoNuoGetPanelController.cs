@@ -25,7 +25,7 @@ namespace Aoqi.Runtime.UI
         readonly Image[] powerDones = new Image[XiaoNuoPartnerCount];
         Image btnClaimImg;
 
-        Action<string> onNavigateToMap;
+        Action<int> openPartner;
 
         // Official HintPanel0..3 overlay (when player doesn't own the partner pet yet)
         readonly RectTransform[] hintOverlays = new RectTransform[XiaoNuoPartnerCount];
@@ -38,9 +38,9 @@ namespace Aoqi.Runtime.UI
         int activeComicPage;
 
         internal void Bind(PetAssetCache assets, TMP_FontAsset font, MainHudController owner,
-            GameFlowManager session, OfficialClassicPopupController popup, Action<string> navigateToMap = null)
+            GameFlowManager session, OfficialClassicPopupController popup, Action<int> navigateToPartner)
         {
-            onNavigateToMap = navigateToMap;
+            openPartner = navigateToPartner;
             base.Bind(assets, font, owner, session, null, popup);
         }
 
@@ -104,7 +104,7 @@ namespace Aoqi.Runtime.UI
         void OnClickPartner(int partnerIndex)
         {
             if (Save == null) return;
-            if (HasXiaoNuoPartnerPet(Save, partnerIndex) || HasLearnedXiaoNuoPower(Save, partnerIndex))
+            if (MeetsXiaoNuoPartnerRequirement(Save, partnerIndex) || HasLearnedXiaoNuoPower(Save, partnerIndex))
             {
                 OpenComic(partnerIndex);
                 return;
@@ -140,15 +140,13 @@ namespace Aoqi.Runtime.UI
         void OnClickHintGo(int partnerIndex)
         {
             HideHint();
-            string guide = partnerIndex switch
+            if (partnerIndex == 0)
             {
-                0 => "【哆哆咔】原版专属活动（duoduokafight）待复刻完成后接入！",
-                1 => "【武月天】地下殿原版专属小游戏（wuyuetian）待复刻完成后接入！",
-                2 => "【米淇淋】风铃路口原版专属小游戏「米淇淋的美食考验」（miqilin）待复刻完成后接入！",
-                3 => "【泰格】初级试炼场原版专属任务「初级精灵训练师」（task148）待复刻完成后接入！",
-                _ => "该伙伴原版专属获取活动待复刻完成后接入！"
-            };
-            Message(guide);
+                Message("哆哆咔的变强之路暂未开放。");
+                return;
+            }
+            Close();
+            openPartner(partnerIndex);
         }
 
         void OpenComic(int partnerIndex)

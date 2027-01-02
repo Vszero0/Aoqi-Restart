@@ -282,52 +282,55 @@ namespace Aoqi.Runtime
         internal float PlaySuperCharge(UnitActorView caster, bool blackScreen)
         {
             var clip = assets.Effect(blackScreen ? "unique_charge_black" : "unique_charge_normal");
-            Effect(clip, caster.Center, blackScreen ? 2.8f : 2.3f, 1, BattleStageLayers.SuperChargeVfx);
-            return clip?.Duration ?? .35f;
+            if (clip == null || clip.LastFrameTime <= 0) return 0;
+            float scale = (blackScreen ? 280f : 230f) / clip.SourceMaxSide;
+            var burst = Draw(board, "Charge", null, BattleStageLayers.SuperChargeVfx,
+                caster.Center, Vector2.one * scale, Color.white);
+            Animate(burst.transform, clip.LastFrameTime, p => burst.sprite = clip.Frame(p * clip.LastFrameTime));
+            return clip.LastFrameTime;
         }
 
-        internal float PlaySuperMovie(string movieName, Side team, float window = 0)
+        // Action_FullScreen_* are children of the action clock, not blocking cut-ins.
+        // WarmUpCommand stops the background on jump. The foreground keeps playing.
+        internal void PlayActionLayers(SkillTimeline timeline, ActionClip action, float jump, float pause)
+        {
+            if (timeline == null) return;
+            void Layer(string key, bool front)
+            {
+                if (key == null) return;
+                var clip = assets.BattleMovie(key);
+                if (clip == null) return;
+                float scale = Mathf.Min(960f / clip.SourceWidth, 540f / clip.SourceHeight);
+                var art = Draw(board, front ? "ActionFront" : "ActionBack", null,
+                    front ? BattleStageLayers.FullscreenMovie : BattleStageLayers.StageDim + 1,
+                    Vector2.zero, Vector2.one * scale, Color.white);
+                float duration = action.LastFrameTime + pause;
+                Animate(art.transform, duration, p =>
+                {
+                    float time = p * duration;
+                    if (!front && pause > 0) time -= Mathf.Clamp(time - jump, 0, pause);
+                    art.sprite = clip.Frame(time);
+                });
+            }
+            Layer(timeline.Back, false);
+            Layer(timeline.Front, true);
+        }
+
+        internal float PlaySuperMovie(string movieName, Side team)
         {
             var clip = assets.BattleMovie(movieName);
-            if (clip == null) return 0;
-            bool hasLettering = movieName is "vision1308_cut" or "vision1448_cut";
-            float direction = team == Side.B && !hasLettering ? -1f : 1f;
+            if (clip == null || clip.LastFrameTime <= 0) return 0;
+            float direction = team == Side.B ? -1f : 1f;
             var movie = Draw(board, "SuperMovie", null, BattleStageLayers.FullscreenMovie, Vector2.zero, Vector2.one, Color.white);
             SetMovie(movie);
-            // Fixed bounds of the settled art on a 320 x 180 reference canvas (top-left origin).
-            // Include the authored letterbox, exclude transparent travel margins. Never re-fit per pose.
-            bool centerLayout = clip.MovieLayout == "center";
-            Rect content = movieName switch
-            {
-                "vision1308_cut" => Rect.MinMaxRect(22, 14, 298, 171),
-                "vision1339_cut" => Rect.MinMaxRect(83, 44, 245, 154),
-                "vision1369_fx" => Rect.MinMaxRect(53, 7, 267, 173),
-                "vision1448_cut" => Rect.MinMaxRect(21, 5, 296, 163),
-                _ => new Rect(0, 0, 320, 180)
-            };
-            bool fullWidth = !centerLayout && clip.Frames[0].rect.width >= clip.SourceWidth;
+            bool fullWidth = clip.Frames[0].rect.width >= clip.SourceWidth;
             float stageWidth = clip.SourceWidth / clip.Frames[0].pixelsPerUnit;
             float stageHeight = clip.SourceHeight / clip.Frames[0].pixelsPerUnit;
             float scale = Mathf.Min(9.6f / stageWidth, 5.4f / stageHeight);
-            float duration = window > 0 ? window : clip.Duration;
+            float duration = clip.LastFrameTime;
             Animate(movie.transform, duration, p =>
             {
-                movie.sprite = clip.Frame(p * clip.Duration);
-                if (centerLayout)
-                {
-                    float cover = Mathf.Max(2f * ViewHalfWidth / content.width,
-                        2f * camera.orthographicSize / content.height);
-                    var focus = content.center;
-                    // Keep the upper lettering in view on ultrawide displays.
-                    if (hasLettering)
-                        focus.y = Mathf.Min(focus.y, content.yMin + camera.orthographicSize / cover + 3f);
-                    // Narrow windows must retain both columns of baked-in text.
-                    float horizontal = hasLettering ? 2f * ViewHalfWidth / content.width : cover;
-                    movie.transform.localScale = new Vector3(direction * horizontal * 320f / stageWidth,
-                        cover * 180f / stageHeight, 1);
-                    movie.transform.position = new Vector3(direction * (160f - focus.x) * horizontal, (focus.y - 90f) * cover, 0);
-                    return;
-                }
+                movie.sprite = clip.Frame(p * duration);
                 float pixel = 2f * camera.orthographicSize / Mathf.Max(1, camera.pixelHeight);
                 float halfWidth = camera.orthographicSize * camera.aspect + pixel;
                 float scaleX = fullWidth ? 2f * halfWidth / stageWidth : scale;
@@ -368,16 +371,34 @@ namespace Aoqi.Runtime
             });
         }
 
-        internal void Effect(ActionClip clip, Vector2 center, float size, float facing, int order = BattleStageLayers.SkillVfx, int firstFrame = 0)
+        internal void Effect(ActionClip clip, Vector2 center, float size, float facing, int order = BattleStageLayers.SkillVfx)
         {
             if (clip == null) return;
             float scale = size / (clip.SourceMaxSide / 100f);
-            var effect = Draw(board, "Skill", null, order, center, new Vector2(facing * scale, scale), Color.white);
+            PlayEffect(board, clip, center, new Vector2(facing * scale, scale), order);
+        }
+
+        internal void SkillEffect(ActionClip clip, UnitActorView target, SkillGeometry geometry, bool super, bool atRegistration)
+        {
+            // BattleAvatar.showSkillEffect: the target owns the skill layer, including
+            // for allied spells. Its X direction is opposite to the target's body.
+            float direction = -target.Facing;
+            var pose = target.Pose(super);
+            var origin = atRegistration ? pose.Origin : pose.Center;
+            var pivot = geometry.EffectPivot;
+            var point = origin + new Vector2(direction * pivot.x, pivot.y);
+            PlayEffect(target.FeedbackRoot, clip, point, SkillGeometry.Scale(clip, geometry.EffectSize, direction),
+                BattleStageLayers.SkillVfx);
+        }
+
+        void PlayEffect(Transform parent, ActionClip clip, Vector2 center, Vector2 scale, int order)
+        {
+            var effect = Draw(parent, "Skill", null, order, center, scale, Color.white);
             int last = -1;
             Animate(effect.transform, clip.Duration, progress =>
             {
                 int index = Mathf.Clamp(Mathf.FloorToInt(progress * clip.Frames.Length),
-                    Mathf.Min(firstFrame, clip.Frames.Length - 1), clip.Frames.Length - 1);
+                    0, clip.Frames.Length - 1);
                 if (index != last) effect.sprite = clip.FrameAt(last = index);
             });
         }

@@ -202,6 +202,9 @@ def build(uid, oid, table, row):
         folder = WORK / str(oid) / kind
         if kind == 'action':
             for i, (key, cid, cap) in enumerate(zip(('idle','hurt','normal','super'), ids, (360,360,384,400))):
+                # Longyan's body and flame span ~704 and ~1145 stage pixels, respectively.
+                if oid == 739 and key == 'super':
+                    cap = 800
                 frames, scales[key], _ = sequence(folder, path, cid, cap)
                 hit = None
                 if i >= 2:
@@ -216,7 +219,8 @@ def build(uid, oid, table, row):
             row['motionHeights'] = {k: round(height*s, 3) for k,s in scales.items() if k!='idle'}
             actions.save(dest, 'actions_atlas')
         else:
-            frames, _, labels = sequence(folder, path, ids[0], 420 if kind=='normal' else 480)
+            cap = 420 if kind == 'normal' else (1280 if oid == 739 else 480)
+            frames, _, labels = sequence(folder, path, ids[0], cap)
             assert labels and labels[-1] < len(frames)
             row[kind+'Hits'] = [round((frame-1)/len(frames), 8) for frame in labels]
             vfx.add(kind, frames, False)

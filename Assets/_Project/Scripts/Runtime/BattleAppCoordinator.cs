@@ -349,7 +349,9 @@ namespace Aoqi.Runtime
                     if (vid > 0) ids.Add(vid);
             assets.UnloadUnusedUnits(ids);
             var loadingCtx = BuildBattleLoadingContext(input);
-            if (assets.Ready(ids))
+            bool ready = assets.Ready(ids);
+            if (!ready || UI.SceneLoadingOverlay.IsLoading) audio.SetMusicActive(false);
+            if (ready)
             {
                 begin();
                 if (UI.SceneLoadingOverlay.IsAwaitingBattleRelay)
@@ -422,7 +424,6 @@ namespace Aoqi.Runtime
                             tooltipView.ApplySprites(assets);
                             resultView.ApplySprites(assets);
                             debugView.ApplySprites(assets);
-                            audio.StartMusic();
                             initialized = true;
                         }
                         begin();
@@ -463,7 +464,9 @@ namespace Aoqi.Runtime
         internal void Tick(float delta)
         {
             // The async scene can be ready while the transition still covers the first action.
-            if (UI.SceneLoadingOverlay.IsLoading) return;
+            bool covered = UI.SceneLoadingOverlay.IsLoading;
+            audio.SetMusicActive(initialized && !failed && !covered && session.State != BattleFlowState.Loading);
+            if (covered) return;
             if (pendingPlaybackStart && session.State == BattleFlowState.InBattle && playback != null)
             {
                 pendingPlaybackStart = false;

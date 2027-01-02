@@ -332,6 +332,8 @@ namespace Aoqi.Data
             {
                 int level = wildLevel > 0 ? wildLevel : Math.Max(1, (encounter.MinLevel + encounter.MaxLevel) / 2);
                 res.PendingOwner = save;
+                // Snapshot the encounter before the throw animation. Only a winning battle can credit a quest.
+                res.WonEncounterId = battleSummary?.Victory == true ? encounter.Id : null;
                 res.UnitId = encounter.UnitId;
                 res.Level = level;
                 res.PetName = encounter.Name;
@@ -374,6 +376,7 @@ namespace Aoqi.Data
             var pet = save.FindPet(rec.CreatedInstanceId);
             pet.TalentTier = result.TalentTier;
             pet.TalentBP = result.TalentBP;
+            TrainerTrial.OnPetCaptured(save, result.WonEncounterId, pet.UnitId);
             return true;
         }
 

@@ -46,6 +46,7 @@ namespace Aoqi.Runtime.Collection
         public event Action<string, int> OnGoToWildHabitat;
         public event Action<string> OnGoToChallenge;
 #pragma warning restore CS0067
+        internal Action<int> OpenPartner { get; set; }
         public event Action OnClosed;
 
         internal void Bind(
@@ -431,9 +432,14 @@ namespace Aoqi.Runtime.Collection
 
             BuildTrialEntry(entry);
 
-            // Dictionary GO button is temporarily locked until official acquisition routes are finalized.
-            var goImg = store.PlaceSprite(coreGroup, "btn_go", false);
-            if (goImg != null)
+            // Evolution entries share the acquisition route of the base form.
+            int partner = entry.TargetId == TrainerTrial.Route ? 3 : ChallengeCoreService.XiaoNuoPartnerIndex(entry.UnitId);
+            bool canGo = OpenPartner != null && partner is 1 or 2 or 3;
+            var goImg = store.PlaceSprite(coreGroup, "btn_go", canGo);
+            if (goImg == null) return;
+            if (canGo)
+                store.BindClick(goImg, () => { Close(); OpenPartner(partner); });
+            else
             {
                 goImg.color = new Color(0.55f, 0.55f, 0.55f, 0.65f);
                 goImg.raycastTarget = false;

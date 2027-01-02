@@ -112,7 +112,10 @@ Every formation code (10 classic: `P, M, G, C, E, H, D, S, W, Q`) MUST stay sync
 4. **按现象排查。** 判定字查 `BattleAvatar.getAvatarPos`、前后朝向和 `ElementBP`。数字挤压先看同目标旧串是否从当前位置继续上推，不能把短暂交叠直接改成分列。连击第一段可闪，第二个有效段建板，末击单跳。受击沿用 `hurt`，不加额外停顿、染色或横摆。状态演出核实 `hd` 和 `beffect`，不把不死星剩 1 HP 当成被动生效证据。
 5. **分开验证三种时间。** 攻击命令共享暴击红边，连击按受伤目标叠加，红边不套震屏锁。震屏在 40/80/120 ms 偏移、归位、解锁。连击板退场独立计时。全屏播片检查预加载、重播和换队释放，浮字静默不能连带关闭 FightingTop。
 6. **按目标核对状态组。** 对照 `BufferDescConfigXML.beffect`、`bhs` 与 `BattleStatusFeedback`。升降档位选择子片，不按属性变化条数逐条弹字。原服编号缺失时记录推定条件。痛苦等来源随扣血数字出现，未匹配的名称保留在战报。
-7. **验收。** 取[演出规范第 7 节](../../../docs/battle/visual-spec.md)的对应样例，按 [aoqi-unity-verify](../aoqi-unity-verify/SKILL.md) 做常速、4× 和生命周期对照。明确标记推演、实测和临时压力条件，不把测试改招写回正式表。
+7. **排查普攻与反击。** 按 R4 核对 `normalGeometry.bounds` 和左右阵营近身点。正向取右边界、反向取左边界，目标技能层与身体朝向相反。不要把图集长边或待机宽度的一半当作近身距离。
+8. **排查超杀几何。** 对照 `ApproachCommand`、`showSkillEffect` 和 `superGeometry`，区分目标注册点 10 与身体中心 5，核对目标技能层翻转、施法者和受击者的间距、裁切与打包缩放。按 [R3](../../../docs/battle/visual-spec.md) 复验双侧与多目标。
+9. **排查播片。** 对照 [R5](../../../docs/battle/visual-spec.md) 查种族、内部技能号和时机。`bac` 在准备前，`ssnc` 在技能名前。末帧回调不多停一帧。按参战外观预加载，共用片按名保留。重制版只为星格 1009 的 200076 复用 210076 的播片条件，不套用其余技能配置。
+10. **验收。** 取[演出规范第 7 节](../../../docs/battle/visual-spec.md)的对应样例，按 [aoqi-unity-verify](../aoqi-unity-verify/SKILL.md) 做常速、4× 和生命周期对照。明确标记推演、实测和临时压力条件，不把测试改招写回正式表。
 
 ---
 

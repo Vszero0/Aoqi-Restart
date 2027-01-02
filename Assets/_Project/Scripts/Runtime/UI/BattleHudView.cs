@@ -15,6 +15,7 @@ namespace Aoqi.Runtime
         readonly System.Collections.Generic.Queue<(string title, string effect)> banners = new(2);
         float toastTime;
         bool logAllowed = true;
+        readonly RectTransform pauseGroup;
         readonly (Image image, Text fallback) pause, speed, skip, audio, back;
         ExternalAssetProvider sprites;
         internal event Action Pause, Speed, Skip, Audio, Back, Fold;
@@ -59,19 +60,22 @@ namespace Aoqi.Runtime
             expandGlyph.color = SandboxWidgets.Gold;
             collapsedBar.gameObject.SetActive(false);
 
-            var strip = ui.Box(root, "Controls", -124, 30, 222, 38);
+            var strip = ui.Box(root, "Controls", -32, 30, 38, 38);
             SandboxWidgets.Anchor(strip, 1, 0);
-            (Image, Text) Icon(int slot, Action action)
+            // Expand away from the play controls so the resume button never moves.
+            pauseGroup = ui.Box(strip, "Pause Controls", -88, 0, 38, 38);
+            (Image, Text) Icon(Transform parent, string name, float x, Action action)
             {
-                var image = ui.Panel(strip, SandboxWidgets.Ink, slot * 46, 0, 38, 38);
+                var image = ui.Panel(parent, SandboxWidgets.Ink, x, 0, 38, 38);
+                image.name = name;
                 ui.Clickable(image, action);
                 return (image, ui.Label(image.transform, "", 0, 0, 38, 38, 12, true));
             }
-            pause = Icon(-2, () => Pause?.Invoke());
-            speed = Icon(-1, () => Speed?.Invoke());
-            skip = Icon(0, () => Skip?.Invoke());
-            audio = Icon(1, () => Audio?.Invoke());
-            back = Icon(2, () => Back?.Invoke());
+            pause = Icon(pauseGroup, "Pause", 0, () => Pause?.Invoke());
+            speed = Icon(strip, "Speed", -44, () => Speed?.Invoke());
+            skip = Icon(strip, "Skip", 0, () => Skip?.Invoke());
+            audio = Icon(pauseGroup, "Sound", -54, () => Audio?.Invoke());
+            back = Icon(pauseGroup, "Back", -98, () => Back?.Invoke());
         }
 
         internal void ClearHeroes()
@@ -127,8 +131,12 @@ namespace Aoqi.Runtime
         internal void SetActiveActor(string actorId) => turnQueue.SetActiveActor(actorId);
         internal void OnUnitDied(string unitId) => turnQueue.OnUnitDied(unitId);
 
-        internal void Controls(bool paused, int rate, bool audible)
+        internal void Controls(bool paused, int rate, bool audible, bool showcase)
         {
+            pauseGroup.anchoredPosition = new Vector2(showcase ? -44 : -88, 0);
+            speed.image.gameObject.SetActive(!showcase);
+            audio.image.gameObject.SetActive(paused);
+            back.image.gameObject.SetActive(paused);
             Bind(pause, paused ? "btn_play" : "btn_pause", paused ? "继续" : "暂停");
             Bind(speed, rate == 1 ? "btn_speed_1x" : rate == 2 ? "btn_speed_2x" : "btn_speed_4x", rate + "x");
             Bind(audio, audible ? "btn_audio_on" : "btn_audio_off", audible ? "有声" : "静音");

@@ -721,6 +721,7 @@ namespace Aoqi.Runtime.UI
         Sprite ResolveBagItemIcon(string assetKey)
         {
             if (cache == null || string.IsNullOrEmpty(assetKey)) return null;
+            if (assetKey == ChallengeCoreService.MiQiLinEgg) return cache.LoadExternalSprite("ui/challenges/miqilin/mi_egg_1.png");
             return cache.LoadExternalSprite($"ui/cultivation_v1/item_{assetKey}.png")
                 ?? cache.LoadExternalSprite($"ui/itemshop/icons/{assetKey}.png")
                 ?? cache.LoadExternalSprite($"ui/reward_modal/items/{assetKey}.png");
@@ -810,6 +811,7 @@ namespace Aoqi.Runtime.UI
                 string bname = i == 3 ? "100%精灵球" : ItemShopService.Catalog[bkey].Name;
                 AddNamed(bkey, bname, BagCategory.General, "捕捉 / 道具店", "在大世界野生精灵战斗中使用，用于捕捉野生精灵。");
             }
+            AddNamed(ChallengeCoreService.MiQiLinEgg, "米淇淋蛋", BagCategory.Hatch, "风铃路口", "到精灵医院的孵蛋器孵化。");
             AddNamed("exp", "经验果", BagCategory.Cultivation, "精灵养成系统", "在精灵背包中为精灵提供成长经验。");
             AddNamed(CultivationEconomyV1.StableFruit, "稳定潜能果", BagCategory.Cultivation, "精灵潜能系统", "提升潜能等级时保证不会降级。");
             AddNamed(CultivationEconomyV1.Pill, "潜能转换药剂", BagCategory.Cultivation, "精灵潜能系统", "用于在精灵潜能界面重选或转换潜能方向。");
@@ -883,7 +885,7 @@ namespace Aoqi.Runtime.UI
             {
                 string emptyMsg = bagCat switch
                 {
-                    BagCategory.Hatch => "暂未获得精灵蛋 · 后续接入精灵孵化系统后自动汇总至此",
+                    BagCategory.Hatch => "暂未获得精灵蛋",
                     BagCategory.Farm => "暂未获得农场物品 · 后续接入农场家园系统后自动汇总至此",
                     _ => "该分类下暂无物品，去冒险或商店收集吧！",
                 };

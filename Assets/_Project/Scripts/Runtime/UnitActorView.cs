@@ -83,6 +83,39 @@ namespace Aoqi.Runtime
         internal int Qi => qi;
         internal float BarOffsetY => barOffsetY;
         internal readonly bool LargeBoss;
+        // Positions relative to the actor's idle feet. The skill layer faces away from the body.
+        internal readonly struct AttackPose
+        {
+            internal readonly SkillGeometry Geometry;
+            internal readonly Vector2 Origin, Center, Cast;
+            internal readonly float FrontX, Scale;
+
+            internal AttackPose(SkillGeometry geometry, float facing, float height, Rect idle)
+            {
+                Geometry = geometry;
+                Scale = geometry == null ? 1 : height * 100 / geometry.IdleHeight;
+                var axes = new Vector2(facing * Scale, Scale);
+                Origin = geometry == null ? Vector2.zero : Vector2.Scale(geometry.Registration, axes);
+                Cast = geometry == null ? Vector2.zero : Origin + Vector2.Scale(geometry.CastPivot, axes);
+                if (geometry?.Bounds is Rect bounds)
+                {
+                    // getAvatarPos(BUTTOM_FRONT) selects an edge before reflection. CENTER
+                    // mirrors once in getAvatarPos and once more in the target skill layer.
+                    FrontX = Origin.x + (facing > 0 ? bounds.xMax : bounds.xMin) * Scale;
+                    Center = Origin + Vector2.Scale(bounds.center, new Vector2(-Scale, Scale));
+                }
+                else
+                {
+                    FrontX = facing > 0 ? idle.xMax : idle.xMin;
+                    var mid = new Vector2(facing * idle.center.x, idle.center.y) - Origin;
+                    Center = Origin + new Vector2(-facing * mid.x, mid.y);
+                }
+            }
+        }
+
+        readonly AttackPose normalPose, superPose;
+        AttackPose motionPose;
+        internal AttackPose Pose(bool super) => super ? superPose : normalPose;
         internal float MeleeReach => LargeBoss ? bodyHeightUnits * .37f : .375f;
         internal float BodyHeightUnits => bodyHeightUnits;
         internal bool Alive => hp > 0;
@@ -145,6 +178,8 @@ namespace Aoqi.Runtime
             var reference = idle.Frames[0];
             float unitsPerPixel = bodyHeightUnits / Mathf.Max(1, idle.RefHeight);
             FeedbackBounds = new Rect(-reference.pivot * unitsPerPixel, reference.rect.size * unitsPerPixel);
+            normalPose = new AttackPose(VisualConfig.NormalGeometry, Facing, bodyHeightUnits, FeedbackBounds);
+            superPose = new AttackPose(VisualConfig.SuperGeometry, Facing, bodyHeightUnits, FeedbackBounds);
             sizeRatio = Mathf.Clamp(bodyHeightUnits / 1.55f, .52f, 1.85f);
             root = BattleStageView.Node(board, Name, feet);
             FeedbackRoot = stage.Feedback.CreateActorLayer(Id, feet);
@@ -374,6 +409,7 @@ namespace Aoqi.Runtime
             }
             elapsed = 0;
             motion = Action(action);
+            motionPose = action == "normal" ? normalPose : action == "super" ? superPose : default;
             motionHeight = motion == Action("idle") ? motion.RefHeight : VisualConfig.MotionHeight(action, motion.RefHeight);
             motionTimeline = action == "super" ? VisualConfig.SuperTimeline :
                 action == "normal" ? VisualConfig.NormalTimeline : null;
@@ -548,19 +584,24 @@ namespace Aoqi.Runtime
                 elapsed = Mathf.Max(0, elapsed - motion.Duration);
                 motion = null;
             }
+            bool cast = motion != null && motionPose.Geometry != null;
+            var pivot = cast ? motionPose.Cast : Vector2.zero;
             if (slideTime > 0)
             {
                 slideTime = Mathf.Max(0, slideTime - delta);
                 float ease = 1f - Mathf.Pow(slideTime / .60f, 3f);
-                art.transform.localPosition = slideTime > 0 ? Vector3.left * (Facing * .30f * ease) : Vector3.zero;
+                if (slideTime > 0) pivot.x -= Facing * .30f * ease;
             }
+            art.transform.localPosition = pivot;
             var clip = motion ?? idle;
             int index = clip.FrameIndex(elapsed);
             if (clip == lastClip && index == lastFrameIndex) return;
             if (clip != lastClip)
             {
                 float scale = bodyHeightUnits / Mathf.Max(.01f, (motion != null ? motionHeight : idle.RefHeight) / 100f);
-                art.transform.localScale = new Vector3(Facing * scale, scale, 1);
+                var size = cast ? SkillGeometry.Scale(clip, motionPose.Geometry.CastSize, Facing) * motionPose.Scale
+                    : new Vector2(Facing * scale, scale);
+                art.transform.localScale = new Vector3(size.x, size.y, 1);
                 lastClip = clip;
             }
             // Only the baked light burst uses a black matte. Return to normal blending for hurt/idle.

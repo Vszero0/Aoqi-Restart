@@ -14,7 +14,7 @@ using UnityEngine.UI;
 
 namespace Aoqi.Runtime.UI
 {
-    public sealed class WorldLoopHost : MonoBehaviour, IQuestSceneStageHost
+    public sealed partial class WorldLoopHost : MonoBehaviour, IQuestSceneStageHost
     {
         [SerializeField] TextAsset officialQuestsJson, questLayoutJson;
         [SerializeField] TextAsset worldQuestNpcsJson = null;
@@ -35,7 +35,8 @@ namespace Aoqi.Runtime.UI
         PetAssetCache signCache;
         RectTransform hospital;
         RectTransform itemshop;
-        RectTransform wuwangLayer, axiuTowerLayer, xingTreeLayer, templeOfLifeLayer, diShiTianLayer, fireSpaceLayer, annealPlatformLayer;
+        RectTransform windbellLayer, axiuTowerLayer, xingTreeLayer, templeOfLifeLayer, diShiTianLayer, yanSpaceLayer, annealPlatformLayer;
+        Button practiceBook;
         OfficialClassicPopupController classicPopup;
         float mapEnteredAt;
         bool questWasOpen;
@@ -53,6 +54,7 @@ namespace Aoqi.Runtime.UI
         GetXiaoYanMinigameController getXiaoYanPanel;
         XiaoYanEvolvePanelController xiaoYanEvolvePanel;
         XiaoNuoGetPanelController xiaoNuoGetPanel;
+        PartnerActivityPanel wuYuePanel, miqiPanel;
         NuoyaTrainingPanelController nuoyaTrainingPanel;
         XiuErTestPanelController xiuErTestPanel;
         FiveKingChainConfig chain;
@@ -66,7 +68,7 @@ namespace Aoqi.Runtime.UI
         public bool HasAnyOpenOverlay => QuestOpen || DictionaryOpen
             || (classicPopup != null && classicPopup.IsOpen)
             || (wildPanel != null && wildPanel.IsOpen) || (challengePanel != null && challengePanel.IsOpen)
-            || (shopPanel != null && shopPanel.IsOpen)
+            || TrainerPageOpen || (shopPanel != null && shopPanel.IsOpen)
             || (kingRoadPanel != null && kingRoadPanel.IsOpen)
             || (axiuGetPanel != null && axiuGetPanel.IsOpen)
             || (littleStrongPanel != null && littleStrongPanel.IsOpen)
@@ -76,6 +78,7 @@ namespace Aoqi.Runtime.UI
             || (diShiTianPanel != null && diShiTianPanel.IsOpen)
             || (getXiaoYanPanel != null && getXiaoYanPanel.IsOpen)
             || (xiaoYanEvolvePanel != null && xiaoYanEvolvePanel.IsOpen)
+            || wuYuePanel?.IsOpen == true || miqiPanel?.IsOpen == true
             || (xiaoNuoGetPanel != null && xiaoNuoGetPanel.IsOpen)
             || (nuoyaTrainingPanel != null && nuoyaTrainingPanel.IsOpen)
             || (xiuErTestPanel != null && xiuErTestPanel.IsOpen)
@@ -186,7 +189,17 @@ namespace Aoqi.Runtime.UI
             diShiTianPanel.Bind(cache, cnFont, hud, flow, classicPopup);
             getXiaoYanPanel.Bind(cache, cnFont, hud, flow, classicPopup, () => OpenBossChallenge("xiaoyanevolve"));
             xiaoYanEvolvePanel.Bind(cache, cnFont, hud, flow, classicPopup, () => OpenBossChallenge("getxiaoyan"));
-            xiaoNuoGetPanel.Bind(cache, cnFont, hud, flow, classicPopup, mapId => TryNavigateToMap(mapId));
+            PartnerActivityPanel PartnerPanel(string id)
+            {
+                var panel = stageRoot.gameObject.AddComponent<PartnerActivityPanel>();
+                panel.BindActivity(id, cache, cnFont, hud, flow, classicPopup, questPanel);
+                panel.OnClosed += hud.RefreshMovementLock;
+                return panel;
+            }
+            wuYuePanel = PartnerPanel("wuyuetian");
+            miqiPanel = PartnerPanel("miqilin");
+            dictPanel.OpenPartner = OpenPartner;
+            xiaoNuoGetPanel.Bind(cache, cnFont, hud, flow, classicPopup, OpenPartner);
             nuoyaTrainingPanel.Bind(cache, cnFont, hud, flow, classicPopup, () => OpenBossChallenge("xiaonuoget"));
             littleStrongPanel.OnClosed += hud.RefreshMovementLock;
             aruiPrevolvePanel.OnClosed += hud.RefreshMovementLock;
@@ -207,6 +220,7 @@ namespace Aoqi.Runtime.UI
             diShiTianPanel.OnGoToXiaoTianGet += () => OpenBossChallenge("getfivekings");
             flow.OnSaveUpdated += HandleExternalSaveUpdated;
             BuildHud(stageRoot, cache);
+            BindTrainer(stageRoot, playerCtrl);
             var dock = stageRoot.Find("OfficialControlBar/CB_btn_usercard") as RectTransform;
             if (dock && playerCtrl && playerCtrl.Catalog != null)
             {
@@ -228,6 +242,7 @@ namespace Aoqi.Runtime.UI
                 return;
             }
             if (route == null || route.ReturnToPanel == "prologue") return;
+            if (route.ReturnToPanel == TrainerTrial.Route) { StartCoroutine(ResumeTrainerBattle(route)); return; }
             if (route.ReturnToPanel == "wild") OpenWildCapture(route.WildHabitatId);
             else if (route.ReturnToPanel == "xiuertest")
                 xiuErTestPanel.ResumeAfterBattle(route.ChallengeStageIndex, flow.LastBattleResult?.Victory == true);
@@ -271,15 +286,17 @@ namespace Aoqi.Runtime.UI
         {
             mapEnteredAt = Time.unscaledTime;
             RefreshWorldNpcs();
-            wuwangLayer.gameObject.SetActive(map.Id == "wuwangsquare");
+            windbellLayer.gameObject.SetActive(map.Id == "windbellcrossing");
+            practiceBook.gameObject.SetActive(map.Id == "practiceroom");
             axiuTowerLayer.gameObject.SetActive(map.Id == "axiutower");
             xingTreeLayer.gameObject.SetActive(map.Id == "xingshenjiejindi");
             templeOfLifeLayer.gameObject.SetActive(map.Id == "templeoflife");
             diShiTianLayer.gameObject.SetActive(map.Id == "dishitianjinhua");
-            fireSpaceLayer.gameObject.SetActive(map.Id == "firespace");
+            yanSpaceLayer.gameObject.SetActive(map.Id == "yanspace");
             annealPlatformLayer.gameObject.SetActive(map.Id == "annealplatform");
             hospital.gameObject.SetActive(map.Id == "pet_hospital");
             if (itemshop != null) itemshop.gameObject.SetActive(map.Id == "itemshop");
+            RefreshTrainerScene();
             OnMapEntered?.Invoke(map.Id);
         }
 
@@ -353,6 +370,7 @@ namespace Aoqi.Runtime.UI
         void Update()
         {
             npcLayer?.Tick();
+            TickTrainer();
             // Standalone NPC dialogue can finish without closing the task panel.
             bool open = QuestOpen;
             if (open == questWasOpen) return;
@@ -364,6 +382,7 @@ namespace Aoqi.Runtime.UI
         {
             if (flow != null) flow.OnSaveUpdated -= HandleExternalSaveUpdated;
             if (maps != null) maps.OnMapChanged -= MapChanged;
+            UnbindTrainer();
             npcLayer?.Dispose();
             store?.Dispose();
         }
@@ -371,6 +390,8 @@ namespace Aoqi.Runtime.UI
         public bool HandleEscape()
         {
             if (classicPopup != null && classicPopup.TryHandleEscape()) return true;
+            if (TrainerPageOpen) { CloseTrainerPage(); return true; }
+            if (questPanel?.MoviePlaying == true) return questPanel.HandleEscape();
             if (littleStrongPanel?.TryHandleEscape() == true) return true;
             if (aruiPrevolvePanel?.TryHandleEscape() == true) return true;
             if (lifeKingPanel?.TryHandleEscape() == true) return true;
@@ -378,6 +399,7 @@ namespace Aoqi.Runtime.UI
             if (diShiTianPanel?.TryHandleEscape() == true) return true;
             if (getXiaoYanPanel?.TryHandleEscape() == true) return true;
             if (xiaoYanEvolvePanel?.TryHandleEscape() == true) return true;
+            if (wuYuePanel?.TryHandleEscape() == true || miqiPanel?.TryHandleEscape() == true) return true;
             if (xiaoNuoGetPanel?.TryHandleEscape() == true) return true;
             if (nuoyaTrainingPanel?.TryHandleEscape() == true) return true;
             if (axiuGetPanel?.TryHandleEscape() == true || xiuErTestPanel?.TryHandleEscape() == true) return true;
@@ -403,6 +425,8 @@ namespace Aoqi.Runtime.UI
             diShiTianPanel?.Close();
             getXiaoYanPanel?.Close();
             xiaoYanEvolvePanel?.Close();
+            wuYuePanel?.Close();
+            miqiPanel?.Close();
             xiaoNuoGetPanel?.Close();
             nuoyaTrainingPanel?.Close();
             xiuErTestPanel?.Close();
@@ -421,12 +445,32 @@ namespace Aoqi.Runtime.UI
             hud.RefreshMovementLock();
         }
 
+        void HatchEgg()
+        {
+            if (flow.ActiveSave.GetItemCount(ChallengeCoreService.MiQiLinEgg) <= 0)
+            {
+                hud.HospitalMessage("还没有米淇淋蛋，去风铃路口帮米淇淋收集水果吧！");
+                return;
+            }
+            classicPopup.ShowConfirm("要孵化米淇淋蛋吗？", () =>
+            {
+                var pets = new PetCultivationServiceV1(flow.ActiveSave, flow.CultivationV1, flow.ProgressionConfig, flow.Cultivation);
+                var pet = pets.HatchMiQiLin();
+                if (pet == null) return;
+                flow.SaveActive();
+                classicPopup.ShowHatchResult(pet.UnitId, pet.TalentTier,
+                    pet.StorageZone == PetStorageZone.Warehouse ? "已放入你的精灵仓库！" : "已放入你的精灵背包！");
+            });
+        }
+
         public void OpenItemShop()
         {
             if (DictionaryOpen) dictPanel.Close();
             if (wildPanel != null && wildPanel.IsOpen) wildPanel.Close();
             if (challengePanel != null && challengePanel.IsOpen) challengePanel.Close();
             shopPanel?.Open();
+            if (shopPanel?.IsOpen == true && CurrentMapId == "itemshop" && TrainerPhase == TrainerStep.Shop)
+                ShowBuyHelp();
             hud.RefreshMovementLock();
         }
 
@@ -450,8 +494,27 @@ namespace Aoqi.Runtime.UI
             hud.RefreshMovementLock();
         }
 
+        void OpenPartner(int index)
+        {
+            string destination = ChallengeCoreService.XiaoNuoPartnerMap(index);
+            if (index == 3)
+            {
+                GoToTrainer();
+                return;
+            }
+            if (index is not (1 or 2)) return;
+            if (CurrentMapId != destination && !TryNavigateToMap(destination)) return;
+            (index == 1 ? wuYuePanel : miqiPanel).Open();
+        }
+
         public void OpenBossChallenge(string topicId = null)
         {
+            if (topicId == TrainerTrial.Route) { GoToTrainer(); return; }
+            if (topicId is "wuyuetian" or "miqilin")
+            {
+                OpenPartner(topicId == "wuyuetian" ? 1 : 2);
+                return;
+            }
             if (topicId == "aruiprevolve")
             {
                 lifeKingPanel?.Close();
@@ -622,12 +685,19 @@ namespace Aoqi.Runtime.UI
                         () => TryNavigateToMap("wuwangsquare")));
             }
 
-            wuwangLayer = CollectionAssetStore.Node(stage, "WuWangSquareHotspots", 0, 0, 1920, 1120);
-            wuwangLayer.SetAsFirstSibling();
-            wuwangLayer.gameObject.SetActive(CurrentMapId == "wuwangsquare");
-            Hotspot(wuwangLayer, "wuwang_hub", 790, 310, 1130, 560, 821, 210, () =>
-                classicPopup.ShowConfirm("初代五王圣殿现已全部开放！\n下：阿修塔 · 右上：生命之殿 · 右：帝释天进化圣殿\n左上：炽炎圣殿（龙炎） · 左：试炼平台（诺亚）\n是否立刻前往【试炼平台】？",
-                    () => TryNavigateToMap("annealplatform")));
+            windbellLayer = CollectionAssetStore.Node(stage, "WindbellHotspots", 0, 0, 1920, 1120);
+            windbellLayer.SetAsFirstSibling();
+            windbellLayer.gameObject.SetActive(CurrentMapId == "windbellcrossing");
+            questPanel.Store.PlaceHitbox(windbellLayer, "miqilin", 1179, 163, 203, 231, miqiPanel.Open);
+
+            practiceBook = questPanel.Store.PlaceHitbox(stage, "showMv", 1640, 666, 231, 198, () =>
+            {
+                string video = Path.Combine(GameFlowManager.ResolveExternalBasePackDir(), "maps/fx/practiceroom/capture.mp4");
+                if (File.Exists(video))
+                    questPanel.PlaySceneMovie("practiceroom_capture", video, new Rect(1750, 44, 104, 104));
+            });
+            practiceBook.transform.SetAsFirstSibling();
+            practiceBook.gameObject.SetActive(CurrentMapId == "practiceroom");
 
             axiuTowerLayer = CollectionAssetStore.Node(stage, "AxiuTowerHotspots", 0, 0, 1920, 1120);
             axiuTowerLayer.SetAsFirstSibling();
@@ -653,16 +723,23 @@ namespace Aoqi.Runtime.UI
             Hotspot(diShiTianLayer, "xiaotian_get", 432, 451, 828, 669, 490, 342, getFiveKingsPanel.Open);
             Hotspot(diShiTianLayer, "dishitian_evolve", 935, 39, 1515, 639, 1420, 170, diShiTianPanel.Open);
 
-            fireSpaceLayer = CollectionAssetStore.Node(stage, "FireSpaceHotspots", 0, 0, 1920, 1120);
-            fireSpaceLayer.SetAsFirstSibling();
-            fireSpaceLayer.gameObject.SetActive(CurrentMapId == "firespace");
-            Hotspot(fireSpaceLayer, "xiaoyan_get", 520, 440, 910, 720, 530, 330, getXiaoYanPanel.Open);
-            Hotspot(fireSpaceLayer, "longyan_evolve", 1110, 410, 1590, 770, 1200, 300, xiaoYanEvolvePanel.Open);
+            yanSpaceLayer = CollectionAssetStore.Node(stage, "YanSpaceHotspots", 0, 0, 1920, 1120);
+            yanSpaceLayer.SetAsFirstSibling();
+            yanSpaceLayer.gameObject.SetActive(CurrentMapId == "yanspace");
+            // The title and the four labels are already part of the Flash scene.
+            questPanel.Store.PlaceHitbox(yanSpaceLayer, "xiaoyan_get", 171, 181, 306, 303, getXiaoYanPanel.Open);
+            Hotspot(yanSpaceLayer, "longyan_evolve", 1112, 0, 1520, 553, 1072, 568, xiaoYanEvolvePanel.Open);
+            void Stone(string name, int index, int x, int y, int w, int h) =>
+                questPanel.Store.PlaceHitbox(yanSpaceLayer, name, x, y, w, h, () => xiaoYanEvolvePanel.OpenFromStone(index));
+            Stone("spFirst", 0, 816, 298, 236, 197);
+            Stone("spSecond", 1, 1596, 312, 204, 212);
+            Stone("spThird", 2, 900, 103, 212, 195);
+            Stone("spFourth", 3, 1520, 125, 194, 162);
 
             annealPlatformLayer = CollectionAssetStore.Node(stage, "AnnealPlatformHotspots", 0, 0, 1920, 1120);
             annealPlatformLayer.SetAsFirstSibling();
             annealPlatformLayer.gameObject.SetActive(CurrentMapId == "annealplatform");
-            Hotspot(annealPlatformLayer, "xiaonuo_get", 75, 720, 495, 1015, 110, 610, xiaoNuoGetPanel.Open);
+            Hotspot(annealPlatformLayer, "xiaonuo_get", 1383, 687, 1603, 979, 1342, 577, xiaoNuoGetPanel.Open);
             Hotspot(annealPlatformLayer, "nuoya_training", 762, 10, 1122, 415, 1132, 120, nuoyaTrainingPanel.Open);
 
             xingTreeLayer = CollectionAssetStore.Node(stage, "XingShenJieJinDiHotspots", 0, 0, 1920, 1120);
@@ -677,7 +754,7 @@ namespace Aoqi.Runtime.UI
             Hotspot(hospital, "heal", 920, 220, 1480, 580, 1061, 125, hud.OnHospitalHealClicked);
             Hotspot(hospital, "pokedex", 1546, 252, 1713, 402, 1490, 142, () => hud.OpenPetDictionary());
             Hotspot(hospital, "hatcher", 416, 229, 708, 500, 438, 119,
-                () => hud.HospitalMessage("孵蛋器正在维护升级中，敬请期待后续开放哦！"));
+                HatchEgg);
             Hotspot(hospital, "npc_lele", 1518, 662, 1682, 902, 1660, 558, () =>
             {
                 flow.HealAllBagPetsFreeAndSave();
@@ -693,6 +770,7 @@ namespace Aoqi.Runtime.UI
                 if (prologueDirector != null && prologueDirector.TryHandleLinLinQiClick())
                     return;
 
+                if (TrainerPhase == TrainerStep.Shop) { TrainerShop(); return; }
                 bool alreadyClaimed = flow.ActiveSave.ClaimedRewardFlags.Contains(ItemShopService.PrologueNoviceBallsFlag);
                 int balls = flow.ActiveSave.GetItemCount("ball_1");
                 string line = alreadyClaimed

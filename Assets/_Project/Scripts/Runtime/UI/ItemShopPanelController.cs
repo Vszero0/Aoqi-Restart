@@ -39,6 +39,7 @@ namespace Aoqi.Runtime.UI
         bool built;
 
         public event Action OnClosed;
+        internal event Action<string> Purchased;
         public bool IsOpen => root != null && root.activeSelf;
 
         public void Bind(RectTransform stage, TMP_FontAsset font, GameFlowManager flowManager, Action saveChanged,
@@ -50,6 +51,8 @@ namespace Aoqi.Runtime.UI
             onSaveChanged = saveChanged;
             this.onNotEnoughGold = onNotEnoughGold;
         }
+
+        internal Transform OverlayRoot => root.transform;
 
         public void Open()
         {
@@ -231,6 +234,7 @@ namespace Aoqi.Runtime.UI
                 SetFeedback($"购买成功！花费 {cost} 金币购入 {nm} ×1", isError: false);
                 onSaveChanged?.Invoke();
                 Refresh();
+                Purchased?.Invoke(itemId);
             }
             else if (onNotEnoughGold != null && err?.Contains("金币") == true)
                 onNotEnoughGold();

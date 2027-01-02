@@ -42,7 +42,7 @@ namespace Aoqi.Tests.EditMode
             var quests = QuestService.ParseCatalog(Read("official-main-quests"));
             var center = WorldConfigReader.ParseMapCatalog(Read("world-maps")).FindById("pet_center");
             Assert.IsTrue(center.Unlocked);
-            Assert.AreEqual(171, catalog.Entries.Count);
+            Assert.AreEqual(172, catalog.Entries.Count);
             Assert.AreEqual(3, wild.Habitats.Count);
             Assert.AreEqual(0, challenges.Topics.Count);
             CollectionService.EnsureStarterCaptureBalls(save);
@@ -81,7 +81,7 @@ namespace Aoqi.Tests.EditMode
 
             save.CurrentMapId = center.Id;
             var roster = WorldConfigReader.ParseCombinedRoster(RosterFile.Read(), Read("world-roster-overlay"), Read("evolution-roster-overlay"));
-            Assert.AreEqual(171, roster.Count);
+            Assert.AreEqual(172, roster.Count);
             var levels = PetProgressionService.ParseConfig(Read("pet-progression"));
             var config = CultivationConfigs.Parse(Read("stargod-classic"), Read("cultivation-items"));
             var growth = new PetCultivationService(save, roster, levels, config);

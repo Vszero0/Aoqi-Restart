@@ -308,6 +308,19 @@ namespace Aoqi.Runtime.Quest
             if (!ExternalEscapeHandled && Input.GetKeyDown(KeyCode.Escape)) HandleEscape();
         }
 
+        internal bool MoviePlaying => moviePlayer?.IsPlaying == true;
+
+        internal void PlaySceneMovie(string name, string path, Rect? closeRect = null, Action finished = null)
+        {
+            if (HasActiveOverlay) return;
+            moviePlayer.Play(name, closeRect.HasValue ? null : "skipHead", () =>
+            {
+                worldHost?.SetMovementLocked(false);
+                if (!closing) finished?.Invoke();
+            }, path, closeRect);
+            worldHost?.SetMovementLocked(MoviePlaying);
+        }
+
         internal void ShowExternalDialogue(IReadOnlyList<OfficialDialogueLine> lines, Action finished,
             Action cancelled = null, Action<int> select = null, int expression = 1)
         {

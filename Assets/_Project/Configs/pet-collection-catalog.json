@@ -1442,7 +1442,7 @@
       "category": "初代五王",
       "isBossKiller": false,
       "acquireMode": "BossChallenge",
-      "acquireLabel": "炽炎圣殿【龙炎进化】通过战神四炼由小炎进化",
+      "acquireLabel": "炎之领域【龙炎进化】通过战神四炼由小炎进化",
       "targetId": "xiaoyanevolve",
       "recommendedPower": 6630,
       "lore": "初代五王之一（由小炎进化），火系攻守兼备平衡战神。普攻爆炎流星强化自身攻防，超杀战龙火炎啸进入减伤与强攻状态。"
@@ -2296,7 +2296,7 @@
       "category": "初代五王",
       "isBossKiller": false,
       "acquireMode": "BossChallenge",
-      "acquireLabel": "炽炎圣殿【成为小炎的伙伴】翻牌集齐战神碎片获得",
+      "acquireLabel": "炎之领域【成为小炎的伙伴】翻牌集齐战神碎片获得",
       "targetId": "getxiaoyan",
       "recommendedPower": 5830,
       "lore": "神秘少年，有着很强的实力，但没有人知道它到底来自那里，拽拽的样子，时刻张扬着它自信的气质，是传说中的力量之子。"
@@ -2324,7 +2324,7 @@
       "category": "经典精灵",
       "isBossKiller": false,
       "acquireMode": "BossChallenge",
-      "acquireLabel": "官方专属活动【哆哆咔变强之路（duoduokafight）】获得（待复刻）",
+      "acquireLabel": "新兵训练场【哆哆咔变强之路】（暂未开放）",
       "targetId": "",
       "recommendedPower": 3642,
       "lore": "看清楚！伦家是叫哆哆咔，不是多多卡，别整天财迷似的眼里只有多多卡！嗯，这就是哆哆咔的自白…"
@@ -2352,8 +2352,8 @@
       "category": "经典精灵",
       "isBossKiller": false,
       "acquireMode": "BossChallenge",
-      "acquireLabel": "地下殿官方专属活动【武月天挑战（wuyuetian）】获得（待复刻）",
-      "targetId": "",
+      "acquireLabel": "地下殿【武月天的正义考验】消除 200 个暗影力量",
+      "targetId": "wuyuetian",
       "recommendedPower": 3955,
       "lore": "从小就很热情正义，锻炼出好身体随时准备和任何邪恶势力作斗争。"
     },
@@ -2366,8 +2366,8 @@
       "category": "经典精灵",
       "isBossKiller": false,
       "acquireMode": "BossChallenge",
-      "acquireLabel": "风铃路口官方专属小游戏【米淇淋的美食考验（miqilin）】获得（待复刻）",
-      "targetId": "",
+      "acquireLabel": "风铃路口通过 3 次美食考验，带蛋到精灵医院孵化",
+      "targetId": "miqilin",
       "recommendedPower": 2930,
       "lore": "小米淇从小很贪吃，小小的它立志要来个世界旅行，目的不是看沿路的风景，而是为了吃到各地正宗的美食。"
     },
@@ -2408,7 +2408,7 @@
       "category": "经典精灵",
       "isBossKiller": false,
       "acquireMode": "BossChallenge",
-      "acquireLabel": "初级试炼场官方任务【初级精灵训练师（task148）】获得（待复刻）",
+      "acquireLabel": "初级精灵师试炼直接获得最终形态泰格",
       "targetId": "",
       "recommendedPower": 3230,
       "lore": "泰吉从小就是个乐观的精灵，时刻保持着它微笑的表情。生性好动的它，总喜欢在奥奇城里跑来跑去，一刻也闲不住。"
@@ -2435,11 +2435,25 @@
       "role": "利爪",
       "category": "经典精灵",
       "isBossKiller": false,
-      "acquireMode": "Evolution",
-      "acquireLabel": "由泰虎 Lv.40 进化",
-      "targetId": "338",
+      "acquireMode": "BossChallenge",
+      "acquireLabel": "新兵训练场找剑圣，完成初级精灵师试炼",
+      "targetId": "task148",
       "recommendedPower": 5630,
       "lore": "在酷酷的泰格眼里，万事讲究的是速度和效率，比如它跑起来就像是一阵风，还有它最喜欢的战斗方式是速战速决，最好能一招制胜。"
+    },
+    {
+      "unitId": 170,
+      "officialPetId": 170,
+      "name": "小斯巴克",
+      "element": "风",
+      "role": "肉盾",
+      "category": "经典精灵",
+      "isBossKiller": false,
+      "acquireMode": "BossChallenge",
+      "acquireLabel": "初级精灵师试炼 · 在初级试炼场捕捉",
+      "targetId": "task148",
+      "recommendedPower": 3230,
+      "lore": "小斯巴克从小就有着勇猛的血性，它暗暗发誓要成为奥奇世界最强的勇士！"
     }
   ]
 }

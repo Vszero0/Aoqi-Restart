@@ -678,13 +678,13 @@
           "targetSpawnY": -2.6
         },
         {
-          "targetMapId": "firespace",
-          "label": "炽炎圣殿",
+          "targetMapId": "yanspace",
+          "label": "炎之领域",
           "x": -3.4,
           "y": 1.4,
           "direction": "up",
           "hasTargetSpawn": true,
-          "targetSpawnX": -4.0,
+          "targetSpawnX": 0.0,
           "targetSpawnY": -2.0
         },
         {
@@ -1071,15 +1071,29 @@
       "bgAsset": "maps/firespace.png",
       "obsAsset": "maps/firespace_obs.png",
       "bgmAsset": "audio/bgm/bgm_home.mp3",
-      "description": "炽烈熔岩流淌的炎之空间，小炎与龙炎的战神试炼在此开启。",
+      "description": "炽烈熔岩流淌的炎之空间。",
       "spawnX": -4.0,
+      "spawnY": -2.0
+    },
+    {
+      "id": "yanspace",
+      "name": "炎之领域",
+      "region": "五王圣殿",
+      "category": "city_sub",
+      "parentMapId": "aoqi_square",
+      "unlocked": true,
+      "bgAsset": "maps/fx/yanspace/plate.png",
+      "obsAsset": "maps/yanspace_obs.png",
+      "bgmAsset": "audio/bgm/bgm_home.mp3",
+      "description": "成为小炎的伙伴，挑战力、气、觉、炼四座石碑。",
+      "spawnX": 0.0,
       "spawnY": -2.0,
       "portals": [
         {
           "targetMapId": "wuwangsquare",
           "label": "返回五王圣殿",
-          "x": -7.2,
-          "y": -1.0,
+          "x": -6.7,
+          "y": -3.5,
           "direction": "left",
           "hasTargetSpawn": true,
           "targetSpawnX": -3.4,
@@ -1112,6 +1126,76 @@
           "targetSpawnY": -1.4
         }
       ]
+    },
+    {
+      "id": "undergroundtemple",
+      "name": "地下殿",
+      "region": "天地一半",
+      "category": "city_sub",
+      "parentMapId": "aoqi_square",
+      "unlocked": true,
+      "bgAsset": "maps/undergroundtemple.png",
+      "obsAsset": "maps/undergroundtemple_obs.png",
+      "bgmAsset": "audio/bgm/bgm_home.mp3",
+      "description": "武月天的正义考验。",
+      "spawnX": 0.0,
+      "spawnY": -2.0
+    },
+    {
+      "id": "practiceroom",
+      "name": "初级试炼场",
+      "region": "精灵师试炼",
+      "category": "city_sub",
+      "parentMapId": "aoqi_square",
+      "unlocked": true,
+      "bgAsset": "maps/fx/practiceroom/plate.png",
+      "obsAsset": "maps/practiceroom_obs.png",
+      "bgmAsset": "audio/bgm/bgm_home.mp3",
+      "description": "初级精灵师的试炼。",
+      "spawnX": 0.0,
+      "spawnY": -2.0
+    },
+    {
+      "id": "trainingcamp",
+      "name": "新兵训练场",
+      "region": "精灵师试炼",
+      "category": "city_sub",
+      "parentMapId": "aoqi_square",
+      "unlocked": true,
+      "bgAsset": "maps/fx/trainingcamp/plate.png",
+      "obsAsset": "maps/trainingcamp_obs.png",
+      "bgmAsset": "audio/bgm/bgm_home.mp3",
+      "description": "与剑圣对话，参加精灵师试炼。",
+      "spawnX": 0.0,
+      "spawnY": -2.0
+    },
+    {
+      "id": "aoqipracticeroom",
+      "name": "奥奇试炼场",
+      "region": "精灵师试炼",
+      "category": "city_sub",
+      "parentMapId": "aoqi_square",
+      "unlocked": true,
+      "bgAsset": "maps/fx/aoqipracticeroom/plate.png",
+      "obsAsset": "maps/aoqipracticeroom_obs.png",
+      "bgmAsset": "audio/bgm/bgm_home.mp3",
+      "description": "奥奇试炼场。",
+      "spawnX": 0.0,
+      "spawnY": -2.0
+    },
+    {
+      "id": "heropalace",
+      "name": "英雄殿",
+      "region": "英雄殿",
+      "category": "city_sub",
+      "parentMapId": "aoqi_square",
+      "unlocked": true,
+      "bgAsset": "maps/heropalace.png",
+      "obsAsset": "maps/heropalace_obs.png",
+      "bgmAsset": "audio/bgm/bgm_home.mp3",
+      "description": "英雄殿。",
+      "spawnX": 0.0,
+      "spawnY": -2.0
     }
   ]
 }

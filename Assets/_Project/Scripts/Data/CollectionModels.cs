@@ -157,6 +157,7 @@ namespace Aoqi.Data
     public sealed class CaptureAttemptResult
     {
         internal PlayerSaveProfile PendingOwner;
+        internal string WonEncounterId;
         public int UnitId { get; internal set; }
         public int Level { get; internal set; }
         public string PetName { get; internal set; }

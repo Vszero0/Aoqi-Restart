@@ -6,6 +6,7 @@ namespace Aoqi.Runtime
     {
         readonly AudioSource music, effects;
         readonly ExternalAssetProvider assets;
+        bool musicActive;
         bool restoreMusic = true, restoreEffects = true;
         internal bool Audible => !music.mute || !effects.mute;
         internal bool MusicOn => !music.mute;
@@ -21,8 +22,22 @@ namespace Aoqi.Runtime
             effects.volume = .65f;
         }
 
-        internal void StartMusic()
+        // The poster can cover a new battle while the previous track is still playing.
+        // Pause the transport independently of the player's mute preferences.
+        internal void SetMusicActive(bool active)
         {
+            if (musicActive == active) return;
+            musicActive = active;
+            if (!active)
+            {
+                music.Pause();
+                return;
+            }
+            if (music.clip)
+            {
+                music.UnPause();
+                return;
+            }
             music.clip = assets.Sound("battle");
             if (music.clip) music.Play();
         }

@@ -136,7 +136,7 @@ namespace Aoqi.Data
                 case 10: case 11: case 12:
                     if (!super || id == 10) return Strike();
                     return Dot(Stat.Poison,id==11 ? 500 : 750,"毒叶攻击一名敌人，命中后使其中毒。");
-                case >= 13 and <= 15: case >= 53 and <= 55:
+                case 170: case >= 13 and <= 15: case >= 53 and <= 55:
                     return super ? Boost(Stat.Block,3000,"格挡率提高30%。") : Strike();
                 case >= 16 and <= 18: case >= 25 and <= 30: case >= 34 and <= 36:
                 case >= 110 and <= 112: case >= 137 and <= 139: case 191: case 700: case 701:

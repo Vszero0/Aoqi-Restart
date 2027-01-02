@@ -198,22 +198,13 @@ namespace Aoqi.Runtime.UI
                 var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };
                 if (!tex.LoadImage(File.ReadAllBytes(pngPath))) { Destroy(tex); return; }
                 giantBossAtlasTex = tex;
-                var root = JObject.Parse(File.ReadAllText(jsonPath));
-                var idle = root["clips"]?["idle"] as JObject;
-                if (idle == null) return;
-                giantBossFps = Math.Max(6f, (float?)idle["fps"] ?? 12f);
-                var frames = idle["frames"] as JArray;
-                if (frames == null) return;
-                int th = tex.height;
-                foreach (var f in frames)
-                {
-                    var r = f["rect"] as JArray;
-                    if (r == null || r.Count < 4) continue;
-                    int x = (int)r[0], y = (int)r[1], w = (int)r[2], h = (int)r[3];
-                    int unityY = th - y - h;
-                    if (x < 0 || unityY < 0 || x + w > tex.width || unityY + h > th) continue;
-                    giantBossIdleFrames.Add(Sprite.Create(tex, new Rect(x, unityY, w, h), new Vector2(0.5f, 0f), 100f));
-                }
+                // Same bottom-left atlas coordinates as the battle renderer.
+                var atlas = AtlasReader.ParseAtlas(File.ReadAllText(jsonPath));
+                if (!atlas.Clips.TryGetValue("idle", out var idle)) return;
+                giantBossFps = idle.Timing.Fps;
+                foreach (var f in idle.Frames)
+                    giantBossIdleFrames.Add(Sprite.Create(tex, new Rect(f.X, f.Y, f.W, f.H),
+                        new Vector2(f.PivotX, f.PivotY), idle.PixelsPerUnit));
             }
             catch (Exception ex)
             {

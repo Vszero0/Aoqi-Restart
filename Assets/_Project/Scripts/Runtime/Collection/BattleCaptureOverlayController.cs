@@ -84,7 +84,8 @@ namespace Aoqi.Runtime.Collection
             performance = summary;
             home = feet;
             seed = request.Seed;
-            encounter = wild.Habitats.Find(h => h.Id == request.WildHabitatId)
+            encounter = request.ChallengeId == TrainerTrial.CaptureBattle
+                ? TrainerTrial.Spark : wild.Habitats.Find(h => h.Id == request.WildHabitatId)
                 .Encounters.Find(e => e.Id == request.WildEncounterId);
             store = new CollectionAssetStore(layout, gameObject.AddComponent<PetAssetCache>(), sprites);
             root = Node(transform, "FlashStage_1920x1120", 0, 0, 1920, 1120);
@@ -102,7 +103,9 @@ namespace Aoqi.Runtime.Collection
                 portrait.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
                 onTargetFade = alpha => portrait.color = new Color(1, 1, 1, alpha);
             }
-            selected = catalog.Balls.Find(b => Save.GetItemCount(b.ItemId) > 0);
+            string equipped = request.ChallengeId == TrainerTrial.CaptureBattle ? TrainerTrial.Equipped(Save) : null;
+            selected = catalog.Balls.Find(b => b.ItemId == equipped)
+                ?? catalog.Balls.Find(b => Save.GetItemCount(b.ItemId) > 0);
             BuildSelection(frame);
             Canvas.ForceUpdateCanvases();
             Choose();

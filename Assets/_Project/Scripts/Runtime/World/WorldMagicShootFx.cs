@@ -6,13 +6,13 @@ namespace Aoqi.Runtime.World
 {
     public sealed class WorldMagicShootFx : MonoBehaviour
     {
-        public static void Launch(PaperdollAssetStore store, PaperdollShootCardDef card, Vector2 start, Vector2 target)
+        public static void Launch(PaperdollAssetStore store, PaperdollShootCardDef card, Vector2 start, Vector2 target, System.Action onHit = null)
         {
             var fx = new GameObject("Magic_" + card.Id).AddComponent<WorldMagicShootFx>();
-            fx.StartCoroutine(fx.Play(store.Frames(card.Beam), store.Frames(card.Bump), start, target));
+            fx.StartCoroutine(fx.Play(store.Frames(card.Beam), store.Frames(card.Bump), start, target, onHit));
         }
 
-        IEnumerator Play(PaperdollAssetStore.Strip beam, PaperdollAssetStore.Strip bump, Vector2 start, Vector2 target)
+        IEnumerator Play(PaperdollAssetStore.Strip beam, PaperdollAssetStore.Strip bump, Vector2 start, Vector2 target, System.Action onHit = null)
         {
             var sr = gameObject.AddComponent<SpriteRenderer>();
             sr.sortingOrder = WorldDepthSort.TopMagicFxOrder;
@@ -27,6 +27,7 @@ namespace Aoqi.Runtime.World
                     yield return null;
                 }
             transform.position = target;
+            onHit?.Invoke();
             transform.rotation = Quaternion.identity;
             if (bump != null)
                 for (float t = 0; t < (float)bump.Frames.Length / bump.Fps; t += Time.deltaTime)

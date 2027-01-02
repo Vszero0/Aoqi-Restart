@@ -28,7 +28,7 @@ namespace Aoqi.Tests.EditMode
         [Test]
         public void RosterProgressionAndBiosCoverSameUnits()
         {
-            Assert.AreEqual(171, catalog.Count);
+            Assert.AreEqual(172, catalog.Count);
             CollectionAssert.AreEquivalent(catalog.Keys, progression.Units.Keys);
             var bios = JObject.Parse(Config("pet-dictionary-bio"))["entries"];
             CollectionAssert.AreEquivalent(catalog.Keys, bios.Select(b => (int)b["unitId"]));
@@ -209,11 +209,15 @@ namespace Aoqi.Tests.EditMode
             save.PrologueStep = PrologueStep.CatchPigAndArrange;
             ItemShopService.ClaimPrologueNoviceBalls(save);
             Assert.AreEqual(100, Chance());
-            var capture = CollectionService.TryCaptureWildPet(save, pig, null, ball, 1);
+            var capture = CollectionService.TryCaptureWildPet(save, pig, null, ball, 1, deferPickup: true);
             Assert.IsTrue(capture.Success);
             Assert.AreEqual(100, capture.FinalChancePct);
             Assert.AreEqual(4, save.GetItemCount("ball_1"));
+            Assert.AreEqual(100, Chance(), "投球成功但尚未拾取，不能消耗首抓保底");
+            Assert.IsTrue(CollectionService.PickupWildPet(save, capture));
             Assert.AreEqual(65, Chance());
+            Assert.AreEqual(PrologueStep.CatchPigAndArrange, save.PrologueStep);
+            Assert.IsFalse(BattleSaveBridge.IsPrologueFormationReady(save));
         }
 
         [Test]

@@ -152,6 +152,15 @@ namespace Aoqi.Runtime.UI
             if (noPetOverlay != null) noPetOverlay.gameObject.SetActive(false);
         }
 
+        // XiaoYanEvolve.onClickSp opens only the current trial directly.
+        internal void OpenFromStone(int index)
+        {
+            Open();
+            if (Save != null && !HasEvolvedLongYan(Save) && IsXiaoYanTrialUnlocked(Save, index)
+                && !IsXiaoYanTrialCleared(Save, index))
+                OpenTrial(index);
+        }
+
         void OpenTrial(int idx, bool skipIntroMovie = false)
         {
             if (Save == null) return;

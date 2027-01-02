@@ -12,8 +12,8 @@ const layers={
  move:'近战移位',blink:'闪避后撤',bars:'生命、灵盾、气势',...Object.fromEntries(Object.keys(BATTLE.common).filter(k=>k.startsWith('status_')||k.startsWith('full_')||k==='death_wing').map(k=>[k,common[k]||words[k.slice(7)]||k]))}],
  L3:['L3 · 技能与命中',{'fx:normal':'普攻特效','fx:super':'超杀特效',unique_charge_normal:'常规蓄力',unique_charge_black:'黑屏蓄力',block_shield:'格挡护罩',bolt:'远程弹道'}],
  L4:['L4 · 战斗提示',{title:'超杀技名',heal:'治疗',shield:'灵盾变化',reflect:'反弹',revive:'复活',...Object.fromEntries(Object.keys(BATTLE.sprites).filter(k=>k.startsWith('callout_')).map(k=>[k,words[k.slice(8)]||k]))}],
- L5:['L5 · 全屏演出',{own:'当前精灵超杀播片',...Object.fromEntries(Object.keys(BATTLE.movies).map(k=>[k,BATTLE.units.find(u=>u.visual.superMovie===k)?.name||k]))}],
- L6:['L6 · 界面与信息',{queue:'回合与出手顺序',hero:'英雄技横幅',log:'战报展开',controls:'暂停、倍速、跳过、声音、返回',tip:'精灵悬停信息',trial:'试用标记',debug:'调试与回放'}],
+ L5:['L5 · 全屏演出',{own:'当前精灵超杀播片或动作层',...Object.fromEntries(Object.keys(BATTLE.movies).map(k=>[k,BATTLE.units.find(u=>u.visual.superMovie===k)?.name||k]))}],
+ L6:['L6 · 界面与信息',{queue:'回合与出手顺序',hero:'英雄技横幅',log:'战报展开',controls:'战斗中 · 暂停、倍速、跳过',pausedControls:'暂停后 · 声音和返回',tip:'精灵悬停信息',trial:'试用标记',debug:'调试与回放'}],
  end:['战斗前后 · 页面区域',{loading:'经典加载',style11:'加载样式 11',exp:'经验与奖励',win:'胜利',lose:'失败',report:'试用报告'}]
 };
 const sceneKey=()=>$('scene').value;
@@ -51,7 +51,7 @@ function choose(){
 function sceneClip(u,k){
   if(k.startsWith('action:'))return k==='action:idle' && $('row').value==='3' && u.boss?u.boss:u.actions[k.slice(7)];
   if(k.startsWith('fx:'))return u.effects[k.slice(3)];
-  if($('layer').value==='L5')return BATTLE.movies[k==='own'?u.visual.superMovie:k];
+  if($('layer').value==='L5')return BATTLE.movies[k==='own'?(u.visual.superMovie||u.visual.superTimeline?.front||u.visual.superTimeline?.back):k];
   return k==='block_shield'?null:BATTLE.common[k];
 }
 function sceneDuration(){
@@ -67,8 +67,8 @@ function showDesign(){
     L2:'精灵以脚底为基准。控制特效在身体约 80% 高处，持续伤害在 42% 高处。头顶状态条在飘字期间暂时隐藏。',
     L3:'选择命中目标查看特效。实际播放还受攻击方向、技能时间轴和多目标数量影响。',
     L4:'暴击位于前上角，免疫在身体中心，格挡和闪避在身前，反击和反弹在身后，强弱提示在脚底。单跳跟随目标顶边，连击板独立显示。',
-    L5:'专属播片在战场上层播放，期间临时隐藏飘字和头顶条。此处单独播放素材，正式战斗按技能时间轴裁切。',
-    L6:'出手队列位于正上方，战报在底部中央，控制区在右下角。悬停卡跟随指针避开屏幕边缘。',
+    L5:'单独预览一个图层。专属播片按指令插入，序章前景和背景随动作播放。默认优先预览播片，其次为超杀前景、背景。',
+    L6:'出手队列位于正上方，战报在底部中央，控制区在右下角，暂停后向左展开声音和返回。悬停卡跟随指针避开屏幕边缘。',
     end:'独立页面覆盖战场。试用仅展示统计，提供回放、重试和切换场景，不结算奖励。'
   };
   const note={block_shield:'15 帧护罩，25 fps 循环。和格挡字一起淡入、停留、淡出。',move:'接近目标后回到原落脚点。实际距离取决于双方体型。',blink:'未命中时向后滑动并回位。',death_wing:'阵亡时精灵淡出，光翼在头顶条位置播放。',title:'超杀技名在头顶显示，最长约 1.16 秒。',heal:'治疗数字位于头顶。',shield:'灵盾数字位于头顶。破盾时盾伤累计在生命伤害上方。',debug:'开发入口受场景和运行模式控制，具体面板跟随 Unity 调试界面。'};
@@ -86,7 +86,11 @@ function showDesign(){
   }
   if(k.startsWith('fx:')){
     const key=k.slice(3);
-    add('p','配置命中段数 '+(u.visual[key+'Hits']?.length||1)+' · '+(u.visual[key+'Pos']===10?'脚底注册':'身体中心注册'));
+    if(u.visual[key+'Geometry']){
+      const [dx,dy,w,h]=u.visual[key+'Geometry'].effect;
+      add('p','原片裁切范围 '+w+' × '+h+' px，中心相对注册点 ('+dx+', '+dy+')。预览以所选精灵为受击方。');
+    }
+    add('p','配置命中段数 '+(u.visual[key+'Hits']?.length||1)+' · '+(u.visual[key+'Pos']===10?'目标原点':'身体中心'));
   }
   for(const [key,title] of Object.entries(layers[group][1])){
     const b=add('button',title);if(k===key)b.className='active';
@@ -114,7 +118,12 @@ function drawHud(u,other){
   for(const [i,x] of [430,480,530].entries())textAt(i===1?'1':'0',x,17,14,'#ffe69c');
   const k=mode==='browse'?sceneKey():'';
   if(k!=='log'){sprite('top_plaque',480,530,82/210,20/60);textAt('战报',480,530,11,'#ffdc7a');}
-  ['pause','speed_1x','skip','audio_on','back'].forEach((v,i)=>sprite('btn_'+v,744+i*46,510,38/78));
+  drawControls(k==='pausedControls');
+}
+function drawControls(paused){
+  const button=(key,x)=>sprite('btn_'+key,x,510,38/78);
+  if(paused){button('back',742);button('audio_on',786);}
+  button(paused?'play':'pause',840);button('speed_1x',884);button('skip',928);
 }
 function drawScene(u,a,f,t){
   const k=sceneKey(),layer=$('layer').value,clip=sceneClip(u,k),v=u.visual;
@@ -133,7 +142,7 @@ function drawScene(u,a,f,t){
     region('连击汇总',clamp(a.midX+f*config.comboX,200,960),clamp(a.top-config.comboY,175,540)-50,280,100);
     region('伤害 / 治疗',a.midX+f*config.digitX,a.top-config.digitY-15,118,30);
     region('战报',480,492,360,50);
-    region('控制区',836,468,210,28);
+    region('控制区',884,510,126,38);
   }
   if(k==='grid')for(const team of grid)for(const row of team)for(const [gx,gy] of row)sprite('target_ring',gx,gy*540/560,.56,.34);
   if(k==='ring')sprite('target_ring',x,y,.74,.64);
@@ -152,9 +161,20 @@ function drawScene(u,a,f,t){
   if(clip && k.startsWith('unique_'))effect(x,center,k.endsWith('black')?280:230);
   if(k==='block_shield'||k==='callout_block')shieldMovie(a,t);
   if(clip && k.startsWith('fx:')){
-    const key=k.slice(3),line=v[key+'Timeline']||{},size=(line.effectSize??(key==='super'?2.72:1.64))*100;
-    const ground=y-(line.groundLift??.4)*size*clip.sourceSize[1]/Math.max(...clip.sourceSize);
-    effect(x,v[key+'Pos']===10?ground:center,size,-f);
+    const key=k.slice(3),geo=v[key+'Geometry'];
+    if(geo){
+      const [dx,dy,w,h]=geo.effect, [rx,ry,ref]=geo.idle, ratio=a.h/ref;
+      const ox=x+f*rx*ratio, oy=y+ry*ratio;
+      const b=geo.bounds, atOrigin=v[key+'Pos']===10;
+      const cx=b?ox-(b[0]+b[2])*ratio/2:ox-f*(a.midX-ox);
+      const cy=b?oy+(b[1]+b[3])*ratio/2:a.midY;
+      const px=atOrigin?ox:cx, py=atOrigin?oy:cy;
+      blit(image(clip.image),frameAt(clip,t),px-f*dx,py+dy,-f*w/clip.sourceSize[0],h/clip.sourceSize[1]);
+    }else{
+      const size=key==='super'?272:164;
+      const ground=y-.4*size*clip.sourceSize[1]/Math.max(...clip.sourceSize);
+      effect(x,v[key+'Pos']===10?ground:center,size,-f);
+    }
   }
   if(k==='bolt')region('弹道',960-x+(2*x-960)*p,center,66,26);
   if(layer==='L5'&&clip){
@@ -183,7 +203,7 @@ function drawScene(u,a,f,t){
   }
   if(k==='hero'){sprite('panel_card_bg',480,112,370/256,46/160);sprite('icon_hero',321,112,.6);sprite('callout_hero',364,112,.6);textAt('英雄技名称与效果',524,112);}
   if(k==='queue')region('当前出手',422,67,100,32);
-  if(k==='controls')region('战斗控制区',836,468,180,28);
+  if((k==='controls'||k==='pausedControls')&&!$('hud').checked)drawControls(k==='pausedControls');
   if(k==='tip')region('悬停 · 属性与状态详情',clamp(x+f*160,142,818),clamp(center,135,400),284,224);
   if(k==='trial')textAt('试用',x,head-30,13,'#ffdf79');
   if(k==='log'){sprite('flash_log_box',480,497,360/223,82/75);textAt('战报 · 伤害 / 治疗 / 状态',480,497);}

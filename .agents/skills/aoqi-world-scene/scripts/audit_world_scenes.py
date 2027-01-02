@@ -30,6 +30,14 @@ CHALLENGE_LOOPS = {
     "xingshenjiejindi": {"littlestrong": 32},
     "axiutower": {"xiuer_test": 165, "xiuer_gate": 14, "axiu_get": 136},
     "templeoflife": {"arui_get": 24, "arui_evolve": 25},
+    "annealplatform": {"nuoya_statue": 33, "nuo_body": 1},
+    "windbellcrossing": {"mi": 12},
+    "yanspace": {"yan_li": 30, "yan_sparks": 49, "yan_qi": 30, "yan_jue": 30,
+                 "yan_lian": 30, "yan_flame": 25, "yan_icon": 1},
+    "trainingcamp": {"camp_light": 40, "camp_tower": 50, "t_master": 78},
+    "aoqipracticeroom": {"aoqi_left": 10, "aoqi_center": 10, "aoqi_portal": 50, "aoqi_rays": 49, "aoqi_spark": 13},
+    "practiceroom": {"practice_center": 26, "practice_book": 26, "practice_light0": 16,
+                     "practice_light1": 16, "practice_light2": 16, "practice_light3": 16},
 }
 REQUIRED_UNIT_FILES = (
     "actions_atlas.json",
@@ -157,6 +165,8 @@ def main():
 
         # FX manifest check
         fx_man = base / "maps" / "fx" / mid / "manifest.json"
+        if mid == "practiceroom" and not (fx_man.parent / "capture.mp4").is_file():
+            errors.append("[practiceroom] Missing capture tutorial for showMv")
         fx_cnt = 0
         required = CHALLENGE_LOOPS.get(mid, {})
         if required and bg != f"maps/fx/{mid}/plate.png":

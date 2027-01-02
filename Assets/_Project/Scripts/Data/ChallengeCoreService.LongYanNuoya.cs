@@ -238,7 +238,24 @@ namespace Aoqi.Data
         public const int XiaoNuoPartnerCount = 4;
         public static readonly string[] XiaoNuoPowerNames = { "勤奋的力量", "正义的力量", "智慧的力量", "团结的力量" };
         public static readonly string[] XiaoNuoPartnerNames = { "哆哆咔", "武月天", "米淇淋", "泰格" };
-        public static readonly string[] XiaoNuoPartnerHabitatMaps = { "fallingstargrass", "shengshouforest", "windbellcrossing", "fallingstargrass" };
+        public const int TrainerTrialQuestId = 148;
+
+        // Original guide keys maysky, miqilin and zhongjishilian lead to activities, not wild encounters.
+        public static string XiaoNuoPartnerMap(int index) => index switch
+        {
+            0 or 3 => "trainingcamp",
+            1 => "undergroundtemple",
+            2 => "windbellcrossing",
+            _ => null
+        };
+
+        public static int XiaoNuoPartnerIndex(int unitId)
+        {
+            for (int i = 0; i < XiaoNuoPartnerUnitFamilies.Length; i++)
+                if (Array.IndexOf(XiaoNuoPartnerUnitFamilies[i], unitId) >= 0) return i;
+            return -1;
+        }
+
         public static readonly int[][] XiaoNuoPartnerUnitFamilies =
         {
             new[] { 976, 977 },           // 0: 哆哆咔 → 翼咔童
@@ -281,8 +298,11 @@ namespace Aoqi.Data
             save != null && (save.ClaimedRewardFlags.Contains(XiaoNuoClaimFlag)
                 || save.ClearedChallengeIds.Contains(XiaoNuoClearedNodeId));
 
-        public static bool HasXiaoNuoPartnerPet(PlayerSaveProfile save, int partnerIndex)
+        public static bool MeetsXiaoNuoPartnerRequirement(PlayerSaveProfile save, int partnerIndex)
         {
+            // XiaonuoGetManager.getPetAndSet checks the trainer quest before consulting either inventory.
+            if (partnerIndex == 3)
+                return save?.MainQuest?.CompletedQuestIds?.Contains(QuestService.SideQuestKey(TrainerTrialQuestId)) == true;
             if (save?.OwnedPets == null || partnerIndex is < 0 or >= XiaoNuoPartnerCount) return false;
             var family = XiaoNuoPartnerUnitFamilies[partnerIndex];
             for (int i = 0; i < save.OwnedPets.Count; i++)
@@ -316,7 +336,7 @@ namespace Aoqi.Data
         public static bool RecordXiaoNuoPowerLearned(PlayerSaveProfile save, int partnerIndex)
         {
             if (save == null || partnerIndex is < 0 or >= XiaoNuoPartnerCount) return false;
-            if (!HasXiaoNuoPartnerPet(save, partnerIndex)) return false;
+            if (!MeetsXiaoNuoPartnerRequirement(save, partnerIndex)) return false;
             save.ExtData ??= new Dictionary<string, string>();
             int prev = GetXiaoNuoPowerMask(save);
             int next = prev | (1 << partnerIndex);

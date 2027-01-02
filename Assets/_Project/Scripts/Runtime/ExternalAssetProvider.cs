@@ -20,6 +20,8 @@ namespace Aoqi.Runtime
         internal readonly string MovieLayout;
         internal int SourceMaxSide => Math.Max(SourceWidth, SourceHeight);
         internal float Duration => (float)Timing.FrameCount / Timing.Fps;
+        // addFrameScript(totalFrames - 1) completes on entry to the final frame.
+        internal float LastFrameTime => (float)(Timing.FrameCount - 1) / Timing.Fps;
 
         internal ActionClip(AtlasClip clip, Sprite[] frames)
         {
@@ -54,10 +56,9 @@ namespace Aoqi.Runtime
     // Source action labels are one-based. Older atlases sample only part of the source frames.
     internal sealed class SkillTimeline
     {
-        internal readonly int Jump, Effect, Hide, Show, BeamStart, AddFrom, AddUntil;
-        internal readonly float CastWidth, GroundLift;
-        internal readonly float? EffectSize;
-        internal readonly Vector2 ImpactOffset;
+        internal readonly int Jump, Effect, Hide, Show, AddFrom, AddUntil;
+        internal readonly bool Composite;
+        internal readonly string Front, Back;
         readonly int frames;
 
         internal SkillTimeline(JToken data)
@@ -67,22 +68,53 @@ namespace Aoqi.Runtime
             Effect = (int)data["effect"];
             Hide = (int?)data["hide"] ?? 0;
             Show = (int?)data["show"] ?? 0;
-            BeamStart = (int?)data["beamStart"] ?? 0;
+            Composite = (bool?)data["composite"] ?? false;
+            Front = (string)data["front"];
+            Back = (string)data["back"];
             AddFrom = (int?)data["addFrom"] ?? 0;
             AddUntil = (int?)data["addUntil"] ?? 0;
-            EffectSize = (float?)data["effectSize"];
-            GroundLift = (float?)data["groundLift"] ?? .40f;
-            CastWidth = (float?)data["castWidth"] ?? 0;
-            ImpactOffset = new Vector2((float?)data["impactX"] ?? 0, (float?)data["impactY"] ?? 0);
         }
 
         internal int Frame(int label, int count) =>
             Mathf.Clamp(Mathf.RoundToInt((label - 1f) * count / frames), 0, count - 1);
     }
 
+    // SWF registration relative to idle feet, then both baked pivots relative to
+    // registration. Offsets are converted from Flash Y-down to Unity Y-up here.
+    internal sealed class SkillGeometry
+    {
+        internal readonly Vector2 Registration, CastPivot, EffectPivot;
+        internal readonly Vector2 CastSize, EffectSize;
+        internal readonly float IdleHeight;
+        internal readonly Rect? Bounds;
+
+        internal SkillGeometry(JToken data)
+        {
+            var idle = data["idle"];
+            var cast = data["cast"];
+            var effect = data["effect"];
+            Registration = Offset(idle);
+            IdleHeight = (float)idle[2];
+            CastPivot = Offset(cast);
+            EffectPivot = Offset(effect);
+            CastSize = Size(cast);
+            EffectSize = Size(effect);
+            if (data["bounds"] is JToken b)
+                Bounds = Rect.MinMaxRect((float)b[0] * .01f, -(float)b[3] * .01f,
+                    (float)b[2] * .01f, -(float)b[1] * .01f);
+        }
+
+        static Vector2 Offset(JToken v) => new Vector2((float)v[0], -(float)v[1]) * .01f;
+        static Vector2 Size(JToken v) => new Vector2((float)v[2], (float)v[3]);
+
+        internal static Vector2 Scale(ActionClip clip, Vector2 pixels, float facing) =>
+            new Vector2(facing * pixels.x / clip.SourceWidth, pixels.y / clip.SourceHeight);
+    }
+
     internal readonly struct BattleVisualEntry
     {
         internal readonly SkillTimeline NormalTimeline, SuperTimeline;
+        internal readonly SkillGeometry NormalGeometry, SuperGeometry;
         internal readonly int NormalPos, SuperPos;
         internal readonly bool NormalShock, SuperShock, SuperBlackScreen, SuperHideOther;
         internal readonly string SuperMovie, SuperMovieTiming;
@@ -97,6 +129,8 @@ namespace Aoqi.Runtime
 
         internal BattleVisualEntry(JToken unit)
         {
+            NormalGeometry = unit?["normalGeometry"] is JToken basic ? new SkillGeometry(basic) : null;
+            SuperGeometry = unit?["superGeometry"] is JToken specialGeo ? new SkillGeometry(specialGeo) : null;
             NormalTimeline = unit?["normalTimeline"] is JToken normal ? new SkillTimeline(normal) : null;
             SuperTimeline = unit?["superTimeline"] is JToken special ? new SkillTimeline(special) : null;
             NormalPos = (int?)unit?["normalPos"] ?? 5;
@@ -416,7 +450,9 @@ namespace Aoqi.Runtime
 
         // Match UnitActorView's template ID even when the action atlas uses fallback art.
         IEnumerable<string> MovieNames(IEnumerable<int> ids) => ids
-            .Select(id => VisualConfig(id).SuperMovie)
+            .Select(VisualConfig)
+            .SelectMany(v => new[] { v.SuperMovie, v.NormalTimeline?.Front, v.NormalTimeline?.Back,
+                                     v.SuperTimeline?.Front, v.SuperTimeline?.Back })
             .Where(name => !string.IsNullOrWhiteSpace(name))
             .Distinct(StringComparer.Ordinal);
 

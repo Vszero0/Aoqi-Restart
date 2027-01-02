@@ -1,0 +1,16 @@
+{
+  "layouts": {
+    "miqilin": {
+      "nodes": ["clean", "close", "start", "mi_intro", "mi_bg", "mi_egg", "mi_get", "mi_fork", "mi_apple", "mi_banana", "mi_durian", "mi_small", "mi_melon", "mi_blood"],
+      "counts": { "hit": 7, "clips": 7 }
+    },
+    "wuyuetian": {
+      "nodes": ["clean", "close", "start", "train", "wu_bg", "wu_timer", "wu_quit", "wu_quit2", "wu_end", "A", "S", "D", "F", "J", "K", "L"],
+      "counts": { "clips": 12 }
+    },
+    "task148": {
+      "nodes": ["t_guide3", "t_guide4", "t_guide5", "t_red", "t_green", "t_heart", "t_lock", "t_pet", "t_win", "t_machine", "t_ball", "t_clickpet"],
+      "counts": { "talk": 9, "clips": 6 }
+    }
+  }
+}

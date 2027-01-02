@@ -477,7 +477,7 @@ namespace Aoqi.Runtime.World
         static bool HasSceneFx(string mapId) => mapId is "aoqi_square" or "pet_hospital" or "pet_center"
             or "itemshop" or "starlight_avenue" or "commercial_street" or "ares_hall" or "summon_sanctuary" or "center"
             or "windbellcrossing" or "fallingstargrass" or "shengshouforest" or "dishitianjinhua"
-            or "annealplatform"
+            or "annealplatform" or "yanspace" or "practiceroom" or "trainingcamp" or "aoqipracticeroom"
             or "xingshenjiejindi" or "axiutower" or "templeoflife";
 
         Task<Dictionary<string, byte[]>> StartDiskPreloadTask(WorldMapDef map, string basePackDir)
@@ -862,7 +862,7 @@ namespace Aoqi.Runtime.World
             runtimeOwned.Add(sr.gameObject);
             sr.transform.SetParent(backgroundRenderer.transform, false);
             sr.sortingLayerID = backgroundRenderer.sortingLayerID;
-            sr.sortingOrder = sortingOrder;
+            sr.sortingOrder = def.Layer == "foreground" ? ForegroundSortingOrder + 1 + def.Depth : sortingOrder;
             if (def.BlendMode == "add")
             {
                 var mat = GetAdditiveFxMaterial();

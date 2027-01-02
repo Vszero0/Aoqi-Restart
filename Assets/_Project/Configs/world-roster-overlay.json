@@ -3037,5 +3037,67 @@
     },
     "passive": [],
     "faction": "BOSS克星"
+  },
+  {
+    "id": 170,
+    "officialPetId": 170,
+    "name": "小斯巴克",
+    "era": "经典基础属性时代",
+    "element": "风",
+    "role": "肉盾",
+    "isBoss": false,
+    "basicPower": 3230,
+    "loreSummary": "小斯巴克从小就有着勇猛的血性，它暗暗发誓要成为奥奇世界最强的勇士！",
+    "baseStats": {
+      "hp": 5876,
+      "pAtk": 2752,
+      "mAtk": 2000,
+      "pDef": 1344,
+      "mDef": 1182,
+      "sAtk": 5904,
+      "sDef": 3228,
+      "speed": 137
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 200,
+      "crit": 0,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "背摔",
+      "loreDescription": "一种传统的摔跤术",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "单拳",
+      "loreDescription": "格挡率提升30%",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 13000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "block",
+          "amountBP": 3000,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": [],
+    "faction": "经典伙伴"
   }
 ]

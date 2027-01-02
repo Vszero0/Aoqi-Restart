@@ -7207,5 +7207,46 @@
       8,
       25
     ]
+  },
+  {
+    "attackChannel": "physical",
+    "baseStats8": [
+      188,
+      336,
+      0,
+      215,
+      242,
+      269,
+      646,
+      126
+    ],
+    "basicPower": 3230,
+    "element": "风",
+    "expType": 1,
+    "growthValue": 0,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 200,
+      "break": 0,
+      "crit": 0,
+      "dodge": 0,
+      "hit": 0
+    },
+    "job": 6,
+    "maxLevel": 100,
+    "name": "小斯巴克",
+    "officialPetId": 170,
+    "potentialPoolSource": "official_pet",
+    "recPotential": 29,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      28,
+      29
+    ]
   }
 ]

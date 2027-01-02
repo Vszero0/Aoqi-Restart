@@ -263,7 +263,12 @@ function actor(unit,facing,row,t,other=false){
   ctx.save();
   if(selected==='death_wing')ctx.globalAlpha=clamp(1-t/800,0,1);
 
-  blit(image(motion.image),frame,x,y,facing*scale,scale);
+  const geo=unit.visual[action+'Geometry'];
+  if(geo){
+    const [rx,ry,idle]=geo.idle,[dx,dy,w,h0]=geo.cast,ratio=h/idle;
+    blit(image(motion.image),frame,x+facing*(rx+dx)*ratio,y+(ry+dy)*ratio,
+      facing*w*ratio/motion.sourceSize[0],h0*ratio/motion.sourceSize[1]);
+  }else blit(image(motion.image),frame,x,y,facing*scale,scale);
   ctx.restore();
   if(other || (mode==='browse' && !['L4','L5'].includes($('layer').value) && selected!=='death_wing')){
     const mult=boss?1.4:1;

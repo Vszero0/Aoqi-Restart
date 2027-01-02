@@ -26,7 +26,7 @@ namespace Aoqi.Tests.EditMode
             Assert.IsTrue(catalog.Balls.Any(b => b.OfficialItemId == 3 && b.Name == "100%精灵球" && b.Guaranteed));
             Assert.IsTrue(catalog.Balls.Any(b => b.OfficialItemId == 4 && b.Name == "VIP精灵球"));
 
-            Assert.AreEqual(171, catalog.Entries.Count);
+            Assert.AreEqual(172, catalog.Entries.Count);
             Assert.AreEqual(3, wild.Habitats.Count);
             CollectionAssert.AreEquivalent(
                 new[] { "habitat_forest", "habitat_shengshouforest", "habitat_fallingstargrass" },
@@ -40,7 +40,8 @@ namespace Aoqi.Tests.EditMode
                     CollectionAssert.Contains(new[]
                     {
                         "xiuer_chain", "aruiprevolve", "lifeking", "getfivekings", "getdishitian",
-                        "getxiaoyan", "xiaoyanevolve", "xiaonuoget", "nuoyatraining"
+                        "getxiaoyan", "xiaoyanevolve", "xiaonuoget", "nuoyatraining",
+                        "wuyuetian", "miqilin", "task148"
                     }, entry.TargetId, entry.Name);
                 else if (entry.AcquireMode == PetAcquireMode.WildCapture)
                     Assert.IsTrue(wild.Habitats.Any(h => h.Id == entry.TargetId), $"Missing wild habitat {entry.TargetId} for {entry.Name}");
@@ -121,6 +122,46 @@ namespace Aoqi.Tests.EditMode
             var pet = save.OwnedPets.Single(p => p.UnitId == 1006);
             Assert.AreEqual(26, pet.Level);
             Assert.AreEqual(roll.TalentTier, pet.TalentTier);
+        }
+
+        [Test]
+        public void TrainerTrial_OnlyWinningTaskPickupCreditsCaptureEvenWhenAlreadyCollected()
+        {
+            var save = PlayerSaveProfile.CreateNew(1, "甲", 0, ClassicStarterIds.XiaoBao);
+            TrainerTrial.Advance(save, TrainerStep.Swordmaster);
+            TrainerTrial.Advance(save, TrainerStep.Heart);
+            save.AddItem("ball_1", 1);
+            TrainerTrial.Purchased(save, "ball_1");
+            TrainerTrial.Equip(save, "ball_1");
+            var victory = new BattleCaptureSummary { Victory = true, RoundsElapsed = 4 };
+            var failed = CollectionService.TryCaptureWildPet(save, TrainerTrial.Spark, victory,
+                new CaptureBallDef { ItemId = "ball_1" }, 1u, deferPickup: true);
+            Assert.False(failed.Success);
+            Assert.AreEqual(2, save.GetItemCount(CollectionService.PityShardItemId(170)));
+            Assert.False(CollectionService.PickupWildPet(save, failed));
+
+            var sure = new CaptureBallDef { ItemId = "ball_3", Guaranteed = true };
+            save.AddItem(sure.ItemId, 4);
+            var other = TrainerTrial.Spark;
+            other.Id = "other";
+            var wrongTarget = TrainerTrial.Spark;
+            wrongTarget.UnitId = 89;
+            CollectionService.TryCaptureWildPet(save, other, victory, sure, 42u);
+            CollectionService.TryCaptureWildPet(save, wrongTarget, victory, sure, 42u);
+            save.AddItem(CollectionService.PityShardItemId(170), 8);
+            CollectionService.ExchangePityPet(save, TrainerTrial.Spark);
+            Assert.True(save.CollectedUnitIds.Contains(170));
+            Assert.AreEqual(TrainerStep.Capture, TrainerTrial.Step(save));
+
+            var pending = CollectionService.TryCaptureWildPet(save, TrainerTrial.Spark, victory, sure, 42u, deferPickup: true);
+            Assert.True(pending.Success);
+            var reloaded = PlayerSaveProfile.FromJson(save.ToJson());
+            Assert.False(CollectionService.PickupWildPet(reloaded, pending));
+            Assert.AreEqual(TrainerStep.Capture, TrainerTrial.Step(reloaded));
+            var direct = CollectionService.TryCaptureWildPet(reloaded, TrainerTrial.Spark, victory, sure, 42u);
+            Assert.False(direct.IsNewCollection);
+            Assert.NotNull(reloaded.FindPet(direct.CreatedInstanceId));
+            Assert.AreEqual(TrainerStep.Power, TrainerTrial.Step(reloaded));
         }
 
         [Test]

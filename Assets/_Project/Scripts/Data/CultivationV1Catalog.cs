@@ -54,8 +54,8 @@ namespace Aoqi.Data
         public string DataFingerprint => Fingerprint;
         public IReadOnlyDictionary<string, int[]> FormationCells { get; }
         public const string Version = "cultivation-v1";
-        public const string Fingerprint = "48ca050fb699fad97800a948aaf8a5c2c34d64d5e8ef40f6120a62960356ca2b";
-        const string ManifestHash = "71fa26a7768b89e352a9cfedd92051f98a265f7888111ad8768a4b0b34dd2710";
+        public const string Fingerprint = "43433002025984a263b8dd69f7efa05223e187036bb26f1cde8bf13930ede698";
+        const string ManifestHash = "9f68e8d6eaa53bec1cdbd487d0720dd7da3371c8a633f4e8ee73499dff089821";
 
         // Saves, formations, battle entries and views all use UnitId. The frozen snapshot and
         // hero conditions use official IDs. Never fall back between these indices on a miss.

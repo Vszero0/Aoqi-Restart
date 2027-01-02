@@ -196,6 +196,8 @@ namespace Aoqi.Runtime.World
 
         public void CancelShootAimMode() => aim = 0;
 
+        internal event Action<int, Vector2> MagicLanded;
+
         public void CastMagicAt(int shootCardId, Vector2 worldTarget)
         {
             var card = Catalog?.ShootCards.Find(c => c.Id == shootCardId);
@@ -207,7 +209,7 @@ namespace Aoqi.Runtime.World
             Vector2 origin = (Vector2)transform.position + Vector2.up * (flying ? 1.40f : 0.92f);
             view.Shoot(worldTarget - (Vector2)transform.position);
             origin.x += view.Right ? 0.45f : -0.45f;
-            WorldMagicShootFx.Launch(assets, card, origin, worldTarget);
+            WorldMagicShootFx.Launch(assets, card, origin, worldTarget, () => MagicLanded?.Invoke(shootCardId, worldTarget));
         }
 
         public bool TryToggleFlying(out string msg)
