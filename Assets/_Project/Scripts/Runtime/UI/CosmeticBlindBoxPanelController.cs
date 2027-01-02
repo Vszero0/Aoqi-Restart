@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using Aoqi.Data;
 using Aoqi.Runtime.Flow;
 using Aoqi.Runtime.World;
-using Newtonsoft.Json.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,72 +11,40 @@ using static Aoqi.Runtime.Collection.CollectionAssetStore;
 
 namespace Aoqi.Runtime.UI
 {
-    /// <summary>
-    /// Official 1:1 「潮流盲盒」(Daily Finite Cosmetic Blind Box) panel controller:
-    /// - Left stage: spotless UserCard skin_1 starry sky-blue stage with live HD 2x MSAA vector paperdoll try-on
-    ///   (previewing any selected Suit, Single Item, Qiqi form, or Classic Mount!) + 「保留至明日」 free lock toggle + midnight countdown.
-    /// - Center notebook: 12 interactive mystery boxes (`box_closed` / `box_selected` / `box_opened`) + official `拆开` & `首次免费` + `全部开启`.
-    /// - Right gallery: all 12 items in today's pool (`bonus_slot_bg` + `已获得` stamp + rarity bar), clickable to try on & lock.
-    /// - Launches `CosmeticBlindBoxRevealOverlay` for the 4-Act Honor-of-Kings-grade Starlight Reveal & 3D Holographic Foil Card!
-    /// </summary>
+    /// <summary>ClothesBlindBox album with independent shuffled boxes and prize catalogue.</summary>
     public sealed class CosmeticBlindBoxPanelController : MonoBehaviour
     {
         const string AssetPrefix = "ui/cosmetic_blindbox/";
+        static readonly Color Ink = new Color32(72, 54, 136, 255);
+        static readonly Color Blue = new Color32(37, 102, 195, 255);
+        static readonly Color Pink = new Color32(218, 73, 121, 255);
 
-        sealed class CenterBoxWidget
+        sealed class Cell
         {
-            public int BoxIndex;
-            public RectTransform Rt;
-            public Image FrameImg;
-            public Image RevealedIcon;
-            public Image GotBadge;
-            public TMP_Text IndexLabel;
-            public Button Btn;
+            public Image Frame, Stamp, Heart;
+            public BlindBoxPreview Preview;
+            public BlindBoxPoolEntry Entry;
+            public TMP_Text Caption;
         }
 
-        sealed class GallerySlotWidget
-        {
-            public int SlotIndex;
-            public string EntryKey;
-            public RectTransform Rt;
-            public Image BgImg;
-            public Image RarityBar;
-            public Image PreviewImg;
-            public Image GotStamp;
-            public Image LockBadge;
-            public Image SelectedRing;
-            public TMP_Text NameText;
-            public Button Btn;
-        }
-
-        RectTransform root, frameLayer, coreLayer, optionalLayer;
-        RectTransform leftAvatarAnchor;
-        Image leftQiqiMountImg, freeBadgeImg, openBtnImg, drawAllBtnImg;
-        readonly Image[] leftAvatarLayers = new Image[63];
-        readonly List<CenterBoxWidget> centerBoxes = new();
-        readonly List<GallerySlotWidget> gallerySlots = new();
-
-        TMP_Text diamondReadoutText, poolProgressText, countdownText;
-        TMP_Text previewTitleText, previewSubText, previewRarityText, lockBtnText, openCostText, drawAllCostText, toastText;
-        Button openBtn, drawAllBtn, lockBtn, restoreOutfitBtn;
-
-        CosmeticBlindBoxRevealOverlay revealOverlay;
+        readonly Cell[] boxes = new Cell[CosmeticBlindBoxService.PoolCapacity];
+        readonly Cell[] prizes = new Cell[CosmeticBlindBoxService.PoolCapacity];
+        RectTransform root, coreLayer, confirmation, drawControls, lockRoot, restoreRoot;
+        Image singleDiamond, freeBadge;
+        Sprite action, sealedBox, chosen, opened, slot, highlight, diamond;
+        TMP_Text balance, countdown, remaining, hint, caption, subtitle, lockLabel, singleCost, allCost;
+        TMP_Text question, funds, emptyText, toast;
+        BlindBoxPreview preview;
+        CosmeticBlindBoxRevealOverlay reveal;
         PetAssetCache cache;
         PaperdollAssetStore store;
         WorldPlayerController player;
         TMP_FontAsset cnFont;
         GameFlowManager flow;
-        JObject layout;
-
-        Sprite spPanelBg, spBtnClose, spBtnOpen, spBadgeFree;
-        Sprite spBoxClosed, spBoxSelected, spBoxOpened;
-        Sprite spBonusBg, spBonusGot, spDiamondIcon;
-
-        Action onOpenDiamondTask;
-        Action onChanged;
-        int selectedBoxIndex = -1;
-        string previewEntryKey = "";
-        float toastTimer, countdownTick;
+        Action onOpenDiamondTask, onChanged;
+        string displayedDate, previewEntryKey;
+        int selected = -1, quotedCount, quotedCost;
+        float toastUntil, nextTick;
 
         public bool IsOpen => root != null && root.gameObject.activeSelf;
         public event Action OnClosed;
@@ -100,306 +66,116 @@ namespace Aoqi.Runtime.UI
             EnsureBound(stageRoot);
         }
 
-        void Awake()
-        {
-            if (root != null) root.gameObject.SetActive(false);
-        }
-
-        void Update()
-        {
-            if (!IsOpen) return;
-            if (toastTimer > 0f)
-            {
-                toastTimer -= Time.unscaledDeltaTime;
-                if (toastTimer <= 0f && toastText != null)
-                    toastText.transform.parent.gameObject.SetActive(false);
-            }
-            countdownTick += Time.unscaledDeltaTime;
-            if (countdownTick >= 0.5f)
-            {
-                countdownTick = 0f;
-                UpdateCountdown();
-            }
-            // Gentle serene float on try-on avatar
-            if (leftAvatarAnchor != null)
-                leftAvatarAnchor.anchoredPosition = new Vector2(388f, -(748f + Mathf.Sin(Time.unscaledTime * 2.1f) * 4f));
-        }
-
         void EnsureBound(RectTransform stageRoot)
         {
-            if (root != null || stageRoot == null || cache == null) return;
-            LoadAssets();
-
+            if (root || !stageRoot || cache == null) return;
             root = Node(stageRoot, "CosmeticBlindBoxPanel", 0, 0, 1920, 1120);
             root.gameObject.SetActive(false);
-
-            // 3-layer subtraction hierarchy
-            frameLayer = Node(root, "01_Frame_Static", 0, 0, 1920, 1120);
+            var frame = Node(root, "01_Frame_Static", 0, 0, 1920, 1120);
             coreLayer = Node(root, "02_Core_Classic", 0, 0, 1920, 1120);
-            optionalLayer = Node(root, "03_Modern_Optional", 0, 0, 1920, 1120);
+            Node(root, "03_Modern_Optional", 0, 0, 1920, 1120);
+            Art(frame, "Album", Load("album"), 0, 0, 1920, 1120).raycastTarget = true;
+            action = Load("action");
+            sealedBox = Load("sealed");
+            chosen = Load("chosen");
+            opened = Load("opened");
+            slot = Load("slot");
+            highlight = Load("highlight");
+            diamond = cache.LoadExternalSprite("ui/diamond_task/diamond_icon.png");
 
-            var bg = PlaceArt(frameLayer, "PanelBg", spPanelBg, 0, 0, 1920, 1120);
-            bg.raycastTarget = true;
+            Click(Art(coreLayer, "Close", Load("close"), 1791, 44, 96, 96), Close);
+            Label(coreLayer, "距离刷新", 767, 57, 167, 68, 34, Ink, Color.white);
+            countdown = Label(coreLayer, "", 944, 57, 202, 68, 42, Ink, Color.white);
+            Art(coreLayer, "BalanceDiamond", diamond, 1215, 45, 80, 79, true);
+            balance = Label(coreLayer, "", 1291, 57, 195, 68, 40, Ink, Color.white);
+            ActionButton("钻石任务", 1495, 41, () => { Close(); onOpenDiamondTask?.Invoke(); }, out _);
 
-            // Top-left unified title header
-            MakeLabel(coreLayer, "潮流盲盒 · 每日星池", 68, 34, 450, 56, 36, new Color(1f, 0.96f, 0.72f), TextAlignmentOptions.MidlineLeft, true);
-            MakeLabel(coreLayer, "无重复有限池 · 每日免费首抽 · 00:00 刷新", 68, 86, 620, 34, 20, new Color(0.78f, 0.92f, 1f), TextAlignmentOptions.MidlineLeft, false);
-
-            // Top center Diamond readout + quick "+ 赚钻石" button (links directly to Diamond Task!)
-            var curPill = MakeBox(coreLayer, "DiamondBar", 760, 42, 410, 58, new Color(0.06f, 0.17f, 0.36f, 0.86f));
-            if (spDiamondIcon != null) PlaceArt(curPill, "Dia", spDiamondIcon, 14, 8, 42, 42, true);
-            diamondReadoutText = MakeLabel(curPill, "0", 64, 0, 180, 58, 28, new Color(1f, 0.94f, 0.56f), TextAlignmentOptions.MidlineLeft, true);
-            var addDia = MakeBox(curPill, "BtnEarnDiamonds", 252, 9, 146, 40, new Color(0.16f, 0.58f, 0.96f, 1f));
-            MakeLabel(addDia, "+ 钻石任务", 0, 0, 146, 40, 20, Color.white, TextAlignmentOptions.Center, true);
-            MakeJuicyBtn(addDia.GetComponent<Image>(), () => { Close(); onOpenDiamondTask?.Invoke(); });
-
-            // Top countdown + remaining progress pill
-            var cdPill = MakeBox(coreLayer, "CountdownBar", 1196, 42, 540, 58, new Color(0.06f, 0.17f, 0.36f, 0.82f));
-            poolProgressText = MakeLabel(cdPill, "今日剩余 12 / 12", 18, 0, 224, 58, 23, new Color(0.76f, 0.96f, 1f), TextAlignmentOptions.MidlineLeft, true);
-            countdownText = MakeLabel(cdPill, "刷新倒计时 00:00:00", 246, 0, 276, 58, 22, new Color(1f, 0.92f, 0.56f), TextAlignmentOptions.MidlineRight, true);
-
-            // Close button (nudged slightly inward from corner so zero clipping!)
-            var clImg = PlaceArt(coreLayer, "BtnClose", spBtnClose, 1796, 36, 94, 94, true);
-            MakeJuicyBtn(clImg, Close);
-
-            // --- LEFT STAGE: Live HD Paperdoll Try-On ---
-            BuildLeftTryOnStage();
-
-            // --- CENTER NOTEBOOK: 4x3 = 12 Interactive Mystery Boxes + Draw Controls ---
-            BuildCenterMysteryBoxes();
-
-            // --- RIGHT GALLERY: 3x4 = 12 Full Pool Preview Slots ---
-            BuildRightGallery();
-
-            // Feedback toast
-            var toastBg = MakeBox(coreLayer, "ToastBanner", 560, 1024, 800, 54, new Color(0.04f, 0.13f, 0.28f, 0.94f));
-            toastText = MakeLabel(toastBg, "", 16, 0, 768, 54, 23, new Color(1f, 0.94f, 0.52f), TextAlignmentOptions.Center, true);
-            toastBg.gameObject.SetActive(false);
-
-            // 4-Act Honor-of-Kings-grade Starlight Blind Box Reveal Overlay!
-            revealOverlay = gameObject.AddComponent<CosmeticBlindBoxRevealOverlay>();
-            revealOverlay.Bind(root, store, cnFont, spBoxClosed, () => Save, HandleEquipFromReveal, () =>
+            preview = new BlindBoxPreview(store, coreLayer, new Rect(48, 214, 620, 563));
+            caption = Label(coreLayer, "", 78, 800, 560, 64, 46, Ink, Color.white);
+            subtitle = Label(coreLayer, "", 96, 865, 528, 43, 28, Ink, Color.white);
+            lockRoot = ActionButton("保留至明日", 83, 930, ToggleLock, out lockLabel);
+            restoreRoot = ActionButton("还原穿搭", 361, 930, () => ShowPreview(null), out _);
+            BuildAlbum();
+            BuildDrawControls();
+            BuildConfirmation();
+            reveal = gameObject.AddComponent<CosmeticBlindBoxRevealOverlay>();
+            reveal.Bind(root, store, cnFont, sealedBox, action, slot, () => Save, HandleEquipFromReveal, () =>
             {
                 Refresh();
                 onChanged?.Invoke();
             });
         }
 
-        void BuildLeftTryOnStage()
+        void BuildAlbum()
         {
-            var vp = Node(coreLayer, "AvatarTryOnViewport", 44, 144, 686, 690);
-            vp.gameObject.AddComponent<RectMask2D>();
-            leftAvatarAnchor = Node(vp, "AvatarAnchor", 388, 748, 0, 0);
-            for (int pos = 62; pos >= 0; pos--)
+            Label(coreLayer, "今日剩余", 785, 218, 173, 65, 35, Ink);
+            remaining = Label(coreLayer, "", 955, 218, 132, 65, 39, Pink);
+            hint = Label(coreLayer, "", 1107, 218, 293, 65, 28, Ink);
+            Label(coreLayer, "今日奖品", 1495, 235, 323, 56, 35, Ink);
+            Label(coreLayer, "点击奖品试穿，可保留 1 件至明日", 1459, 951, 398, 58, 22, Ink);
+            var stamp = Load("won");
+            var heart = Load("heart");
+            for (int i = 0; i < boxes.Length; i++)
             {
-                var lrt = Node(leftAvatarAnchor, $"L_{pos:D2}", 0, 0, 0, 0);
-                lrt.pivot = new Vector2(0f, 1f);
-                var img = lrt.gameObject.AddComponent<Image>();
-                img.raycastTarget = false;
-                img.enabled = false;
-                leftAvatarLayers[pos] = img;
+                var box = boxes[i] = new Cell();
+                box.Frame = Art(coreLayer, $"Box_{i}", sealedBox, 776 + i % 4 * 160, 299 + i / 4 * 169, 162, 174);
+                box.Preview = new BlindBoxPreview(store, box.Frame.transform, new Rect(17, 20, 128, 128));
+                Click(box.Frame, () => SelectBox(box.Entry));
+
+                var prize = prizes[i] = new Cell();
+                prize.Frame = Art(coreLayer, $"Prize_{i}", slot, 1455 + i % 3 * 136, 294 + i / 3 * 163, 136, 156);
+                var rt = prize.Frame.rectTransform;
+                prize.Preview = new BlindBoxPreview(store, rt, new Rect(11, 10, 114, 107));
+                prize.Caption = Label(rt, "", 5, 119, 126, 32, 22, Color.white);
+                prize.Stamp = Art(rt, "Won", stamp, 15, 48, 108, 70);
+                prize.Heart = Art(rt, "Keep", heart, 0, 0, 48, 44);
+                Click(prize.Frame, () => { if (Current()) ShowPreview(prize.Entry); });
             }
-            var qmRt = Node(vp, "QiqiMountPreview", 148, 130, 390, 420);
-            leftQiqiMountImg = qmRt.gameObject.AddComponent<Image>();
-            leftQiqiMountImg.preserveAspect = true;
-            leftQiqiMountImg.raycastTarget = false;
-            leftQiqiMountImg.enabled = false;
-
-            // Preview info card below avatar
-            var card = MakeBox(coreLayer, "PreviewInfoCard", 64, 838, 646, 178, new Color(0.05f, 0.14f, 0.30f, 0.86f));
-            previewRarityText = MakeLabel(card, "★ 今日大奖套装 ★", 20, 10, 360, 36, 22, new Color(1f, 0.88f, 0.34f), TextAlignmentOptions.MidlineLeft, true);
-            previewTitleText = MakeLabel(card, "点击右侧奖品可试穿与锁定", 20, 46, 400, 44, 30, Color.white, TextAlignmentOptions.MidlineLeft, true);
-            previewSubText = MakeLabel(card, "左键点击中央神秘盲盒，直接挑选开启！", 20, 92, 410, 34, 20, new Color(0.76f, 0.90f, 1f), TextAlignmentOptions.MidlineLeft, false);
-
-            // Lock 1 item for tomorrow (free!)
-            var lockBg = MakeBox(card, "BtnLockTomorrow", 434, 18, 194, 62, new Color(0.24f, 0.44f, 0.84f, 1f));
-            lockBtnText = MakeLabel(lockBg, "🔒 保留至明日", 0, 0, 194, 62, 22, Color.white, TextAlignmentOptions.Center, true);
-            lockBtn = MakeJuicyBtn(lockBg.GetComponent<Image>(), OnToggleLockClicked);
-
-            // Restore current outfit preview button (03_Modern_Optional)
-            var rstBg = MakeBox(optionalLayer, "BtnRestoreOutfit", 498, 932, 194, 54, new Color(0.14f, 0.28f, 0.48f, 0.92f));
-            MakeLabel(rstBg, "还原当前穿搭", 0, 0, 194, 54, 20, new Color(0.86f, 0.94f, 1f), TextAlignmentOptions.Center, true);
-            restoreOutfitBtn = MakeJuicyBtn(rstBg.GetComponent<Image>(), () =>
-            {
-                previewEntryKey = "";
-                RefreshLeftPreview(null);
-            });
         }
 
-        void BuildCenterMysteryBoxes()
+        void BuildDrawControls()
         {
-            MakeLabel(coreLayer, "点击任意星辉盲盒挑选开启，或点下方直接拆开", 772, 214, 650, 38, 22,
-                new Color(0.22f, 0.34f, 0.62f), TextAlignmentOptions.Center, true);
-
-            centerBoxes.Clear();
-            var boxArr = layout?["boxSlots"] as JArray;
-            for (int i = 0; i < CosmeticBlindBoxService.PoolCapacity; i++)
-            {
-                int boxIdx = i;
-                float bx = 778f + (i % 4) * 162f;
-                float by = 260f + (i / 4) * 168f;
-                float bw = 152f, bh = 156f;
-                if (boxArr != null && i < boxArr.Count)
-                {
-                    bx = (float)boxArr[i][0]; by = (float)boxArr[i][1];
-                    bw = (float)boxArr[i][2]; bh = (float)boxArr[i][3];
-                }
-
-                var rt = Node(coreLayer, $"MysteryBox_{i:D2}", bx, by, bw, bh);
-                var frame = rt.gameObject.AddComponent<Image>();
-                frame.sprite = spBoxClosed;
-                frame.preserveAspect = true;
-
-                var revIconRt = Node(rt, "RevealedIcon", 22, 22, bw - 44, bh - 50);
-                var revImg = revIconRt.gameObject.AddComponent<Image>();
-                revImg.preserveAspect = true;
-                revImg.raycastTarget = false;
-                revImg.enabled = false;
-
-                var gotRt = Node(rt, "GotBadge", bw - 62, 6, 56, 48);
-                var gotImg = gotRt.gameObject.AddComponent<Image>();
-                gotImg.sprite = spBonusGot;
-                gotImg.preserveAspect = true;
-                gotImg.raycastTarget = false;
-                gotImg.enabled = false;
-
-                var idxLbl = MakeLabel(rt, $"#{i + 1}", 8, bh - 34, bw - 16, 28, 17,
-                    new Color(0.24f, 0.32f, 0.56f), TextAlignmentOptions.Center, true);
-
-                var btn = MakeJuicyBtn(frame, () => OnCenterBoxClicked(boxIdx));
-                centerBoxes.Add(new CenterBoxWidget
-                {
-                    BoxIndex = boxIdx,
-                    Rt = rt,
-                    FrameImg = frame,
-                    RevealedIcon = revImg,
-                    GotBadge = gotImg,
-                    IndexLabel = idxLbl,
-                    Btn = btn
-                });
-            }
-
-            // Bottom center action bar: Official `btn_open` (拆开 1 次) + `badge_free` + `全部开启`
-            openBtnImg = PlaceArt(coreLayer, "BtnOpenOne", spBtnOpen, 788, 868, 304, 110, true);
-            openBtn = MakeJuicyBtn(openBtnImg, OnOpenOneClicked);
-            openCostText = MakeLabel(coreLayer, "今日首次免费！", 788, 976, 304, 38, 22,
-                new Color(0.16f, 0.28f, 0.54f), TextAlignmentOptions.Center, true);
-
-            freeBadgeImg = PlaceArt(coreLayer, "BadgeFree", spBadgeFree, 1024, 822, 128, 118, true);
-            freeBadgeImg.raycastTarget = false;
-
-            var allRt = MakeBox(coreLayer, "BtnDrawAll", 1138, 882, 276, 86, new Color(0.95f, 0.58f, 0.12f, 1f));
-            drawAllBtnImg = allRt.GetComponent<Image>();
-            MakeLabel(allRt, "✦ 全部开启", 0, 0, 276, 86, 30, Color.white, TextAlignmentOptions.Center, true);
-            drawAllBtn = MakeJuicyBtn(drawAllBtnImg, OnOpenAllClicked);
-            drawAllCostText = MakeLabel(coreLayer, "💎 440 清空今日奖池", 1120, 976, 312, 38, 21,
-                new Color(0.45f, 0.24f, 0.04f), TextAlignmentOptions.Center, true);
+            drawControls = Node(coreLayer, "Draw", 0, 0, 1920, 1120);
+            var open = cache.LoadExternalSprite(AssetPrefix + "btn_open.png");
+            Click(Art(drawControls, "Open", open, 783, 858, 317, 116, true), OpenOne);
+            Click(Art(drawControls, "OpenAll", Load("all"), 1100, 851, 314, 116), AskOpenAll);
+            freeBadge = Art(drawControls, "FirstFree", cache.LoadExternalSprite(AssetPrefix + "badge_free.png"),
+                994, 813, 109, 103, true);
+            singleDiamond = Art(drawControls, "Cost", diamond, 868, 965, 48, 48);
+            singleCost = Label(drawControls, "", 796, 962, 282, 49, 31, Ink);
+            Art(drawControls, "Total", diamond, 1181, 965, 48, 48);
+            allCost = Label(drawControls, "", 1230, 962, 100, 49, 31, Ink);
+            emptyText = Label(coreLayer, "", 818, 881, 572, 90, 32, Ink);
+            toast = Label(coreLayer, "", 763, 122, 1000, 48, 27, Ink, Color.white);
         }
 
-        void BuildRightGallery()
+        void BuildConfirmation()
         {
-            MakeLabel(coreLayer, "今日星池 · 12件全览", 1482, 212, 390, 42, 25,
-                new Color(0.24f, 0.42f, 0.72f), TextAlignmentOptions.Center, true);
-
-            gallerySlots.Clear();
-            var sArr = layout?["bonusSlots"] as JArray;
-            for (int i = 0; i < CosmeticBlindBoxService.PoolCapacity; i++)
-            {
-                int slotIdx = i;
-                float sx = 1486f + (i % 3) * 132f;
-                float sy = 260f + (i / 3) * 132f;
-                float sw = 124f, sh = 124f;
-                if (sArr != null && i < sArr.Count)
-                {
-                    sx = (float)sArr[i][0]; sy = (float)sArr[i][1];
-                    sw = (float)sArr[i][2]; sh = (float)sArr[i][3];
-                }
-
-                var rt = Node(coreLayer, $"GallerySlot_{i:D2}", sx, sy, sw, sh);
-                var bgImg = rt.gameObject.AddComponent<Image>();
-                bgImg.sprite = spBonusBg;
-                bgImg.preserveAspect = true;
-
-                // Selected highlight border
-                var selRt = Node(rt, "SelectedRing", -4, -4, sw + 8, sh + 8);
-                var selImg = selRt.gameObject.AddComponent<Image>();
-                selImg.color = new Color(1f, 0.84f, 0.22f, 0.42f);
-                selImg.raycastTarget = false;
-                selImg.enabled = false;
-                selRt.SetAsFirstSibling();
-
-                // Top rarity color strip
-                var rBarRt = Node(rt, "RarityBar", 10, 6, sw - 20, 7);
-                var rBar = rBarRt.gameObject.AddComponent<Image>();
-                rBar.raycastTarget = false;
-
-                // Crisp cosmetic thumbnail
-                var prevRt = Node(rt, "PreviewIcon", 14, 14, sw - 28, sh - 46);
-                var prevImg = prevRt.gameObject.AddComponent<Image>();
-                prevImg.preserveAspect = true;
-                prevImg.raycastTarget = false;
-
-                // Bottom caption inside official footer strip
-                var nmTxt = MakeLabel(rt, "", 6, sh - 30, sw - 12, 26, 15, Color.white, TextAlignmentOptions.Center, true);
-
-                // Official "已获得" stamp
-                var gotRt = Node(rt, "GotStamp", sw - 54, 6, 50, 42);
-                var gotImg = gotRt.gameObject.AddComponent<Image>();
-                gotImg.sprite = spBonusGot;
-                gotImg.preserveAspect = true;
-                gotImg.raycastTarget = false;
-                gotImg.enabled = false;
-
-                // Lock badge ("留" tag for tomorrow-locked item)
-                var lkRt = MakeBox(rt, "LockBadge", 4, 6, 40, 28, new Color(0.95f, 0.62f, 0.12f, 0.96f));
-                MakeLabel(lkRt, "保留", 0, 0, 40, 28, 14, Color.white, TextAlignmentOptions.Center, true);
-                var lkImg = lkRt.GetComponent<Image>();
-                lkRt.gameObject.SetActive(false);
-
-                var btn = MakeJuicyBtn(bgImg, () => OnGallerySlotClicked(slotIdx));
-                gallerySlots.Add(new GallerySlotWidget
-                {
-                    SlotIndex = slotIdx,
-                    Rt = rt,
-                    BgImg = bgImg,
-                    RarityBar = rBar,
-                    PreviewImg = prevImg,
-                    GotStamp = gotImg,
-                    LockBadge = lkImg,
-                    SelectedRing = selImg,
-                    NameText = nmTxt,
-                    Btn = btn
-                });
-            }
-
-            MakeLabel(coreLayer, "点击右侧任意奖品可实时试穿，并免费锁定 1 件保留到明天！", 1468, 804, 418, 66, 19,
-                new Color(0.22f, 0.34f, 0.58f), TextAlignmentOptions.Center, false);
+            confirmation = Node(coreLayer, "ConfirmAll", 0, 0, 1920, 1120);
+            confirmation.gameObject.AddComponent<Image>().color = new Color32(12, 14, 52, 135);
+            Art(confirmation, "Frame", Load("confirm"), 491, 226, 938, 673);
+            Label(confirmation, "全部拆开", 742, 343, 436, 80, 45, new Color32(255, 240, 131, 255), Blue);
+            question = Label(confirmation, "", 629, 473, 662, 75, 34, Color.white, Blue);
+            funds = Label(confirmation, "", 684, 562, 552, 60, 32, Color.white, Blue);
+            Click(Art(confirmation, "Confirm", Load("yes"), 699, 665, 234, 104), ConfirmAll);
+            Click(Art(confirmation, "Cancel", Load("no"), 981, 665, 234, 104), Cancel);
+            Cancel();
         }
 
         public void Open()
         {
-            if (root == null || Save == null || Catalog == null) return;
-            CosmeticBlindBoxService.EnsureDailyPool(Save, Catalog);
-            flow.SaveActive();
-            selectedBoxIndex = -1;
+            if (!root || Save == null || Catalog == null) return;
+            displayedDate = null;
             root.SetAsLastSibling();
             root.gameObject.SetActive(true);
             Refresh();
-            // Auto-preview today's Legendary Grand Prize Suit on first open!
-            var grand = Save.CosmeticBlindBox.PoolEntries.FirstOrDefault(e => !e.Opened)
-                        ?? Save.CosmeticBlindBox.PoolEntries.FirstOrDefault();
-            if (grand != null)
-            {
-                previewEntryKey = grand.EntryKey;
-                RefreshLeftPreview(grand);
-                HighlightSelectedGallerySlot();
-            }
         }
 
         public void Close()
         {
             if (!IsOpen) return;
-            if (revealOverlay != null && revealOverlay.IsActive) revealOverlay.Close();
+            if (reveal.IsActive) reveal.Close();
+            Cancel();
             root.gameObject.SetActive(false);
             OnClosed?.Invoke();
         }
@@ -407,9 +183,35 @@ namespace Aoqi.Runtime.UI
         public bool TryHandleEscape()
         {
             if (!IsOpen) return false;
-            if (revealOverlay != null && revealOverlay.IsActive) return revealOverlay.TryHandleEscape();
-            Close();
+            if (reveal.IsActive) return reveal.TryHandleEscape();
+            if (confirmation.gameObject.activeSelf) Cancel();
+            else Close();
             return true;
+        }
+
+        void Update()
+        {
+            if (!IsOpen || Save == null) return;
+            if (Time.unscaledTime >= toastUntil && toast.gameObject.activeSelf) toast.gameObject.SetActive(false);
+            if (Time.unscaledTime < nextTick) return;
+            nextTick = Time.unscaledTime + .25f;
+            if (Current()) UpdateClock();
+        }
+
+        void UpdateClock()
+        {
+            var left = CosmeticBlindBoxService.TimeUntilMidnight();
+            countdown.text = $"{left.Hours:D2}:{left.Minutes:D2}:{left.Seconds:D2}";
+        }
+
+        // Reject stale input, including a purchase quoted for yesterday's pool.
+        bool Current()
+        {
+            if (!IsOpen || Save == null || reveal.IsActive) return false;
+            if (displayedDate == CosmeticBlindBoxService.LocalDateKey(DateTime.Now)) return true;
+            Refresh();
+            Notify("今日奖池已刷新");
+            return false;
         }
 
         public void RefreshIfOpen()
@@ -419,185 +221,154 @@ namespace Aoqi.Runtime.UI
 
         public void Refresh()
         {
-            if (root == null || Save == null || Catalog == null) return;
+            if (!root || Save == null || Catalog == null) return;
             var data = CosmeticBlindBoxService.EnsureDailyPool(Save, Catalog);
-            int total = data.PoolEntries.Count;
-            int remaining = CosmeticBlindBoxService.RemainingUnopenedCount(data);
-
-            diamondReadoutText.text = $"{Save.GetCurrency(CurrencyIds.Diamond):N0}";
-            poolProgressText.text = total == 0 ? "本版本外观已全收集！" : $"今日剩余 {remaining} / {total}";
-            UpdateCountdown();
-
-            bool canDraw = remaining > 0;
-            bool freeReady = !data.FreeDrawUsed && canDraw;
-            int singleCost = CosmeticBlindBoxService.NextSingleDrawCost(data);
-            int allCost = CosmeticBlindBoxService.DrawAllCost(data);
-
-            freeBadgeImg.gameObject.SetActive(freeReady);
-            openBtn.interactable = canDraw;
-            openBtnImg.color = canDraw ? Color.white : new Color(0.65f, 0.70f, 0.78f, 0.75f);
-            openCostText.text = !canDraw
-                ? "今日奖池已全部抽完"
-                : freeReady ? "✨ 今日首次免费开启！" : $"单次开启：💎 {singleCost}";
-
-            drawAllBtn.interactable = canDraw;
-            drawAllBtnImg.color = canDraw ? new Color(0.95f, 0.58f, 0.12f, 1f) : new Color(0.55f, 0.58f, 0.65f, 0.72f);
-            drawAllCostText.text = !canDraw
-                ? "明日 00:00 刷新全新星池"
-                : allCost == 0 ? "✨ 免费开启最后 1 盒" : $"💎 {allCost} 一键清空剩余 {remaining} 盒";
-
-            // Sync 12 center mystery boxes
-            var byBoxIdx = data.PoolEntries.ToDictionary(e => e.BoxIndex);
-            for (int i = 0; i < centerBoxes.Count; i++)
+            var entries = data.PoolEntries;
+            if (displayedDate != data.PoolDate)
             {
-                var w = centerBoxes[i];
-                bool exists = byBoxIdx.TryGetValue(w.BoxIndex, out var entry);
-                w.Rt.gameObject.SetActive(exists);
-                if (!exists) continue;
+                Cancel();
+                toast.gameObject.SetActive(false);
+                displayedDate = data.PoolDate;
+                selected = -1;
+                previewEntryKey = (entries.FirstOrDefault(e => !e.Opened) ?? entries.FirstOrDefault())?.EntryKey;
+                flow.SaveActive();
+            }
 
-                if (entry.Opened)
+            int left = CosmeticBlindBoxService.RemainingUnopenedCount(data);
+            balance.text = $"{Save.GetCurrency(CurrencyIds.Diamond):N0}";
+            remaining.text = $"{left} / {entries.Count}";
+            UpdateClock();
+            if (!entries.Exists(e => !e.Opened && e.BoxIndex == selected)) selected = -1;
+            for (int i = 0; i < boxes.Length; i++)
+            {
+                var box = boxes[i];
+                var entry = entries.Find(e => e.BoxIndex == i);
+                box.Entry = entry;
+                box.Frame.gameObject.SetActive(entry != null);
+                if (entry != null)
                 {
-                    w.FrameImg.sprite = spBoxOpened;
-                    w.RevealedIcon.sprite = ResolveThumbnail(entry);
-                    w.RevealedIcon.enabled = w.RevealedIcon.sprite != null;
-                    w.GotBadge.enabled = spBonusGot != null;
-                    w.IndexLabel.text = ShortName(entry.DisplayName, 5);
+                    box.Frame.sprite = entry.Opened ? opened : entry.BoxIndex == selected ? chosen : sealedBox;
+                    box.Preview.Show(entry.Opened ? entry : null);
                 }
-                else
-                {
-                    bool sel = selectedBoxIndex == w.BoxIndex;
-                    w.FrameImg.sprite = sel && spBoxSelected != null ? spBoxSelected : spBoxClosed;
-                    w.RevealedIcon.enabled = false;
-                    w.GotBadge.enabled = false;
-                    w.IndexLabel.text = sel ? $"已选 #{w.BoxIndex + 1}" : $"盲盒 #{w.BoxIndex + 1}";
-                }
+
+                var prize = prizes[i];
+                prize.Frame.gameObject.SetActive(i < entries.Count);
+                prize.Entry = i < entries.Count ? entries[i] : null;
+                if (prize.Entry == null) continue;
+                prize.Preview.Show(prize.Entry);
+                prize.Caption.text = BlindBoxPreview.NameOf(Catalog, prize.Entry);
+                prize.Stamp.enabled = prize.Entry.Opened;
+                prize.Heart.enabled = data.LockedEntryKey == prize.Entry.EntryKey;
             }
-
-            // Sync 12 right gallery slots
-            for (int i = 0; i < gallerySlots.Count; i++)
-            {
-                var g = gallerySlots[i];
-                bool exists = i < data.PoolEntries.Count;
-                g.Rt.gameObject.SetActive(exists);
-                if (!exists) continue;
-
-                var entry = data.PoolEntries[i];
-                g.EntryKey = entry.EntryKey;
-                g.NameText.text = ShortName(entry.DisplayName, 6);
-                g.RarityBar.color = RarityAccentColor(entry.Rarity);
-                g.PreviewImg.sprite = ResolveThumbnail(entry);
-                g.PreviewImg.color = entry.Opened ? new Color(0.75f, 0.80f, 0.88f, 0.78f) : Color.white;
-                g.GotStamp.enabled = entry.Opened && spBonusGot != null;
-                bool isLocked = !entry.Opened && string.Equals(data.LockedEntryKey, entry.EntryKey, StringComparison.Ordinal);
-                g.LockBadge.transform.gameObject.SetActive(isLocked);
-            }
-
-            var currentEntry = data.PoolEntries.Find(e => string.Equals(e.EntryKey, previewEntryKey, StringComparison.Ordinal));
-            RefreshLeftPreview(currentEntry);
-            HighlightSelectedGallerySlot();
+            ShowPreview(entries.Find(e => e.EntryKey == previewEntryKey));
+            drawControls.gameObject.SetActive(left > 0);
+            emptyText.gameObject.SetActive(left == 0);
+            emptyText.text = entries.Count == 0 ? "本版本外观已全部收集" : "今日盲盒已全部拆开，明天再来吧！";
+            hint.text = left == 0 ? "已全部获得" : selected < 0 ? "选一个盲盒拆开吧" : "再点一次即可拆开";
+            freeBadge.enabled = !data.FreeDrawUsed;
+            singleDiamond.enabled = data.FreeDrawUsed;
+            singleCost.rectTransform.anchoredPosition = new Vector2(data.FreeDrawUsed ? 814 : 796, -962);
+            singleCost.text = data.FreeDrawUsed ? CosmeticBlindBoxService.NextSingleDrawCost(data).ToString() : "今日首次免费";
+            allCost.text = CosmeticBlindBoxService.DrawAllCost(data).ToString();
         }
 
-        void UpdateCountdown()
+        void ShowPreview(BlindBoxPoolEntry entry)
         {
-            if (countdownText == null) return;
-            var rem = CosmeticBlindBoxService.TimeUntilMidnight();
-            countdownText.text = $"00:00 刷新倒计时 {(int)rem.TotalHours:D2}:{rem.Minutes:D2}:{rem.Seconds:D2}";
+            previewEntryKey = entry?.EntryKey;
+            preview.Show(entry, Save);
+            bool canKeep = entry != null && !entry.Opened;
+            caption.text = entry != null ? BlindBoxPreview.NameOf(Catalog, entry) : Save.PlayerName;
+            subtitle.text = entry == null ? "当前穿搭" : entry.Subtitle + (entry.Opened ? "  已获得" : "");
+            lockRoot.gameObject.SetActive(canKeep);
+            lockLabel.text = canKeep && Save.CosmeticBlindBox.LockedEntryKey == previewEntryKey ? "取消保留" : "保留至明日";
+            restoreRoot.gameObject.SetActive(entry != null);
+            restoreRoot.anchoredPosition = new Vector2(canKeep ? 361 : 215, -930);
+            foreach (var prize in prizes)
+                prize.Frame.sprite = entry != null && entry == prize.Entry ? highlight : slot;
         }
 
-        void OnCenterBoxClicked(int boxIdx)
+        void ToggleLock()
         {
-            if (Save == null || Catalog == null) return;
-            var data = CosmeticBlindBoxService.EnsureDailyPool(Save, Catalog);
-            var entry = data.PoolEntries.Find(e => e.BoxIndex == boxIdx);
-            if (entry == null) return;
-            if (entry.Opened)
+            if (!Current()) return;
+            if (!CosmeticBlindBoxService.TryToggleLock(Save, Catalog, previewEntryKey, out bool keep, out string error))
             {
-                previewEntryKey = entry.EntryKey;
-                RefreshLeftPreview(entry);
-                HighlightSelectedGallerySlot();
+                Notify(error);
                 return;
             }
-            if (selectedBoxIndex == boxIdx)
-            {
-                // Clicking an already-selected box opens it directly!
-                OpenBoxWithLuxuryReveal(boxIdx);
-                return;
-            }
-            selectedBoxIndex = boxIdx;
-            ShowToast($"已选中 盲盒 #{boxIdx + 1}！再次点击该盲盒或点下方【拆开】即可开启！");
+            flow.SaveActive();
             Refresh();
+            Notify(keep ? "已保留至明日，选另一件可替换" : "已取消保留");
         }
 
-        void OnGallerySlotClicked(int slotIdx)
+        void SelectBox(BlindBoxPoolEntry entry)
         {
-            if (Save == null || Catalog == null) return;
-            var data = CosmeticBlindBoxService.EnsureDailyPool(Save, Catalog);
-            if (slotIdx < 0 || slotIdx >= data.PoolEntries.Count) return;
-            var entry = data.PoolEntries[slotIdx];
-            previewEntryKey = entry.EntryKey;
-            RefreshLeftPreview(entry);
-            HighlightSelectedGallerySlot();
+            if (!Current() || entry == null) return;
+            if (entry.Opened) { ShowPreview(entry); return; }
+            if (selected == entry.BoxIndex) { OpenOne(); return; }
+            if (selected >= 0) boxes[selected].Frame.sprite = sealedBox;
+            selected = entry.BoxIndex;
+            boxes[selected].Frame.sprite = chosen;
+            hint.text = "再点一次即可拆开";
         }
 
-        void OnOpenOneClicked()
+        void OpenOne()
         {
-            if (Save == null || Catalog == null) return;
-            var data = CosmeticBlindBoxService.EnsureDailyPool(Save, Catalog);
-            int targetBox = selectedBoxIndex;
-            if (targetBox < 0 || !data.PoolEntries.Exists(e => e.BoxIndex == targetBox && !e.Opened))
+            if (!Current()) return;
+            if (!CosmeticBlindBoxService.TryOpenBox(Save, Catalog, selected, out var outcome, out string error))
             {
-                var first = data.PoolEntries.FirstOrDefault(e => !e.Opened);
-                if (first == null) { ShowToast("今日奖池已全部抽完，明天 00:00 再来吧！"); return; }
-                targetBox = first.BoxIndex;
-            }
-            OpenBoxWithLuxuryReveal(targetBox);
-        }
-
-        void OpenBoxWithLuxuryReveal(int boxIdx)
-        {
-            if (!CosmeticBlindBoxService.TryOpenBox(Save, Catalog, boxIdx, out var outcome, out string err))
-            {
-                ShowToast(err);
+                Notify(error);
                 return;
             }
-            selectedBoxIndex = -1;
+            int index = outcome.Entry.BoxIndex;
+            Play(new List<BlindBoxDrawOutcome> { outcome }, new Vector2(857 + index % 4 * 160, 386 + index / 4 * 169));
+        }
+
+        void AskOpenAll()
+        {
+            if (!Current()) return;
+            var data = Save.CosmeticBlindBox;
+            quotedCount = CosmeticBlindBoxService.RemainingUnopenedCount(data);
+            quotedCost = CosmeticBlindBoxService.DrawAllCost(data);
+            if (quotedCount == 0) { Refresh(); return; }
+            if (quotedCost > Save.GetCurrency(CurrencyIds.Diamond))
+            {
+                Notify($"全部拆开需要 {quotedCost} 钻石，点击「钻石任务」可赚取钻石");
+                return;
+            }
+            question.text = quotedCost == 0 ? "免费拆开最后一个盲盒？" : $"花费 {quotedCost} 钻石，拆开剩余 {quotedCount} 个盲盒？";
+            funds.text = $"现有钻石  {Save.GetCurrency(CurrencyIds.Diamond):N0}";
+            confirmation.gameObject.SetActive(true);
+        }
+
+        void Cancel() => confirmation.gameObject.SetActive(false);
+
+        void ConfirmAll()
+        {
+            if (!confirmation.gameObject.activeSelf || !Current()) return;
+            Cancel();
+            var now = DateTime.Now;
+            var data = CosmeticBlindBoxService.EnsureDailyPool(Save, Catalog, now);
+            if (displayedDate != data.PoolDate || quotedCount != CosmeticBlindBoxService.RemainingUnopenedCount(data)
+                || quotedCost != CosmeticBlindBoxService.DrawAllCost(data))
+            {
+                Refresh();
+                Notify("奖池已更新，请重新确认");
+                return;
+            }
+            if (!CosmeticBlindBoxService.TryOpenAllRemaining(Save, Catalog, out var outcomes, out _, out string error, now))
+            {
+                Notify(error);
+                return;
+            }
+            Play(outcomes, new Vector2(1098, 555));
+        }
+
+        void Play(List<BlindBoxDrawOutcome> outcomes, Vector2 center)
+        {
+            selected = -1;
+            toast.gameObject.SetActive(false);
             flow.SaveActive();
-            var w = centerBoxes.Find(b => b.BoxIndex == boxIdx);
-            Vector2 boxCenter = w != null
-                ? new Vector2(w.Rt.anchoredPosition.x + w.Rt.sizeDelta.x * 0.5f, -w.Rt.anchoredPosition.y + w.Rt.sizeDelta.y * 0.5f)
-                : new Vector2(1080f, 520f);
-            revealOverlay.PlayReveal(new List<BlindBoxDrawOutcome> { outcome }, boxCenter);
-        }
-
-        void OnOpenAllClicked()
-        {
-            if (!CosmeticBlindBoxService.TryOpenAllRemaining(Save, Catalog, out var outcomes, out _, out string err))
-            {
-                ShowToast(err);
-                return;
-            }
-            selectedBoxIndex = -1;
-            flow.SaveActive();
-            revealOverlay.PlayReveal(outcomes, new Vector2(1090f, 520f));
-        }
-
-        void OnToggleLockClicked()
-        {
-            if (string.IsNullOrEmpty(previewEntryKey))
-            {
-                ShowToast("请先点击右侧奖池里的某件未获得奖励，再设为保留至明日！");
-                return;
-            }
-            if (!CosmeticBlindBoxService.TryToggleLock(Save, Catalog, previewEntryKey, out bool isLocked, out string err))
-            {
-                ShowToast(err);
-                return;
-            }
-            flow.SaveActive();
-            ShowToast(isLocked
-                ? "已免费锁定！明天 00:00 刷新时将自动保留此奖励至明日奖池。"
-                : "已取消明日保留锁定。");
-            Refresh();
+            reveal.PlayReveal(outcomes, center);
         }
 
         bool HandleEquipFromReveal(BlindBoxPoolEntry entry)
@@ -613,176 +384,60 @@ namespace Aoqi.Runtime.UI
             return ok;
         }
 
-        void RefreshLeftPreview(BlindBoxPoolEntry entry)
+        void Notify(string message)
         {
-            for (int i = 0; i < 63; i++) leftAvatarLayers[i].enabled = false;
-            leftQiqiMountImg.enabled = false;
-
-            if (entry == null)
-            {
-                previewRarityText.text = "当前穿着形象";
-                previewRarityText.color = new Color(0.76f, 0.92f, 1f);
-                previewTitleText.text = Save?.PlayerName ?? "小奥奇";
-                previewSubText.text = "点击右侧任意奖励即可在左侧高清试穿";
-                lockBtn.interactable = false;
-                lockBtnText.text = "🔒 保留至明日";
-                if (Save != null && Catalog != null)
-                    CosmeticBlindBoxRevealOverlay.RenderHdPaperdollToLayers(store, Catalog, Save.Paperdoll.EquippedClothIds, leftAvatarLayers, 560f, 580f);
-                return;
-            }
-
-            bool isLocked = string.Equals(Save.CosmeticBlindBox?.LockedEntryKey, entry.EntryKey, StringComparison.Ordinal);
-            previewRarityText.text = entry.Rarity switch
-            {
-                BlindBoxRarity.Legendary => "★ 珍品传世 · 今日大奖套装 ★",
-                BlindBoxRarity.Epic => "◆ 典藏稀世 · 特别伙伴/坐骑 ◆",
-                BlindBoxRarity.Rare => "◇ 臻彩稀有 · 翅膀/载具/法阵 ◇",
-                _ => "· 潮流精选 · 时尚单品 ·"
-            };
-            previewRarityText.color = RarityAccentColor(entry.Rarity);
-            previewTitleText.text = entry.DisplayName;
-            previewSubText.text = entry.Opened
-                ? $"{entry.Subtitle}  ·  ✓ 今日已获得"
-                : isLocked ? $"{entry.Subtitle}  ·  🔒 已锁定保留至明日" : $"{entry.Subtitle}  ·  未获得（实时试穿预览中）";
-
-            lockBtn.interactable = !entry.Opened;
-            lockBtnText.text = entry.Opened ? "已获得" : (isLocked ? "🔓 取消保留" : "🔒 保留至明日");
-
-            if (entry.Kind == BlindBoxRewardKind.QiqiForm)
-            {
-                var sp = store.Slice($"ui/collections/{entry.TargetId}.png");
-                if (sp != null) { leftQiqiMountImg.sprite = sp; leftQiqiMountImg.enabled = true; return; }
-            }
-            else if (entry.Kind == BlindBoxRewardKind.Mount)
-            {
-                var skin = store.Skin(entry.TargetId);
-                var p0 = skin?.Parts?.FirstOrDefault();
-                var sp = p0 != null ? store.Slice($"ui/collections/ride4x/{p0.No}.png") : null;
-                if (sp != null) { leftQiqiMountImg.sprite = sp; leftQiqiMountImg.enabled = true; return; }
-            }
-
-            var previewIds = CosmeticBlindBoxRevealOverlay.BuildPreviewOutfitIds(Save, Catalog, entry);
-            CosmeticBlindBoxRevealOverlay.RenderHdPaperdollToLayers(store, Catalog, previewIds, leftAvatarLayers, 560f, 580f);
+            toast.text = message;
+            toastUntil = Time.unscaledTime + 3f;
+            toast.gameObject.SetActive(true);
         }
 
-        void HighlightSelectedGallerySlot()
+        Sprite Load(string name) => cache.LoadExternalSprite(AssetPrefix + "classic/" + name + ".png");
+
+        RectTransform ActionButton(string name, float x, float y, Action callback, out TMP_Text label)
         {
-            foreach (var g in gallerySlots)
-                g.SelectedRing.enabled = !string.IsNullOrEmpty(previewEntryKey) &&
-                                         string.Equals(g.EntryKey, previewEntryKey, StringComparison.Ordinal);
+            var image = Art(coreLayer, name, action, x, y, 278, 111);
+            label = Label(image.transform, name, 8, 15, 262, 70, 30, Color.white, Blue);
+            Click(image, callback);
+            return image.rectTransform;
         }
 
-        Sprite ResolveThumbnail(BlindBoxPoolEntry entry)
+        static Image Art(Transform parent, string name, Sprite sprite, float x, float y, float w, float h, bool fit = false)
         {
-            if (store == null || Catalog == null || entry == null) return null;
-            if (entry.Kind == BlindBoxRewardKind.QiqiForm)
-                return store.Slice($"ui/collections/{entry.TargetId}.png");
-            if (entry.Kind == BlindBoxRewardKind.Mount)
-            {
-                var skin = store.Skin(entry.TargetId);
-                var p0 = skin?.Parts?.FirstOrDefault();
-                return p0 != null ? store.Slice($"ui/collections/ride4x/{p0.No}.png") : null;
-            }
-            int itemId = entry.TargetId;
-            if (entry.Kind == BlindBoxRewardKind.Suit)
-            {
-                var suit = Catalog.Suits.Find(s => s.SuitId == entry.TargetId);
-                if (suit?.ItemIds != null && suit.ItemIds.Length > 0)
-                {
-                    // Prefer outfit (type 4) or hair (type 1) as the suit's iconic thumbnail!
-                    itemId = suit.ItemIds.FirstOrDefault(id => Catalog.Items.Find(x => x.Id == id)?.AvatarType == 4);
-                    if (itemId <= 0) itemId = suit.ItemIds[0];
-                }
-            }
-            var sv = store.SkinView(itemId);
-            if (sv?.Parts != null && sv.Parts.Length > 0)
-            {
-                // Pick the largest visual part of the item as its crisp vector thumbnail
-                var best = sv.Parts.OrderByDescending(p => p.Rect != null && p.Rect.Length >= 4 ? p.Rect[2] * p.Rect[3] : 0).First();
-                return store.SkinViewPart(sv, best, out _);
-            }
-            return null;
+            var image = Node(parent, name, x, y, w, h).gameObject.AddComponent<Image>();
+            image.sprite = sprite;
+            image.preserveAspect = fit;
+            image.raycastTarget = false;
+            return image;
         }
 
-        static Color RarityAccentColor(BlindBoxRarity r) => r switch
+        TMP_Text Label(Transform parent, string text, float x, float y, float w, float h,
+            float size, Color color, Color? outline = null)
         {
-            BlindBoxRarity.Legendary => new Color(1.00f, 0.84f, 0.24f),
-            BlindBoxRarity.Epic => new Color(0.98f, 0.54f, 0.92f),
-            BlindBoxRarity.Rare => new Color(0.68f, 0.48f, 1.00f),
-            _ => new Color(0.36f, 0.80f, 1.00f)
-        };
-
-        static string ShortName(string s, int max) =>
-            string.IsNullOrEmpty(s) ? "" : (s.Length <= max ? s : s.Substring(0, max) + "…");
-
-        void ShowToast(string msg)
-        {
-            if (toastText == null || string.IsNullOrEmpty(msg)) return;
-            toastText.text = msg;
-            toastText.transform.parent.SetAsLastSibling();
-            toastText.transform.parent.gameObject.SetActive(true);
-            toastTimer = 3.2f;
+            var label = Node(parent, "Text", x, y, w, h).gameObject.AddComponent<TextMeshProUGUI>();
+            label.font = cnFont;
+            RuntimeChineseFont.ApplyCrispStyle(label, withOutline: outline.HasValue,
+                outlineColor: outline, withShadow: outline.HasValue);
+            label.text = text;
+            label.color = color;
+            label.alignment = TextAlignmentOptions.Center;
+            label.fontSize = size;
+            label.enableWordWrapping = false;
+            label.enableAutoSizing = true;
+            label.fontSizeMax = size;
+            label.fontSizeMin = size * .6f;
+            label.raycastTarget = false;
+            return label;
         }
 
-        void LoadAssets()
+        static void Click(Image image, Action action)
         {
-            string lp = Path.Combine(GameFlowManager.ResolveExternalBasePackDir(), "ui", "cosmetic_blindbox", "layout.json");
-            if (File.Exists(lp)) layout = JObject.Parse(File.ReadAllText(lp));
-
-            spPanelBg = cache.LoadExternalSprite(AssetPrefix + "panel_bg.png");
-            spBtnClose = cache.LoadExternalSprite(AssetPrefix + "btn_close.png");
-            spBtnOpen = cache.LoadExternalSprite(AssetPrefix + "btn_open.png");
-            spBadgeFree = cache.LoadExternalSprite(AssetPrefix + "badge_free.png");
-            spBoxClosed = cache.LoadExternalSprite(AssetPrefix + "box_closed.png");
-            spBoxSelected = cache.LoadExternalSprite(AssetPrefix + "box_selected.png");
-            spBoxOpened = cache.LoadExternalSprite(AssetPrefix + "box_opened.png");
-            spBonusBg = cache.LoadExternalSprite(AssetPrefix + "bonus_slot_bg.png");
-            spBonusGot = cache.LoadExternalSprite(AssetPrefix + "bonus_sign_1.png");
-            spDiamondIcon = cache.LoadExternalSprite("ui/diamond_task/diamond_icon.png")
-                            ?? cache.LoadExternalSprite("ui/currency/icon_diamond.png");
-        }
-
-        static Image PlaceArt(Transform parent, string name, Sprite sprite, float x, float y, float w, float h, bool preserveAspect = false)
-        {
-            var rt = Node(parent, name, x, y, w, h);
-            var img = rt.gameObject.AddComponent<Image>();
-            img.sprite = sprite;
-            img.preserveAspect = preserveAspect;
-            img.color = sprite != null ? Color.white : new Color(0.14f, 0.28f, 0.50f, 0.9f);
-            return img;
-        }
-
-        static RectTransform MakeBox(Transform parent, string name, float x, float y, float w, float h, Color color)
-        {
-            var rt = Node(parent, name, x, y, w, h);
-            rt.gameObject.AddComponent<Image>().color = color;
-            return rt;
-        }
-
-        TMP_Text MakeLabel(Transform parent, string text, float x, float y, float w, float h, float size,
-            Color color, TextAlignmentOptions align, bool bold)
-        {
-            var rt = Node(parent, "Text", x, y, w, h);
-            var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
-            t.font = cnFont;
-            t.text = text;
-            t.fontSize = size;
-            t.color = color;
-            t.alignment = align;
-            t.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
-            t.raycastTarget = false;
-            return t;
-        }
-
-        static Button MakeJuicyBtn(Image target, Action onClick)
-        {
-            var btn = target.gameObject.AddComponent<Button>();
-            btn.targetGraphic = target;
-            btn.navigation = new Navigation { mode = Navigation.Mode.None };
-            btn.onClick.AddListener(() => onClick?.Invoke());
-            OfficialUiHoverManager.AttachJuicyButton(btn, 1.07f, 0.96f, 2f, null,
-                centerPivot: true, brightOnHover: true, preserveAspect: target.preserveAspect);
-            return btn;
+            var button = image.gameObject.AddComponent<Button>();
+            image.raycastTarget = true;
+            button.targetGraphic = image;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            button.onClick.AddListener(() => action());
+            OfficialUiHoverManager.AttachJuicyButton(button, 1.04f, .96f, 0f, null,
+                centerPivot: false, brightOnHover: true, preserveAspect: image.preserveAspect);
         }
     }
 }

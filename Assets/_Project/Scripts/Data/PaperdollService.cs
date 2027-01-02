@@ -32,7 +32,7 @@ namespace Aoqi.Data
             return removed;
         }
 
-        static bool Conflicts(PaperdollCatalog catalog, int a, int b, Func<int, PaperdollSkinMeta> skin)
+        public static bool Conflicts(PaperdollCatalog catalog, int a, int b, Func<int, PaperdollSkinMeta> skin)
         {
             if (a == b) return true;
             // Use world layers, including hidden parts that can be absent in a static HD pose.

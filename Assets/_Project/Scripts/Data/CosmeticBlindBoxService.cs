@@ -440,17 +440,14 @@ namespace Aoqi.Data
                 return false;
             }
 
+            // The catalogue is rarity-sorted. Default draws must follow shuffled physical slots.
             BlindBoxPoolEntry target = boxIndex >= 0
                 ? unopened.Find(e => e.BoxIndex == boxIndex)
-                : unopened[0];
+                : unopened.OrderBy(e => e.BoxIndex).First();
             if (target == null)
             {
-                if (boxIndex >= 0)
-                {
-                    error = "这个盲盒已经被开启过了。";
-                    return false;
-                }
-                target = unopened[0];
+                error = "这个盲盒已经被开启过了。";
+                return false;
             }
 
             bool isFree = !data.FreeDrawUsed;

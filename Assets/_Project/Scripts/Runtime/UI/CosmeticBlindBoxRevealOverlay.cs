@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Aoqi.Data;
 using Aoqi.Runtime.World;
 using TMPro;
@@ -17,7 +16,7 @@ namespace Aoqi.Runtime.UI
     ///   Act 2: Interactive swipe/click seal break + dramatic Gold Crit Color-Shift fakeout for Epic/Legendary prizes!
     ///   Act 3: 4-petal radiant box bloom + expanding chromatic shockwave + radial spark cascade + camera micro-shake.
     ///   Act 4: 3D mouse-tilting iridescent Holographic Foil Showcase Card displaying the player's own live HD
-    ///          `skinviews/` paperdoll wearing the won cosmetic + one-click 「✨ 立即换装」 + multi-draw carousel.
+    ///          `skinviews/` paperdoll wearing the won cosmetic + one-click 「立即换装」 + multi-draw carousel.
     /// </summary>
     public sealed class CosmeticBlindBoxRevealOverlay : MonoBehaviour
     {
@@ -37,8 +36,9 @@ namespace Aoqi.Runtime.UI
 
         RectTransform root, shakeRoot, ambientLayer, burstLayer, petalsLayer, boxStageRt, cardTiltRt, carouselRow;
         RectTransform avatarStageRt;
-        Image backdropImg, radiantBurstImg, whiteFlashImg, flyingBoxImg, swipeHintGlowImg, cardFoilImg, qiqiOrMountImg;
-        readonly Image[] avatarLayers = new Image[63];
+        Image backdropImg, radiantBurstImg, whiteFlashImg, flyingBoxImg, swipeHintGlowImg, cardFoilImg;
+        BlindBoxPreview cardPreview;
+        Sprite actionSprite, slotSprite;
         readonly RectTransform[] petals = new RectTransform[4];
         readonly Image[] petalImgs = new Image[4];
         readonly List<SparkParticle> sparks = new();
@@ -79,12 +79,14 @@ namespace Aoqi.Runtime.UI
         public bool IsActive => phase != Phase.Hidden;
 
         internal void Bind(RectTransform parentStage, PaperdollAssetStore assetStore, TMP_FontAsset font,
-            Sprite boxClosed, Func<PlayerSaveProfile> saveGetter, Func<BlindBoxPoolEntry, bool> equipHandler,
+            Sprite boxClosed, Sprite action, Sprite slot, Func<PlayerSaveProfile> saveGetter, Func<BlindBoxPoolEntry, bool> equipHandler,
             Action finishedCallback)
         {
             store = assetStore;
             cnFont = font;
             boxClosedSprite = boxClosed;
+            actionSprite = action;
+            slotSprite = slot;
             getSave = saveGetter;
             onEquipRequested = equipHandler;
             onFinished = finishedCallback;
@@ -173,7 +175,7 @@ namespace Aoqi.Runtime.UI
             critBannerText.gameObject.SetActive(false);
 
             // Interactive swipe/click prompt
-            promptText = MakeLabel(shakeRoot, "✦ 横划盲盒封条 或 点击屏幕 破封开启 ✦", 460, 845, 1000, 64, 30,
+            promptText = MakeLabel(shakeRoot, "横划或点击屏幕，拆开盲盒", 460, 845, 1000, 64, 30,
                 new Color(1f, 0.95f, 0.72f), TextAlignmentOptions.Center, true);
             promptText.outlineColor = new Color32(18, 28, 56, 255);
             promptText.outlineWidth = 0.22f;
@@ -190,8 +192,8 @@ namespace Aoqi.Runtime.UI
             // Top-right Skip button (always available during Acts 1-3!)
             var skipRt = Node(root, "BtnSkip", 1684, 36, 194, 62);
             var skipBg = skipRt.gameObject.AddComponent<Image>();
-            skipBg.color = new Color(0.08f, 0.14f, 0.26f, 0.78f);
-            MakeLabel(skipRt, "跳过演出 ≫", 0, 0, 194, 62, 24, new Color(0.92f, 0.96f, 1f), TextAlignmentOptions.Center, true);
+            skipBg.sprite = actionSprite;
+            MakeLabel(skipRt, "跳过演出", 0, 0, 194, 62, 24, new Color(0.92f, 0.96f, 1f), TextAlignmentOptions.Center, true);
             skipBtn = skipRt.gameObject.AddComponent<Button>();
             skipBtn.targetGraphic = skipBg;
             skipBtn.onClick.AddListener(SkipToShowcase);
@@ -229,24 +231,8 @@ namespace Aoqi.Runtime.UI
             pedImg.color = new Color(0.72f, 0.92f, 1f, 0.48f);
             pedImg.raycastTarget = false;
 
-            // Live HD 2x MSAA vector paperdoll container (foot anchor centered at (240, 412))
             avatarStageRt = Node(vp, "CardAvatarAnchor", 240, 412, 0, 0);
-            for (int pos = 62; pos >= 0; pos--)
-            {
-                var lrt = Node(avatarStageRt, $"L_{pos:D2}", 0, 0, 0, 0);
-                lrt.pivot = new Vector2(0f, 1f);
-                var limg = lrt.gameObject.AddComponent<Image>();
-                limg.raycastTarget = false;
-                limg.enabled = false;
-                avatarLayers[pos] = limg;
-            }
-
-            // Dedicated image for standalone Qiqi/Mount card preview when appropriate
-            var qmRt = Node(vp, "QiqiOrMountArt", 60, 46, 360, 390);
-            qiqiOrMountImg = qmRt.gameObject.AddComponent<Image>();
-            qiqiOrMountImg.preserveAspect = true;
-            qiqiOrMountImg.raycastTarget = false;
-            qiqiOrMountImg.enabled = false;
+            cardPreview = new BlindBoxPreview(store, avatarStageRt, new Rect(-220, -386, 440, 440));
 
             // Bottom title plate inside card
             var plate = Node(cardTiltRt, "TitlePlate", 28, 586, 484, 112);
@@ -257,16 +243,18 @@ namespace Aoqi.Runtime.UI
             // Multi-draw Prev/Next arrows beside the card
             var pRt = Node(shakeRoot, "BtnPrevCard", 560, 424, 78, 86);
             var pImg = pRt.gameObject.AddComponent<Image>();
-            pImg.color = new Color(0.09f, 0.19f, 0.38f, 0.85f);
-            MakeLabel(pRt, "‹", 0, 0, 78, 86, 54, Color.white, TextAlignmentOptions.Center, true);
+            pImg.sprite = store.Slice("ui/collections/prev.png");
+            pImg.preserveAspect = true;
+
             prevBtn = pRt.gameObject.AddComponent<Button>();
             prevBtn.targetGraphic = pImg;
             prevBtn.onClick.AddListener(() => ShowCardIndex(activeIndex - 1));
 
             var nRt = Node(shakeRoot, "BtnNextCard", 1282, 424, 78, 86);
             var nImg = nRt.gameObject.AddComponent<Image>();
-            nImg.color = new Color(0.09f, 0.19f, 0.38f, 0.85f);
-            MakeLabel(nRt, "›", 0, 0, 78, 86, 54, Color.white, TextAlignmentOptions.Center, true);
+            nImg.sprite = store.Slice("ui/collections/next.png");
+            nImg.preserveAspect = true;
+
             nextBtn = nRt.gameObject.AddComponent<Button>();
             nextBtn.targetGraphic = nImg;
             nextBtn.onClick.AddListener(() => ShowCardIndex(activeIndex + 1));
@@ -275,11 +263,11 @@ namespace Aoqi.Runtime.UI
             pageCounterText = MakeLabel(shakeRoot, "", 760, 840, 400, 38, 22, new Color(1f, 0.94f, 0.65f), TextAlignmentOptions.Center, true);
             carouselRow = Node(shakeRoot, "CarouselRow", 360, 882, 1200, 68);
 
-            // Action buttons beneath the card: 「✨ 立即换装」 & 「收下奖励」
+            // Action buttons beneath the card: 「立即换装」 & 「收下奖励」
             var eqRt = Node(shakeRoot, "BtnEquipNow", 666, 974, 274, 74);
             var eqImg = eqRt.gameObject.AddComponent<Image>();
-            eqImg.color = new Color(0.96f, 0.62f, 0.10f, 1f);
-            equipBtnText = MakeLabel(eqRt, "✨ 立即换装", 0, 0, 274, 74, 28, Color.white, TextAlignmentOptions.Center, true);
+            eqImg.sprite = actionSprite;
+            equipBtnText = MakeLabel(eqRt, "立即换装", 0, 0, 274, 74, 28, Color.white, TextAlignmentOptions.Center, true);
             equipBtn = eqRt.gameObject.AddComponent<Button>();
             equipBtn.targetGraphic = eqImg;
             equipBtn.onClick.AddListener(OnEquipClicked);
@@ -287,7 +275,7 @@ namespace Aoqi.Runtime.UI
 
             var clRt = Node(shakeRoot, "BtnAcceptClose", 980, 974, 274, 74);
             var clImg = clRt.gameObject.AddComponent<Image>();
-            clImg.color = new Color(0.18f, 0.56f, 0.96f, 1f);
+            clImg.sprite = actionSprite;
             MakeLabel(clRt, "收下奖励", 0, 0, 274, 74, 28, Color.white, TextAlignmentOptions.Center, true);
             closeBtn = clRt.gameObject.AddComponent<Button>();
             closeBtn.targetGraphic = clImg;
@@ -566,140 +554,21 @@ namespace Aoqi.Runtime.UI
 
             rarityBadgeText.text = crownLabel;
             rarityBadgeText.color = colB;
-            itemTitleText.text = entry.DisplayName;
-            itemSubText.text = $"{entry.Subtitle}  ·  已永久解锁收入衣柜";
+            itemTitleText.text = BlindBoxPreview.NameOf(store.Catalog, entry);
+            itemSubText.text = $"{entry.Subtitle}  ·  已获得";
 
             if (pageCounterText != null)
                 pageCounterText.text = $"第 {activeIndex + 1} / {outcomes.Count} 件获得奖励";
 
-            equipBtnText.text = "✨ 立即换装";
+            equipBtnText.text = entry.Kind switch
+            {
+                BlindBoxRewardKind.Mount => "立即骑乘",
+                BlindBoxRewardKind.QiqiForm => "立即跟随",
+                _ => "立即换装"
+            };
             equipBtn.interactable = true;
 
-            RenderEntryInsideCard(entry);
-        }
-
-        void RenderEntryInsideCard(BlindBoxPoolEntry entry)
-        {
-            for (int i = 0; i < 63; i++) avatarLayers[i].enabled = false;
-            qiqiOrMountImg.enabled = false;
-
-            var save = getSave?.Invoke();
-            var catalog = store?.Catalog;
-            if (save == null || catalog == null) return;
-
-            if (entry.Kind == BlindBoxRewardKind.QiqiForm)
-            {
-                var sp = store.Slice($"ui/collections/{entry.TargetId}.png");
-                if (sp != null)
-                {
-                    qiqiOrMountImg.sprite = sp;
-                    qiqiOrMountImg.enabled = true;
-                    return;
-                }
-            }
-            else if (entry.Kind == BlindBoxRewardKind.Mount)
-            {
-                var mount = catalog.V1Mounts.Find(m => m.SkinId == entry.TargetId);
-                var skin = mount != null ? store.Skin(mount.SkinId) : null;
-                var firstPart = skin?.Parts?.FirstOrDefault();
-                var sp = firstPart != null ? store.Slice($"ui/collections/ride4x/{firstPart.No}.png") : null;
-                if (sp != null)
-                {
-                    qiqiOrMountImg.sprite = sp;
-                    qiqiOrMountImg.enabled = true;
-                    return;
-                }
-            }
-
-            // Suit or SingleItem -> live HD 2x MSAA pure-vector paperdoll wearing the newly won cosmetic!
-            var previewClothIds = BuildPreviewOutfitIds(save, catalog, entry);
-            RenderHdPaperdollToLayers(store, catalog, previewClothIds, avatarLayers, 440f, 440f);
-        }
-
-        internal static List<int> BuildPreviewOutfitIds(PlayerSaveProfile save, PaperdollCatalog catalog, BlindBoxPoolEntry entry)
-        {
-            var equipped = new List<int>(save.Paperdoll.EquippedClothIds);
-            if (entry == null) return equipped;
-            if (entry.Kind == BlindBoxRewardKind.Suit)
-            {
-                var suit = catalog.Suits.Find(s => s.SuitId == entry.TargetId);
-                if (suit?.ItemIds != null)
-                {
-                    var ids = suit.ItemIds;
-                    equipped.RemoveAll(old => ids.Any(nid => AvatarSlotConflicts(catalog, nid, old)));
-                    foreach (int id in ids)
-                        if (!equipped.Contains(id)) equipped.Add(id);
-                }
-            }
-            else if (entry.Kind == BlindBoxRewardKind.SingleItem)
-            {
-                equipped.RemoveAll(old => AvatarSlotConflicts(catalog, entry.TargetId, old));
-                if (!equipped.Contains(entry.TargetId)) equipped.Add(entry.TargetId);
-            }
-            return equipped;
-        }
-
-        static bool AvatarSlotConflicts(PaperdollCatalog catalog, int a, int b)
-        {
-            if (a == b) return true;
-            var ia = catalog.Items.Find(i => i.Id == a);
-            var ib = catalog.Items.Find(i => i.Id == b);
-            return ia != null && ib != null && ia.AvatarType == ib.AvatarType;
-        }
-
-        internal static void RenderHdPaperdollToLayers(PaperdollAssetStore store, PaperdollCatalog catalog,
-            IEnumerable<int> clothIds, Image[] layers, float maxWidth, float maxHeight)
-        {
-            for (int i = 0; i < 63; i++) layers[i].enabled = false;
-            if (store == null || catalog == null) return;
-
-            var svMetas = new PaperdollSkinViewMeta[63];
-            var svParts = new PaperdollSkinViewPart[63];
-            foreach (int id in catalog.BaseClassic.Values.Concat(clothIds))
-            {
-                if (id == 2) continue;
-                var sv = store.SkinView(id);
-                if (sv?.Parts == null) continue;
-                foreach (var p in sv.Parts)
-                {
-                    if (p.Pos >= 0 && p.Pos < 63)
-                    {
-                        svMetas[p.Pos] = sv;
-                        svParts[p.Pos] = p;
-                    }
-                }
-            }
-
-            float minX = -60f, maxX = 60f, minY = -280f, maxY = 20f;
-            for (int pos = 0; pos < 63; pos++)
-            {
-                var p = svParts[pos];
-                if (p == null) continue;
-                var sp = store.SkinViewPart(svMetas[pos], p, out var off);
-                if (sp == null) continue;
-                float x0 = off.x * 2f;
-                float y0 = -off.y * 2f;
-                minX = Mathf.Min(minX, x0);
-                maxX = Mathf.Max(maxX, x0 + sp.rect.width);
-                minY = Mathf.Min(minY, y0);
-                maxY = Mathf.Max(maxY, y0 + sp.rect.height);
-            }
-            float wSpan = Mathf.Max(1f, maxX - minX);
-            float hSpan = Mathf.Max(1f, maxY - minY);
-            float scale = Mathf.Clamp(Mathf.Min(maxWidth / wSpan, maxHeight / hSpan), 0.42f, 1.0f);
-
-            for (int pos = 0; pos < 63; pos++)
-            {
-                var p = svParts[pos];
-                if (p == null) continue;
-                var sp = store.SkinViewPart(svMetas[pos], p, out var off);
-                if (sp == null) continue;
-                var img = layers[pos];
-                img.sprite = sp;
-                img.enabled = true;
-                img.rectTransform.sizeDelta = sp.rect.size * scale;
-                img.rectTransform.anchoredPosition = off * (2f * scale);
-            }
+            cardPreview.Show(entry, getSave());
         }
 
         void RebuildCarouselStrip()
@@ -720,7 +589,8 @@ namespace Aoqi.Runtime.UI
                 var rt = Node(carouselRow, $"Chip_{i}", startX + i * (pillW + 8f), 6, pillW, 54);
                 var img = rt.gameObject.AddComponent<Image>();
                 img.color = new Color(colB.r * 0.35f, colB.g * 0.35f, colB.b * 0.35f, 0.90f);
-                string shortNm = e.DisplayName.Length > 5 ? e.DisplayName.Substring(0, 5) + "…" : e.DisplayName;
+                img.sprite = slotSprite;
+                string shortNm = BlindBoxPreview.NameOf(store.Catalog, e);
                 MakeLabel(rt, shortNm, 4, 0, pillW - 8, 54, 17, Color.white, TextAlignmentOptions.Center, true);
                 var btn = rt.gameObject.AddComponent<Button>();
                 btn.targetGraphic = img;
@@ -734,7 +604,7 @@ namespace Aoqi.Runtime.UI
             var entry = outcomes[activeIndex].Entry;
             if (onEquipRequested != null && onEquipRequested(entry))
             {
-                equipBtnText.text = "✓ 已穿戴生效";
+                equipBtnText.text = "已使用";
                 equipBtn.interactable = false;
             }
         }
@@ -965,6 +835,12 @@ namespace Aoqi.Runtime.UI
             var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
             t.font = cnFont;
             t.text = text;
+            t.enableWordWrapping = false;
+            t.enableAutoSizing = true;
+            t.fontSizeMin = size * .65f;
+            t.fontSizeMax = size;
+            if (parent.GetComponent<Image>()?.sprite == actionSprite)
+                RuntimeChineseFont.ApplyCrispStyle(t, withOutline: true, outlineColor: new Color32(37, 102, 195, 255));
             t.fontSize = size;
             t.color = color;
             t.alignment = align;

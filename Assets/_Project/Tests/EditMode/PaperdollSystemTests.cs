@@ -698,6 +698,15 @@ namespace Aoqi.Tests.EditMode
             CollectionAssert.AreEqual(keysA1, keysA2);
             CollectionAssert.AreNotEqual(keysA1, poolB.PoolEntries.Select(e => e.EntryKey).ToList());
 
+            // Put the first physical box last in the gallery to catch rarity-biased default draws.
+            for (int i = 0; i < poolB.PoolEntries.Count; i++)
+                poolB.PoolEntries[i].BoxIndex = poolB.PoolEntries.Count - 1 - i;
+            Assert.IsTrue(CosmeticBlindBoxService.TryOpenBox(saveB, realCatalog, -1, out var autoDraw, out _, day1));
+            Assert.AreEqual(0, autoDraw.Entry.BoxIndex);
+            saveB.AddCurrency(CurrencyIds.Diamond, CosmeticBlindBoxService.DrawCostDiamonds);
+            Assert.IsTrue(CosmeticBlindBoxService.TryOpenBox(saveB, realCatalog, -1, out var secondDraw, out _, day1));
+            Assert.AreEqual(1, secondDraw.Entry.BoxIndex);
+
             // Lock the Legendary Suit to carry over to Day 2
             var suitEntry = poolA.PoolEntries.First(e => e.Kind == BlindBoxRewardKind.Suit);
             Assert.IsTrue(CosmeticBlindBoxService.TryToggleLock(saveA, realCatalog, suitEntry.EntryKey, out bool locked, out _, day1));
@@ -769,16 +778,22 @@ namespace Aoqi.Tests.EditMode
                 "ui/diamond_task/openbox_bg.png",
                 "ui/diamond_task/btn_openbox.png",
                 "ui/diamond_task/layout.json",
-                "ui/cosmetic_blindbox/panel_bg.png",
-                "ui/cosmetic_blindbox/btn_close.png",
                 "ui/cosmetic_blindbox/btn_open.png",
                 "ui/cosmetic_blindbox/badge_free.png",
-                "ui/cosmetic_blindbox/box_closed.png",
-                "ui/cosmetic_blindbox/box_selected.png",
-                "ui/cosmetic_blindbox/box_opened.png",
-                "ui/cosmetic_blindbox/bonus_slot_bg.png",
-                "ui/cosmetic_blindbox/bonus_sign_1.png",
-                "ui/cosmetic_blindbox/layout.json",
+                "ui/cosmetic_blindbox/classic/album.png",
+                "ui/cosmetic_blindbox/classic/close.png",
+                "ui/cosmetic_blindbox/classic/action.png",
+                "ui/cosmetic_blindbox/classic/sealed.png",
+                "ui/cosmetic_blindbox/classic/chosen.png",
+                "ui/cosmetic_blindbox/classic/opened.png",
+                "ui/cosmetic_blindbox/classic/slot.png",
+                "ui/cosmetic_blindbox/classic/highlight.png",
+                "ui/cosmetic_blindbox/classic/heart.png",
+                "ui/cosmetic_blindbox/classic/won.png",
+                "ui/cosmetic_blindbox/classic/all.png",
+                "ui/cosmetic_blindbox/classic/confirm.png",
+                "ui/cosmetic_blindbox/classic/yes.png",
+                "ui/cosmetic_blindbox/classic/no.png",
             };
             foreach (string rel in required)
                 Assert.IsTrue(File.Exists(basePack + rel), rel);
