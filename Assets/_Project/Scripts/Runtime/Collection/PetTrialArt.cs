@@ -25,8 +25,7 @@ namespace Aoqi.Runtime.Collection
             store.Register("skill_card_normal_magic", art.magic);
             store.Register("skill_card_super", art.super);
             store.RegisterSliced("trial_slot", art.slot, new Vector4(24, 24, 24, 24));
-            store.RegisterSliced("trial_blue", store.LoadExternalMapBg("quest/ui_extra/btn_blue_hex.png"),
-                new Vector4(44, 14, 44, 14));
+            store.Register("trial_blue", store.LoadExternalMapBg("ui/proficient/round_blue.png") ?? art.go);
             store.Register("trial_gold", store.LoadExternalMapBg("ui/kingroad/button.png"));
         }
     }

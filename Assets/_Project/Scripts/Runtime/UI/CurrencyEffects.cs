@@ -10,6 +10,10 @@ namespace Aoqi.Runtime.UI
     // Presentation only. Balances have already been committed by the owning service.
     internal sealed class CurrencyEffects : MonoBehaviour
     {
+        const float DiamondEnter = .2f;
+        const float DiamondHold = 1.5f;
+        const float DiamondExit = .35f;
+
         readonly Sprite[] digits = new Sprite[10];
         readonly Lane diamonds = new(), gold = new();
         PlayerSaveProfile observed;
@@ -87,10 +91,15 @@ namespace Aoqi.Runtime.UI
         {
             if (amount == 0) { onFinish?.Invoke(); return; }
             var lane = id == CurrencyIds.Diamond ? diamonds : gold;
+            // Keep consecutive task claims readable as one total. Weekly receipts stand alone.
+            bool diamondGain = lane == diamonds && amount > 0;
+            bool merge = lane.Amount != 0 && (amount > 0) == (lane.Amount > 0) &&
+                (diamondGain
+                    ? lane.Elapsed < DiamondEnter + DiamondHold && creditLabel.text == reason && onFinish == null && finished == null
+                    : lane.Elapsed < .32f);
             if (lane == diamonds) creditLabel.text = reason;
-            bool merge = lane.Amount != 0 && lane.Elapsed < .32f && (amount > 0) == (lane.Amount > 0);
             lane.Amount = merge ? lane.Amount + amount : amount;
-            lane.Elapsed = 0;
+            lane.Elapsed = diamondGain && merge ? Mathf.Min(lane.Elapsed, DiamondEnter) : 0;
             finished += onFinish;
             lane.Root.gameObject.SetActive(true);
             lane.Root.SetAsLastSibling();
@@ -133,8 +142,17 @@ namespace Aoqi.Runtime.UI
         {
             if (lane.Amount == 0) return;
             bool debit = lane.Amount < 0;
-            float frame = (lane.Elapsed += delta) * (debit ? 73 : 50);
-            if (frame >= 34)
+            lane.Elapsed += delta;
+            bool diamondGain = lane == diamonds && !debit;
+            float frame = lane.Elapsed * (debit ? 73 : 50);
+            if (diamondGain)
+            {
+                // MoneyPanel settles on frame 5 and starts fading on frame 23.
+                frame = lane.Elapsed < DiamondEnter + DiamondHold
+                    ? 5 * Mathf.Clamp01(lane.Elapsed / DiamondEnter)
+                    : 23 + 7 * (lane.Elapsed - DiamondEnter - DiamondHold) / DiamondExit;
+            }
+            if (frame >= (diamondGain ? 30 : 34))
             {
                 lane.Amount = 0;
                 lane.Root.gameObject.SetActive(false);
@@ -146,6 +164,7 @@ namespace Aoqi.Runtime.UI
             float y = debit ? top + frame * 1.7f : top + 44 * (1 - settle) - 12 * Mathf.Max(0, frame - 23);
             lane.Root.anchoredPosition = new Vector2(960, -y);
             lane.Root.localScale = Vector3.one * (debit ? .86f : .931f + .069f * settle - .05f * Mathf.Clamp01((frame - 3) / 2));
+            if (diamondGain) lane.Root.localScale *= 1.18f;
             lane.Fade.alpha = 1 - Mathf.Clamp01((frame - 23) / 7);
         }
     }

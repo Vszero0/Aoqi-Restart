@@ -1,8 +1,8 @@
 // === SECTION MAP ===
 // 1. Constants, Layout & Animation Data Types
 // 2. Lifecycle & Binding (Bind, OnMapChanged, RefreshIfSaveUpdated, OnDestroy)
-// 3. Water Stage, Hit-Masks & Ambient + Player Swimmers
-// 4. Swimming Loop, 6s EXP Tick, Floating NumberGreen & Draggable Countdown
+// 3. Water Stage, Foreground Occlusion, Hit-Masks & Ambient + Player Swimmers
+// 4. Swimming Loop, 6s EXP Tick, Floating NumberGreen & Proportional Counters
 // 5. Official 1:1 Modals (BathHouse, NoticeBoard, BuyDrinkConfirm, NoPetFollow, SumUp)
 // 6. Mask Raycast Filter & Draggable Countdown Helper
 
@@ -30,12 +30,18 @@ namespace Aoqi.Runtime.UI
         const float StageW = 1920f;
         const float StageH = 1120f;
 
-        static readonly (string name, int clothId, int unitId, int officialId)[] AmbientSwimmersConfig =
+        // Exact Unity UI Y-up waterlines measured from Clothes1/Clothes2 (Sprite 39/34) & swim_w2 (Sprite 31)
+        const float SwimmerHairTopY = 205f;
+        const float PetWaterCenterX = 121.5f;
+        const float PetWaterlineY = 36f;
+        const float PetFootSubmergeDepth = 24f;
+        const float MaxPetDisplayHeight = 116f;
+
+        static readonly (string name, int clothId, int unitId, float minX, float maxX)[] AmbientSwimmersConfig =
         {
-            ("阿奇", SwimmingPoolService.ClothBoy, 1, 1),
-            ("小蓝", SwimmingPoolService.ClothGirl, 4, 4),
-            ("诺诺", SwimmingPoolService.ClothBoy, 495, 495),
-            ("乐宝", SwimmingPoolService.ClothGirl, 511, 511),
+            ("晴风", SwimmingPoolService.ClothGirl, ClassicStarterIds.XiaoBao, 580f, 880f),
+            ("星语", SwimmingPoolService.ClothBoy, ClassicStarterIds.XiaoKu, 940f, 1240f),
+            ("汽水糖", SwimmingPoolService.ClothGirl, ClassicStarterIds.XiaoLan, 1300f, 1580f),
         };
 
         static readonly string[] AmbientChatter =
@@ -45,7 +51,7 @@ namespace Aoqi.Runtime.UI
             "双倍冷饮喝起来！",
             "黄金海岸永远是童年！",
             "游完 15 分钟刚好升级~",
-            "大家一起来游泳呀！",
+            "水里好凉快呀！",
         };
 
         sealed class AnimFrame
@@ -64,10 +70,11 @@ namespace Aoqi.Runtime.UI
         {
             public RectTransform Root;
             public RectTransform FlipRoot;
-            public Image W1Img, BodyImg, PetImg, W2Img, SelfArrowImg;
+            public Image BodyImg, W1Img, PetLowerImg, PetUpperImg, W2Img, SelfArrowImg;
             public TMP_Text NameText;
-            public GameObject SpeechBubble;
-            public TMP_Text SpeechText;
+            public RectTransform BubbleRt;
+            public CanvasGroup BubbleGroup;
+            public TextMeshProUGUI SpeechText;
             public bool IsPlayer;
             public int ClothId;
             public int PetUnitId;
@@ -78,9 +85,10 @@ namespace Aoqi.Runtime.UI
             public bool Moving;
             public bool FacingRight;
             public float MoveTimer;
-            public float SpeechTimer;
             public float SpeechVisibleTimer;
+            public float SpeechAge;
             public float AnimTime;
+            public float BobPhase;
         }
 
         sealed class FloatingBubble
@@ -109,6 +117,8 @@ namespace Aoqi.Runtime.UI
         readonly Sprite[] cdDigits = new Sprite[10];
         readonly Sprite[] greenDigits = new Sprite[10];
         Sprite greenPlus;
+        Sprite goldCoinSprite;
+        Sprite foregroundSprite;
         Texture2D waterMaskTex, beachMaskTex;
         readonly List<UnityEngine.Object> ownedObjects = new();
 
@@ -116,9 +126,7 @@ namespace Aoqi.Runtime.UI
         float waterMinY = 244f;
         float waterMaxY = 644f;
         float swimSpeed = 60f;
-        Vector2 petOffset = new(120f, -6f);
-        float selfSymbolOffsetY = -132f;
-        Vector2 expBubbleOffset = new(110f, -110f);
+        Vector2 expBubbleOffset = new(110f, -135f);
 
         // Scene & runtime state
         bool onGoldenBeach;
@@ -132,6 +140,7 @@ namespace Aoqi.Runtime.UI
         float secAccumulator;
         int displayRemainingSeconds;
         bool pendingExitPrompt;
+        float nextAmbientChatterIn = 5.5f;
 
         // Scene UI roots
         RectTransform waterStageRoot;
@@ -140,13 +149,17 @@ namespace Aoqi.Runtime.UI
         GameObject beachExitOverlay;
         RectTransform countdownRoot;
         readonly Image[] countdownDigitImgs = new Image[4];
+        Vector2 countdownColonCenter;
+        float countdownColonHalfW = 7f;
         TMP_Text countdownDoubleTag;
         RectTransform modalRoot;
         RectTransform modalContent;
 
         // BathHouse dynamic refs (live-updated while open)
-        Image bathCloth1Img, bathCloth2Img, bathPetIconImg;
+        Image bathCloth1Img, bathCloth2Img, bathPetIconImg, bathDrinkCoinImg;
         readonly Image[] bathDigitImgs = new Image[4];
+        Vector2 bathColonCenter = new(1218.5f, 376f);
+        float bathColonHalfW = 9f;
         TMP_Text bathExpText, bathDrinkPriceText;
 
         // Active swimmers & floating bubbles
@@ -187,7 +200,6 @@ namespace Aoqi.Runtime.UI
             bool nowBeach = string.Equals(mapId, "goldenbeach", StringComparison.Ordinal);
             if (onGoldenBeach && !nowBeach)
             {
-                // Leaving Golden Coast while swimming: restore land avatar & show SumUp if EXP was earned (SwimSumUpManager parity)
                 if (isSwimming)
                 {
                     string prevPetId = activeSwimPetInstanceId;
@@ -224,11 +236,9 @@ namespace Aoqi.Runtime.UI
 
             if (!isSwimming) return;
 
-            // Live swimsuit sync
             if (playerSwimmer != null && playerSwimmer.ClothId != Save.SwimmingPool.SelectedClothId)
                 playerSwimmer.ClothId = Save.SwimmingPool.SelectedClothId;
 
-            // Live follow-pet switch while swimming (SwimSumUpManager.onPetFollowUpdate parity)
             var currentFollow = SwimmingPoolService.GetActiveFollowPet(Save);
             string curId = currentFollow?.InstanceId ?? "";
             if (!string.Equals(curId, activeSwimPetInstanceId, StringComparison.Ordinal))
@@ -273,10 +283,7 @@ namespace Aoqi.Runtime.UI
             return false;
         }
 
-        public void CloseAll()
-        {
-            CloseModal();
-        }
+        public void CloseAll() => CloseModal();
 
         void OnDestroy()
         {
@@ -290,7 +297,7 @@ namespace Aoqi.Runtime.UI
             if (modalRoot != null) Destroy(modalRoot.gameObject);
         }
 
-        // === 3. Assets, Water Stage & Swimmers ===
+        // === 3. Assets, Water Stage, Foreground Occlusion & Swimmers ===
         void EnsureAssetsLoaded()
         {
             if (assetsLoaded) return;
@@ -305,11 +312,6 @@ namespace Aoqi.Runtime.UI
                 waterMinY = (float?)metrics["waterMinY"] ?? 244f;
                 waterMaxY = (float?)metrics["waterMaxY"] ?? 644f;
                 swimSpeed = (float?)metrics["speedPxPerSec"] ?? 60f;
-                var po = metrics["petOffset"] as JArray;
-                if (po != null && po.Count >= 2) petOffset = new Vector2((float)po[0], (float)po[1]);
-                selfSymbolOffsetY = (float?)metrics["selfSymbolOffsetY"] ?? -132f;
-                var eo = metrics["expBubbleOffset"] as JArray;
-                if (eo != null && eo.Count >= 2) expBubbleOffset = new Vector2((float)eo[0], (float)eo[1]);
             }
 
             for (int i = 0; i < 10; i++)
@@ -319,6 +321,8 @@ namespace Aoqi.Runtime.UI
                 greenDigits[i] = LoadSprite($"num_{i}.png");
             }
             greenPlus = LoadSprite("num_plus.png");
+            goldCoinSprite = cache.LoadExternalSprite("ui/currency/icon_gold.png");
+            foregroundSprite = cache.LoadExternalSprite("maps/fx/goldenbeach/foreground.png");
 
             waterMaskTex = LoadReadableMask("water_mask.png");
             beachMaskTex = LoadReadableMask("beach_mask.png");
@@ -378,7 +382,6 @@ namespace Aoqi.Runtime.UI
         {
             if (waterStageRoot != null) return;
             waterStageRoot = Node(stageRoot, "GoldenBeachWaterLayer", 0, 0, StageW, StageH);
-            // Place at bottom of FlashStage UI so WorldHoverSign, ControlBar, and all modals render cleanly above
             waterStageRoot.SetAsFirstSibling();
 
             // 1. Water hit area (pixel-accurate against water_mask.png)
@@ -389,7 +392,7 @@ namespace Aoqi.Runtime.UI
             var waterClick = waterHit.gameObject.AddComponent<WaterClickHandler>();
             waterClick.OnStageClicked = OnWaterClicked;
 
-            // 2. Beach exit overlay (only active while swimming; pixel-accurate against beach_mask.png)
+            // 2. Beach exit overlay (only active while swimming)
             var beachHit = Node(waterStageRoot, "BeachExitOverlay", 0, 0, StageW, StageH);
             var beachImg = beachHit.gameObject.AddComponent<Image>();
             beachImg.color = Color.clear;
@@ -400,27 +403,47 @@ namespace Aoqi.Runtime.UI
             beachExitOverlay = beachHit.gameObject;
             beachExitOverlay.SetActive(false);
 
-            // 3. Swimmers container + floating EXP bubble container
+            // 3. Swimmers container
             swimmersContainer = Node(waterStageRoot, "Swimmers", 0, 0, StageW, StageH);
+
+            // 4. Foreground umbrella/lounge-chair occlusion ABOVE swimmers so swimmers never walk over the umbrella!
+            if (foregroundSprite != null)
+            {
+                var fgNode = Node(waterStageRoot, "ForegroundOcclusion", 0, 0, StageW, StageH);
+                var fgImg = fgNode.gameObject.AddComponent<Image>();
+                fgImg.sprite = foregroundSprite;
+                fgImg.raycastTarget = false;
+            }
+
+            // 5. Floating EXP bubbles ABOVE foreground
             bubblesContainer = Node(waterStageRoot, "ExpBubbles", 0, 0, StageW, StageH);
 
-            // 4. Draggable Countdown widget (native 1x (415, 34) -> 2x (830, 68))
+            // 6. Draggable Countdown widget (native 2x (825, 63))
             var cdMeta = layout["assets"]["countdown_bg"];
             var cdRect = (JArray)cdMeta["rect"];
+            float cdBaseX = (float)cdRect[0], cdBaseY = (float)cdRect[1];
             countdownRoot = Node(stageRoot, "SwimCountDownWidget",
-                (float)cdRect[0], (float)cdRect[1], (float)cdRect[2], (float)cdRect[3]);
+                cdBaseX, cdBaseY, (float)cdRect[2], (float)cdRect[3]);
             var cdBg = countdownRoot.gameObject.AddComponent<Image>();
             cdBg.sprite = LoadSprite((string)cdMeta["file"]);
             countdownRoot.gameObject.AddComponent<DraggableStageWidget>().Init(stageRoot, countdownRoot);
 
-            float cdBaseX = (float)cdRect[0], cdBaseY = (float)cdRect[1];
+            // Compute colon center directly from native countdown_digits min0/sec1 slots
             var cdSlots = (JArray)layout["rects"]["countdown_digits"];
+            float min0Right = (float)cdSlots[1][0] + (float)cdSlots[1][2] - cdBaseX;
+            float sec1Left = (float)cdSlots[2][0] - cdBaseX;
+            float cdCenterY = (float)cdSlots[0][1] + (float)cdSlots[0][3] * 0.5f - cdBaseY;
+            countdownColonCenter = new Vector2((min0Right + sec1Left) * 0.5f, cdCenterY);
+            countdownColonHalfW = Mathf.Max(5f, (sec1Left - min0Right) * 0.5f);
+
             for (int i = 0; i < 4; i++)
             {
-                var r = (JArray)cdSlots[i];
-                var dNode = Node(countdownRoot, $"CdDigit{i}",
-                    (float)r[0] - cdBaseX, (float)r[1] - cdBaseY, (float)r[2], (float)r[3]);
+                var dNode = new GameObject($"CdDigit{i}", typeof(RectTransform)).GetComponent<RectTransform>();
+                dNode.SetParent(countdownRoot, false);
+                dNode.anchorMin = dNode.anchorMax = new Vector2(0f, 1f);
+                dNode.pivot = new Vector2(0.5f, 0.5f);
                 var img = dNode.gameObject.AddComponent<Image>();
+                img.preserveAspect = true;
                 img.raycastTarget = false;
                 countdownDigitImgs[i] = img;
             }
@@ -443,12 +466,14 @@ namespace Aoqi.Runtime.UI
             {
                 var cfg = AmbientSwimmersConfig[i];
                 var actor = CreateSwimmerActor(isPlayer: false, cfg.name, cfg.clothId, cfg.unitId);
-                actor.StagePos = SampleWaterPoint();
+                actor.StagePos = SampleWaterPoint(cfg.minX, cfg.maxX, avoidOthers: true);
                 actor.TargetPos = actor.StagePos;
-                actor.MoveTimer = 1.5f + (float)rng.NextDouble() * 5.0f;
-                actor.SpeechTimer = 6.0f + (float)rng.NextDouble() * 14.0f;
+                actor.FacingRight = rng.NextDouble() > 0.5;
+                actor.MoveTimer = 2.0f + (float)rng.NextDouble() * 5.0f;
                 actor.AnimTime = (float)rng.NextDouble() * 3.0f;
+                actor.BobPhase = i * 2.1f;
                 ApplySwimmerTransform(actor);
+                ApplySwimmerFrames(actor);
                 ambientSwimmers.Add(actor);
             }
         }
@@ -474,19 +499,37 @@ namespace Aoqi.Runtime.UI
                 return img;
             }
 
-            // Exact Flash Clothes1/Clothes2 depth order: w1(3) -> body(1, placed over w1 center) -> pc/pet(5) -> w2(7)
-            var w1 = MakeLayer(flip, "W1");
+            // Exact Flash Clothes1/Clothes2 depth order:
+            // 1. BodyImg (d=1) -> 2. W1Img (d=3, water waves over waist)
+            // 3. PetSubmergedMask (translucent underwater legs below waterline Y=36)
+            // 4. PetWaterMask (crisp upper body above waterline Y=36)
+            // 5. W2Img (d=7, animated white water ripple wrapping around pet waterline)
             var body = MakeLayer(flip, "Body");
-            var pet = MakeLayer(flip, "FollowPet");
-            pet.rectTransform.pivot = new Vector2(0.5f, 0f); // bottom-center foot pivot for official follow pets
-            pet.rectTransform.anchoredPosition = new Vector2(petOffset.x, -petOffset.y);
+            var w1 = MakeLayer(flip, "W1");
+
+            var subMaskRt = new GameObject("PetSubmergedMask", typeof(RectTransform), typeof(RectMask2D)).GetComponent<RectTransform>();
+            subMaskRt.SetParent(flip, false);
+            subMaskRt.anchorMin = subMaskRt.anchorMax = new Vector2(0.5f, 0.5f);
+            subMaskRt.pivot = new Vector2(0.5f, 1f); // top edge locked at PetWaterlineY
+            subMaskRt.anchoredPosition = new Vector2(PetWaterCenterX, PetWaterlineY);
+            subMaskRt.sizeDelta = new Vector2(180f, 90f);
+            var petLower = MakeLayer(subMaskRt, "PetLower");
+            petLower.color = new Color(0.50f, 0.86f, 1.0f, 0.34f);
+
+            var upperMaskRt = new GameObject("PetWaterMask", typeof(RectTransform), typeof(RectMask2D)).GetComponent<RectTransform>();
+            upperMaskRt.SetParent(flip, false);
+            upperMaskRt.anchorMin = upperMaskRt.anchorMax = new Vector2(0.5f, 0.5f);
+            upperMaskRt.pivot = new Vector2(0.5f, 0f); // bottom edge locked at PetWaterlineY
+            upperMaskRt.anchoredPosition = new Vector2(PetWaterCenterX, PetWaterlineY);
+            upperMaskRt.sizeDelta = new Vector2(180f, 180f);
+            var petUpper = MakeLayer(upperMaskRt, "PetUpper");
+
             var w2 = MakeLayer(flip, "W2");
 
             Image selfArrow = null;
             if (isPlayer)
             {
                 selfArrow = MakeLayer(root, "SelfSymbol");
-                selfArrow.rectTransform.anchoredPosition = new Vector2(0f, -selfSymbolOffsetY);
             }
 
             var nameRt = new GameObject("Name", typeof(RectTransform)).GetComponent<RectTransform>();
@@ -495,45 +538,74 @@ namespace Aoqi.Runtime.UI
             nameRt.pivot = new Vector2(0.5f, 1f);
             nameRt.anchoredPosition = new Vector2(0f, -14f);
             nameRt.sizeDelta = new Vector2(220f, 32f);
-            var nameText = CreateText(nameRt, displayName, 22,
-                isPlayer ? new Color32(255, 245, 140, 255) : Color.white,
+            var nameText = CreateText(nameRt, displayName, 21,
+                isPlayer ? new Color32(255, 244, 136, 255) : Color.white,
                 TextAlignmentOptions.Center, true);
 
-            GameObject bubbleObj = null;
-            TMP_Text speechText = null;
+            // Exact Prologue comic talk bubble (WorldMagicBubble / PrologueStarterMeetup cream fill + navy border + tail)
+            RectTransform bubbleRt = null;
+            CanvasGroup bubbleGroup = null;
+            TextMeshProUGUI speechText = null;
             if (!isPlayer)
             {
-                var bRt = new GameObject("Bubble", typeof(RectTransform)).GetComponent<RectTransform>();
-                bRt.SetParent(root, false);
-                bRt.anchorMin = bRt.anchorMax = new Vector2(0.5f, 0.5f);
-                bRt.pivot = new Vector2(0.5f, 0f);
-                bRt.anchoredPosition = new Vector2(0f, 108f);
-                bRt.sizeDelta = new Vector2(220f, 40f);
-                var bBg = bRt.gameObject.AddComponent<Image>();
-                bBg.color = new Color(1f, 1f, 1f, 0.90f);
-                bBg.raycastTarget = false;
-                var txtRt = new GameObject("Text", typeof(RectTransform)).GetComponent<RectTransform>();
-                txtRt.SetParent(bRt, false);
+                var bGo = new GameObject("TalkBubble", typeof(RectTransform), typeof(CanvasGroup), typeof(Image));
+                bubbleRt = (RectTransform)bGo.transform;
+                bubbleRt.SetParent(root, false);
+                bubbleRt.anchorMin = bubbleRt.anchorMax = new Vector2(0.5f, 0.5f);
+                bubbleRt.pivot = new Vector2(0.5f, 0f);
+                bubbleRt.anchoredPosition = new Vector2(0f, SwimmerHairTopY + 28f);
+                bubbleRt.sizeDelta = new Vector2(260f, 56f);
+                bubbleGroup = bGo.GetComponent<CanvasGroup>();
+                bubbleGroup.blocksRaycasts = false;
+
+                var bgImg = bGo.GetComponent<Image>();
+                bgImg.sprite = WorldMagicBubble.EnsureTalkBubbleSprite();
+                bgImg.type = Image.Type.Sliced;
+                bgImg.raycastTarget = false;
+
+                var tailGo = new GameObject("Tail", typeof(RectTransform), typeof(Image));
+                var tailRt = (RectTransform)tailGo.transform;
+                tailRt.SetParent(bubbleRt, false);
+                tailRt.anchorMin = tailRt.anchorMax = new Vector2(0.5f, 0f);
+                tailRt.pivot = new Vector2(0.5f, 1f);
+                tailRt.anchoredPosition = new Vector2(0f, 2f);
+                tailRt.sizeDelta = new Vector2(22f, 13f);
+                var tailImg = tailGo.GetComponent<Image>();
+                tailImg.sprite = WorldMagicBubble.EnsureTailSprite();
+                tailImg.raycastTarget = false;
+
+                var txtGo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
+                var txtRt = (RectTransform)txtGo.transform;
+                txtRt.SetParent(bubbleRt, false);
                 txtRt.anchorMin = Vector2.zero;
                 txtRt.anchorMax = Vector2.one;
-                txtRt.offsetMin = new Vector2(8, 2);
-                txtRt.offsetMax = new Vector2(-8, -2);
-                speechText = CreateText(txtRt, "", 18, new Color32(30, 50, 82, 255), TextAlignmentOptions.Center, false);
-                bubbleObj = bRt.gameObject;
-                bubbleObj.SetActive(false);
+                txtRt.offsetMin = new Vector2(18f, 8f);
+                txtRt.offsetMax = new Vector2(-18f, -8f);
+                speechText = txtGo.GetComponent<TextMeshProUGUI>();
+                if (font != null) speechText.font = font;
+                speechText.fontSize = 21f;
+                speechText.color = new Color32(22, 34, 62, 255);
+                speechText.alignment = TextAlignmentOptions.Center;
+                speechText.enableWordWrapping = false;
+                speechText.raycastTarget = false;
+                RuntimeChineseFont.ApplyCrispStyle(speechText, useBoldFace: true, withOutline: false, withShadow: false, sharpness: 0.36f);
+
+                bGo.SetActive(false);
             }
 
             var actor = new SwimmerActor
             {
                 Root = root,
                 FlipRoot = flip,
-                W1Img = w1,
                 BodyImg = body,
-                PetImg = pet,
+                W1Img = w1,
+                PetLowerImg = petLower,
+                PetUpperImg = petUpper,
                 W2Img = w2,
                 SelfArrowImg = selfArrow,
                 NameText = nameText,
-                SpeechBubble = bubbleObj,
+                BubbleRt = bubbleRt,
+                BubbleGroup = bubbleGroup,
                 SpeechText = speechText,
                 IsPlayer = isPlayer,
                 ClothId = clothId,
@@ -560,17 +632,36 @@ namespace Aoqi.Runtime.UI
                 actor.FallbackPetSprite = cache?.GetPortrait(unitId) ?? cache?.GetAvatar(unitId);
         }
 
-        Vector2 SampleWaterPoint()
+        Vector2 SampleWaterPoint(float minX = 560f, float maxX = 1600f, bool avoidOthers = true)
         {
-            // Official SwimAvatarHelper.getRandomPoint inside water_mask.png (264..921, 150..326 at 1x -> x2 at 2x)
-            for (int tries = 0; tries < 40; tries++)
+            Vector2 best = new Vector2((minX + maxX) * 0.5f, 460f);
+            float bestMinDist = -1f;
+            for (int tries = 0; tries < 45; tries++)
             {
-                float sx = 540f + (float)rng.NextDouble() * (1820f - 540f);
-                float sy = 310f + (float)rng.NextDouble() * (640f - 310f);
-                if (IsInsideMask(waterMaskTex, sx, sy))
-                    return new Vector2(sx, sy);
+                float sx = minX + (float)rng.NextDouble() * (maxX - minX);
+                float sy = 320f + (float)rng.NextDouble() * (615f - 320f);
+                if (!IsInsideMask(waterMaskTex, sx, sy)) continue;
+                var cand = new Vector2(sx, sy);
+                if (!avoidOthers) return cand;
+                float minDist = NearestSwimmerDist(cand);
+                if (minDist >= 240f) return cand;
+                if (minDist > bestMinDist)
+                {
+                    bestMinDist = minDist;
+                    best = cand;
+                }
             }
-            return new Vector2(1180f, 470f);
+            return best;
+        }
+
+        float NearestSwimmerDist(Vector2 pt)
+        {
+            float d = 9999f;
+            for (int i = 0; i < ambientSwimmers.Count; i++)
+                d = Mathf.Min(d, Vector2.Distance(pt, ambientSwimmers[i].StagePos));
+            if (playerSwimmer != null)
+                d = Mathf.Min(d, Vector2.Distance(pt, playerSwimmer.StagePos));
+            return d;
         }
 
         static bool IsInsideMask(Texture2D mask, float stageX, float stageY)
@@ -598,28 +689,55 @@ namespace Aoqi.Runtime.UI
             playerSwimmer.FacingRight = stagePos.x > playerSwimmer.StagePos.x;
         }
 
-        // === 4. Swimming Loop, 6s EXP Tick & Countdown ===
+        // === 4. Swimming Loop, 6s EXP Tick & Proportional Counters ===
         void Update()
         {
             if (!onGoldenBeach) return;
             float dt = Time.deltaTime;
 
-            // Animate & roam ambient swimmers
+            UpdateAmbientChatterScheduler(dt);
+
             for (int i = 0; i < ambientSwimmers.Count; i++)
                 UpdateSwimmerActor(ambientSwimmers[i], dt);
 
-            // Animate & move player swimmer + run official 6s EXP tick & 1s countdown
             if (isSwimming && playerSwimmer != null)
             {
                 UpdateSwimmerActor(playerSwimmer, dt);
                 UpdateSwimmingClock(dt);
             }
 
-            // Depth-sort all swimmers by StagePos.y (deeper/smaller y renders behind)
             SortSwimmersByDepth();
-
-            // Update floating NumberGreen & level-up bubbles
             UpdateFloatingBubbles(dt);
+        }
+
+        void UpdateAmbientChatterScheduler(float dt)
+        {
+            if (ambientSwimmers.Count == 0) return;
+            // Enforce single bubble at a time across the beach (matching PrologueStarterMeetup hygiene)
+            bool anyShowing = false;
+            for (int i = 0; i < ambientSwimmers.Count; i++)
+                if (ambientSwimmers[i].SpeechVisibleTimer > 0f) anyShowing = true;
+            if (anyShowing) return;
+
+            nextAmbientChatterIn -= dt;
+            if (nextAmbientChatterIn > 0f) return;
+
+            var speaker = ambientSwimmers[rng.Next(ambientSwimmers.Count)];
+            string line = AmbientChatter[rng.Next(AmbientChatter.Length)];
+            ShowSwimmerTalkBubble(speaker, line, 4.0f);
+            nextAmbientChatterIn = 10.0f + (float)rng.NextDouble() * 10.0f;
+        }
+
+        void ShowSwimmerTalkBubble(SwimmerActor a, string text, float duration)
+        {
+            if (a?.BubbleRt == null || a.SpeechText == null) return;
+            a.SpeechText.text = text;
+            float w = Mathf.Clamp(text.Length * 22f + 46f, 160f, 340f);
+            a.BubbleRt.sizeDelta = new Vector2(w, 54f);
+            a.BubbleRt.gameObject.SetActive(true);
+            a.BubbleGroup.alpha = 1f;
+            a.SpeechVisibleTimer = duration;
+            a.SpeechAge = 0f;
         }
 
         void UpdateSwimmerActor(SwimmerActor a, float dt)
@@ -633,29 +751,28 @@ namespace Aoqi.Runtime.UI
                     a.MoveTimer -= dt;
                     if (a.MoveTimer <= 0f)
                     {
-                        a.TargetPos = SampleWaterPoint();
+                        a.TargetPos = SampleWaterPoint(560f, 1580f, avoidOthers: true);
                         a.Moving = true;
                         a.FacingRight = a.TargetPos.x > a.StagePos.x;
                     }
                 }
-                if (a.SpeechBubble != null)
+                if (a.BubbleRt != null && a.SpeechVisibleTimer > 0f)
                 {
-                    if (a.SpeechVisibleTimer > 0f)
+                    a.SpeechAge += dt;
+                    a.SpeechVisibleTimer -= dt;
+                    if (a.SpeechVisibleTimer <= 0f)
                     {
-                        a.SpeechVisibleTimer -= dt;
-                        if (a.SpeechVisibleTimer <= 0f)
-                            a.SpeechBubble.SetActive(false);
+                        a.BubbleRt.gameObject.SetActive(false);
                     }
                     else
                     {
-                        a.SpeechTimer -= dt;
-                        if (a.SpeechTimer <= 0f)
-                        {
-                            a.SpeechText.text = AmbientChatter[rng.Next(AmbientChatter.Length)];
-                            a.SpeechBubble.SetActive(true);
-                            a.SpeechVisibleTimer = 3.8f;
-                            a.SpeechTimer = 14f + (float)rng.NextDouble() * 18f;
-                        }
+                        float pop = a.SpeechAge < 0.14f
+                            ? Mathf.Lerp(0.82f, 1.0f, 1f - Mathf.Pow(1f - a.SpeechAge / 0.14f, 2f))
+                            : 1f;
+                        float tScale = Mathf.Clamp01((a.StagePos.y - waterMinY) / Mathf.Max(1f, waterMaxY - waterMinY));
+                        float bScale = Mathf.Max(0.82f, (tScale + 1f) * 0.5f) * pop;
+                        a.BubbleRt.localScale = Vector3.one * bScale;
+                        a.BubbleGroup.alpha = a.SpeechVisibleTimer < 0.4f ? Mathf.Clamp01(a.SpeechVisibleTimer / 0.4f) : 1f;
                     }
                 }
             }
@@ -670,7 +787,7 @@ namespace Aoqi.Runtime.UI
                     a.StagePos = a.TargetPos;
                     a.Moving = false;
                     if (!a.IsPlayer)
-                        a.MoveTimer = 2.0f + (float)rng.NextDouble() * 13.0f; // SwimAvatarHelper 2s..15s
+                        a.MoveTimer = 3.0f + (float)rng.NextDouble() * 12.0f;
                 }
                 else
                 {
@@ -684,58 +801,107 @@ namespace Aoqi.Runtime.UI
 
         void ApplySwimmerTransform(SwimmerActor a)
         {
-            // Exact SwimmingAvatar.as perspective scale: ((y - WATER_MIN_Y) / (WATER_MAX_Y - WATER_MIN_Y) + 1) / 2
             float t = Mathf.Clamp01((a.StagePos.y - waterMinY) / Mathf.Max(1f, waterMaxY - waterMinY));
             float sc = (t + 1f) * 0.5f;
-            a.Root.anchoredPosition = new Vector2(a.StagePos.x, -a.StagePos.y);
+            float waveBob = Mathf.Sin(a.AnimTime * 2.6f + a.BobPhase) * 2.5f * sc;
+            a.Root.anchoredPosition = new Vector2(a.StagePos.x, -(a.StagePos.y - waveBob));
             a.FlipRoot.localScale = new Vector3(a.FacingRight ? -sc : sc, sc, 1f);
-            a.NameText.rectTransform.localScale = Vector3.one * sc;
+            a.NameText.rectTransform.localScale = Vector3.one * Mathf.Max(0.76f, sc);
             if (a.SelfArrowImg != null)
+            {
                 a.SelfArrowImg.rectTransform.localScale = Vector3.one * sc;
-            if (a.SpeechBubble != null)
-                a.SpeechBubble.transform.localScale = Vector3.one * Mathf.Max(0.75f, sc);
+            }
+            if (a.BubbleRt != null)
+                a.BubbleRt.anchoredPosition = new Vector2(0f, (SwimmerHairTopY + 26f) * sc);
         }
 
         void ApplySwimmerFrames(SwimmerActor a)
         {
-            ApplyAnim(a.W1Img, anims.GetValueOrDefault("swim_w1"), a.AnimTime);
             string bodyKey = a.ClothId == SwimmingPoolService.ClothGirl ? "swim_girl" : "swim_boy";
             ApplyAnim(a.BodyImg, anims.GetValueOrDefault(bodyKey), a.AnimTime);
+            ApplyAnim(a.W1Img, anims.GetValueOrDefault("swim_w1"), a.AnimTime);
             ApplyAnim(a.W2Img, anims.GetValueOrDefault("swim_w2"), a.AnimTime);
-            if (a.SelfArrowImg != null)
-                ApplyAnim(a.SelfArrowImg, anims.GetValueOrDefault("self_symbol"), a.AnimTime, centerX: true);
 
-            // Follow pet inside w2 water ripple
+            // Self arrow cleanly hovering ABOVE swimmer's hair top (+205px)
+            if (a.SelfArrowImg != null)
+            {
+                var clip = anims.GetValueOrDefault("self_symbol");
+                if (clip != null && clip.Frames != null && clip.Frames.Length > 0)
+                {
+                    int idx = Mathf.FloorToInt(a.AnimTime * clip.Fps) % clip.Frames.Length;
+                    var f = clip.Frames[idx];
+                    if (f.Sprite != null)
+                    {
+                        a.SelfArrowImg.enabled = true;
+                        a.SelfArrowImg.sprite = f.Sprite;
+                        a.SelfArrowImg.rectTransform.sizeDelta = new Vector2(f.W, f.H);
+                        // pivot=(0,1): top at SwimmerHairTopY + f.H + 12, bottom tip hovers 12px cleanly above hair!
+                        float t = Mathf.Clamp01((a.StagePos.y - waterMinY) / Mathf.Max(1f, waterMaxY - waterMinY));
+                        float sc = (t + 1f) * 0.5f;
+                        a.SelfArrowImg.rectTransform.anchoredPosition = new Vector2(-f.W * 0.5f * sc, (SwimmerHairTopY + f.H + 14f) * sc);
+                    }
+                }
+            }
+
+            // Follow pet genuinely submerged inside w2 water ring (upper body above PetWaterlineY, translucent legs below)
+            float petBob = Mathf.Sin(a.AnimTime * 3.1f + a.BobPhase + 0.9f) * 3.2f;
+            float footY = PetWaterlineY - PetFootSubmergeDepth + petBob;
+
             if (a.PetSkin != null && paperdollStore != null)
             {
                 int col = a.Moving ? ((int)(a.AnimTime * 8f) % 4) : (4 + ((int)(a.AnimTime * 3f) % 2));
                 var sp = paperdollStore.Cell(a.PetSkin, a.PetSkin.Parts[0], 0, col, out var off);
                 if (sp != null)
                 {
-                    a.PetImg.enabled = true;
-                    a.PetImg.sprite = sp;
-                    // Official 2x stage pixel scale: PPU 100 -> 1 world unit = 100 px; match WorldCompanionLayer 2x scale
-                    float w = sp.rect.width * 1.45f;
-                    float h = sp.rect.height * 1.45f;
-                    a.PetImg.rectTransform.sizeDelta = new Vector2(w, h);
-                    a.PetImg.rectTransform.anchoredPosition = new Vector2(petOffset.x + off.x * 145f, -petOffset.y + off.y * 145f - 8f);
+                    float scaleFactor = 2f / Mathf.Max(1, a.PetSkin.Scale);
+                    float rawW = sp.rect.width * scaleFactor;
+                    float rawH = sp.rect.height * scaleFactor;
+                    float fit = rawH > MaxPetDisplayHeight ? MaxPetDisplayHeight / rawH : 1f;
+                    float w = rawW * fit;
+                    float h = rawH * fit;
+                    // PaperdollAssetStore.Cell uses Vector2.up (top-left pivot); off is 1x Flash units -> *200 for 2x px
+                    float ox2x = off.x * 200f * fit;
+                    float oy2x = off.y * 200f * fit;
+
+                    // Coordinates inside PetUpperMask (pivot bottom-center at (PetWaterCenterX, PetWaterlineY))
+                    // and PetSubmergedMask (pivot top-center at (PetWaterCenterX, PetWaterlineY))
+                    // Both masks have child anchor=(0.5, 0.5):
+                    // - UpperMask center is at (PetWaterCenterX, PetWaterlineY + 90)
+                    // - LowerMask center is at (PetWaterCenterX, PetWaterlineY - 45)
+                    float worldTopY = footY + oy2x;
+                    float relX = ox2x;
+
+                    SetPetSlice(a.PetUpperImg, sp, w, h, relX, worldTopY - (PetWaterlineY + 90f));
+                    SetPetSlice(a.PetLowerImg, sp, w, h, relX, worldTopY - (PetWaterlineY - 45f));
+                    return;
                 }
             }
-            else if (a.FallbackPetSprite != null)
+
+            if (a.FallbackPetSprite != null)
             {
-                a.PetImg.enabled = true;
-                a.PetImg.sprite = a.FallbackPetSprite;
-                a.PetImg.preserveAspect = true;
-                a.PetImg.rectTransform.sizeDelta = new Vector2(96f, 96f);
-                a.PetImg.rectTransform.anchoredPosition = new Vector2(petOffset.x, -petOffset.y);
+                float w = 88f, h = 88f;
+                float worldTopY = footY + h;
+                SetPetSlice(a.PetUpperImg, a.FallbackPetSprite, w, h, -w * 0.5f, worldTopY - (PetWaterlineY + 90f), true);
+                SetPetSlice(a.PetLowerImg, a.FallbackPetSprite, w, h, -w * 0.5f, worldTopY - (PetWaterlineY - 45f), true);
             }
             else
             {
-                a.PetImg.enabled = false;
+                if (a.PetUpperImg) a.PetUpperImg.enabled = false;
+                if (a.PetLowerImg) a.PetLowerImg.enabled = false;
             }
         }
 
-        static void ApplyAnim(Image img, AnimClip clip, float time, bool centerX = false)
+        static void SetPetSlice(Image img, Sprite sp, float w, float h, float localX, float localY, bool preserveAspect = false)
+        {
+            if (img == null) return;
+            img.enabled = sp != null;
+            img.sprite = sp;
+            img.preserveAspect = preserveAspect;
+            img.rectTransform.sizeDelta = new Vector2(w, h);
+            img.rectTransform.anchoredPosition = new Vector2(localX, localY);
+        }
+
+        static void ApplyAnim(Image img, AnimClip clip, float time)
         {
             if (img == null || clip == null || clip.Frames == null || clip.Frames.Length == 0) return;
             int idx = Mathf.FloorToInt(time * clip.Fps) % clip.Frames.Length;
@@ -744,15 +910,11 @@ namespace Aoqi.Runtime.UI
             img.enabled = true;
             img.sprite = f.Sprite;
             img.rectTransform.sizeDelta = new Vector2(f.W, f.H);
-            if (centerX)
-                img.rectTransform.anchoredPosition = new Vector2(-f.W * 0.5f, 132f);
-            else
-                img.rectTransform.anchoredPosition = new Vector2(f.Ox, -f.Oy);
+            img.rectTransform.anchoredPosition = new Vector2(f.Ox, -f.Oy);
         }
 
         void SortSwimmersByDepth()
         {
-            // Insertion-sort sibling order by StagePos.y (small y = far back = lower sibling index)
             var list = new List<SwimmerActor>(ambientSwimmers.Count + 1);
             list.AddRange(ambientSwimmers);
             if (playerSwimmer != null) list.Add(playerSwimmer);
@@ -769,9 +931,11 @@ namespace Aoqi.Runtime.UI
                 int secs = Mathf.FloorToInt(secAccumulator);
                 secAccumulator -= secs;
                 displayRemainingSeconds = Math.Max(0, displayRemainingSeconds - secs);
-                UpdateCounterDigits(countdownDigitImgs, cdDigits, displayRemainingSeconds);
+                UpdateCounterDigits(countdownDigitImgs, cdDigits, displayRemainingSeconds,
+                    countdownColonCenter, countdownColonHalfW, digitGap: 3f, colonGap: 4f);
                 if (activeModal == "bath")
-                    UpdateCounterDigits(bathDigitImgs, bhDigits, displayRemainingSeconds);
+                    UpdateCounterDigits(bathDigitImgs, bhDigits, displayRemainingSeconds,
+                        bathColonCenter, bathColonHalfW, digitGap: 4f, colonGap: 6f);
             }
 
             tickAccumulator += dt;
@@ -785,7 +949,8 @@ namespace Aoqi.Runtime.UI
             }
 
             displayRemainingSeconds = tick.RemainingSecondsAfter;
-            UpdateCounterDigits(countdownDigitImgs, cdDigits, displayRemainingSeconds);
+            UpdateCounterDigits(countdownDigitImgs, cdDigits, displayRemainingSeconds,
+                countdownColonCenter, countdownColonHalfW, digitGap: 3f, colonGap: 4f);
             activeSessionExp += tick.ExpGained;
             flow.SaveActive();
 
@@ -793,9 +958,7 @@ namespace Aoqi.Runtime.UI
                 SpawnNumberGreenBubble(tick.ExpGained, tick.LeveledUp ? tick.LevelAfter : 0);
 
             if (tick.RoundFinished)
-            {
                 ExitPoolInternal(showSumUp: true, roundFinishedToast: true);
-            }
         }
 
         void SpawnNumberGreenBubble(long expGain, int newLevel)
@@ -873,7 +1036,6 @@ namespace Aoqi.Runtime.UI
                     floatingBubbles.RemoveAt(i);
                     continue;
                 }
-                // Exact SwimmingAvatar.showBubble: float up 40px in 1s, then up 10px & fade to 0.1 in next 1s
                 float yOff = b.Age < 1f ? Mathf.Lerp(0f, 40f, b.Age) : Mathf.Lerp(40f, 50f, b.Age - 1f);
                 b.Root.anchoredPosition = new Vector2(b.StartPos.x, -(b.StartPos.y - yOff));
                 b.Group.alpha = b.Age < 1f ? 1f : Mathf.Lerp(1f, 0.08f, b.Age - 1f);
@@ -908,8 +1070,9 @@ namespace Aoqi.Runtime.UI
                 string.IsNullOrWhiteSpace(Save.PlayerName) ? "小奥奇" : Save.PlayerName,
                 Save.SwimmingPool.SelectedClothId,
                 followPet.UnitId);
-            playerSwimmer.StagePos = SampleWaterPoint();
+            playerSwimmer.StagePos = SampleWaterPoint(620f, 1480f, avoidOthers: true);
             playerSwimmer.TargetPos = playerSwimmer.StagePos;
+            playerSwimmer.BobPhase = 0.5f;
             ApplySwimmerTransform(playerSwimmer);
             ApplySwimmerFrames(playerSwimmer);
 
@@ -917,7 +1080,8 @@ namespace Aoqi.Runtime.UI
             {
                 countdownRoot.gameObject.SetActive(true);
                 countdownRoot.SetAsLastSibling();
-                UpdateCounterDigits(countdownDigitImgs, cdDigits, displayRemainingSeconds);
+                UpdateCounterDigits(countdownDigitImgs, cdDigits, displayRemainingSeconds,
+                    countdownColonCenter, countdownColonHalfW, digitGap: 3f, colonGap: 4f);
                 if (countdownDoubleTag != null)
                     countdownDoubleTag.gameObject.SetActive(Save.SwimmingPool.DoubleExpActive);
             }
@@ -953,7 +1117,6 @@ namespace Aoqi.Runtime.UI
             int startUnit = activeSwimStartUnitId;
             int[] startStats = activeSwimStartStats;
 
-            // Persist any remaining partial seconds down to nearest second when exiting early
             if (Save != null && displayRemainingSeconds > 0 && displayRemainingSeconds < Save.SwimmingPool.RemainingSeconds)
             {
                 Save.SwimmingPool.RemainingSeconds = displayRemainingSeconds;
@@ -977,11 +1140,8 @@ namespace Aoqi.Runtime.UI
             hud?.RefreshMovementLock();
             OnStateChanged?.Invoke();
 
-            if (showSumUp)
-            {
-                if (gained > 0 || roundFinishedToast)
-                    ShowSumUpForPet(petId, gained, startUnit, startStats, roundFinishedToast);
-            }
+            if (showSumUp && (gained > 0 || roundFinishedToast))
+                ShowSumUpForPet(petId, gained, startUnit, startStats, roundFinishedToast);
         }
 
         int[] CaptureStats(OwnedPetInstance pet)
@@ -1015,29 +1175,100 @@ namespace Aoqi.Runtime.UI
 
             bathCloth1Img = PlaceButton(modalContent, "bath_cloth1_off", () => OnSelectCloth(SwimmingPoolService.ClothBoy));
             bathCloth2Img = PlaceButton(modalContent, "bath_cloth2_off", () => OnSelectCloth(SwimmingPoolService.ClothGirl));
-            PlaceAsset(modalContent, "bath_ct_colon");
 
-            var ctSlots = (JArray)layout["rects"]["bath_counter_digits"];
+            // Center colon and proportional unstretched digits cleanly inside the white timer oval pill
+            var timerPill = layout["rects"]?["bath_timer_pill"] as JArray;
+            if (timerPill != null && timerPill.Count >= 4)
+            {
+                bathColonCenter = new Vector2(
+                    (float)timerPill[0] + (float)timerPill[2] * 0.5f,
+                    (float)timerPill[1] + (float)timerPill[3] * 0.5f);
+            }
+            var colonSp = LoadSprite("bath_ct_colon.png");
+            if (colonSp != null)
+            {
+                bathColonHalfW = colonSp.rect.width * 0.5f;
+                var cNode = new GameObject("BathColon", typeof(RectTransform)).GetComponent<RectTransform>();
+                cNode.SetParent(modalContent, false);
+                cNode.anchorMin = cNode.anchorMax = new Vector2(0f, 1f);
+                cNode.pivot = new Vector2(0.5f, 0.5f);
+                cNode.anchoredPosition = new Vector2(bathColonCenter.x, -bathColonCenter.y);
+                cNode.sizeDelta = colonSp.rect.size;
+                var cImg = cNode.gameObject.AddComponent<Image>();
+                cImg.sprite = colonSp;
+                cImg.preserveAspect = true;
+                cImg.raycastTarget = false;
+            }
             for (int i = 0; i < 4; i++)
             {
-                var r = (JArray)ctSlots[i];
-                var dNode = Node(modalContent, $"BathDigit{i}", (float)r[0], (float)r[1], (float)r[2], (float)r[3]);
+                var dNode = new GameObject($"BathDigit{i}", typeof(RectTransform)).GetComponent<RectTransform>();
+                dNode.SetParent(modalContent, false);
+                dNode.anchorMin = dNode.anchorMax = new Vector2(0f, 1f);
+                dNode.pivot = new Vector2(0.5f, 0.5f);
                 var img = dNode.gameObject.AddComponent<Image>();
+                img.preserveAspect = true;
                 img.raycastTarget = false;
                 bathDigitImgs[i] = img;
             }
 
-            var petNode = RectNode(modalContent, "BathPetIcon", layout["rects"]["bath_pet_icon"]);
-            bathPetIconImg = petNode.gameObject.AddComponent<Image>();
+            // Follow pet square icon cleanly masked INSIDE the 110x110 yellow rounded box (zero overflow!)
+            var petMaskNode = RectNode(modalContent, "BathPetIconMask", layout["rects"]["bath_pet_icon"]);
+            petMaskNode.gameObject.AddComponent<RectMask2D>();
+            var petIconGo = new GameObject("BathPetIcon", typeof(RectTransform), typeof(Image));
+            var petIconRt = (RectTransform)petIconGo.transform;
+            petIconRt.SetParent(petMaskNode, false);
+            petIconRt.anchorMin = Vector2.zero;
+            petIconRt.anchorMax = Vector2.one;
+            petIconRt.offsetMin = new Vector2(3f, 3f);
+            petIconRt.offsetMax = new Vector2(-3f, -3f);
+            bathPetIconImg = petIconGo.GetComponent<Image>();
             bathPetIconImg.preserveAspect = true;
             bathPetIconImg.raycastTarget = false;
 
+            // Estimated EXP centered cleanly beneath "游泳可获得经验"
             var expNode = RectNode(modalContent, "BathExpText", layout["rects"]["bath_exp_text"]);
-            expNode.sizeDelta = new Vector2(Mathf.Max(expNode.sizeDelta.x, 180f), Mathf.Max(expNode.sizeDelta.y, 40f));
-            bathExpText = CreateText(expNode, "0", 26, new Color32(255, 255, 110, 255), TextAlignmentOptions.Left, true);
+            bathExpText = CreateText(expNode, "0", 30, new Color32(255, 240, 100, 255), TextAlignmentOptions.Center, true);
 
-            var priceNode = RectNode(modalContent, "BathDrinkPrice", layout["rects"]["bath_drink_price"]);
-            bathDrinkPriceText = CreateText(priceNode, "", 24, new Color32(255, 238, 120, 255), TextAlignmentOptions.Center, true);
+            // Drink price pill: clickable dark-blue pill with official Gold Coin icon + bold "1000 金币"
+            var priceBox = RectNode(modalContent, "BathDrinkPricePill", layout["rects"]["bath_drink_price"]);
+            var pillHit = priceBox.gameObject.AddComponent<Image>();
+            pillHit.color = Color.clear;
+            var pillBtn = priceBox.gameObject.AddComponent<Button>();
+            pillBtn.transition = Selectable.Transition.None;
+            pillBtn.onClick.AddListener(OnBathDrinkClicked);
+
+            var rowGo = new GameObject("PriceRow", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(ContentSizeFitter));
+            var rowRt = (RectTransform)rowGo.transform;
+            rowRt.SetParent(priceBox, false);
+            rowRt.anchorMin = rowRt.anchorMax = rowRt.pivot = new Vector2(0.5f, 0.5f);
+            rowRt.anchoredPosition = Vector2.zero;
+            var hlg = rowGo.GetComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 8f;
+            hlg.childAlignment = TextAnchor.MiddleCenter;
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = false;
+            hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = false;
+            var csf = rowGo.GetComponent<ContentSizeFitter>();
+            csf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var coinGo = new GameObject("CoinIcon", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+            coinGo.transform.SetParent(rowRt, false);
+            ((RectTransform)coinGo.transform).sizeDelta = new Vector2(36f, 36f);
+            var coinLe = coinGo.GetComponent<LayoutElement>();
+            coinLe.preferredWidth = 36f;
+            coinLe.preferredHeight = 36f;
+            bathDrinkCoinImg = coinGo.GetComponent<Image>();
+            bathDrinkCoinImg.sprite = goldCoinSprite;
+            bathDrinkCoinImg.preserveAspect = true;
+            bathDrinkCoinImg.raycastTarget = false;
+
+            var priceLblGo = new GameObject("PriceLabel", typeof(RectTransform), typeof(LayoutElement));
+            priceLblGo.transform.SetParent(rowRt, false);
+            var priceLblRt = (RectTransform)priceLblGo.transform;
+            priceLblRt.sizeDelta = new Vector2(146f, 40f);
+            bathDrinkPriceText = CreateText(priceLblRt, "", 26, new Color32(255, 236, 108, 255), TextAlignmentOptions.MidlineLeft, true);
 
             RefreshBathHouseUi();
         }
@@ -1054,7 +1285,7 @@ namespace Aoqi.Runtime.UI
             if (bathCloth2Img != null)
                 bathCloth2Img.sprite = LoadSprite(pool.SelectedClothId == SwimmingPoolService.ClothGirl ? "bath_cloth2_on.png" : "bath_cloth2_off.png");
 
-            UpdateCounterDigits(bathDigitImgs, bhDigits, rem);
+            UpdateCounterDigits(bathDigitImgs, bhDigits, rem, bathColonCenter, bathColonHalfW, digitGap: 4f, colonGap: 6f);
 
             var follow = SwimmingPoolService.GetActiveFollowPet(Save);
             if (bathPetIconImg != null)
@@ -1073,13 +1304,24 @@ namespace Aoqi.Runtime.UI
             if (bathExpText != null)
             {
                 long est = SwimmingPoolService.EstimateRemainingExp(follow, rem, pool.DoubleExpActive, flow.ProgressionConfig.MaxLevel);
-                bathExpText.text = est.ToString();
+                bathExpText.text = est.ToString("N0");
             }
 
             if (bathDrinkPriceText != null)
             {
-                bathDrinkPriceText.text = pool.DoubleExpActive ? "本轮双倍已生效" : $"{SwimmingPoolService.DoubleDrinkCostGold} 金币";
-                bathDrinkPriceText.color = pool.DoubleExpActive ? new Color32(120, 255, 140, 255) : new Color32(255, 238, 120, 255);
+                bool active = pool.DoubleExpActive;
+                if (bathDrinkCoinImg != null)
+                    bathDrinkCoinImg.gameObject.SetActive(!active && goldCoinSprite != null);
+                bathDrinkPriceText.text = active ? "本轮双倍已生效" : $"{SwimmingPoolService.DoubleDrinkCostGold} 金币";
+                bathDrinkPriceText.color = active ? new Color32(138, 255, 148, 255) : new Color32(255, 236, 108, 255);
+                bathDrinkPriceText.alignment = active ? TextAlignmentOptions.Center : TextAlignmentOptions.MidlineLeft;
+                var le = bathDrinkPriceText.GetComponent<LayoutElement>();
+                if (le != null)
+                {
+                    float w = active ? 200f : 138f;
+                    le.preferredWidth = w;
+                    bathDrinkPriceText.rectTransform.sizeDelta = new Vector2(w, 40f);
+                }
             }
         }
 
@@ -1097,11 +1339,7 @@ namespace Aoqi.Runtime.UI
 
         void OnBathEnterClicked()
         {
-            if (isSwimming)
-            {
-                CloseModal();
-                return;
-            }
+            if (isSwimming) { CloseModal(); return; }
             EnterPool();
         }
 
@@ -1151,7 +1389,7 @@ namespace Aoqi.Runtime.UI
             });
 
             var txtNode = RectNode(modalContent, "BuyDrinkText", layout["rects"]["buydrink_text"]);
-            string body = $"你现在拥有 <color=#C85000>{Save.Gold}</color> 金币\n确定花费 <color=#C85000>{SwimmingPoolService.DoubleDrinkCostGold}</color> 金币购买本轮双倍经验饮料么？";
+            string body = $"你现在拥有 <color=#C85000>{Save.Gold:N0}</color> 金币\n确定花费 <color=#C85000>{SwimmingPoolService.DoubleDrinkCostGold:N0}</color> 金币购买本轮双倍经验饮料么？";
             var txt = CreateText(txtNode, body, 26, new Color32(28, 44, 78, 255), TextAlignmentOptions.Center, false);
             txt.enableWordWrapping = true;
         }
@@ -1186,9 +1424,7 @@ namespace Aoqi.Runtime.UI
             {
                 CloseModal();
                 if (evolved && startStats != null && afterStats != null && classicPopup != null)
-                {
                     classicPopup.ShowPetEvolution(startUnitId, evolvedUnitId, finalLevel, startStats, afterStats);
-                }
             };
 
             EnsureAssetsLoaded();
@@ -1205,7 +1441,6 @@ namespace Aoqi.Runtime.UI
                 fill.fillAmount = Mathf.Clamp01(info.ExpFillRatio);
             }
 
-            // Pet LARGE portrait inside left magic circle (vc)
             var vc = RectNode(modalContent, "SumUpPet", layout["rects"]["sumup_pet_vc"]);
             var petImg = vc.gameObject.AddComponent<Image>();
             petImg.sprite = cache.GetPortrait(info.UnitId) ?? cache.GetAvatar(info.UnitId);
@@ -1221,7 +1456,7 @@ namespace Aoqi.Runtime.UI
             CreateText(Expand(RectNode(modalContent, "PetName", layout["rects"]["sumup_petname"]), 180, 38),
                 info.PetName, 24, new Color32(25, 38, 86, 255), TextAlignmentOptions.Center, false);
             CreateText(Expand(RectNode(modalContent, "Lv", layout["rects"]["sumup_lv"]), 120, 38),
-                $"lv {info.Level}", 24, new Color32(255, 255, 255, 255), TextAlignmentOptions.Center, true);
+                $"lv {info.Level}", 24, Color.white, TextAlignmentOptions.Center, true);
             CreateText(Expand(RectNode(modalContent, "Exp", layout["rects"]["sumup_exp"]), 220, 32),
                 info.AtMaxLevel ? "MAX" : $"{info.CurLevelExp}/{info.LevelSpanExp}", 20, Color.white, TextAlignmentOptions.Center, true);
             CreateText(Expand(RectNode(modalContent, "GainExp", layout["rects"]["sumup_gainexp"]), 160, 38),
@@ -1257,7 +1492,7 @@ namespace Aoqi.Runtime.UI
         public void CloseModal()
         {
             activeModal = null;
-            bathCloth1Img = bathCloth2Img = bathPetIconImg = null;
+            bathCloth1Img = bathCloth2Img = bathPetIconImg = bathDrinkCoinImg = null;
             bathExpText = bathDrinkPriceText = null;
             if (modalContent != null)
             {
@@ -1311,25 +1546,59 @@ namespace Aoqi.Runtime.UI
             if (outline)
             {
                 tmp.fontStyle = FontStyles.Bold;
-                tmp.outlineWidth = 0.24f;
+                tmp.outlineWidth = 0.22f;
                 tmp.outlineColor = new Color32(14, 28, 56, 255);
             }
             return tmp;
         }
 
-        static void UpdateCounterDigits(Image[] slots, Sprite[] digits, int totalSeconds)
+        /// <summary>
+        /// Renders MM:SS proportionally around the colon center using each digit sprite's exact native pixel size,
+        /// preventing narrow digits like '1' from ever stretching horizontally into a wide block.
+        /// </summary>
+        static void UpdateCounterDigits(
+            Image[] slots,
+            Sprite[] digits,
+            int totalSeconds,
+            Vector2 colonCenter,
+            float colonHalfW,
+            float digitGap,
+            float colonGap)
         {
             if (slots == null || digits == null || slots.Length < 4) return;
             int clamped = Math.Max(0, Math.Min(5999, totalSeconds));
             int min = clamped / 60;
             int sec = clamped % 60;
             int[] vals = { (min / 10) % 10, min % 10, (sec / 10) % 10, sec % 10 };
+
+            var s0 = digits[vals[0]];
+            var s1 = digits[vals[1]];
+            var s2 = digits[vals[2]];
+            var s3 = digits[vals[3]];
+            float w0 = s0 != null ? s0.rect.width : 0f;
+            float w1 = s1 != null ? s1.rect.width : 0f;
+            float w2 = s2 != null ? s2.rect.width : 0f;
+            float w3 = s3 != null ? s3.rect.width : 0f;
+
+            float x1 = colonCenter.x - colonHalfW - colonGap - w1 * 0.5f;
+            float x0 = x1 - w1 * 0.5f - digitGap - w0 * 0.5f;
+            float x2 = colonCenter.x + colonHalfW + colonGap + w2 * 0.5f;
+            float x3 = x2 + w2 * 0.5f + digitGap + w3 * 0.5f;
+            float[] xs = { x0, x1, x2, x3 };
+            Sprite[] sps = { s0, s1, s2, s3 };
+
             for (int i = 0; i < 4; i++)
             {
-                if (slots[i] == null) continue;
-                var sp = digits[vals[i]];
-                slots[i].sprite = sp;
-                slots[i].enabled = sp != null;
+                var img = slots[i];
+                var sp = sps[i];
+                if (img == null) continue;
+                img.sprite = sp;
+                img.enabled = sp != null;
+                if (sp != null)
+                {
+                    img.rectTransform.sizeDelta = sp.rect.size;
+                    img.rectTransform.anchoredPosition = new Vector2(xs[i], -colonCenter.y);
+                }
             }
         }
 
@@ -1369,7 +1638,6 @@ namespace Aoqi.Runtime.UI
                 var rt = (RectTransform)transform;
                 if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, eventData.position, eventData.pressEventCamera, out var local))
                     return;
-                // rt is 1920x1120 top-left pivoted: local.x in [0..1920], local.y in [-1120..0]
                 OnStageClicked?.Invoke(new Vector2(local.x, -local.y));
             }
         }

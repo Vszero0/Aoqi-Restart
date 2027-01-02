@@ -353,7 +353,7 @@ namespace Aoqi.Runtime.World
             return best;
         }
 
-        static Sprite EnsureTalkBubbleSprite()
+        internal static Sprite EnsureTalkBubbleSprite()
         {
             if (cachedBubbleSprite != null) return cachedBubbleSprite;
             // Exact PrologueStarterMeetup comic speech bubble palette:
@@ -392,7 +392,7 @@ namespace Aoqi.Runtime.World
             return cachedBubbleSprite;
         }
 
-        static Sprite EnsureTailSprite()
+        internal static Sprite EnsureTailSprite()
         {
             if (cachedTailSprite != null) return cachedTailSprite;
             const int w = 22, h = 13;

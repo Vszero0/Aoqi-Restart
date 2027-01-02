@@ -45,7 +45,7 @@ namespace Aoqi.Runtime.UI
         sealed class TaskRow
         {
             public DailyTaskDef Def;
-            public Image Card, Scene;
+            public Image Card, Scene, TitleArt;
             public TMP_Text Progress, Description, Title;
             public GameObject Replace, Points;
             public TMP_Text Capped;
@@ -104,8 +104,11 @@ namespace Aoqi.Runtime.UI
             BuildList();
             BuildRewards();
             wallet = diamonds.CreateWallet(coreLayer, 183, 126);
-            var collect = Art(coreLayer, "ClaimAll", cache.LoadExternalSprite("quest/ui_extra/btn_blue_hex.png"), 474, 128, 194, 65);
-            Label(collect.transform, "一键领取", 0, 0, 194, 65, 31, Color.white, Blue);
+            var claimAll = Load("classic/claim_all");
+            var collect = Art(coreLayer, "ClaimAll", claimAll ?? cache.LoadExternalSprite("ui/kingroad/button.png"),
+                472, 127, 178, 66);
+            if (claimAll == null)
+                Label(collect.transform, "一键领取", 0, 0, 178, 66, 32, Color.white, new Color32(153, 58, 8, 255));
             collectAll = Clickable(collect, ClaimAll);
             BuildOpenBox(close);
             BuildReveal();
@@ -133,7 +136,9 @@ namespace Aoqi.Runtime.UI
             var go = Load("task_state_1");
             var claim = Load("classic/task_claim");
             var done = Load("task_state_2");
-            var replace = cache.LoadExternalSprite("quest/ui_extra/btn_blue_hex.png");
+            var replace = Load("classic/replace");
+            var replaceButton = replace ?? cache.LoadExternalSprite("ui/proficient/round_blue.png")
+                ?? cache.LoadExternalSprite("ui/kingroad/button.png");
             for (int i = 0; i < DailyDiamondTaskService.BoardSize; i++)
             {
                 var bg = Art(scroll.content, "Task" + i, card, 0, rows.Count * RowStep, 806, 152);
@@ -142,6 +147,7 @@ namespace Aoqi.Runtime.UI
                 {
                     Card = bg,
                     Scene = Art(rt, "Scene", Load("classic/daily_login"), 0, 1, 300, 150),
+                    TitleArt = Art(rt, "Title", null, 10, 95, 276, 56),
                     Title = Label(rt, "", 5, 95, 284, 52, 32, new Color32(255, 222, 80, 255), new Color32(75, 34, 10, 255)),
                     Description = Label(rt, "", 304, 20, 282, 68, 27, Color.white, new Color32(16, 33, 68, 255)),
                     Progress = Label(rt, "", 583, 12, 76, 72, 23, Color.white, new Color32(20, 38, 94, 255))
@@ -150,8 +156,9 @@ namespace Aoqi.Runtime.UI
                 row.Scene.fillOrigin = (int)Image.OriginVertical.Top;
                 row.Title.fontStyle = FontStyles.Bold;
                 row.Description.fontSizeMin = 19;
-                var swap = Art(rt, "Replace", replace, 4, 6, 97, 48);
-                Label(swap.transform, "换一项", 0, 0, 97, 48, 21, Color.white, Blue);
+                var swap = Art(rt, "Replace", replaceButton, 5, 6, 98, 46);
+                if (replace == null)
+                    Label(swap.transform, "换一项", 0, 0, 98, 46, 22, Color.white, Blue);
                 Clickable(swap, () => Replace(row.Def.Id));
                 row.Replace = swap.gameObject;
 
@@ -356,6 +363,10 @@ namespace Aoqi.Runtime.UI
                 var row = rows[index++];
                 if (row.Def == def) continue;
                 row.Def = def;
+                // Titles follow the task, even when multiple tasks share one scene.
+                row.TitleArt.sprite = Load($"classic/{def.Id}_title");
+                row.TitleArt.enabled = row.TitleArt.sprite != null;
+                row.Title.enabled = !row.TitleArt.enabled;
                 row.Title.text = def.Title;
                 row.Description.text = def.Description;
                 string art = def.Kind switch

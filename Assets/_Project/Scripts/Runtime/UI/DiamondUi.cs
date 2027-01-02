@@ -102,6 +102,8 @@ namespace Aoqi.Runtime.UI
             TMP_Text digits;
             Vector2 home, start;
             long from, target, shown;
+            const float FlightDuration = .55f;
+            const float GainDuration = .85f;
             float elapsed, warning;
 
             internal void Init(DiamondUi ui, RectTransform rt)
@@ -160,12 +162,12 @@ namespace Aoqi.Runtime.UI
                 bool gain = target > from;
                 if (flying.enabled)
                 {
-                    float u = Mathf.Clamp01(elapsed / .36f);
+                    float u = Mathf.Clamp01(elapsed / FlightDuration);
                     flying.rectTransform.anchoredPosition = Vector2.Lerp(start, new Vector2(32, -32), u)
                         + Vector2.up * (110 * Mathf.Sin(u * Mathf.PI));
                     flying.enabled = u < 1;
                 }
-                float t = Mathf.Clamp01(gain ? (elapsed - .32f) / .44f : elapsed / .24f);
+                float t = Mathf.Clamp01(gain ? (elapsed - FlightDuration) / GainDuration : elapsed / .24f);
                 long current = t >= 1 ? target : from + (long)Math.Round((target - from) * (double)(t * (2 - t)));
                 if (shown != current) digits.text = (shown = current).ToString("N0");
                 float pulse = Mathf.Sin(t * Mathf.PI);

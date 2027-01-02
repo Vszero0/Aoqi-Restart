@@ -410,8 +410,52 @@ namespace Aoqi.Runtime.UI
         void HighlightCompanion(int index, bool active)
         {
             var button = ui.Optional.ElementAtOrDefault(index);
-            if (button && button.targetGraphic)
-                button.targetGraphic.color = active ? new Color(.4f, 1f, .55f) : Color.white;
+            if (!button) return;
+            // Never tint the official Flash button sprite green; keep original colors intact
+            // and show a clean compact active pill badge instead.
+            if (button.targetGraphic)
+                button.targetGraphic.color = Color.white;
+            var rt = button.transform as RectTransform;
+            if (!rt) return;
+            var existing = rt.Find("ActiveStateBadge");
+            if (!active)
+            {
+                if (existing) existing.gameObject.SetActive(false);
+                return;
+            }
+            GameObject badgeGo;
+            if (existing)
+            {
+                badgeGo = existing.gameObject;
+            }
+            else
+            {
+                badgeGo = new GameObject("ActiveStateBadge", typeof(RectTransform), typeof(Image));
+                var brt = (RectTransform)badgeGo.transform;
+                brt.SetParent(rt, false);
+                brt.anchorMin = brt.anchorMax = new Vector2(0.5f, 0f);
+                brt.pivot = new Vector2(0.5f, 0.5f);
+                brt.anchoredPosition = new Vector2(0f, -6f);
+                brt.sizeDelta = new Vector2(80f, 26f);
+                var bg = badgeGo.GetComponent<Image>();
+                bg.color = new Color32(16, 36, 76, 235);
+                bg.raycastTarget = false;
+                var lblGo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
+                var lrt = (RectTransform)lblGo.transform;
+                lrt.SetParent(brt, false);
+                lrt.anchorMin = Vector2.zero;
+                lrt.anchorMax = Vector2.one;
+                lrt.offsetMin = lrt.offsetMax = Vector2.zero;
+                var tmp = lblGo.GetComponent<TextMeshProUGUI>();
+                if (ui.Summary != null && ui.Summary.font != null) tmp.font = ui.Summary.font;
+                tmp.text = index == 1 ? "骑乘中" : "跟随中";
+                tmp.fontSize = 18f;
+                tmp.fontStyle = FontStyles.Bold;
+                tmp.color = new Color32(255, 234, 112, 255);
+                tmp.alignment = TextAlignmentOptions.Center;
+                tmp.raycastTarget = false;
+            }
+            badgeGo.SetActive(true);
         }
 
         void Toast(string message)
