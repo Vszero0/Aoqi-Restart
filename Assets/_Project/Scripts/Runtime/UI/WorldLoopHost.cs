@@ -49,7 +49,7 @@ namespace Aoqi.Runtime.UI
         XiuErTestPanelController xiuErTestPanel;
         DiamondTaskPanelController diamondTaskPanel;
         CosmeticBlindBoxPanelController cosmeticBlindBoxPanel;
-        GameObject diamondTaskDot, blindBoxDot;
+        OfficialHudWaveBadge diamondTaskBadge, blindBoxBadge, mainQuestBadge;
         PaperdollAssetStore paperdollStore;
         FiveKingChainConfig chain;
         PrologueDirector prologueDirector;
@@ -398,11 +398,17 @@ namespace Aoqi.Runtime.UI
         void RefreshActivityHudBadges()
         {
             var save = flow?.ActiveSave;
-            if (diamondTaskDot != null)
-                diamondTaskDot.SetActive(save != null && DailyDiamondTaskService.CountClaimable(save) > 0);
-            if (blindBoxDot != null)
-                blindBoxDot.SetActive(save != null && paperdollStore?.Catalog != null
+            if (diamondTaskBadge != null)
+                diamondTaskBadge.SetVisible(save != null && DailyDiamondTaskService.CountClaimable(save) > 0);
+            if (blindBoxBadge != null)
+                blindBoxBadge.SetVisible(save != null && paperdollStore?.Catalog != null
                     && CosmeticBlindBoxService.CanFreeDrawToday(save, paperdollStore.Catalog));
+            if (mainQuestBadge != null)
+            {
+                bool hasQuest = save != null && questPanel?.Catalog != null
+                    && QuestService.GetRecommendedNextQuest(save, questPanel.Catalog).HasTarget;
+                mainQuestBadge.SetVisible(hasQuest);
+            }
         }
 
         public void OpenItemShop()
@@ -479,43 +485,24 @@ namespace Aoqi.Runtime.UI
             quest.onClick.AddListener(hud.OpenQuest);
 
             // This button is created after the static HUD scan on some scene loads.
-            OfficialUiHoverManager.AttachJuicyButton(quest, 1.12f, .97f, 2f, null,
+            OfficialUiHoverManager.AttachJuicyButton(quest, 1.09f, .96f, 2f, null,
                 centerPivot: true, brightOnHover: true, preserveAspect: true);
-            // kingroad_icon.swf, symbol 18 frame 1 at 2x. Trim transparent margins only.
-            const string roadPath = "ui/world_hud/kingroad_icon.png";
-            var icon = cache.LoadExternalSprite(roadPath, new Rect(10, 6, 106, 94));
-            float nextRightX = storyX - gap;
-            if (icon == null)
-            {
-                Debug.LogWarning($"Missing King Road HUD sprite: {roadPath}", this);
-            }
-            else
-            {
-                // Match the visible artwork height, keeping the label and emblem proportional.
-                float roadWidth = entryHeight * icon.rect.width / icon.rect.height;
-                nextRightX -= roadWidth;
-                var road = CollectionAssetStore.Node(stage, "KingRoadEntry",
-                    nextRightX, entryTop, roadWidth, entryHeight);
-                if (overlay != null) road.SetSiblingIndex(overlay.GetSiblingIndex());
-                var roadFace = road.gameObject.AddComponent<Image>();
-                roadFace.sprite = icon;
-                roadFace.preserveAspect = true;
-                var roadButton = road.gameObject.AddComponent<Button>();
-                roadButton.targetGraphic = roadFace;
-                roadButton.navigation = new Navigation { mode = Navigation.Mode.None };
-                roadButton.onClick.AddListener(OpenKingRoad);
-                OfficialUiHoverManager.AttachJuicyButton(roadButton, 1.12f, .97f, 2f, null,
-                    centerPivot: true, brightOnHover: true, preserveAspect: true);
-                nextRightX -= gap;
-            }
+            mainQuestBadge = OfficialHudWaveBadge.Attach(story, "badge_yourenwula", topOffsetY: -3f, scale: 0.96f);
 
-            // Classic yellow-text top-HUD entries placed left of KingRoad: [潮流盲盒] [钻石任务] [王者之路] [主线任务]
-            (nextRightX, diamondTaskDot) = MountTopHudEntry(stage, overlay, cache, "DiamondTaskEntry",
-                "ui/world_hud/diamond_task_icon.png", "钻石任务", nextRightX, entryTop, entryHeight, gap, OpenDiamondTask);
+            // Unified modern slanted dark-glass + pure-white separated-text top-HUD entries (Plan A2):
+            // [潮流盲盒] [钻石任务] [王者之路] [主线-逐梦之途]
+            float nextRightX = storyX - gap;
+            (nextRightX, _, _) = TopHudEntryWidget.MountCardEntry(stage, overlay, cache, cnFont, creamPillSprite,
+                "KingRoadEntry", "ui/world_hud/kingroad_art.png", "王者之路", null,
+                nextRightX, entryTop, entryHeight, gap, OpenKingRoad);
+            (nextRightX, _, diamondTaskBadge) = TopHudEntryWidget.MountCardEntry(stage, overlay, cache, cnFont, creamPillSprite,
+                "DiamondTaskEntry", "ui/world_hud/diamond_task_art.png", "钻石任务", "badge_kelingjiangla",
+                nextRightX, entryTop, entryHeight, gap, OpenDiamondTask);
             if (cosmeticBlindBoxPanel != null)
             {
-                (nextRightX, blindBoxDot) = MountTopHudEntry(stage, overlay, cache, "CosmeticBlindBoxEntry",
-                    "ui/world_hud/cosmetic_blindbox_icon.png", "潮流盲盒", nextRightX, entryTop, entryHeight, gap, OpenCosmeticBlindBox);
+                (nextRightX, _, blindBoxBadge) = TopHudEntryWidget.MountCardEntry(stage, overlay, cache, cnFont, creamPillSprite,
+                    "CosmeticBlindBoxEntry", "ui/world_hud/cosmetic_blindbox_art.png", "潮流盲盒", "badge_shoucimianfei",
+                    nextRightX, entryTop, entryHeight, gap, OpenCosmeticBlindBox);
             }
 
             var pet = stage.Find("OfficialControlBar/CB_btn_pet") as RectTransform;
@@ -666,54 +653,6 @@ namespace Aoqi.Runtime.UI
             var trigger = area.gameObject.AddComponent<WorldHoverSignTrigger>();
             trigger.Configure(art.label, art.icon, width, offset, filter);
             return trigger;
-        }
-
-        (float nextRightX, GameObject redDot) MountTopHudEntry(RectTransform stage, Transform overlay,
-            PetAssetCache cache, string goName, string spriteRelPath, string fallbackLabel,
-            float rightX, int entryTop, int entryHeight, int gap, Action onClick)
-        {
-            var sp = cache.LoadExternalSprite(spriteRelPath);
-            float w = sp != null ? entryHeight * sp.rect.width / Mathf.Max(1f, sp.rect.height) : entryHeight;
-            float leftX = rightX - w;
-            var node = CollectionAssetStore.Node(stage, goName, leftX, entryTop, w, entryHeight);
-            if (overlay != null) node.SetSiblingIndex(overlay.GetSiblingIndex());
-            var face = node.gameObject.AddComponent<Image>();
-            face.sprite = sp != null ? sp : creamPillSprite;
-            face.preserveAspect = sp != null;
-            if (sp == null)
-            {
-                face.type = Image.Type.Sliced;
-                var lbl = CollectionAssetStore.Node(node, "Title", 0, 0, w, entryHeight).gameObject.AddComponent<TextMeshProUGUI>();
-                lbl.font = cnFont;
-                lbl.text = fallbackLabel;
-                lbl.fontSize = 22;
-                lbl.color = Color.black;
-                lbl.alignment = TextAlignmentOptions.Center;
-                lbl.raycastTarget = false;
-            }
-            var btn = node.gameObject.AddComponent<Button>();
-            btn.targetGraphic = face;
-            btn.navigation = new Navigation { mode = Navigation.Mode.None };
-            btn.onClick.AddListener(() => onClick?.Invoke());
-            OfficialUiHoverManager.AttachJuicyButton(btn, 1.12f, .97f, 2f, null,
-                centerPivot: true, brightOnHover: true, preserveAspect: sp != null);
-
-            // Crisp top-right red notification badge ("!")
-            var dotRt = CollectionAssetStore.Node(node, "RedDot", w - 28f, 4f, 24f, 24f);
-            var dotImg = dotRt.gameObject.AddComponent<Image>();
-            dotImg.color = new Color(0.96f, 0.20f, 0.16f, 1f);
-            dotImg.raycastTarget = false;
-            var bang = CollectionAssetStore.Node(dotRt, "Bang", 0, 0, 24f, 24f).gameObject.AddComponent<TextMeshProUGUI>();
-            bang.font = cnFont;
-            bang.text = "!";
-            bang.fontSize = 17;
-            bang.fontStyle = FontStyles.Bold;
-            bang.color = Color.white;
-            bang.alignment = TextAlignmentOptions.Center;
-            bang.raycastTarget = false;
-            dotRt.gameObject.SetActive(false);
-
-            return (leftX - gap, dotRt.gameObject);
         }
     }
 }

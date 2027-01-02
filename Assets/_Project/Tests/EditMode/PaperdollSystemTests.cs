@@ -744,8 +744,18 @@ namespace Aoqi.Tests.EditMode
 
             string[] required =
             {
-                "ui/world_hud/diamond_task_icon.png",
-                "ui/world_hud/cosmetic_blindbox_icon.png",
+                "ui/world_hud/top_hud_card_bg.png",
+                "ui/world_hud/top_hud_card_bar.png",
+                "ui/world_hud/top_hud_card_layout.json",
+                "ui/world_hud/cosmetic_blindbox_art.png",
+                "ui/world_hud/diamond_task_art.png",
+                "ui/world_hud/kingroad_art.png",
+                "ui/world_hud/badges/badge_shoucimianfei.png",
+                "ui/world_hud/badges/badge_shoucimianfei.json",
+                "ui/world_hud/badges/badge_kelingjiangla.png",
+                "ui/world_hud/badges/badge_kelingjiangla.json",
+                "ui/world_hud/badges/badge_yourenwula.png",
+                "ui/world_hud/badges/badge_yourenwula.json",
                 "ui/diamond_task/panel_bg.png",
                 "ui/diamond_task/btn_close.png",
                 "ui/diamond_task/btn_claim.png",
