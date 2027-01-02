@@ -1,0 +1,16 @@
+{
+  "layouts": {
+    "nuoyatraining": {
+      "nodes": [
+        "main_bg", "main_btn_close", "main_btn_start", "main_btn_continue",
+        "main_btn_ex_heart", "main_btn_ex_emblem",
+        "topbar_bg", "topbar_btn_bag", "topbar_btn_formation", "topbar_btn_warehouse",
+        "topbar_btn_guide", "topbar_btn_leave", "topbar_btn_bless",
+        "topbar_blood_bar", "topbar_dmg_bar",
+        "stats_bg", "stats_btn_close", "stats_btn_get",
+        "guide_bg", "guide_btn_close",
+        "bless_bg", "bless_btn_confirm", "bless_btn_close"
+      ]
+    }
+  }
+}

@@ -32,7 +32,8 @@ namespace Aoqi.Data
             IReadOnlyList<int> teamBUnitIds, IReadOnlyList<int> teamBLevels, uint seed,
             IReadOnlyList<bool> teamBIsBoss = null, IReadOnlyList<int> teamBBossHpMultiplierBP = null,
             IReadOnlyList<int> teamALevels = null, bool isTrialDuel = false,
-            IReadOnlyList<int> teamBBossAttackMultiplierBP = null, BattleOptionsV1 options = default)
+            IReadOnlyList<int> teamBBossAttackMultiplierBP = null, BattleOptionsV1 options = default,
+            int teamAExtraDamageBp = 0, IReadOnlyList<int> teamBFixedMaxHp = null, IReadOnlyList<int> teamBInitialHp = null)
         {
             var data = v1.Data;
             var cellsA = data.FormationCells[formationA];
@@ -61,7 +62,7 @@ namespace Aoqi.Data
                 {
                     Cell = cellsA[i], Pet = snapshot, Hp = Math.Min(pet.CurrentHp, snapshot.Final[6]),
                     Normal = MapSkill(catalog[id], false), Super = MapSkill(catalog[id], true),
-                    ExtraCritBp = extraCrit, ExtraDodgeBp = extraDodge, ExtraDamageBp = extraDamage
+                    ExtraCritBp = extraCrit, ExtraDodgeBp = extraDodge, ExtraDamageBp = extraDamage + Math.Max(0, teamAExtraDamageBp)
                 });
                 carrierA.Add(new UnitSpec(i + 1, id));
             }
@@ -78,7 +79,14 @@ namespace Aoqi.Data
                     ? teamBBossAttackMultiplierBP[i] : 10000;
                 var enemy = new UnitSpec(i + 1, id, isBossEncounter: isBoss, bossHpMultiplierBP: hpScale);
                 var dep = Synthetic(data, catalog, enemy, cellsB[i], level, "e");
-                if (isBoss) dep.AttackScaleBp = atkScale;
+                if (isBoss)
+                {
+                    dep.AttackScaleBp = atkScale;
+                    if (teamBFixedMaxHp != null && i < teamBFixedMaxHp.Count && teamBFixedMaxHp[i] > 0)
+                        dep.FixedMaxHp = teamBFixedMaxHp[i];
+                    if (teamBInitialHp != null && i < teamBInitialHp.Count && teamBInitialHp[i] > 0)
+                        dep.FixedInitialHp = teamBInitialHp[i];
+                }
                 deployB.Add(dep);
                 carrierB.Add(enemy);
             }

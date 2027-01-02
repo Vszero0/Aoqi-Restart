@@ -67,7 +67,7 @@ namespace Aoqi.Runtime
         const float ShowcasePause = .34f;
         const float ShowcaseFastPause = .10f;
         const int ShowcaseFastRate = 3;
-        float elapsed, hold, windup, intermission;
+        float elapsed, windup, intermission;
         bool single, healing, dash, super;
         bool fastForward;
         Vector2 travel;
@@ -137,6 +137,7 @@ namespace Aoqi.Runtime
         void End(Outcome result)
         {
             Finished = true;
+            stage.Feedback.ClearFlashes();
             Paused = false;
             clip = null;
             string title = result.Winner == Winner.Draw ? "回合上限 · 平局" : result.Winner + " 队胜利";
@@ -249,15 +250,9 @@ namespace Aoqi.Runtime
         internal void Tick(float delta, int rate)
         {
             if (Paused || delta <= 0 || float.IsNaN(delta)) return;
-            if (hold > 0)
-            {
-                float frozen = Mathf.Min(hold, delta);
-                hold -= frozen;
-                delta -= frozen;
-                if (delta <= 0) return;
-            }
             delta = Mathf.Min(delta, .1f) * rate * (fastForward ? ShowcaseFastRate : 1);
             if (Finished) { stage.Tick(delta); return; }
+            stage.Feedback.BeginPlaybackFrame(delta);
             // Directed beat between showcase actions: keep the stage alive (idle/fx) while holding
             // the next Begin; fast-forward drains this pause proportionally.
             if (Showcase && intermission > 0f)
@@ -315,7 +310,6 @@ namespace Aoqi.Runtime
                 else if (!awaitingContact && pulseIndex == 0 && current > hit && strikeIndex < plan.Strikes.Count)
                     foreach (int extra in timing.ExtraHitFrames)
                         if (current == extra) { StartEffect(); break; }
-                if (hold > 0) return;
             }
             float endTime = returnStart + (dash || composite ? ReturnTime : 0f);
             Advance(Mathf.Min(until, endTime));
@@ -474,11 +468,10 @@ namespace Aoqi.Runtime
 
         void Impact()
         {
-            var vc = actor.VisualConfig;
             verdicts.Clear();
             impactWords.Clear();
             rolls.Clear();
-            bool connected = false, critical = false, blocked = false;
+            bool critical = false, blocked = false;
             int end = plan.Strikes[strikeIndex].End;
             for (int i = cursor; i < end; i++)
             {
@@ -487,7 +480,6 @@ namespace Aoqi.Runtime
                 if (entry.Kind == EventKind.HitRolled)
                 {
                     var roll = (HitRoll)entry.Payload;
-                    connected |= roll.Hit;
                     critical |= roll.Critical;
                     blocked |= roll.Blocked;
                     verdicts.Add((stage[entry.TargetId], roll));
@@ -508,14 +500,8 @@ namespace Aoqi.Runtime
                     if (change.After < change.Before) Total(stage[entry.TargetId]).Shield += change.Before - change.After;
                 }
             }
-            if (critical && hitPulses.Length <= 1) stage.FlashRedScreen();
             if (blocked) sound("block");
             else if (critical) sound("crit");
-            if (critical || (connected && (super ? vc.SuperShock : vc.NormalShock)))
-            {
-                hold = .045f;
-                stage.Shake(super ? .09f : .05f);
-            }
             if (totals.Count == 0 && verdicts.Count == 0) { ResolveStrike(); return; }
             if (hitPulses.Length > 1)
                 foreach (var total in totals.Values)
@@ -550,8 +536,17 @@ namespace Aoqi.Runtime
             bool last = pulseIndex + 1 >= hitPulses.Length;
             // Each Flash bubble starts fresh clips, including a repeated miss. Do not
             // replay the event itself (combat state, text log and sound are per strike).
-            if (multi && totals.Count > 0) stage.FlashRedScreen();
-            foreach (var (target, roll) in verdicts) Verdict(target, roll);
+            var vc = actor.VisualConfig;
+            bool shock = super ? vc.SuperShock : vc.NormalShock;
+            foreach (var (target, roll) in verdicts)
+            {
+                Verdict(target, roll);
+                // Flash checks each target on every bubble. The scene accepts only
+                // the first request until its lock expires, even on a multi-target crit.
+                if (!roll.Hit || roll.Immune) continue;
+                if (roll.Critical || shock) stage.Shake(roll.Critical);
+                if (roll.Critical) stage.Feedback.FlashRedScreen(plan.Strikes[strikeIndex]);
+            }
             foreach (var (target, total) in totals)
             {
                 int hp = total.Hp, shield = total.Shield;
@@ -564,6 +559,7 @@ namespace Aoqi.Runtime
                     target.PreviewHit(last ? 0 : total.Hp, last ? 0 : total.Shield);
                 }
                 if (hp <= 0 && shield <= 0) continue;
+                if (multi) stage.Feedback.FlashRedScreen(total);
                 total.Hits++;
                 string palette = Palette(total.ElementBP, actor.Template.Element);
                 ElementWord(target, palette);

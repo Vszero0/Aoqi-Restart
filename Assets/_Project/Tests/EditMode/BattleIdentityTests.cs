@@ -32,7 +32,7 @@ namespace Aoqi.Tests.EditMode
         [Test]
         public void EntireRosterUsesItsOwnTemplateAndCanEnterV1()
         {
-            Assert.AreEqual(160, catalog.Count);
+            Assert.AreEqual(162, catalog.Count);
             foreach (var unit in catalog.Values)
             {
                 var pet = data.Pets[unit.Id];
@@ -72,6 +72,19 @@ namespace Aoqi.Tests.EditMode
                     Assert.That(hits, Is.Ordered.And.Unique, skill);
                     Assert.That(hits, Has.All.GreaterThanOrEqualTo(0d).And.LessThan(1d), skill);
                 }
+            }
+        }
+
+        [Test]
+        public void FlashShockIsSuperOnlyForRestoredSkillsAndReferencePets()
+        {
+            var visuals = JObject.Parse(Config("battle-visual-config"))["units"]
+                .ToDictionary(row => (int)row["unitId"]);
+            foreach (int id in new[] { 1014, 2003, 959, 940, 984, 985, 986, 987, 953, 934, 941, 1001, 600, 911 })
+            {
+                var row = visuals[id];
+                Assert.IsFalse((bool?)row["normalShock"] ?? false, $"normal {id}");
+                Assert.IsTrue((bool?)row["superShock"] ?? false, $"super {id}");
             }
         }
 

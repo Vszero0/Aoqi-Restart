@@ -42,11 +42,12 @@ namespace Aoqi.Runtime
             this.assets = assets;
             session = new BattleSession(assets.LoadCatalog(), GameFlowManager.EnsureInstance().CultivationV1);
             audio = new BattleAudio(assets, music, effects);
-            stage = new BattleStageView(root, ui, assets);
             ui.Dispatch = Dispatch;
 
             formationView = new FormationSetupView(root, ui);
             hudView = new BattleHudView(root, ui);
+            // Flash FightingTop sits above the controls but below tips and dialogs.
+            stage = new BattleStageView(root, ui, assets);
             tooltipView = new UnitTooltipView(root, ui);
             tooltip = new UnitTooltipPresenter(tooltipView, stage, assets);
             resultView = new BattleResultView(root, ui);
@@ -244,6 +245,7 @@ namespace Aoqi.Runtime
             WithAssets(input, () =>
             {
                 bool showcase = session.IsCampaign && session.ActiveTransition?.IsPrologueVision == true;
+                stage.TeamBVisualUnitIds = session.IsCampaign ? session.ActiveTransition?.TeamBVisualUnitIds : null;
                 playback = session.TryGetPrepared(input, out var prep)
                     ? new BattlePlaybackController(prep.Events, input.Rules, input.Catalog, stage, hud.Log, audio.Play) { Showcase = showcase }
                     : new BattlePlaybackController(input, stage, hud.Log, audio.Play) { Showcase = showcase };
@@ -290,14 +292,21 @@ namespace Aoqi.Runtime
                 // Replays keep the original input and display the already settled result.
                 bool isReplay = flow.PendingBattle != request;
                 if (!isReplay)
+                {
+                    bool hasPrep = session.TryGetPrepared(session.LastLaunchedInput, out var battle);
+                    int enemyDmg = hasPrep
+                        ? battle.Result.Units.Where(u => u.Side == Side.B).Sum(u => Math.Max(0, u.Entry.Hp - u.Hp))
+                        : 0;
                     flow.CompleteBattleTransition(new BattleTransitionResult
                     {
                         ChallengeId = request.ChallengeId, Victory = outcome.Winner == Winner.A,
+                        TotalDamageToEnemies = enemyDmg,
                         SummaryText = summary.PresetName,
-                        RemainingHpByInstanceId = request.IsTrialDuel ? null : session.TryGetPrepared(session.LastLaunchedInput, out var battle)
+                        RemainingHpByInstanceId = request.IsTrialDuel ? null : hasPrep
                             ? battle.ExtractCampaignHp()
                             : BattleSaveBridge.ExtractRemainingHp(playback.Events, request.TeamAPetInstanceIds)
                     });
+                }
                 if (!isReplay && request.AllowCapture && outcome.Winner == Winner.A)
                 {
                     var performance = CollectionService.EvaluateBattlePerformance(playback.Events, true,
@@ -335,6 +344,9 @@ namespace Aoqi.Runtime
             tooltip.Hide();
             stage.Clear();
             var ids = new HashSet<int>(input.TeamA.Members.Concat(input.TeamB.Members).Select(member => member.UnitId));
+            if (session.IsCampaign && session.ActiveTransition?.TeamBVisualUnitIds != null)
+                foreach (int vid in session.ActiveTransition.TeamBVisualUnitIds)
+                    if (vid > 0) ids.Add(vid);
             assets.UnloadUnusedUnits(ids);
             var loadingCtx = BuildBattleLoadingContext(input);
             if (assets.Ready(ids))

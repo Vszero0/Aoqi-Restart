@@ -701,6 +701,20 @@
       "requiredLevel": 70,
       "method": "challenge",
       "requirementLabel": "帝释天进化圣殿注入力量500与智慧500（小天≥70级）进化"
+    },
+    {
+      "fromUnitId": 738,
+      "toUnitId": 1005,
+      "requiredLevel": 1,
+      "method": "challenge",
+      "requirementLabel": "炽炎圣殿【龙炎进化】通过战神四炼挑战"
+    },
+    {
+      "fromUnitId": 495,
+      "toUnitId": 1001,
+      "requiredLevel": 1,
+      "method": "challenge",
+      "requirementLabel": "诺亚圣殿【诺亚极限试炼】获得诺亚之心进化"
     }
   ],
   "units": {
@@ -1506,6 +1520,16 @@
       "referenceLevel": 100
     },
     "713": {
+      "expType": 3,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "738": {
+      "expType": 3,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "495": {
       "expType": 3,
       "basicExp": 20,
       "referenceLevel": 100

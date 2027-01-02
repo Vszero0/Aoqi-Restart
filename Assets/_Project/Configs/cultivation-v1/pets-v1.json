@@ -3535,6 +3535,48 @@
     "attackChannel": "magic",
     "baseStats8": [
       0,
+      188,
+      920,
+      470,
+      762,
+      0,
+      428,
+      264
+    ],
+    "basicPower": 5630,
+    "element": "超能",
+    "expType": 3,
+    "growthValue": 1,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 400,
+      "crit": 100,
+      "dodge": 0,
+      "hit": 100
+    },
+    "job": 2,
+    "maxLevel": 100,
+    "name": "小诺",
+    "officialPetId": 495,
+    "potentialPoolSource": "official_pet",
+    "recPotential": 5,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      4,
+      5,
+      6
+    ]
+  },
+  {
+    "attackChannel": "magic",
+    "baseStats8": [
+      0,
       215,
       1051,
       537,
@@ -4518,6 +4560,48 @@
     "suitPotentials": [
       9,
       11
+    ]
+  },
+  {
+    "attackChannel": "physical",
+    "baseStats8": [
+      444,
+      284,
+      0,
+      265,
+      492,
+      291,
+      601,
+      240
+    ],
+    "basicPower": 5830,
+    "element": "战神",
+    "expType": 3,
+    "growthValue": 1,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 200,
+      "break": 0,
+      "crit": 0,
+      "dodge": 100,
+      "hit": 100
+    },
+    "job": 5,
+    "maxLevel": 100,
+    "name": "小炎",
+    "officialPetId": 738,
+    "potentialPoolSource": "official_pet",
+    "recPotential": 12,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      12,
+      13,
+      14
     ]
   },
   {

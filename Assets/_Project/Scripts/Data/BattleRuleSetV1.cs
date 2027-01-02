@@ -112,6 +112,8 @@ namespace Aoqi.Data
         public int? OverrideQi;
         public int HpScaleBp = 10000;
         public int AttackScaleBp = 10000;
+        public int FixedMaxHp;
+        public int FixedInitialHp;
         public int Shield;
         public int ExtraCritBp, ExtraDodgeBp, ExtraDamageBp;
     }
@@ -169,14 +171,18 @@ namespace Aoqi.Data
                 int starHp = template.OfficialPetId == 600 ? StarPowerV1.EntryHp(pet.StarPower, pet.Level) : 0;
                 int[] panel = keys.Select((k,i) => PetStatCalculatorV1.EntryStat(pet.Final[i] + (i == 6 ? starHp : 0),
                     aura.Flat.GetValueOrDefault(k), Bonus(k), 0)).ToArray();
-                panel[6] = checked((int)DamageCalculator.Scale(panel[6], row.HpScaleBp));
+                panel[6] = row.Encounter == EncounterV1.Boss && row.FixedMaxHp > 0
+                    ? row.FixedMaxHp
+                    : checked((int)DamageCalculator.Scale(panel[6], row.HpScaleBp));
                 if (row.AttackScaleBp != 10000)
                 {
                     panel[0] = checked((int)DamageCalculator.Scale(panel[0], row.AttackScaleBp));
                     panel[2] = checked((int)DamageCalculator.Scale(panel[2], row.AttackScaleBp));
                     panel[4] = checked((int)DamageCalculator.Scale(panel[4], row.AttackScaleBp));
                 }
-                int hp = (int)((long)(row.Hp ?? pet.Final[6]) * panel[6] / pet.Final[6]);
+                int hp = row.Encounter == EncounterV1.Boss && row.FixedMaxHp > 0 && row.FixedInitialHp > 0
+                    ? Math.Min(row.FixedInitialHp, panel[6])
+                    : (int)((long)(row.Hp ?? pet.Final[6]) * panel[6] / pet.Final[6]);
                 return new EntryV1
                 {
                     Cell = row.Cell, InstanceId = pet.InstanceId, PetId = pet.PetId, Job = template.Job,

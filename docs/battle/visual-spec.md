@@ -11,8 +11,8 @@
 
 | 表现项 | 官方 Flash 原版实现（AS3 实证） | 本地现状 | 改造规范 |
 |---|---|---|---|
-| **暴击红边闪屏** | `PlayEffectCommand.as` 在 `critical == true` 时触发 `setRedScreen()`，将 `ui_res.swf` 中的 **`mmo.battle.common.RedScreenRes`**（2 帧全屏红色暗角红边）挂至最顶层闪播 1 次 | 缺失 | 解包 `RedScreenRes` 入 `hud_atlas`，暴击及多段连击每段命中时全屏闪播 |
-| **暴击/大招震屏** | `CameraController.shockScreen(15, angle)`，`angle = (rand - 0.5) * 180`（随机方向 15px 冲击抖动）；大招按 `SkillConfigXML.@shock == 1` 触发 | 仅固定水平微震 `0.05–0.09` 单位 | 改为随机方向瞬时冲击衰减震屏（暴击与 `shock=1` 超杀触发） |
+| **暴击及连击红边** | `PlayEffectCommand` 和 `BattleMultiHitEffectUI` 各自持有 `RedScreenRes`，在 FightingTop 重播 | 曾共用一张半尺寸图，限频并淡出 | P4-3 恢复原图、单帧红边和独立叠加，详见下文 |
+| **命中震屏** | 暴击或技能 `shock=1` 时，`ShockScreenHelper` 让战场偏移 15 px | 曾在首次命中立即衰减震动，背景静止 | P4 按每段命中请求震屏，背景与战场同步，见下文 |
 | **超杀前蓄力光爆** | `UniqueSkillEffectCommand.as` 释放超杀前先暂停动作并熄灭满气势金焰，在施法者体中 (`CENTER`) 播放 `battle_uniqueskill_effect.swf`：<br>• 无黑屏超杀：**`Effect10002`**（16 帧金黄星芒火花爆发）<br>• 黑屏超杀：**`Effect10003`**（14 帧蓝白十字光爆冲击波） | 缺失 | 从官方 CDN 拉取 `battle/battle_uniqueskill_effect.swf` 解包入 `common_vfx_atlas`，按档位在施法者中心播放 |
 | **近战蓄力起跳 (`WarmUpCommand`)** | 近战 4 段式：`WarmUpCommand`（原地播 `1 ~ jumpFrame` 蓄力前摇）→ `ApproachCommand`（0.10s 疾闪到敌前）→ `PlayCloseActionCommand`（续播 `jumpFrame+1 ~ 末帧` 挥砍）→ `ReturnCommand`（0.10s 疾闪归位） | 不拆 `jumpFrame`，0.21s 匀速滑行 | 按 `SkillConfigXML.@jump` 拆分前摇与落地挥砍，配合 0.10s 淡隐疾闪移动 |
 
@@ -38,7 +38,7 @@
 官方多段连击完全由表现层特效 SWF 驱动，**不改变 `Aoqi.Core` 的单次伤害结算值**：
 
 1. **多段拆分 (`EffectSplitData`)**：读取 `effect100*.swf` / `effect200*.swf` 中全部 `bubble` 帧标签数量 $N$，将总血量/护盾伤害按 $\pm 15\%$ 微随机抖动拆分为 $N$ 段依次跳字与扣血（视觉表现用独立 UI 随机数，绝不消耗 `BattleRng`）。
-2. **每段闪红边**　原版 `totalHitNum > 1` 时每段受击触发 `RedScreenRes`。Unity 多段受击重播 `hurt`，红边保留 140 ms 触发间隔。
+2. **每段闪红边**　原版 `totalHitNum > 1` 时每段受击触发 `RedScreenRes`。Unity 逐段重播 `hurt`，有生命或护盾损失的第一段即可闪红边，第二段才出连击板。
 3. **动态连击板（战斗反馈 P2）**　按 `PlayEffectCommand`、`BattleMultiHitEffectUI`、`BattleMultiHitEffectDamageUI` 和 `NumberUtil.genArtNum2` 还原。Unity 由 `BattlePlaybackController` 按本次出手、逐目标统计，`BattleComboView` 播放。
    - **触发与单跳**　只计实际扣血或扣盾的段。第一击单跳，第二击创建连击板，以后每击重播火焰和段数，更新累计值。末击仍单跳。同段既扣盾又扣血时只跳盾值，两个累计值都更新。末尾拆出零伤害时从最后一个有效命中计时。
    - **火焰和段数**　`ui_res.swf` 的 `MultiHitEffectUIRes` #459 内，`hitword` #458 按 A、B、B、A、A、A 播放后停住，A 和 B 是 #454、#456 两张原图。段数按 `HitNum0–9` 逐位弹出，间距 −10 像素，第 1 至 4 帧分别取图，第 5 至 8 帧复用同一图，停在第 8 帧。
@@ -58,13 +58,27 @@
 - 同一图集的相同像素只存一份，每帧保留独立的定位点。回放按矩形、定位点和每单位像素数复用 Sprite。FFDec 在静止位图的后续帧可能输出空图，须对照原显示列表区分延续、移除和真正的透明帧。
 - `ExternalAssetProvider.PreloadBattle` 按双方参战模板的 `superMovie` 去重，在加载页每帧最多解码一份全屏演出图集。回放只读缓存，缺失的可选演出直接跳过。换队时保留双方仍需的图集，释放其余纹理和 Sprite，退出战斗场景时全部释放。
 
+### 震屏与受击（战斗反馈 P4-1、P4-2）
+
+- **何时触发**　`PlayEffectCommand.onBubbleFrame` 在每段、每个目标判定。闪避和免疫跳过。普通命中查对应技能的 `normalShock` 或 `superShock`，暴击无条件请求震屏。多目标沿用战报顺序，同一时刻只接受首个有效请求，锁内请求丢弃。
+- **镜头节拍**　Flash 的 `ShockScreenHelper` 用 40 ms 定时器。Unity 按战斗时钟推进，命中时锁定，40 ms 偏移，80 ms 归位，120 ms 解锁。同刻先解锁再处理新命中，因此诺亚六段超杀可震六次。暂停、倍速作用于整个序列。高速回放时渲染帧可能跨过偏移窗口，不延长震屏补帧。
+- **位移**　非暴击向下 15 逻辑像素。暴击取 `int((random - 0.5) * 180)` 度，场景相对 Flash 的 `scrollRect` 反向移动，Unity 坐标为 `(-sin θ, -cos θ) × 0.15`。只用表现层随机数。战场、精灵、特效和背景同移，固定 HUD 与红边留在屏幕上。16∶9 边缘只在偏移时镜像补齐，静止构图不变。跳过、清场立即归位。
+- **受击**　沿用 25 fps 的 `hurt` 动作和重新起播逻辑，移除额外的 45 ms 全局冻结、110 ms 染红与左右 6 px 摆动。保留闪避、免疫后撤与阵亡淡出。
+- **配表**　用 `officialPetId` 查 Flash `SkillConfigXML`，分别加 100000、200000 对应普攻和超杀。P4 核对当时 160 只正式精灵，补齐项目 ID 1014、2003（官方 1003）、959、940、984–987、953、934、941 的超杀震屏。新增精灵须核对实际技能 ID，避免照搬其他形态的震屏开关。
+
+### 暴击与连击红边（战斗反馈 P4-3）
+
+- **原包与层级**　`common/ui_res.swf` 的 `RedScreenRes` #500 第 1 帧显示 #499（位图 #498），第 2 帧移除。`pack_battle_callouts.py` 把 968 × 568 原图连同 4 px 透明边打入 `hud_atlas.red_screen`，可用 `--check` 比对。Unity 的 `FightingTop` 在 HUD 之后、提示层之前创建，固定铺满 16∶9，不挡点击，不随战场抖动或因浮字层隐藏而失效。
+- **逐段触发**　`BattlePlaybackController.Pulse` 中同一击的暴击目标共享一层，闪避与免疫跳过。多段技能按目标独立计层，当前段实际扣血或扣盾才闪，同一段扣两者也只闪一次。暴击和连击可同帧叠加。例如天闪三目标连击有暴击时是四层，五目标单段暴击只有一层。Flash 特殊玩家增益代打命令仅在扣血时触发连击，当前常规回放采用普通攻击命令的生命或盾损失规则。
+- **时序**　`BattleFeedbackPresenter` 复用 Image，仅使用原图 Alpha。单次 1/25 秒战斗时间，不限频、不淡出。同一来源重触发从第 1 帧重播。一次回放更新可能跨过多个命中标记，故在更新开始时检查上一帧的实例。新触发至少保留到本次绘制，避免 4× 下 10 ms 窗口被跨过。低帧率下相邻冲击可能连续显示，不额外排队。暂停冻结战斗时钟，跳过、结算与清场清除所有红边。
+
 ### 命中判定与跳字（战斗反馈 P1、P3）
 
-依据 Flash 的 `PlayEffectCommand.as`、`BattleAvatar.as` 中的 `showEffectMovie`、`showBubble` 与 `getAvatarPos`。以下帧数按 25 fps 的回放时间计算，暂停、倍速与命中停顿跟随战斗时钟。
+依据 Flash 的 `PlayEffectCommand.as`、`BattleAvatar.as` 中的 `showEffectMovie`、`showBubble` 与 `getAvatarPos`。以下帧数按 25 fps 的回放时间计算，暂停和倍速跟随战斗时钟。
 
 - **素材和显示尺寸**　基础判定字、初代五神属性的“神强效”和格挡护罩取 `battle_common_effect.swf` 的原始 JPEG3 位图，连击火焰字取 `ui_res.swf` 的 #454 和 #456。位图按 960×540 逻辑像素原尺寸显示，静止判定字对齐像素边缘。强效 53×28、弱效 51×27、暴击 99×47、连击字 124×52。状态字、单跳数字、段数和累计值从 Flash 矢量符号以 2 倍采样导出，默认按 50% 显示。潜能爆发取 `ProBuff0` 第 17 帧。禁止用字体重排、重画火焰或超分替代原素材。
 - **复打包**　在已有基础包上运行 `python3 .agents/skills/aoqi-asset-pipeline/scripts/pack_battle_callouts.py`，加 `--check` 可只核验 229 个图块。需要本地 Flash 原包、FFDec、Java 及 Pillow。旧版图集首次备份在 `LocalAssets/work/battle_hud_flash/backup/`。图集坐标随打包变化，完成后用下方命令刷新调校页。
-- **触发**　原版 `PlayEffectCommand.onBubbleFrame` 按每个目标特效的 `bubble` 执行，`BattleAvatar.getEffectMCById` 每次创建新实例。Unity 按命中标记重播格挡、暴击、闪避或免疫，允许前一张尚未消失。实际扣血或扣盾的各段重播强弱效，拆出零伤害的段不额外跳字。闪避、免疫不产生连击。每次出手沿用同一份战报判定，日志、音效不按段重复结算，主伤害在末段按战报顺序提交。红边和镜头仍沿用项目的限频和震幅，未重做。
+- **触发**　原版 `PlayEffectCommand.onBubbleFrame` 按每个目标特效的 `bubble` 执行，`BattleAvatar.getEffectMCById` 每次创建新实例。Unity 按命中标记重播格挡、暴击、闪避或免疫，允许前一张尚未消失。实际扣血或扣盾的各段重播强弱效，拆出零伤害的段不额外跳字。闪避、免疫不产生连击。每次出手沿用同一份战报判定，日志、音效不按段重复结算，主伤害在末段按战报顺序提交。红边与震屏各自计时。
 - **强弱效**　`RaceTypeConfigXML.parseConfig` 从 Flash 配置读取阈值，覆盖类内的 0.7、1.5 默认值。按战报的 `ElementBP` 分类，≤8000 显示弱效和灰字，≥12000 显示强效和红字，中间区间显示黄字。初代五神属性攻击方触发强效时取 `Effect10021–10025`，使用对应的 `NumberGrass/Water/Fire/Dark/Light` 和 `NumberBackground*`。底纹以 x=40 为注册点，仅拉伸横向。盾伤仍用灵盾数字。现有 25×25 表只有 0.5、0.7、1、1.3、1.5，门槛修正不改变这张表的分类。
 - **挂点**　按 `AvatarEffectIds` 和 `BattleAvatar.getAvatarPos` 选择位置。使用待机首帧的矩形、注册点和实际显示高度近似原版 `bound`。暴击取前上角，格挡字和闪避取前缘中点，格挡盾和免疫取身体中心，反击取后缘中点。左右阵营交换前后边界，顶边中点按朝向镜像。强弱效取脚底注册点，原图中心分别在其下 16.35、15 像素，神强效在其下 21.5 像素。工作台的偏移在此基础上叠加。闪避和免疫仅让动作层用三次缓出向后移动 30 像素，0.6 秒后归位。
 - **判定字与护罩**　正常目标从透明度 0.1 起，3 帧到 1，保持 16 帧，10 帧淡出。生成时目标已死亡或完全隐藏则从 1 淡出 24 帧。按本地修尔挑战 SWF 中 `TweenLite.defaultEase` 的二次缓出实现，第 1、3、19、24、29 帧经过后的透明度分别为 0.6、1、1、0.25、0。格挡同时创建 `Effect10`，#121 的前 7 张图各保持两帧，第 8 张一帧，15 帧循环，与格挡字共用淡入淡出时序。状态、属性箭头和技能名单独处理。
@@ -149,7 +163,7 @@
 ## 7. 实施进度与剩余打磨项
 
 1. **P0（已完成）**：对齐 `SingalLocator_default` 九宫格坐标与透视缩放 + 移除战斗中脚下脉冲发光圆环 + 近战 `jumpTo` 疾闪 + 闪避 `slideBackward` 后撤 + 飘字血条避让 + `NumberGray` 弱效灰字 + `DeathWing` + 官方 `pos` 锚点。
-2. **P1（已完成）**：废除全员立绘条幅，落地官方 **T1–T5 五级大招演出**（头顶 `EffectName` + `Effect10002/10003` 蓄力 + 按表黑屏/清场 + 诺亚/洛萨/帝释天/龙炎/黄金圣龙/碎空终结者/星格 7 套原版专属 `battlemovie`）+ 暴击/连击 `RedScreenRes` 红边闪屏与随机角震屏 + `bubble` 多段拆伤与 `MultiHitEffectUI` 连击播报。
+2. **P1（已完成）**：废除全员立绘条幅，落地官方 **T1–T5 五级大招演出**（头顶 `EffectName` + `Effect10002/10003` 蓄力 + 按表黑屏/清场 + 诺亚/洛萨/帝释天/龙炎/黄金圣龙/碎空终结者/星格 7 套原版专属 `battlemovie`）+ 暴击/连击 `RedScreenRes` 红边闪屏与命中震屏 + `bubble` 多段拆伤与 `MultiHitEffectUI` 连击播报。
 3. **Stage 3 表现层解耦与体验抛光（大部已完成）**：
    - **已落地**：显式分层 `BattleStageLayers`、按事件组织演出的 `BattleCastPlan`、独立浮动反馈通道 `BattleFeedbackPresenter` + `BattleFeedbackLayout`（配套资产总控台「战斗表现调校」实时拖拽写回 `Resources/BattleFeedbackLayout.json`）、动作高度自适应校准（`measure_battle_motion.py`）、战斗加载样式切换模态窗口（`SceneLoadingOverlay`）、画面设置模态窗口（`DisplaySettingsModal`）与单体首领中央偏下构图（`IsBossEncounter`）。
    - **剩余待做**：官方 `RoundRes` 顶栏出手顺序队列动画完善与正式战斗中进一步收口调试入口。

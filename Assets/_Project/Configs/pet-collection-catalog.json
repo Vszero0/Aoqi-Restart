@@ -1246,8 +1246,8 @@
       "category": "初代五王",
       "isBossKiller": false,
       "acquireMode": "BossChallenge",
-      "acquireLabel": "获取途径待开放（初代五王）",
-      "targetId": "",
+      "acquireLabel": "诺亚圣殿【诺亚极限试炼】获得诺亚之心由小诺进化",
+      "targetId": "nuoyatraining",
       "recommendedPower": 6430,
       "lore": "初代五王之一（由小诺进化），光/超能系魔法核心。普攻锋芒破晓提升命中与魔攻，超杀创世天芒阵随机轰击敌方单体。"
     },
@@ -1442,8 +1442,8 @@
       "category": "初代五王",
       "isBossKiller": false,
       "acquireMode": "BossChallenge",
-      "acquireLabel": "获取途径待开放（初代五王）",
-      "targetId": "",
+      "acquireLabel": "炽炎圣殿【龙炎进化】通过战神四炼由小炎进化",
+      "targetId": "xiaoyanevolve",
       "recommendedPower": 6630,
       "lore": "初代五王之一（由小炎进化），火系攻守兼备平衡战神。普攻爆炎流星强化自身攻防，超杀战龙火炎啸进入减伤与强攻状态。"
     },
@@ -2286,6 +2286,34 @@
       "targetId": "getfivekings",
       "recommendedPower": 5630,
       "lore": "星神界未来之王，因星神界崩塌而落入万里龙城，失去记忆的它受龙城尽头神秘力量的感应，立志登上龙城尽头，找回自己的过去。"
+    },
+    {
+      "unitId": 738,
+      "officialPetId": 738,
+      "name": "小炎",
+      "element": "战神",
+      "role": "平衡",
+      "category": "初代五王",
+      "isBossKiller": false,
+      "acquireMode": "BossChallenge",
+      "acquireLabel": "炽炎圣殿【成为小炎的伙伴】翻牌集齐战神碎片获得",
+      "targetId": "getxiaoyan",
+      "recommendedPower": 5830,
+      "lore": "神秘少年，有着很强的实力，但没有人知道它到底来自那里，拽拽的样子，时刻张扬着它自信的气质，是传说中的力量之子。"
+    },
+    {
+      "unitId": 495,
+      "officialPetId": 495,
+      "name": "小诺",
+      "element": "超能",
+      "role": "魔法",
+      "category": "初代五王",
+      "isBossKiller": false,
+      "acquireMode": "BossChallenge",
+      "acquireLabel": "诺亚圣殿【小诺收集金币】6 关云端弹跳获得",
+      "targetId": "xiaonuocollectgold",
+      "recommendedPower": 5630,
+      "lore": "天生拥有难以控制的极强力量，也因此惧怕自己的力量，在小奥奇的帮助下，最终明白了强大力量才能保护伙伴的道理，并体会到心之力量的真谛。"
     }
   ]
 }

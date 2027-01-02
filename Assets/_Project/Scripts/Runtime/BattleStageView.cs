@@ -23,12 +23,16 @@ namespace Aoqi.Runtime
         Action<Side, int> change;
         Transform board;
         SpriteRenderer activeMovie;
-        Vector2 shakeDirection;
+        // ShockScreenHelper uses two 40 ms steps, then releases its lock on the third.
+        const float ShakeTick = .04f;
+        Vector2 shakeOffset;
+        readonly SpriteRenderer edgeX, edgeY, corner;
         int screenWidth, screenHeight;
         float lastCamAspect;
-        float shakeTime, strength;
+        float shakeTime;
 
         internal string TrialFocus { get; set; }
+        internal int[] TeamBVisualUnitIds { get; set; }
         internal Transform Board => board;
         internal float ViewHalfWidth => camera.orthographicSize * camera.aspect;
         internal UnitActorView this[string id] => actors[id];
@@ -51,7 +55,10 @@ namespace Aoqi.Runtime
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(.025f, .05f, .13f);
             field = Node(root.parent, "Battlefield", Vector2.zero);
-            background = Draw(root.parent, "Background", null, BattleStageLayers.Background, Vector2.zero, Vector2.one, Color.white);
+            background = Draw(field, "Background", null, BattleStageLayers.Background, Vector2.zero, Vector2.one, Color.white);
+            edgeX = BackgroundEdge(true, false);
+            edgeY = BackgroundEdge(false, true);
+            corner = BackgroundEdge(true, true);
             blackScreen = Draw(field, "BlackScreen", assets.Pixel, BattleStageLayers.StageDim,
                 Vector2.zero, new Vector2(16, 10), new Color(0, 0, 0, .8f));
             blackScreen.enabled = false;
@@ -177,8 +184,10 @@ namespace Aoqi.Runtime
                         // A solo boss uses the whole side visually. Keep its real cell for targeting and turn order.
                         bool largeBoss = solo && unit.IsBossEncounter;
                         if (largeBoss) feet = new Vector2(side == Side.A ? -2.38f : 2.38f, -1.56f);
+                        int visualId = side == Side.B && TeamBVisualUnitIds != null && slot - 1 < TeamBVisualUnitIds.Length && TeamBVisualUnitIds[slot - 1] > 0
+                            ? TeamBVisualUnitIds[slot - 1] : 0;
                         actors[unit.Id] = new UnitActorView(board, this, assets, unit, side, catalog[unit.TemplateId],
-                            feet, row, rules.Version == "CultivationV1", largeBoss);
+                            feet, row, rules.Version == "CultivationV1", largeBoss, visualId);
                     }
                     if (!editing) continue;
                     Vector2 tag = feet - Vector2.up * .30f;
@@ -241,7 +250,7 @@ namespace Aoqi.Runtime
             activeMovie = null;
             blackScreen.enabled = false;
             shakeTime = 0;
-            field.localPosition = Vector3.zero;
+            OffsetField(Vector2.zero);
         }
 
         internal void Settle()
@@ -373,13 +382,40 @@ namespace Aoqi.Runtime
             });
         }
 
-        internal void Shake(float amplitude)
+        // Mirror only the exposed edges during a shake. The resting background keeps
+        // its exact framing, and all three renderers share the existing background sprite.
+        SpriteRenderer BackgroundEdge(bool x, bool y)
         {
-            strength = amplitude;
-            shakeTime = .22f;
-            float angle = UnityEngine.Random.Range(-90f, 90f) * Mathf.Deg2Rad;
-            shakeDirection = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-            field.localPosition = shakeDirection * amplitude;
+            var edge = Draw(background.transform, "BackgroundEdge", null, BattleStageLayers.Background,
+                Vector2.zero, Vector2.one, Color.white);
+            edge.flipX = x;
+            edge.flipY = y;
+            edge.enabled = false;
+            return edge;
+        }
+
+        void OffsetField(Vector2 offset)
+        {
+            field.localPosition = offset;
+            edgeX.enabled = offset.x != 0 && background.sprite;
+            edgeY.enabled = offset.y != 0 && background.sprite;
+            corner.enabled = edgeX.enabled && edgeY.enabled;
+            if (!edgeX.enabled && !edgeY.enabled) return;
+            var size = background.sprite.bounds.size;
+            edgeX.sprite = edgeY.sprite = corner.sprite = background.sprite;
+            edgeX.transform.localPosition = Vector3.left * (Mathf.Sign(offset.x) * size.x);
+            edgeY.transform.localPosition = Vector3.down * (Mathf.Sign(offset.y) * size.y);
+            corner.transform.localPosition = edgeX.transform.localPosition + edgeY.transform.localPosition;
+        }
+
+        internal void Shake(bool critical)
+        {
+            if (shakeTime > 0) return;
+            // The scene moves opposite Flash's scrollRect. Unity's Y axis points up.
+            float degrees = critical ? (int)UnityEngine.Random.Range(-90f, 90f) : 0;
+            float radians = degrees * Mathf.Deg2Rad;
+            shakeOffset = new Vector2(-Mathf.Sin(radians), -Mathf.Cos(radians)) * .15f;
+            shakeTime = 3 * ShakeTick;
         }
 
         internal void Tick(float delta)
@@ -387,9 +423,13 @@ namespace Aoqi.Runtime
             foreach (var actor in actors.Values) actor.Tick(delta);
             if (shakeTime > 0)
             {
-                shakeTime = Mathf.Max(0, shakeTime - delta);
-                float phase = (.22f - shakeTime) * 105;
-                field.localPosition = shakeDirection * (Mathf.Cos(phase) * strength * shakeTime / .22f);
+                // Sample the phase directly, even when an accelerated tick crosses two boundaries.
+                shakeTime -= delta;
+                const float epsilon = .00001f;
+                if (shakeTime <= epsilon) shakeTime = 0;
+                bool displaced = shakeTime <= 2 * ShakeTick + epsilon && shakeTime > ShakeTick + epsilon;
+                Vector2 offset = displaced ? shakeOffset : Vector2.zero;
+                if ((Vector2)field.localPosition != offset) OffsetField(offset);
             }
             for (int index = animations.Count - 1; index >= 0; index--)
                 if (!animations[index](delta)) animations.RemoveAt(index);
@@ -404,6 +444,5 @@ namespace Aoqi.Runtime
         internal void StatusWord(UnitActorView target, Stat stat) => Feedback.StatusWord(target, stat);
         internal void Buff(UnitActorView target, Stat stat, bool up) => Feedback.Buff(target, stat, up);
         internal void Float(UnitActorView target, string value, Color color, int lane = 0) => Feedback.Float(target, value, color, lane);
-        internal void FlashRedScreen() => Feedback.FlashRedScreen();
     }
 }

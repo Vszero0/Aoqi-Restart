@@ -1,0 +1,16 @@
+{
+  "layouts": {
+    "xiaoyanevolve": {
+      "nodes": [
+        "start_bg", "start_btn_close", "start_btn_getxiaoyan", "start_btn_evolve",
+        "start_btn_trial_0", "start_btn_trial_1", "start_btn_trial_2", "start_btn_trial_3",
+        "first_bg", "first_btn_close", "first_btn_movie", "first_btn_challenge",
+        "second_bg", "second_btn_close", "second_btn_movie", "second_btn_vigour", "second_btn_challenge",
+        "vigour_bg", "vigour_btn_leave", "vigour_bar",
+        "third_bg", "third_btn_close", "third_btn_movie", "third_btn_challenge",
+        "fourth_bg", "fourth_btn_close", "fourth_btn_movie", "fourth_btn_challenge",
+        "nopet_bg", "nopet_btn_close", "nopet_btn_get", "nopet_btn_warehouse"
+      ]
+    }
+  }
+}

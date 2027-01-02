@@ -5,7 +5,7 @@ using Newtonsoft.Json;
 
 namespace Aoqi.Data
 {
-    public static class ChallengeCoreService
+    public static partial class ChallengeCoreService
     {
         public static FiveKingChainConfig ParseFiveKingChain(string json)
         {

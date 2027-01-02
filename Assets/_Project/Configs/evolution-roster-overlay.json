@@ -6270,5 +6270,143 @@
       ]
     },
     "passive": []
+  },
+  {
+    "id": 738,
+    "officialPetId": 738,
+    "name": "小炎",
+    "era": "经典基础时代",
+    "element": "战神",
+    "role": "平衡",
+    "isBoss": false,
+    "basicPower": 5830,
+    "loreSummary": "神秘少年，有着很强的实力，拽拽的样子时刻张扬着自信的气质，是传说中的力量之子。",
+    "baseStats": {
+      "hp": 5460,
+      "pAtk": 3480,
+      "pDef": 1340,
+      "mAtk": 1600,
+      "mDef": 1690,
+      "sAtk": 8900,
+      "sDef": 3880,
+      "speed": 176
+    },
+    "innateRatesBP": {
+      "antiCrit": 0,
+      "block": 200,
+      "break": 0,
+      "crit": 0,
+      "dodge": 100,
+      "hit": 100
+    },
+    "normalSkill": {
+      "name": "火炎爆",
+      "loreDescription": "高概率吸收对手物攻，强化自身物理输出。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 1500,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "炎灭火舞",
+      "loreDescription": "吸收一定量伤害，并将吸收的伤害转化成自身物攻。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 14000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "damageReduce",
+          "amountBP": 2500,
+          "turns": 2
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "pAtk",
+          "amountBP": 1500,
+          "turns": 2
+        }
+      ]
+    },
+    "passive": [],
+    "faction": "五王"
+  },
+  {
+    "id": 495,
+    "officialPetId": 495,
+    "name": "小诺",
+    "era": "经典基础时代",
+    "element": "超能",
+    "role": "魔法",
+    "isBoss": false,
+    "basicPower": 5630,
+    "loreSummary": "天生拥有难以控制的极强力量，在小奥奇的帮助下体会到心之力量的真谛。",
+    "baseStats": {
+      "hp": 4420,
+      "pAtk": 1600,
+      "pDef": 780,
+      "mAtk": 6200,
+      "mDef": 2480,
+      "sAtk": 11500,
+      "sDef": 0,
+      "speed": 172
+    },
+    "innateRatesBP": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 400,
+      "crit": 100,
+      "dodge": 0,
+      "hit": 100
+    },
+    "normalSkill": {
+      "name": "流光破晓",
+      "loreDescription": "高几率提高魔攻，持续蓄势。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "magic",
+          "powerBP": 10000
+        },
+        {
+          "type": "addBuff",
+          "target": "self",
+          "stat": "mAtk",
+          "amountBP": 1500,
+          "turns": 2
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "传奇星印",
+      "loreDescription": "随机攻击敌方一位精灵，倾泻超能爆发。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemyRandom",
+          "channel": "super",
+          "powerBP": 15500
+        }
+      ]
+    },
+    "passive": [],
+    "faction": "五王"
   }
 ]

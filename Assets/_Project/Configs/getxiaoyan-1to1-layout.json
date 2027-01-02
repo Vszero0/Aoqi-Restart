@@ -1,0 +1,224 @@
+{
+  "schema": 1,
+  "assetPrefix": "ui/challenges/getxiaoyan/",
+  "stageWidth": 1920,
+  "stageHeight": 1120,
+  "board": {
+    "x": 542,
+    "y": 105,
+    "cols": 8,
+    "rows": 6,
+    "cellW": 126,
+    "cellH": 146
+  },
+  "cardFronts": [
+    "card_front_0.png",
+    "card_front_1.png",
+    "card_front_2.png",
+    "card_front_3.png",
+    "card_front_4.png"
+  ],
+  "cardBack": "card_back.png",
+  "medalText": {
+    "x": 535,
+    "y": 877,
+    "w": 164,
+    "h": 48
+  },
+  "mainFragTexts": [
+    {
+      "x": 764,
+      "y": 601,
+      "w": 132,
+      "h": 44
+    },
+    {
+      "x": 1073,
+      "y": 366,
+      "w": 152,
+      "h": 44
+    },
+    {
+      "x": 1407,
+      "y": 598,
+      "w": 132,
+      "h": 44
+    },
+    {
+      "x": 880,
+      "y": 429,
+      "w": 132,
+      "h": 44
+    },
+    {
+      "x": 1290,
+      "y": 428,
+      "w": 132,
+      "h": 44
+    }
+  ],
+  "gameFragTexts": [
+    {
+      "x": 258,
+      "y": 224,
+      "w": 120,
+      "h": 44
+    },
+    {
+      "x": 256,
+      "y": 552,
+      "w": 120,
+      "h": 44
+    },
+    {
+      "x": 256,
+      "y": 886,
+      "w": 120,
+      "h": 44
+    },
+    {
+      "x": 254,
+      "y": 386,
+      "w": 120,
+      "h": 44
+    },
+    {
+      "x": 256,
+      "y": 718,
+      "w": 120,
+      "h": 44
+    }
+  ],
+  "itemGetTexts": [
+    {
+      "x": 911,
+      "y": 442,
+      "w": 100,
+      "h": 44
+    },
+    {
+      "x": 911,
+      "y": 495,
+      "w": 100,
+      "h": 44
+    },
+    {
+      "x": 911,
+      "y": 548,
+      "w": 100,
+      "h": 44
+    },
+    {
+      "x": 1179,
+      "y": 442,
+      "w": 100,
+      "h": 44
+    },
+    {
+      "x": 1179,
+      "y": 496,
+      "w": 100,
+      "h": 44
+    }
+  ],
+  "nodes": {
+    "main_bg": {
+      "png": "main_bg.png",
+      "x": 193,
+      "y": 114,
+      "w": 1727,
+      "h": 1006
+    },
+    "main_btn_close": {
+      "png": "main_btn_close.png",
+      "x": 1635,
+      "y": 138,
+      "w": 119,
+      "h": 119
+    },
+    "main_btn_combine": {
+      "png": "main_btn_combine.png",
+      "x": 960,
+      "y": 694,
+      "w": 366,
+      "h": 102
+    },
+    "main_btn_start": {
+      "png": "main_btn_start.png",
+      "x": 972,
+      "y": 800,
+      "w": 342,
+      "h": 131
+    },
+    "main_btn_get": {
+      "png": "main_btn_get.png",
+      "x": 305,
+      "y": 936,
+      "w": 285,
+      "h": 103
+    },
+    "main_btn_evolve": {
+      "png": "main_btn_evolve.png",
+      "x": 266,
+      "y": 1023,
+      "w": 364,
+      "h": 97
+    },
+    "guide_bg": {
+      "png": "guide_bg.png",
+      "x": 320,
+      "y": 19,
+      "w": 1277,
+      "h": 1080
+    },
+    "guide_btn_ok": {
+      "png": "guide_btn_ok.png",
+      "x": 827,
+      "y": 640,
+      "w": 287,
+      "h": 121
+    },
+    "guide_btn_close": {
+      "png": "guide_btn_close.png",
+      "x": 1415,
+      "y": 17,
+      "w": 119,
+      "h": 119
+    },
+    "game_bg": {
+      "png": "game_bg.png",
+      "x": 87,
+      "y": 20,
+      "w": 1746,
+      "h": 1080
+    },
+    "game_btn_close": {
+      "png": "game_btn_close.png",
+      "x": 1588,
+      "y": 21,
+      "w": 119,
+      "h": 119
+    },
+    "game_progress_full": {
+      "png": "game_progress_full.png",
+      "x": 1743,
+      "y": 297,
+      "w": 55,
+      "h": 659
+    },
+    "itemget_bg": {
+      "png": "itemget_bg.png",
+      "x": 529,
+      "y": 310,
+      "w": 835,
+      "h": 471
+    },
+    "itemget_btn_ok": {
+      "png": "itemget_btn_ok.png",
+      "x": 903,
+      "y": 614,
+      "w": 217,
+      "h": 85
+    }
+  }
+}

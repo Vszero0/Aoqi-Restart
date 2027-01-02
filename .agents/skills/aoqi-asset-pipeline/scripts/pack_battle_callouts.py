@@ -55,8 +55,10 @@ def flash_tiles(java, tmp, pivots):
         folder = extract(java, tmp, package, "image", mapping.values())
         for name, cid in mapping.items():
             im = Image.open(folder / f"{cid}.png").convert("RGBA")
-            # Keep the native registration canvas for the expanding shield.
-            yield name, im if name in SHIELD else im.crop(im.getbbox())
+            # #500 places #498 at (0,0); preserve the four transparent pixels on each edge.
+            if name == "red_screen" and (im.size != (968, 568) or im.getbbox() != (4, 4, 964, 564)):
+                raise ValueError("Unexpected RedScreenRes bitmap registration")
+            yield name, im if name in SHIELD or name == "red_screen" else im.crop(im.getbbox())
 
     def vectors(package, mapping):
         folder = extract(java, tmp, package, "sprite", mapping.values())
@@ -81,7 +83,7 @@ def flash_tiles(java, tmp, pivots):
                 yield key, tile
 
     yield from bitmap("battle_common_effect", {**{"callout_" + k: v for k, v in WORDS.items()}, **SHIELD})
-    yield from bitmap("ui_res", {"multihit_word": 454, "multihit_flash": 456})  # #458 A B B A A A
+    yield from bitmap("ui_res", {"multihit_word": 454, "multihit_flash": 456, "red_screen": 498})
     yield from vectors("buffer_res", {"callout_" + k: v for k, v in STATUS.items()})
     keys = [*'0123456789', 'plus', 'minus', 'head']
     digits = {f"num_{color}_{key}": cid for color, ids in NUMBERS.items() for key, cid in zip(keys, ids)}
@@ -141,7 +143,7 @@ def main():
     pivots = {}
     with tempfile.TemporaryDirectory(dir=WORK) as tmp:
         original = dict(flash_tiles(args.java, Path(tmp), pivots))
-    feedback = {k for k in tiles if k.startswith(("callout_", "num_", "hit_num_", "total_", "multihit_", "block_shield_"))}
+    feedback = {k for k in tiles if k == "red_screen" or k.startswith(("callout_", "num_", "hit_num_", "total_", "multihit_", "block_shield_"))}
     if feedback - original.keys():
         raise ValueError(f"Unmapped feedback keys: {sorted(feedback - original.keys())}")
     changed = []

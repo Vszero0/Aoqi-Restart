@@ -82,6 +82,8 @@ namespace Aoqi.Data
                         _ => (Technique.None, 0)
                     };
                     return skill;
+                case 495: return super ? Make("随机攻击一名存活的敌人。",target:Target.EnemyRandom)
+                    : Boost(Stat.MAtk,2000,"高几率提高自身魔攻。");
                 case 496: return super ? Make("随机攻击一名存活的敌人。",target:Target.EnemyRandom)
                     : Make("每轮魔攻和命中各提高10%，最多叠加3次。",Technique.Insight);
                 case 512: return super ? Make("70%几率增伤35%，否则使对手陷入痛苦。",Technique.Despair)
@@ -90,6 +92,8 @@ namespace Aoqi.Data
                     : Make("领悟目标的增益效果并加给自己。",Technique.Learn);
                 case 714: return super ? Make("本次攻击超攻增加1000点。",Technique.SuperFocus,1000)
                     : Make("领悟目标的增益效果并加给自己。",Technique.Learn);
+                case 738: return super ? Make("进入炎灭火舞状态，减伤50%并将受损血量转为自身物攻。",Technique.Bloodline)
+                    : Make("吸收目标物攻和物防各20%，可累积。",Technique.DrainPair,2000);
                 case 856: return super ? Make("吃货状态下释放叶旋，强化自身防御。", Technique.ConvertGuard)
                     : Make("每轮进入吃货状态，按等级小幅提升物防和魔防，最多4层。", Technique.Feast, 500);
                 case 1013: return super ? Make("根据鸡腿数，把部分物攻和超攻转为物防和超防。",Technique.ConvertGuard)

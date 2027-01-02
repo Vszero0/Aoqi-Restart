@@ -1,0 +1,229 @@
+{
+  "schema": 1,
+  "assetPrefix": "ui/challenges/nuoyatraining/",
+  "stageWidth": 1920,
+  "stageHeight": 1120,
+  "mainEmblemText": {
+    "x": 876,
+    "y": 469,
+    "w": 120,
+    "h": 44
+  },
+  "mainCrystalText": {
+    "x": 617,
+    "y": 470,
+    "w": 144,
+    "h": 44
+  },
+  "statsDamageText": {
+    "x": 760,
+    "y": 438,
+    "w": 420,
+    "h": 64
+  },
+  "statsEmblemText": {
+    "x": 849,
+    "y": 657,
+    "w": 140,
+    "h": 48
+  },
+  "statsCrystalText": {
+    "x": 1022,
+    "y": 657,
+    "w": 140,
+    "h": 48
+  },
+  "blessCurLvText": {
+    "x": 1007,
+    "y": 375,
+    "w": 88,
+    "h": 44
+  },
+  "blessCurPerText": {
+    "x": 1135,
+    "y": 409,
+    "w": 160,
+    "h": 44
+  },
+  "blessNextLvText": {
+    "x": 1007,
+    "y": 483,
+    "w": 88,
+    "h": 44
+  },
+  "blessNextPerText": {
+    "x": 1135,
+    "y": 516,
+    "w": 160,
+    "h": 44
+  },
+  "blessCostText": {
+    "x": 808,
+    "y": 641,
+    "w": 240,
+    "h": 44
+  },
+  "nodes": {
+    "main_bg": {
+      "png": "main_bg.png",
+      "x": 30,
+      "y": 8,
+      "w": 1855,
+      "h": 1097
+    },
+    "main_btn_close": {
+      "png": "main_btn_close.png",
+      "x": 1586,
+      "y": 87,
+      "w": 102,
+      "h": 101
+    },
+    "main_btn_start": {
+      "png": "main_btn_start.png",
+      "x": 1198,
+      "y": 864,
+      "w": 264,
+      "h": 108
+    },
+    "main_btn_continue": {
+      "png": "main_btn_continue.png",
+      "x": 1198,
+      "y": 864,
+      "w": 264,
+      "h": 108
+    },
+    "main_btn_ex_heart": {
+      "png": "main_btn_ex_heart.png",
+      "x": 727,
+      "y": 756,
+      "w": 212,
+      "h": 66
+    },
+    "main_btn_ex_emblem": {
+      "png": "main_btn_ex_emblem.png",
+      "x": 354,
+      "y": 758,
+      "w": 142,
+      "h": 60
+    },
+    "topbar_bg": {
+      "png": "topbar_bg.png",
+      "x": 0,
+      "y": 0,
+      "w": 1910,
+      "h": 1120
+    },
+    "topbar_btn_bag": {
+      "png": "topbar_btn_bag.png",
+      "x": 30,
+      "y": 1005,
+      "w": 96,
+      "h": 108
+    },
+    "topbar_btn_formation": {
+      "png": "topbar_btn_formation.png",
+      "x": 147,
+      "y": 1008,
+      "w": 94,
+      "h": 105
+    },
+    "topbar_btn_warehouse": {
+      "png": "topbar_btn_warehouse.png",
+      "x": 257,
+      "y": 1004,
+      "w": 105,
+      "h": 108
+    },
+    "topbar_btn_guide": {
+      "png": "topbar_btn_guide.png",
+      "x": 1320,
+      "y": 1004,
+      "w": 110,
+      "h": 106
+    },
+    "topbar_btn_leave": {
+      "png": "topbar_btn_leave.png",
+      "x": 1660,
+      "y": 1027,
+      "w": 155,
+      "h": 77
+    },
+    "topbar_btn_bless": {
+      "png": "topbar_btn_bless.png",
+      "x": 499,
+      "y": 980,
+      "w": 134,
+      "h": 132
+    },
+    "topbar_blood_bar": {
+      "png": "topbar_blood_bar.png",
+      "x": 579,
+      "y": 17,
+      "w": 564,
+      "h": 61
+    },
+    "topbar_dmg_bar": {
+      "png": "topbar_dmg_bar.png",
+      "x": 1709,
+      "y": 335,
+      "w": 129,
+      "h": 441
+    },
+    "stats_bg": {
+      "png": "stats_bg.png",
+      "x": 487,
+      "y": 299,
+      "w": 950,
+      "h": 564
+    },
+    "stats_btn_close": {
+      "png": "stats_btn_close.png",
+      "x": 1274,
+      "y": 353,
+      "w": 78,
+      "h": 77
+    },
+    "stats_btn_get": {
+      "png": "stats_btn_get.png",
+      "x": 852,
+      "y": 721,
+      "w": 222,
+      "h": 76
+    },
+    "guide_bg": {
+      "png": "guide_bg.png",
+      "x": 38,
+      "y": 19,
+      "w": 1855,
+      "h": 1101
+    },
+    "guide_btn_close": {
+      "png": "guide_btn_close.png",
+      "x": 1594,
+      "y": 107,
+      "w": 102,
+      "h": 101
+    },
+    "bless_bg": {
+      "png": "bless_bg.png",
+      "x": 487,
+      "y": 267,
+      "w": 1044,
+      "h": 618
+    },
+    "bless_btn_confirm": {
+      "png": "bless_btn_confirm.png",
+      "x": 764,
+      "y": 737,
+      "w": 207,
+      "h": 76
+    },
+    "bless_btn_close": {
+      "png": "bless_btn_close.png",
+      "x": 1042,
+      "y": 309,
+      "w": 401,
+      "h": 504
+    }
+  }
+}

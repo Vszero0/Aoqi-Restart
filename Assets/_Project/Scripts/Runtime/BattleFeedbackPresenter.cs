@@ -8,11 +8,11 @@ using UnityEngine.Rendering;
 namespace Aoqi.Runtime
 {
     // === SECTION MAP ===
-    // Lifecycle / Words & digits / Placement / Buffs / Motion / Combo / Feedback anchors
+    // Lifecycle / Words & digits / Placement / Buffs / Motion / Combo / RedScreenRes / Feedback anchors
     /// <summary>
     /// Dedicated floating combat feedback channel (L4): strict anchor zones, deduplicated status/buff popups,
     /// damage digits, multi-hit combo counter, super skill name banner, and critical red-screen flash.
-    /// Automatically muted as a single layer whenever a fullscreen super cutin/movie is active.
+    /// World feedback can be muted for cutins. RedScreenRes belongs to the independent FightingTop layer.
     /// </summary>
     internal sealed class BattleFeedbackPresenter
     {
@@ -23,7 +23,9 @@ namespace Aoqi.Runtime
 
         readonly BattleStageView stage;
         readonly ExternalAssetProvider assets;
-        readonly Image redScreen;
+        readonly SandboxWidgets ui;
+        readonly RectTransform fightingTop;
+        readonly List<(Image image, object owner, double end)> flashes = new();
         int comboIndex;
         readonly Dictionary<(UnitActorView target, Stat stat, bool up), double> statusPopEnds = new();
         readonly Dictionary<(UnitActorView, FeedbackSlot, int), (Transform node, Rect bounds)> active = new();
@@ -33,18 +35,14 @@ namespace Aoqi.Runtime
         BattleFeedbackLayout layout;
         Transform layer;
         double clock;
-        float redTime;
-        double lastRedFlash = -10;
 
         internal BattleFeedbackPresenter(BattleStageView stage, Transform hudRoot, SandboxWidgets ui, ExternalAssetProvider assets)
         {
             this.stage = stage;
             this.assets = assets;
-            redScreen = ui.Panel(hudRoot, Color.white, 0, 0, 0, 0);
-            redScreen.rectTransform.anchorMin = Vector2.zero;
-            redScreen.rectTransform.anchorMax = Vector2.one;
-            redScreen.raycastTarget = false;
-            redScreen.gameObject.SetActive(false);
+            this.ui = ui;
+            fightingTop = ui.Box(hudRoot, "FightingTop", 0, 0, 0, 0);
+            SandboxWidgets.Stretch(fightingTop);
         }
 
         internal void BindBoard(Transform board)
@@ -56,11 +54,6 @@ namespace Aoqi.Runtime
         internal void SetCutinMuted(bool muted)
         {
             if (layer) layer.gameObject.SetActive(!muted);
-            if (muted)
-            {
-                redTime = 0;
-                redScreen.gameObject.SetActive(false);
-            }
         }
 
         internal void Reset()
@@ -72,9 +65,8 @@ namespace Aoqi.Runtime
             pendingBuffs.Clear();
             statusPopEnds.Clear();
             active.Clear();
-            lastRedFlash = -10;
-            redScreen.gameObject.SetActive(false);
-            clock = redTime = 0;
+            ClearFlashes();
+            clock = 0;
         }
 
         internal void ShowSkillName(UnitActorView caster, string fallbackText)
@@ -542,26 +534,50 @@ namespace Aoqi.Runtime
             return combo;
         }
 
-        internal void FlashRedScreen()
+        // RedScreenRes #500: frame 1 places #499, frame 2 removes it. One instance
+        // per attack command for criticals and one per damaged target for combos.
+        internal void FlashRedScreen(object owner)
         {
-            // Multi-hit timelines invoke this once per pulse; collapse same-burst calls so the edge flash does not strobe.
-            if (!layer || !layer.gameObject.activeSelf || clock - lastRedFlash < .14) return;
-            if (!redScreen.sprite) redScreen.sprite = assets.Hud("red_screen");
-            if (!redScreen.sprite) return;
-            lastRedFlash = clock;
-            redTime = .16f;
-            redScreen.color = new Color(1, 1, 1, .95f);
-            redScreen.gameObject.SetActive(true);
+            int slot = -1;
+            for (int i = 0; i < flashes.Count; i++)
+            {
+                if (flashes[i].owner == owner) { slot = i; break; }
+                if (flashes[i].owner == null) slot = i;
+            }
+            if (slot < 0)
+            {
+                var sprite = assets.Hud("red_screen");
+                if (!sprite) return;
+                var image = ui.Panel(fightingTop, Color.white, 0, 0, 0, 0);
+                image.name = "RedScreenRes";
+                SandboxWidgets.Stretch(image.rectTransform);
+                image.sprite = sprite;
+                slot = flashes.Count;
+                flashes.Add((image, null, 0));
+            }
+            var flash = flashes[slot].image;
+            flash.gameObject.SetActive(true);
+            flashes[slot] = (flash, owner, clock + 1d / FlashFps);
+        }
+
+        // Playback may process several timeline steps per rendered frame. Expire only
+        // previous frames' flashes here, so even a 4x step crossing F1 and F2 draws F1.
+        internal void BeginPlaybackFrame(float delta) => ExpireFlashes(clock + delta);
+        internal void ClearFlashes() => ExpireFlashes(double.PositiveInfinity);
+
+        void ExpireFlashes(double now)
+        {
+            for (int i = 0; i < flashes.Count; i++)
+            {
+                var (image, owner, end) = flashes[i];
+                if (owner == null || now + 1e-6 < end) continue;
+                image.gameObject.SetActive(false);
+                flashes[i] = (image, null, 0);
+            }
         }
 
         internal void Tick(float delta)
         {
-            if (redTime > 0)
-            {
-                redTime = Mathf.Max(0, redTime - delta);
-                redScreen.color = new Color(1, 1, 1, .95f * redTime / .16f);
-                if (redTime == 0) redScreen.gameObject.SetActive(false);
-            }
             foreach (var pair in pendingBuffs) DrawBuffs(pair.Key, pair.Value);
             pendingBuffs.Clear();
             clock += delta;

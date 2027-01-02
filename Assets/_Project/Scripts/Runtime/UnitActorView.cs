@@ -23,7 +23,7 @@ namespace Aoqi.Runtime
         internal Vector2 BodyAnchor => Feet + (Vector2)art.transform.localPosition + Vector2.up * (bodyHeightUnits * .5f);
         SkillTimeline motionTimeline;
         int lastFrameIndex = -1, lastFlameIndex = -1;
-        bool hurt, flashing, charged, dying;
+        bool charged, dying;
         float elapsed, auraTime, deathFade, slideTime, blinkAlpha = 1f;
         float pauseAt, pauseRemaining;
         int previewLoss, previewAbsorbed;
@@ -106,7 +106,7 @@ namespace Aoqi.Runtime
         internal ActionClip Action(string action) => assets.Action(template, Team, action);
 
         internal UnitActorView(Transform board, BattleStageView stage, ExternalAssetProvider assets,
-            InitialUnit unit, Side side, UnitTemplate model, Vector2 feet, int row, bool isCultivation, bool largeBoss)
+            InitialUnit unit, Side side, UnitTemplate model, Vector2 feet, int row, bool isCultivation, bool largeBoss, int visualUnitIdOverride = 0)
         {
             this.assets = assets;
             this.stage = stage;
@@ -116,7 +116,7 @@ namespace Aoqi.Runtime
             baseOrder = BattleStageLayers.UnitRowBase + row * BattleStageLayers.UnitRowStride;
             Home = feet;
             Team = side;
-            template = unit.TemplateId;
+            template = visualUnitIdOverride > 0 ? visualUnitIdOverride : unit.TemplateId;
             IsCultivation = isCultivation;
             NormalSkill = isCultivation ? Data.ClassicSkillBook.Describe(model, false) : model.NormalSkill;
             SuperSkill = isCultivation ? Data.ClassicSkillBook.Describe(model, true) : model.SuperSkill;
@@ -224,11 +224,9 @@ namespace Aoqi.Runtime
             if (elemIcon) elemIcon.sortingOrder = order + 15;
         }
 
-        Color ArtTint => flashing ? new Color(1, .52f, .52f, blinkAlpha) : new Color(1, 1, 1, blinkAlpha);
-
         void Refresh(bool refreshStatuses = true)
         {
-            if (!dying) art.color = ArtTint;
+            if (!dying) art.color = new Color(1, 1, 1, blinkAlpha);
             float hpRatio = Mathf.Clamp01((float)Hp / maxHp);
             float shieldRatio = Mathf.Clamp01((float)Shield / maxHp);
             float qiRatio = Mathf.Clamp01(qi / 100f);
@@ -367,10 +365,12 @@ namespace Aoqi.Runtime
         {
             pauseAt = jumpAt;
             pauseRemaining = travelTime;
-            if (action == "hurt") slideTime = 0;
-            if (hurt || action == "hurt") art.transform.localPosition = Vector3.zero;
+            if (action == "hurt")
+            {
+                slideTime = 0;
+                art.transform.localPosition = Vector3.zero;
+            }
             elapsed = 0;
-            hurt = action == "hurt";
             motion = Action(action);
             motionHeight = motion == Action("idle") ? motion.RefHeight : VisualConfig.MotionHeight(action, motion.RefHeight);
             motionTimeline = action == "super" ? VisualConfig.SuperTimeline :
@@ -414,7 +414,6 @@ namespace Aoqi.Runtime
                     dying = false;
                     deathFade = 0;
                     motion = null;
-                    hurt = flashing = false;
                     art.transform.localPosition = Vector3.zero;
                     root.gameObject.SetActive(true);
                     UpdatePanel();
@@ -469,7 +468,7 @@ namespace Aoqi.Runtime
         internal void Settle()
         {
             motion = null;
-            hurt = flashing = dying = false;
+            dying = false;
             previewLoss = previewAbsorbed = 0;
             pauseRemaining = 0;
             art.transform.localPosition = Vector3.zero;
@@ -489,7 +488,7 @@ namespace Aoqi.Runtime
             motion = null;
             control.Set(null);
             body.Set(null);
-            hurt = flashing = dying = charged = false;
+            dying = charged = false;
             deathFade = 0f;
             art.transform.localPosition = Vector3.zero;
             art.color = Color.white;
@@ -546,21 +545,12 @@ namespace Aoqi.Runtime
             {
                 elapsed = Mathf.Max(0, elapsed - motion.Duration);
                 motion = null;
-                if (hurt) art.transform.localPosition = Vector3.zero;
-                hurt = false;
             }
             if (slideTime > 0)
             {
                 slideTime = Mathf.Max(0, slideTime - delta);
                 float ease = 1f - Mathf.Pow(slideTime / .60f, 3f);
                 art.transform.localPosition = slideTime > 0 ? Vector3.left * (Facing * .30f * ease) : Vector3.zero;
-            }
-            else if (hurt) art.transform.localPosition = Vector3.right * (Mathf.Sin(elapsed * 85) * .06f);
-            bool flash = hurt && elapsed < .11f;
-            if (flash != flashing)
-            {
-                flashing = flash;
-                art.color = ArtTint;
             }
             var clip = motion ?? idle;
             int index = clip.FrameIndex(elapsed);

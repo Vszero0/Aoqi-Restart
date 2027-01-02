@@ -705,5 +705,160 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual(1000, ChallengeCoreService.GetDiShiTianSkillInspiration(rt, 1));
             Assert.AreEqual((6000, 0, 0), ChallengeCoreService.GetDiShiTianBattleSkillBonus(rt));
         }
+
+        [Test]
+        public void LongYan_XiaoYanCardFlipAndFourTrialsEvolution()
+        {
+            var maps = JObject.Parse(Config("world-maps"))["maps"].ToDictionary(m => (string)m["id"]);
+            Assert.IsTrue((bool)maps["firespace"]["unlocked"]);
+            Assert.IsTrue(maps["wuwangsquare"]["portals"].Any(p => (string)p["targetMapId"] == "firespace"));
+            Assert.IsTrue(maps["firespace"]["portals"].Any(p => (string)p["targetMapId"] == "wuwangsquare"));
+
+            var gxyLayout = JObject.Parse(Config("getxiaoyan-1to1-layout"));
+            Assert.AreEqual("ui/challenges/getxiaoyan/", (string)gxyLayout["assetPrefix"]);
+            Assert.AreEqual(5, gxyLayout["cardFronts"].Count());
+            var xyeLayout = JObject.Parse(Config("xiaoyanevolve-1to1-layout"));
+            Assert.AreEqual("ui/challenges/xiaoyanevolve/", (string)xyeLayout["assetPrefix"]);
+
+            var catalog = WorldConfigReader.ParseCombinedRoster(RosterFile.Read(), Config("world-roster-overlay"), Config("evolution-roster-overlay"));
+            var data = CultivationV1Catalog.Load("Assets/_Project/Configs/cultivation-v1");
+            var rules = RuleSetFactory.CreateCultivationV1(data);
+            var levels = PetProgressionService.ParseConfig(Config("pet-progression"));
+            var items = CultivationConfigs.Parse(Config("stargod-classic"), Config("cultivation-items"));
+
+            Assert.AreEqual("小炎", catalog[738].Name);
+            Assert.AreEqual("火炎爆", ClassicSkillBook.Describe(catalog[738], false).Name);
+            Assert.AreEqual("炎灭火舞", ClassicSkillBook.Describe(catalog[738], true).Name);
+
+            // 1. Card-flip fragment collection -> Lv.10 XiaoYan claim -> replay reward
+            var save = new PlayerSaveProfile { Schema = 2, Gold = 10000 };
+            var run1 = ChallengeCoreService.RecordXiaoYanCardRun(save, new[] { 10, 10, 10, 10, 9 });
+            Assert.False(run1.ReadyToClaim);
+            Assert.False(ChallengeCoreService.TryClaimXiaoYan(save, data, levels, items, out _, out _));
+            var run2 = ChallengeCoreService.RecordXiaoYanCardRun(save, new[] { 0, 0, 0, 0, 1 });
+            Assert.True(run2.ReadyToClaim);
+            Assert.True(ChallengeCoreService.TryClaimXiaoYan(save, data, levels, items, out var xy, out var err), err);
+            Assert.AreEqual((738, 10), (xy.UnitId, xy.Level));
+            Assert.True(ChallengeCoreService.HasClaimedXiaoYan(save));
+            // Replay >= 8 pairs gives A-class reward
+            var rep = ChallengeCoreService.RecordXiaoYanCardRun(save, new[] { 2, 2, 2, 1, 1 });
+            Assert.True(rep.IsReplayReward);
+            Assert.AreEqual((1, 150), (rep.ReplayFruitCount, rep.ReplayGoldAmount));
+
+            // 2. Four sequential trials + Trial 1 Vigour damage buff in real BattleV1
+            Assert.True(ChallengeCoreService.IsXiaoYanTrialUnlocked(save, 0));
+            Assert.False(ChallengeCoreService.IsXiaoYanTrialUnlocked(save, 1));
+            for (int i = 0; i < 4; i++) ChallengeCoreService.RecordXiaoYanTrialWin(save, 0);
+            Assert.True(ChallengeCoreService.IsXiaoYanTrialUnlocked(save, 1));
+            ChallengeCoreService.SetXiaoYanTrial1Vigour(save, 300);
+            Assert.AreEqual(10000, ChallengeCoreService.GetXiaoYanTrial1VigourBuffBp(save));
+            var prepBuff = BattleSaveBridge.BuildCampaignV1(save, catalog, rules, levels,
+                "P", "P", new[] { xy.InstanceId }, new[] { 738 }, new[] { 738 }, new[] { 10 }, 20130738,
+                teamAExtraDamageBp: ChallengeCoreService.GetXiaoYanTrial1VigourBuffBp(save));
+            Assert.AreEqual(10000, prepBuff.TeamA.Members[0].DamageBp);
+
+            for (int i = 0; i < 4; i++) ChallengeCoreService.RecordXiaoYanTrialWin(save, 1);
+            for (int i = 0; i < 6; i++) ChallengeCoreService.RecordXiaoYanTrialWin(save, 2);
+            Assert.True(ChallengeCoreService.IsXiaoYanTrialUnlocked(save, 3));
+            Assert.False(ChallengeCoreService.TryEvolveXiaoYanToLongYan(save, data, levels, items, out _, out _));
+            ChallengeCoreService.RecordXiaoYanTrialWin(save, 3);
+            Assert.True(ChallengeCoreService.AreAllXiaoYanTrialsCleared(save));
+
+            // 3. Evolve 738 -> 1005 (龙炎) preserving cultivation + round-trip save
+            xy.Level = 65;
+            Assert.True(ChallengeCoreService.TryEvolveXiaoYanToLongYan(save, data, levels, items, out var ly, out var evoErr), evoErr);
+            Assert.AreEqual((1005, 65), (ly.UnitId, ly.Level));
+            Assert.True(ChallengeCoreService.HasEvolvedLongYan(save));
+            var rt = PlayerSaveProfile.FromJson(save.ToJson());
+            Assert.True(ChallengeCoreService.HasEvolvedLongYan(rt));
+            Assert.True(ChallengeCoreService.AreAllXiaoYanTrialsCleared(rt));
+        }
+
+        [Test]
+        public void Nuoya_XiaoNuoSkyFlyerAndGiantBossCumulativeHpEvolution()
+        {
+            var maps = JObject.Parse(Config("world-maps"))["maps"].ToDictionary(m => (string)m["id"]);
+            Assert.IsTrue((bool)maps["nuoyashengdian"]["unlocked"]);
+            Assert.IsTrue(maps["wuwangsquare"]["portals"].Any(p => (string)p["targetMapId"] == "nuoyashengdian"));
+            Assert.IsTrue(maps["nuoyashengdian"]["portals"].Any(p => (string)p["targetMapId"] == "wuwangsquare"));
+
+            var xnLayout = JObject.Parse(Config("xiaonuocollectgold-1to1-layout"));
+            Assert.AreEqual("ui/challenges/xiaonuocollectgold/", (string)xnLayout["assetPrefix"]);
+            var ntLayout = JObject.Parse(Config("nuoyatraining-1to1-layout"));
+            Assert.AreEqual("ui/challenges/nuoyatraining/", (string)ntLayout["assetPrefix"]);
+
+            var catalog = WorldConfigReader.ParseCombinedRoster(RosterFile.Read(), Config("world-roster-overlay"), Config("evolution-roster-overlay"));
+            var data = CultivationV1Catalog.Load("Assets/_Project/Configs/cultivation-v1");
+            var rules = RuleSetFactory.CreateCultivationV1(data);
+            var levels = PetProgressionService.ParseConfig(Config("pet-progression"));
+            var items = CultivationConfigs.Parse(Config("stargod-classic"), Config("cultivation-items"));
+
+            Assert.AreEqual("小诺", catalog[495].Name);
+            Assert.AreEqual("流光破晓", ClassicSkillBook.Describe(catalog[495], false).Name);
+            Assert.AreEqual("传奇星印", ClassicSkillBook.Describe(catalog[495], true).Name);
+
+            // 1. XiaoNuo 4-stage SkyFlyer -> Lv.10 XiaoNuo 495 + replay reward
+            var save = new PlayerSaveProfile { Schema = 2, Gold = 20000 };
+            OwnedPetInstance xn = null;
+            for (int s = 1; s <= 4; s++)
+            {
+                var r = ChallengeCoreService.RecordXiaoNuoStageClear(save, s, data, levels, items, out var pet);
+                Assert.AreEqual(s == 4, r.GrantedXiaoNuo);
+                if (pet != null) xn = pet;
+            }
+            Assert.NotNull(xn);
+            Assert.AreEqual((495, 10), (xn.UnitId, xn.Level));
+            Assert.True(ChallengeCoreService.HasClaimedXiaoNuo(save));
+            var rep = ChallengeCoreService.RecordXiaoNuoStageClear(save, 1, data, levels, items, out _);
+            Assert.True(rep.IsReplayReward);
+
+            // 2. NuoyaTraining 1,250,000 HP GiantBoss real BattleV1 + Bless + cumulative HP + milestones
+            Assert.True(ChallengeCoreService.TryUpgradeNuoyaBless(save, out int blv, out _));
+            Assert.AreEqual((1, 2000), (blv, ChallengeCoreService.GetNuoyaBlessDamageBp(save)));
+
+            var svc = new PetCultivationServiceV1(save, data, levels, items);
+            var striker = svc.AcquirePet(1005, PetSourceV1.Gift, 100);
+            var fight1 = BattleSaveBridge.BuildCampaignV1(save, catalog, rules, levels,
+                "P", "M", new[] { striker.InstanceId }, new[] { 1005 }, new[] { 1001 }, new[] { 100 }, 20131228,
+                teamBIsBoss: new[] { true }, teamBBossHpMultiplierBP: new[] { 10000 },
+                options: new BattleOptionsV1 { RoundLimitOverride = 5 },
+                teamAExtraDamageBp: ChallengeCoreService.GetNuoyaBlessDamageBp(save),
+                teamBFixedMaxHp: new[] { ChallengeCoreService.NuoyaBossMaxHp },
+                teamBInitialHp: new[] { ChallengeCoreService.NuoyaBossMaxHp });
+            Assert.AreEqual(1250000, fight1.TeamB.Members[0].Panel[6]);
+            Assert.AreEqual(1250000, fight1.TeamB.Members[0].Hp);
+            int dealt1 = fight1.Result.Units.Where(u => u.Side == Aoqi.Core.Side.B).Sum(u => System.Math.Max(0, u.Entry.Hp - u.Hp));
+            Assert.Greater(dealt1, 0);
+
+            var u1 = ChallengeCoreService.RecordNuoyaTrainingBattle(save, dealt1);
+            Assert.AreEqual(1250000 - dealt1, u1.RemainingHp);
+            Assert.False(u1.RoundFinished);
+
+            // Second battle starts at exact remaining cumulative HP!
+            var fight2 = BattleSaveBridge.BuildCampaignV1(save, catalog, rules, levels,
+                "P", "M", new[] { striker.InstanceId }, new[] { 1005 }, new[] { 1001 }, new[] { 100 }, 20131229,
+                teamBIsBoss: new[] { true }, teamBBossHpMultiplierBP: new[] { 10000 },
+                options: new BattleOptionsV1 { RoundLimitOverride = 3 },
+                teamBFixedMaxHp: new[] { ChallengeCoreService.NuoyaBossMaxHp },
+                teamBInitialHp: new[] { u1.RemainingHp });
+            Assert.AreEqual(1250000, fight2.TeamB.Members[0].Panel[6]);
+            Assert.AreEqual(u1.RemainingHp, fight2.TeamB.Members[0].Hp);
+
+            // Full 1.25M kill -> 40 crystals + 1 emblem -> evolve 495 -> 1001 preserving cultivation
+            var uKill = ChallengeCoreService.RecordNuoyaTrainingBattle(save, ChallengeCoreService.NuoyaBossMaxHp);
+            Assert.True(uKill.BossDefeated && uKill.RoundFinished);
+            var settled = ChallengeCoreService.SettleNuoyaTrainingRound(save);
+            Assert.AreEqual((40, 1, true), (settled.CrystalsAwarded, settled.EmblemsAwarded, settled.WasBossDefeated));
+            Assert.AreEqual((0, 5), (ChallengeCoreService.GetNuoyaRoundDamage(save), ChallengeCoreService.GetNuoyaRemainingFights(save)));
+
+            xn.Level = 72;
+            Assert.True(ChallengeCoreService.TryEvolveXiaoNuoToNuoya(save, data, levels, items, out var ny, out var nyErr), nyErr);
+            Assert.AreEqual((1001, 72), (ny.UnitId, ny.Level));
+            Assert.True(ChallengeCoreService.HasEvolvedNuoya(save));
+
+            var rt = PlayerSaveProfile.FromJson(save.ToJson());
+            Assert.True(ChallengeCoreService.HasEvolvedNuoya(rt));
+            Assert.AreEqual(1, ChallengeCoreService.GetNuoyaFullKills(rt));
+        }
     }
 }

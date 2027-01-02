@@ -429,15 +429,22 @@ function render(){
   $('time').max=duration();$('time').value=currentTime;
   $('stamp').textContent=(currentTime/1000).toFixed(2)+' s';
   ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,960,540);
+  const scene=mode==='browse'?sceneKey():'';
+  const shifted=scene==='shake' && currentTime>=40 && currentTime<80;
+  if(shifted)ctx.translate(0,15);
   const bg=image(BATTLE.background);
   if(bg.naturalWidth){
     const s=Math.max(960/bg.width,540/bg.height);
-    ctx.drawImage(bg,(960-bg.width*s)/2,(540-bg.height*s)/2,bg.width*s,bg.height*s);
+    const x=(960-bg.width*s)/2, y=(540-bg.height*s)/2;
+    if(shifted && y>-15){
+      ctx.save();ctx.translate(0,2*y);ctx.scale(1,-1);
+      ctx.drawImage(bg,x,y,bg.width*s,bg.height*s);
+      ctx.restore();
+    }
+    ctx.drawImage(bg,x,y,bg.width*s,bg.height*s);
   }
   occupied=[];box=null;
-  const scene=mode==='browse'?sceneKey():'';
   if(scene==='dim'||scene==='unique_charge_black'){ctx.fillStyle='#000c';ctx.fillRect(0,0,960,540);}
-  if(scene==='shake')ctx.translate(Math.cos(currentTime*.105)*12*(1-currentTime/220),0);
   const other=BATTLE.units.find(u=>u.id===(unit.id===1001?1006:1001));
   $('depth').disabled=row===3;
   if(other && scene!=='arena')actor(other,-f,1,currentTime,true);
@@ -454,6 +461,10 @@ function render(){
   }
   ctx.setTransform(2,0,0,2,0,0);
   if($('hud').checked && !(mode==='browse' && ['L5','end'].includes($('layer').value))) drawHud(unit,other);
+  if(scene==='red' && currentTime<40){
+    const [w,h]=dims('red_screen');
+    sprite('red_screen',480,270,960/w,540/h);
+  }
   if($('guides').checked && box && !playing && !comparing){
     const base=mode==='buff'?a.center:mode==='element'?a.y:a.top;
     ctx.save();ctx.strokeStyle='white';ctx.shadowColor='#000';ctx.shadowBlur=4;ctx.lineWidth=1.3;

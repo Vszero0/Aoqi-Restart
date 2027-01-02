@@ -1,6 +1,6 @@
 # 挑战系统与小游戏实装契约
 
-> 本文记录小不 → 不死星 → 星·不死星 → 阿修 → 修尔、生命之殿 → 阿瑞 → 神盾/神拳阿瑞斯（阶段一、二），以及帝释天进化圣殿 → 小天 → 帝释天（含神技强化）的现役行为。下方资源调研与后续规划单独标注。
+> 本文记录初代五王全员线（阿修/修尔、阿瑞/神盾·神拳阿瑞斯、小天/帝释天、小炎/龙炎、小诺/诺亚）与小不/不死星的现役行为。下方资源调研与后续规划单独标注。
 >
 > 制作或验收时，Codex 与 Antigravity 共用 [aoqi-challenge-minigame](../../.agents/skills/aoqi-challenge-minigame/SKILL.md)。本页维护当前规则，Skill 维护取证、开发和验收流程。
 >
@@ -45,7 +45,7 @@
 | 层次 | 代码与职责 |
 |---|---|
 | 活动入口 | [WorldLoopHost](../../Assets/_Project/Scripts/Runtime/UI/WorldLoopHost.cs) 绑定地图热区、阿修与修尔互跳、不死星引导和战后路由。地图连通见 [world-maps.json](../../Assets/_Project/Configs/world-maps.json) |
-| 面板 | [FiveKingPanel 与阿修](../../Assets/_Project/Scripts/Runtime/Challenge/AxiuGetPanelController.cs)、[小不](../../Assets/_Project/Scripts/Runtime/Challenge/LittleStrongMinigameController.cs)、[阿瑞获得](../../Assets/_Project/Scripts/Runtime/Challenge/AruiPrevolveMinigameController.cs)、[阿瑞进化](../../Assets/_Project/Scripts/Runtime/Challenge/LifeKingPanelController.cs)、[小天获得](../../Assets/_Project/Scripts/Runtime/Challenge/GetFiveKingsMinigameController.cs)、[帝释天进化与强化](../../Assets/_Project/Scripts/Runtime/Challenge/GetDiShiTianPanelController.cs)、[修尔](../../Assets/_Project/Scripts/Runtime/Challenge/XiuErTestPanelController.cs) 处理交互与显示。七份 `*-1to1-layout.json` 位于 `Assets/_Project/Configs/`，从外部包 `ui/minigames/`、`ui/challenges/` 读图 |
+| 面板 | [FiveKingPanel 与阿修](../../Assets/_Project/Scripts/Runtime/Challenge/AxiuGetPanelController.cs)、[小不](../../Assets/_Project/Scripts/Runtime/Challenge/LittleStrongMinigameController.cs)、[阿瑞获得](../../Assets/_Project/Scripts/Runtime/Challenge/AruiPrevolveMinigameController.cs)、[阿瑞进化](../../Assets/_Project/Scripts/Runtime/Challenge/LifeKingPanelController.cs)、[小天获得](../../Assets/_Project/Scripts/Runtime/Challenge/GetFiveKingsMinigameController.cs)、[帝释天进化与强化](../../Assets/_Project/Scripts/Runtime/Challenge/GetDiShiTianPanelController.cs)、[小炎获得](../../Assets/_Project/Scripts/Runtime/Challenge/GetXiaoYanMinigameController.cs)、[龙炎进化](../../Assets/_Project/Scripts/Runtime/Challenge/XiaoYanEvolvePanelController.cs)、[小诺获得](../../Assets/_Project/Scripts/Runtime/Challenge/XiaoNuoCollectGoldController.cs)、[诺亚极限试炼](../../Assets/_Project/Scripts/Runtime/Challenge/NuoyaTrainingPanelController.cs)、[修尔](../../Assets/_Project/Scripts/Runtime/Challenge/XiuErTestPanelController.cs) 处理交互与显示。十一份 `*-1to1-layout.json` 位于 `Assets/_Project/Configs/`，从外部包 `ui/minigames/`、`ui/challenges/` 读图 |
 | 规则与存档 | [模型](../../Assets/_Project/Scripts/Data/ChallengeCoreModels.cs)、[ChallengeCoreService](../../Assets/_Project/Scripts/Data/ChallengeCoreService.cs) 和 [xiuer-chain.json](../../Assets/_Project/Configs/challenges/xiuer-chain.json) 管理资格、发奖和挑战进化。小游戏里程碑在服务中定义。节点写 `ClearedChallengeIds`，一次性领取与进化写 `ClaimedRewardFlags`，参见[存档契约](../progression/save-and-progression.md) |
 | 战斗 | 修尔经 `GameFlowManager.CreateBattleRequestFromSave` 进入现役桥接与 `BattleEngineV1`。Runtime 显示结果，战斗数值由引擎结算。通用 [PreBattlePrepModal](../../Assets/_Project/Scripts/Runtime/UI/PreBattlePrepModal.cs) 与 `PreBattleLoadoutService` 提供海报、场地等战前装扮设置。修尔使用自己的布阵页 |
 
@@ -119,8 +119,30 @@
 2. **帝释天进化（`interactext/getdishitian` `EvolutionPanel` — 单机减负免费传递）**：往左侧力量球选择任意 Lv.15+ 非小天精灵免费传递力量（满 500）、往右侧智慧球选择任意有天赋的非小天精灵免费传递智慧（满 500），**每只精灵各槽限免费传递一次，不降级也不清天赋**。蓄满 500/500 且拥有 **Lv.70+ 小天 `713`** 后播 `EvolutionMovie.mp4`，经 `TryEvolveXiaoTianToDiShiTian` 将 `713 → 1003`（官方 ID `714` 帝释天）保留全部培养，接 `ShowPetEvolution` 并解锁强化面板。
 3. **帝释天强化与星神界飞行小游戏（`StrengthenPanel` + `GameMainPanel`）**：方向键/WASD 操控飞行收集星神界小/中/大碎片与蓝色保护罩（4s 无敌），躲避落石/灯泡鸟与暂停卡（2s 定身），空格释放闪电光波清障；碎片注入灵感（`+2 / +4 / +20`）达 600（中级）/ 1000（高级）时播 `StrengthenMovie.mp4` 并升级所选专属神技（`天神幻灭冲` 暴击 +15/35/60%、`天翼翔空破` 闪避 +15/35/60%、`天锁封杀阵` 伤害 +10/20/35%），**经 `BattleV1Bridge` 真实生效于我方帝释天实战出战快照**！
 
+### 2.7 炽炎圣殿、小炎获得与龙炎战神四炼进化（已实装）
+
+`wuwangsquare ↔ firespace`，左侧熔岩桥热区 `xiaoyan_get` 与右侧火山圣坛热区 `longyan_evolve`（`maps/fx/firespace/manifest.json` 25fps 动态立绘 + `WorldHoverSign`）以及图鉴直达 `OpenBossChallenge("getxiaoyan" / "xiaoyanevolve")` 分别进入 [GetXiaoYanMinigameController](../../Assets/_Project/Scripts/Runtime/Challenge/GetXiaoYanMinigameController.cs) 与 [XiaoYanEvolvePanelController](../../Assets/_Project/Scripts/Runtime/Challenge/XiaoYanEvolvePanelController.cs)。本线引入官方战神系平衡宠 **小炎 `738`**（普攻 `火炎爆`、超杀 `炎灭火舞`），压制 6 段官方 Flash 1920×1120 H.264 过场 `.mp4`（`CombineMv`、`FirstlyMovie`、`SecondMovie`、`ThirdMovie`、`FourthMovie`、`EvolveMovie`）。
+
+1. **小炎获得（`interactext/getxiaoyan` 8×6 翻牌记忆）**：单机去每日 10 次与 CD 锁；每 10 秒上推新行、翻出两张相同战神碎片即收集并重置计时条；集齐 5 种碎片（焰火之羽/金铭之芯/铁石之芯/流光之羽/银光之芯）各 10 份后播 `CombineMv.mp4` 原子发放 **Lv.10 小炎 `738`**（`challenge_claim_xiaoyan_738`）；毕业后单局配对 ≥8 对触发 A 类重温奖（`大经验果 ×1` + `金币 ×150`）。
+2. **龙炎进化 · 战神四炼（`interactext/xiaoyanevolve`）**：
+   - **第一炼（4 胜）**：单机免费无限重抽回合上限（4–7 回合），真实 `BattleEngineV1` BOSS 战通关 4 次；
+   - **第二炼（4 胜 + 蓄力条小游戏）**：3 次空格/点击锁定蓄力条积累 `0–300` 斗志，按原版档位转化为 `+10%..+100%` 出战增伤（`TeamAExtraDamageBp`），通关 4 次；
+   - **第三炼（6 胜）**：连续击败 6 轮烈焰守卫点亮 6 枚战神火珠；
+   - **第四炼（最终对决）**：迎战 Lv.100 战神龙炎 BOSS（支持战术面板 BOSS 阵优先）；
+   - 四炼全通后校验未放生 `738 小炎`（缺宠弹官方 `HasNotPet` 直达仓库或小炎获得），播 `EvolveMovie.mp4` 经 `TryEvolveXiaoYanToLongYan` 将 `738 → 1005`（龙炎）保留全部培养并弹经典进化框。
+
+### 2.8 诺亚圣殿、小诺获得与诺亚 125 万血极限试炼（已实装）
+
+`wuwangsquare ↔ nuoyashengdian`，左侧金色日盘 `xiaonuo_get` 与顶部星芒圣坛 `nuoya_training`（`maps/fx/nuoyashengdian/manifest.json` 25fps 动态立绘 + `WorldHoverSign`）以及图鉴直达 `OpenBossChallenge("xiaonuocollectgold" / "nuoyatraining")` 分别进入 [XiaoNuoCollectGoldController](../../Assets/_Project/Scripts/Runtime/Challenge/XiaoNuoCollectGoldController.cs) 与 [NuoyaTrainingPanelController](../../Assets/_Project/Scripts/Runtime/Challenge/NuoyaTrainingPanelController.cs)。本线引入官方超能系魔法宠 **小诺 `495`**（普攻 `流光破晓`、超杀 `传奇星印`，名册 162 / V1 培养表 165）与 **GiantBoss `70496`（`action70496.swf` 2.19MB 独立大 BOSS 表现包 + `effect110496/210496`）**，压制 4 段官方 `.mp4`（`StartMovie`、`IntroduceMv`、`SuccMv`、`FailMv`）。
+
+1. **小诺获得（经典 `xiaonuoget` 主界面 + `xiaonuocollectgoldgame` 弹跳接金币）**：依次完成 4 关伙伴力量（勤奋/正义/智慧/团结，鼠标或 A/D 控制小诺弹跳接金币与磁铁/冲刺道具、躲避炸弹，2 条命），每关发放金币奖励，通关第 4 关播 `StartMovie.mp4` 原子发放 **Lv.10 小诺 `495`**（`challenge_claim_xiaonuo_495`）；毕业后无限重温发 A 类保底奖。
+2. **诺亚极限试炼（`interactext/nuoyatraining` — 125 万血跨局累计大 BOSS）**：
+   - 进入官方 `BattleTopBar` 实景试炼场，**`1,250,000` 固定血量**（`TeamBFixedMaxHp` + `TeamBInitialHp` + `TeamBVisualUnitIds = 70496`）由 `BattleEngineV1` 真实结算，每轮（5 战）累计实打伤害并实时更新血条与 7 档伤害里程碑（1万~125万 → 传奇光轮 10~40、击破额外赠 诺亚纹章 ×1）；
+   - 单机去钻：传奇祝福 `Lv.0–5`（`+0%..+100%` 伤害）改用金币升级，每轮结束播 `SuccMv` / `FailMv` 并打开 `StatictisPanel` 领奖，零冷却开启新一轮；
+   - **诺亚进化**：击破 125 万血直接得 1 枚诺亚纹章，或以 `120` 传奇光轮兑换 1 枚诺亚纹章，校验未放生 `495 小诺` 后经 `TryEvolveXiaoNuoToNuoya` 进化为 **诺亚 `1001`（官方 ID `496`）** 保留全部培养并弹经典进化框。
+
 ## 3. 验收范围与后续工作
 
-- 在仓库根运行 `python3 .agents/skills/aoqi-challenge-minigame/scripts/audit_challenge_dependencies.py --require-assets` 检查[修尔线样例](../../.agents/skills/aoqi-challenge-minigame/examples/xiuer.json)，运行 `audit_challenge_assets.py --require-assets` 分别检查 [aruiprevolve.json](../../.agents/skills/aoqi-challenge-minigame/examples/aruiprevolve.json)、[lifeking.json](../../.agents/skills/aoqi-challenge-minigame/examples/lifeking.json)、[getfivekings.json](../../.agents/skills/aoqi-challenge-minigame/examples/getfivekings.json) 与 [getdishitian.json](../../.agents/skills/aoqi-challenge-minigame/examples/getdishitian.json)。换活动时先读[巡检范围](../../.agents/skills/aoqi-challenge-minigame/references/integration-checklist.md)。
-- [ChallengeAndGodElementTests](../../Assets/_Project/Tests/EditMode/ChallengeAndGodElementTests.cs) 覆盖地图、布局、小不/阿瑞/小天里程碑与复玩、阿瑞进化、帝释天免费注力进化与三选一神技实战加成、漫画资格与修尔破阵。画圈/跳藤/消消乐/飞行手感、过场视频播放、弹窗顺序与布阵回流需按[实机清单](../../.agents/skills/aoqi-challenge-minigame/references/acceptance-checklist.md)另验。
-- [王者之路第一页](kingroad-page1.md) 已接预览与调阵跳转，普通七关开战、五只守关宠打包和精魄换蛋待接。其余四王按各自入口取证。多轮累计 Boss、通用 `IMinigameRunner` 暂列储备。
+- 在仓库根运行 `python3 .agents/skills/aoqi-challenge-minigame/scripts/audit_challenge_dependencies.py --require-assets` 检查[修尔线样例](../../.agents/skills/aoqi-challenge-minigame/examples/xiuer.json)，运行 `audit_challenge_assets.py --require-assets` 分别检查 `aruiprevolve.json`、`lifeking.json`、`getfivekings.json`、`getdishitian.json`、`getxiaoyan.json`、`xiaoyanevolve.json`、`xiaonuocollectgold.json` 与 `nuoyatraining.json`。
+- [ChallengeAndGodElementTests](../../Assets/_Project/Tests/EditMode/ChallengeAndGodElementTests.cs) 覆盖全部五王地图/布局、小不/阿瑞/小天/小炎/小诺获取与复玩、阿瑞/帝释天/龙炎战神四炼/诺亚 125 万血跨局累计大 BOSS 与修尔破阵。操作手感、过场视频播放、弹窗顺序与布阵回流需按[实机清单](../../.agents/skills/aoqi-challenge-minigame/references/acceptance-checklist.md)另验。
+- [王者之路第一页](kingroad-page1.md) 已接预览与调阵跳转，普通七关开战、五只守关宠打包和精魄换蛋待接。

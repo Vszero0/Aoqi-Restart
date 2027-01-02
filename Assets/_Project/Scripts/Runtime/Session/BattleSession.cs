@@ -91,7 +91,8 @@ namespace Aoqi.Runtime
                         {
                             RoundLimitOverride = request.RoundLimitOverride,
                             SurviveWinOnRoundLimit = request.SurviveWinOnRoundLimit
-                        });
+                        },
+                        request.TeamAExtraDamageBp, request.TeamBFixedMaxHp, request.TeamBInitialHp);
                     input = prep.Carrier;
                     prepared[input] = prep;
                 }

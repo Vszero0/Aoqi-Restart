@@ -31,6 +31,10 @@ namespace Aoqi.Runtime.Flow
         public bool[] TeamBIsBoss;
         public int[] TeamBBossHpMultiplierBP;
         public int[] TeamBBossAttackMultiplierBP;
+        public int[] TeamBFixedMaxHp;
+        public int[] TeamBInitialHp;
+        public int[] TeamBVisualUnitIds;
+        public int TeamAExtraDamageBp;
         public int RoundLimitOverride;
         public bool SurviveWinOnRoundLimit;
         public bool AllowCapture;
@@ -53,6 +57,10 @@ namespace Aoqi.Runtime.Flow
             TeamBIsBoss = source.TeamBIsBoss;
             TeamBBossHpMultiplierBP = source.TeamBBossHpMultiplierBP;
             TeamBBossAttackMultiplierBP = source.TeamBBossAttackMultiplierBP;
+            TeamBFixedMaxHp = source.TeamBFixedMaxHp;
+            TeamBInitialHp = source.TeamBInitialHp;
+            TeamBVisualUnitIds = source.TeamBVisualUnitIds;
+            TeamAExtraDamageBp = source.TeamAExtraDamageBp;
             RoundLimitOverride = source.RoundLimitOverride;
             SurviveWinOnRoundLimit = source.SurviveWinOnRoundLimit;
             ReturnSceneName = source.ReturnSceneName;
@@ -83,6 +91,7 @@ namespace Aoqi.Runtime.Flow
     {
         public string ChallengeId;
         public bool Victory;
+        public int TotalDamageToEnemies;
         public Dictionary<string, int> RemainingHpByInstanceId = new();
         public List<PetExpChange> ExpChanges = new();
         public RewardGrantResult GrantedRewards;

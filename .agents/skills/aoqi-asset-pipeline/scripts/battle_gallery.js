@@ -56,13 +56,13 @@ function sceneClip(u,k){
 function sceneDuration(){
   const k=sceneKey(),clip=sceneClip(selectedUnit(),k);
   if(k==='block_shield'||k.startsWith('callout_'))return 1160;
-  return clip?Math.round(1000*clip.frames.length/clip.fps):k==='red'?160:k==='shake'?220:k==='title'?1160:1200;
+  return clip?Math.round(1000*clip.frames.length/clip.fps):k==='red'?1200:k==='shake'?600:k==='title'?1160:1200;
 }
 function showDesign(){
   const u=selectedUnit(),k=sceneKey(),group=$('layer').value,clip=sceneClip(u,k),action=k.startsWith('action:');
   const descriptions={
     L0:'战场逻辑尺寸 960 × 540。双方各九个落脚点，前中后列和上中下排可独立切换。独阵 BOSS 只改显示站位。',
-    L1:'遮罩位于场景和精灵之间。震屏带动战场，回合栏与操作区保持固定。红边覆盖屏幕。',
+    L1:k==='shake'?'演示非暴击震屏。40 ms 时背景和战场一起下移 15 px，80 ms 归位，120 ms 解锁。预览每 600 ms 重播一次。':'遮罩位于场景和精灵之间。震屏带动战场，回合栏与操作区保持固定。红边覆盖屏幕。',
     L2:'精灵以脚底为基准。控制特效在身体约 80% 高处，持续伤害在 42% 高处。头顶状态条在飘字期间暂时隐藏。',
     L3:'选择命中目标查看特效。实际播放还受攻击方向、技能时间轴和多目标数量影响。',
     L4:'暴击位于前上角，免疫在身体中心，格挡和闪避在身前，反击和反弹在身后，强弱提示在脚底。其他状态向后上方避让。',
@@ -71,6 +71,7 @@ function showDesign(){
     end:'独立页面覆盖战场。试用仅展示统计，提供回放、重试和切换场景，不结算奖励。'
   };
   const note={block_shield:'15 帧护罩，25 fps 循环。和格挡字一起淡入、停留、淡出。',move:'接近目标后回到原落脚点。实际距离取决于双方体型。',blink:'未命中时向后滑动并回位。',death_wing:'阵亡时精灵淡出，光翼在头顶条位置播放。',title:'超杀技名在头顶显示，最长约 1.16 秒。',heal:'治疗数字位于头顶。',shield:'灵盾数字位于头顶。破盾时盾伤累计在生命伤害上方。',debug:'开发入口受场景和运行模式控制，具体面板跟随 Unity 调试界面。'};
+  note.red='单层示例。红边显示 1 帧（40 ms），直接消失。实战中暴击和各目标连击能同时叠加。预览间隔 1.2 秒。';
   const missing=!clip&&(group==='L5'||k.startsWith('fx:')) || k==='title'&&!u.title;
   const diagram=['map','move','blink','bolt','shake','dim','reflect','revive'].includes(k)||['L6','end'].includes(group);
   const status=missing?'当前精灵没有对应素材':diagram?'区域示意 · 只读':clip?clip.frames.length+' 帧 · '+clip.fps+' fps · 只读':'图层预览 · 只读';
@@ -91,7 +92,7 @@ function showDesign(){
     b.onclick=()=>{$('scene').value=key;choose();};
   }
   $('caption').textContent=missing?'暂无对应素材，可切换精灵或选择其他项目。':'分层演示只播放所选项目。实际技能的联动、遮挡与时序以 Unity 回放为准。';
-  currentTime=Math.min(320,sceneDuration()*.35);
+  currentTime=k==='red'?0:k==='shake'?40:Math.min(320,sceneDuration()*.35);
 }
 function textAt(s,x,y,size=15,color='#fff'){
   ctx.save();ctx.font='bold '+size+'px "Microsoft YaHei"';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -135,7 +136,6 @@ function drawScene(u,a,f,t){
   }
   if(k==='grid')for(const team of grid)for(const row of team)for(const [gx,gy] of row)sprite('target_ring',gx,gy*540/560,.56,.34);
   if(k==='ring')sprite('target_ring',x,y,.74,.64);
-  if(k==='red'){ctx.save();ctx.globalAlpha=.95*(1-p);const [w,b]=dims('red_screen');sprite('red_screen',480,270,960/w,540/b);ctx.restore();}
   if(k.startsWith('action:') && $('guides').checked){
     ctx.save();ctx.setLineDash([5,3]);ctx.strokeStyle='white';ctx.shadowBlur=4;ctx.shadowColor='black';
     for(const yy of [y,y-h]){ctx.beginPath();ctx.moveTo(x-100,yy);ctx.lineTo(x+100,yy);ctx.stroke();}

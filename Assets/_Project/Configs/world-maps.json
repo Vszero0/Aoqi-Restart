@@ -676,6 +676,26 @@
           "hasTargetSpawn": true,
           "targetSpawnX": -2.4,
           "targetSpawnY": -2.6
+        },
+        {
+          "targetMapId": "firespace",
+          "label": "炽炎圣殿",
+          "x": -3.4,
+          "y": 1.4,
+          "direction": "up",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -4.0,
+          "targetSpawnY": -2.0
+        },
+        {
+          "targetMapId": "nuoyashengdian",
+          "label": "诺亚圣殿",
+          "x": -6.0,
+          "y": -1.0,
+          "direction": "left",
+          "hasTargetSpawn": true,
+          "targetSpawnX": 0.0,
+          "targetSpawnY": -2.5
         }
       ]
     },
@@ -1037,6 +1057,58 @@
           "direction": "left",
           "hasTargetSpawn": true,
           "targetSpawnX": 5.2,
+          "targetSpawnY": -1.4
+        }
+      ]
+    },
+    {
+      "id": "firespace",
+      "name": "炽炎圣殿",
+      "region": "五王圣殿",
+      "category": "city_sub",
+      "parentMapId": "aoqi_square",
+      "unlocked": true,
+      "bgAsset": "maps/fx/firespace/plate.png",
+      "obsAsset": "maps/firespace_obs.png",
+      "bgmAsset": "audio/bgm/bgm_home.mp3",
+      "description": "炽烈熔岩流淌的炎之空间，小炎与龙炎的战神试炼在此开启。",
+      "spawnX": -4.0,
+      "spawnY": -2.0,
+      "portals": [
+        {
+          "targetMapId": "wuwangsquare",
+          "label": "返回五王圣殿",
+          "x": -7.2,
+          "y": -1.0,
+          "direction": "left",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -3.4,
+          "targetSpawnY": 0.2
+        }
+      ]
+    },
+    {
+      "id": "nuoyashengdian",
+      "name": "诺亚圣殿",
+      "region": "五王圣殿",
+      "category": "city_sub",
+      "parentMapId": "aoqi_square",
+      "unlocked": true,
+      "bgAsset": "maps/fx/nuoyashengdian/plate.png",
+      "obsAsset": "maps/nuoyashengdian_obs.png",
+      "bgmAsset": "audio/bgm/bgm_home.mp3",
+      "description": "星芒流转的时空殿堂，小诺收集金币与诺亚极限试炼的所在地。",
+      "spawnX": 0.0,
+      "spawnY": -2.5,
+      "portals": [
+        {
+          "targetMapId": "wuwangsquare",
+          "label": "返回五王圣殿",
+          "x": -3.0,
+          "y": -3.8,
+          "direction": "down",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -5.2,
           "targetSpawnY": -1.4
         }
       ]

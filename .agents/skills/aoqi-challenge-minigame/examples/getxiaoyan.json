@@ -1,0 +1,18 @@
+{
+  "layouts": {
+    "getxiaoyan": {
+      "nodes": [
+        "main_bg", "main_btn_close", "main_btn_combine", "main_btn_start", "main_btn_get", "main_btn_evolve",
+        "guide_bg", "guide_btn_ok", "guide_btn_close",
+        "game_bg", "game_btn_close", "game_progress_full",
+        "itemget_bg", "itemget_btn_ok"
+      ],
+      "counts": {
+        "cardFronts": 5,
+        "mainFragTexts": 5,
+        "gameFragTexts": 5,
+        "itemGetTexts": 5
+      }
+    }
+  }
+}
