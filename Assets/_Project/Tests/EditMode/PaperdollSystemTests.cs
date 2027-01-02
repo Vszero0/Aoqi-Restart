@@ -702,6 +702,40 @@ namespace Aoqi.Tests.EditMode
         }
 
         [Test]
+        public void BlindBoxHoldRequiresMatchingReleaseAndNeverRearmsOnReentry()
+        {
+            // Like the reward pager, the input gate runs without Unity native bindings.
+            var type = Type.GetType("Aoqi.Runtime.UI.BlindBoxHold, Aoqi.Runtime", true);
+            int started = 0, released = 0, cancelled = 0;
+            var hold = Activator.CreateInstance(type, new Action(() => started++),
+                new Action(() => released++), new Action(() => cancelled++));
+            void Send(string method, params object[] args) => type.GetMethod(method).Invoke(hold, args);
+            Send("Begin", -1);
+            Send("Begin", 2);
+            Send("End", 2, true);
+            Send("Move", -1, true);
+            Assert.AreEqual(1, started);
+            Assert.AreEqual(0, released);
+            Send("Move", -1, false);
+            Send("Move", -1, true);
+            Send("End", -1, true);
+            Assert.AreEqual(1, cancelled);
+            Send("Begin", -1);
+            Send("Cancel");
+            Send("End", -1, true);
+            Send("Begin", -1);
+            Send("End", -1, false);
+            Assert.AreEqual(3, cancelled);
+            Assert.AreEqual(0, released);
+            Send("Begin", -1);
+            Send("End", -1, true);
+            Send("End", -1, true);
+            Send("Cancel");
+            Assert.AreEqual(1, released);
+            Assert.AreEqual(3, cancelled);
+        }
+
+        [Test]
         public void BlindBoxSuitAwardsOnlyMissingPartsWithoutEquipping()
         {
             var now = new DateTime(2027, 1, 6);
@@ -713,7 +747,38 @@ namespace Aoqi.Tests.EditMode
             var quote = CosmeticBlindBoxService.QuoteBox(save, suit.BoxIndex);
             Assert.IsTrue(CosmeticBlindBoxService.TryOpenBox(save, catalog, quote, out var reward, out _, now));
             CollectionAssert.AreEqual(new[] { 16 }, reward.NewlyUnlockedClothIds);
+            var piece = CosmeticBlindBoxService.BuildReceipt(catalog, new[] { reward }).Single();
+            Assert.AreEqual(BlindBoxRewardKind.SingleItem, piece.Kind);
+            Assert.AreEqual(16, piece.TargetId);
+            Assert.AreEqual(suit.Rarity, piece.Rarity);
+            Assert.AreEqual(BlindBoxRewardKind.Suit, reward.Entry.Kind);
             CollectionAssert.AreEqual(equipped, save.Paperdoll.EquippedClothIds);
+        }
+
+        [Test]
+        public void BlindBoxReceiptExpandsSuitAcrossPagesAndKeepsOtherRewardsInOrder()
+        {
+            var draws = new List<BlindBoxDrawOutcome>
+            {
+                new()
+                {
+                    Entry = new() { Kind = BlindBoxRewardKind.Suit, DisplayName = "星光" },
+                    NewlyUnlockedClothIds = new() { 15, 16 }
+                },
+                new() { Entry = new() { Kind = BlindBoxRewardKind.QiqiForm, TargetId = 30002 } },
+                new() { Entry = new() { Kind = BlindBoxRewardKind.Mount, TargetId = 100990 } }
+            };
+            for (int i = 1; i <= 9; i++)
+                draws.Add(new BlindBoxDrawOutcome { Entry = new() { Kind = BlindBoxRewardKind.SingleItem, TargetId = i } });
+            var receipt = CosmeticBlindBoxService.BuildReceipt(catalog, draws);
+            Assert.AreEqual(13, receipt.Count);
+            Assert.AreEqual(15, receipt[0].TargetId);
+            Assert.AreEqual(16, receipt[1].TargetId);
+            StringAssert.Contains("星光", receipt[0].Subtitle);
+            Assert.AreEqual(BlindBoxRewardKind.QiqiForm, receipt[2].Kind);
+            Assert.AreEqual(BlindBoxRewardKind.Mount, receipt[3].Kind);
+            Assert.AreEqual(9, receipt[12].TargetId);
+            Assert.AreEqual(12, draws.Count);
         }
 
         [Test]
@@ -798,6 +863,12 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual(poolDay2.PoolEntries.Count, allOuts.Count);
             Assert.AreEqual(0, CosmeticBlindBoxService.RemainingUnopenedCount(poolDay2));
             Assert.IsTrue(CosmeticBlindBoxService.IsOwned(saveA, realCatalog, suitEntry.Kind, suitEntry.TargetId));
+            string settled = saveA.ToJson();
+            var receipt = CosmeticBlindBoxService.BuildReceipt(realCatalog, allOuts);
+            Assert.AreEqual(allOuts.Sum(d => d.Entry.Kind == BlindBoxRewardKind.Suit
+                ? d.NewlyUnlockedClothIds.Count : 1), receipt.Count);
+            Assert.IsTrue(receipt.All(e => e.Kind != BlindBoxRewardKind.Suit && !string.IsNullOrWhiteSpace(e.DisplayName)));
+            Assert.AreEqual(settled, saveA.ToJson());
         }
 
         [Test]
@@ -833,6 +904,7 @@ namespace Aoqi.Tests.EditMode
                 "ui/diamond_task/stamp_claimed.png",
                 "ui/diamond_task/milestone_node.png",
                 "ui/diamond_task/diamond_icon.png",
+                "ui/proficient/pill_navy.png",
                 "ui/diamond_task/weekly_chest.png",
                 "ui/diamond_task/task_card_bg.png",
                 "ui/diamond_task/task_state_1.png",

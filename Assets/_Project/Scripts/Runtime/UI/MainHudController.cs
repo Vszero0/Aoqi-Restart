@@ -506,6 +506,12 @@ namespace Aoqi.Runtime.UI
             RefreshMovementLock();
         }
 
+        internal void ShowBlindBoxReceipt(PaperdollAssetStore store, IReadOnlyList<BlindBoxDrawOutcome> draws)
+        {
+            rewardModal?.ShowCosmetics(store, draws);
+            RefreshMovementLock();
+        }
+
         internal void BindClassicPopup(OfficialClassicPopupController popup)
         {
             petBagPanel?.BindClassicPopup(popup);

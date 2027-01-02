@@ -37,6 +37,7 @@ namespace Aoqi.Runtime.UI
         DateTime displayedDay;
         float toastTimer;
         RewardSlot pendingChest;
+        DiamondUi.Wallet wallet;
 
         sealed class TaskRow
         {
@@ -64,7 +65,7 @@ namespace Aoqi.Runtime.UI
         PlayerSaveProfile Save => flow?.ActiveSave;
 
         internal void Bind(RectTransform stageRoot, PetAssetCache assets, TMP_FontAsset font,
-            GameFlowManager gameFlow, Action<string> navigateAction, Action changedCallback)
+            GameFlowManager gameFlow, Action<string> navigateAction, Action changedCallback, DiamondUi diamonds)
         {
             cache = assets;
             cnFont = font;
@@ -93,9 +94,11 @@ namespace Aoqi.Runtime.UI
 
             BuildList();
             BuildRewards();
+            wallet = diamonds.CreateWallet(coreLayer, 183, 126);
             BuildOpenBox(close);
-            toastText = Label(coreLayer, "", 161, 130, 500, 60, 27, Color.white, Blue);
-            toastText.gameObject.SetActive(false);
+            var toast = diamonds.Plate(coreLayer, 100, 26, 400, 65);
+            toastText = Label(toast, "", 16, 0, 368, 65, 28, Color.white);
+            toastText.transform.parent.gameObject.SetActive(false);
         }
 
         void BuildList()
@@ -256,9 +259,10 @@ namespace Aoqi.Runtime.UI
         {
             if (root == null || Save == null) return;
             HideChest();
-            toastText.gameObject.SetActive(false);
+            toastText.transform.parent.gameObject.SetActive(false);
             root.SetAsLastSibling();
             root.gameObject.SetActive(true);
+            wallet.Set(Save.GetCurrency(CurrencyIds.Diamond), true);
             Refresh();
             flow.SaveActive();
             ScrollToTop();
@@ -283,7 +287,7 @@ namespace Aoqi.Runtime.UI
         {
             if (DateTime.Today == displayedDay) return false;
             HideChest();
-            toastText.gameObject.SetActive(false);
+            toastText.transform.parent.gameObject.SetActive(false);
             Refresh();
             flow.SaveActive();
             ScrollToTop();
@@ -295,7 +299,7 @@ namespace Aoqi.Runtime.UI
         {
             if (!IsOpen || Save == null || RefreshIfDayChanged()) return;
             if (toastTimer > 0 && (toastTimer -= Time.unscaledDeltaTime) <= 0)
-                toastText.gameObject.SetActive(false);
+                toastText.transform.parent.gameObject.SetActive(false);
         }
 
         void Navigate(string action)
@@ -323,6 +327,7 @@ namespace Aoqi.Runtime.UI
             if (root == null || Save == null) return;
             var now = DateTime.Now;
             displayedDay = now.Date;
+            wallet.Set(Save.GetCurrency(CurrencyIds.Diamond));
             var data = DailyDiamondTaskService.EnsureCurrentPeriod(Save, now);
             SetDigits(todayDigits, aqua, data.DailyActivePoints);
             SetDigits(weekDigits, orange, data.WeeklyActivePoints);
@@ -380,7 +385,10 @@ namespace Aoqi.Runtime.UI
 
         void ClaimTask(string id)
         {
-            if (Save != null && !RefreshIfDayChanged()) FinishClaim(DailyDiamondTaskService.ClaimTask(Save, id));
+            if (Save == null || RefreshIfDayChanged()) return;
+            var row = rows.Find(r => r.Def.Id == id);
+            var origin = coreLayer.InverseTransformPoint(row.Card.rectTransform.TransformPoint(new Vector3(588, -115, 0)));
+            FinishClaim(DailyDiamondTaskService.ClaimTask(Save, id), origin);
         }
 
         void ShowChest(RewardSlot slot)
@@ -414,10 +422,11 @@ namespace Aoqi.Runtime.UI
             HideChest();
             FinishClaim(slot.Weekly
                 ? DailyDiamondTaskService.ClaimWeeklyChest(Save)
-                : DailyDiamondTaskService.ClaimDailyMilestone(Save, slot.Index));
+                : DailyDiamondTaskService.ClaimDailyMilestone(Save, slot.Index),
+                new Vector2(1415, slot.Weekly ? -320 : -DailyCenters[slot.Index]));
         }
 
-        void FinishClaim(DailyTaskClaimResult result)
+        void FinishClaim(DailyTaskClaimResult result, Vector2 origin)
         {
             if (result.Success) flow.SaveActive();
             Refresh();
@@ -425,7 +434,11 @@ namespace Aoqi.Runtime.UI
             if (result.Success)
             {
                 message = result.ActivePointsGranted > 0 ? $"活跃值 +{result.ActivePointsGranted}" : "";
-                if (result.DiamondsGranted > 0) message += $"  钻石 +{result.DiamondsGranted}";
+                if (result.DiamondsGranted > 0)
+                {
+                    wallet.FlyFrom(origin);
+                    message += $"  钻石 +{result.DiamondsGranted}";
+                }
             }
             ShowToast(message.Trim());
             onChanged?.Invoke();
@@ -434,7 +447,7 @@ namespace Aoqi.Runtime.UI
         void ShowToast(string message)
         {
             toastText.text = message;
-            toastText.gameObject.SetActive(true);
+            toastText.transform.parent.gameObject.SetActive(true);
             toastTimer = 2.5f;
         }
 

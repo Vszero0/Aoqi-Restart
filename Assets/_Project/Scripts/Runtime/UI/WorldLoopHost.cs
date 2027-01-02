@@ -168,7 +168,8 @@ namespace Aoqi.Runtime.UI
             xiuErTestPanel.OnSwitchToAxiuGet += () => OpenBossChallenge("axiuget");
             flow.OnSaveUpdated += HandleExternalSaveUpdated;
             diamondTaskPanel = stageRoot.gameObject.AddComponent<DiamondTaskPanelController>();
-            diamondTaskPanel.Bind(stageRoot, cache, cnFont, flow, HandleDiamondTaskNavigate, RefreshActivityHudBadges);
+            var diamonds = new DiamondUi(cache, cnFont);
+            diamondTaskPanel.Bind(stageRoot, cache, cnFont, flow, HandleDiamondTaskNavigate, RefreshActivityHudBadges, diamonds);
             diamondTaskPanel.OnClosed += () => { RefreshActivityHudBadges(); hud.RefreshMovementLock(); };
 
             var dock = stageRoot.Find("OfficialControlBar/CB_btn_usercard") as RectTransform;
@@ -184,7 +185,8 @@ namespace Aoqi.Runtime.UI
                 hud.BindUserCard(card, actions);
 
                 cosmeticBlindBoxPanel = stageRoot.gameObject.AddComponent<CosmeticBlindBoxPanelController>();
-                cosmeticBlindBoxPanel.Bind(stageRoot, cache, paperdollStore, playerCtrl, cnFont, flow, OpenDiamondTask, RefreshActivityHudBadges);
+                cosmeticBlindBoxPanel.Bind(stageRoot, cache, paperdollStore, playerCtrl, cnFont, flow,
+                    OpenDiamondTask, RefreshActivityHudBadges, diamonds, draws => hud.ShowBlindBoxReceipt(paperdollStore, draws));
                 cosmeticBlindBoxPanel.OnClosed += () => { RefreshActivityHudBadges(); hud.RefreshMovementLock(); };
             }
             BuildHud(stageRoot, cache);

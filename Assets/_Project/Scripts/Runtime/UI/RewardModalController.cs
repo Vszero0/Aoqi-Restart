@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Aoqi.Data;
 using Aoqi.Runtime.Flow;
+using Aoqi.Runtime.World;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -128,6 +129,7 @@ namespace Aoqi.Runtime.UI
             public RectTransform Rect;
             public Image FrameBg;
             public Image IconImg;
+            public BlindBoxPreview Cosmetic;
             public TMP_Text NameLbl;
             public TextMeshProUGUI AmountLbl;
             public string TooltipName;
@@ -174,6 +176,8 @@ namespace Aoqi.Runtime.UI
         Image panelImg;
         OfficialCelebrationFxLayer celebrationFx;
         RewardGrantResult currentResult;
+        List<BlindBoxPoolEntry> cosmetics;
+        PaperdollAssetStore cosmeticStore;
         int currentPage;
         RectTransform pager;
         Button previousPage, nextPage;
@@ -450,13 +454,30 @@ namespace Aoqi.Runtime.UI
         public void Show(RewardGrantResult result, string customTitle = "恭喜获得以下奖励！")
         {
             if (modalRoot == null || result == null) return;
-            EnsureBound();
-            EnsureOfficialView();
             currentResult = result;
-            if (titleLabel != null) titleLabel.text = customTitle;
+            cosmetics = null;
             bool warehouse = false;
             foreach (var reward in result.Granted)
                 if (reward.PetDestination == PetStorageZone.Warehouse) { warehouse = true; break; }
+            OpenModal(customTitle, warehouse);
+        }
+
+        internal void ShowCosmetics(PaperdollAssetStore store, IReadOnlyList<BlindBoxDrawOutcome> draws)
+        {
+            if (modalRoot == null || store == null) return;
+            var receipt = CosmeticBlindBoxService.BuildReceipt(store.Catalog, draws);
+            if (receipt.Count == 0) return;
+            currentResult = null;
+            cosmeticStore = store;
+            cosmetics = receipt;
+            OpenModal("恭喜获得以下奖励！", false);
+        }
+
+        void OpenModal(string customTitle, bool warehouse)
+        {
+            EnsureBound();
+            EnsureOfficialView();
+            if (titleLabel != null) titleLabel.text = customTitle;
             overflowNoteLbl.text = "部分新获得精灵因背包已满，已自动存入【精灵仓库】";
             overflowNoteLbl.gameObject.SetActive(warehouse);
             RenderPage(0);
@@ -467,9 +488,10 @@ namespace Aoqi.Runtime.UI
 
         void RenderPage(int pageIndex)
         {
-            if (currentResult == null) return;
+            if (currentResult == null && cosmetics == null) return;
             HideTooltip();
-            var layout = ComputePageLayout(currentResult.Granted.Count, pageIndex);
+            var layout = cosmetics == null ? ComputePageLayout(currentResult.Granted.Count, pageIndex)
+                : ComputePageLayout(cosmetics.Count, pageIndex);
             currentPage = layout.PageIndex;
 
             // Apply adaptive tier frame & geometry (locked across pages when totalCount > 12)
@@ -513,12 +535,28 @@ namespace Aoqi.Runtime.UI
                 if (i >= layout.Count) continue;
                 slot.Rect.anchorMin = slot.Rect.anchorMax = new Vector2(0.5f, 1f);
                 slot.Rect.anchoredPosition = new Vector2(layout.SlotX(i), -layout.SlotTop(i) - PageLayout.FrameSize / 2);
-                BindSlot(slot, currentResult.Granted[layout.Start + i]);
+                if (cosmetics != null) BindCosmetic(slot, cosmetics[layout.Start + i]);
+                else BindSlot(slot, currentResult.Granted[layout.Start + i]);
             }
+        }
+
+        void BindCosmetic(SlotView slot, BlindBoxPoolEntry entry)
+        {
+            slot.FrameBg.sprite = entry.Rarity >= BlindBoxRarity.Epic ? slotGoldSprite :
+                entry.Rarity == BlindBoxRarity.Rare ? slotPurpleSprite : slotBlueSprite;
+            slot.IconImg.enabled = false;
+            slot.Cosmetic ??= new BlindBoxPreview(cosmeticStore, slot.IconImg.transform,
+                new Rect(0, 0, PageLayout.IconSize, PageLayout.IconSize));
+            slot.Cosmetic.Show(entry);
+            slot.AmountLbl.text = "";
+            slot.TooltipName = slot.NameLbl.text = BlindBoxPreview.NameOf(cosmeticStore.Catalog, entry);
+            slot.TooltipOwned = "已永久解锁";
+            slot.TooltipDesc = entry.Subtitle;
         }
 
         void BindSlot(SlotView slot, GrantedRewardRecord rec)
         {
+            slot.Cosmetic?.Show(null);
             var src = rec.Source;
             var save = GameFlowManager.Instance?.ActiveSave;
             string name = !string.IsNullOrWhiteSpace(src.DisplayName) ? src.DisplayName : DefaultName(src);
@@ -653,6 +691,7 @@ namespace Aoqi.Runtime.UI
         {
             HideTooltip();
             currentResult = null;
+            cosmetics = null;
             celebrationFx?.StopFx();
             if (modalRoot != null) modalRoot.SetActive(false);
             OnClosed?.Invoke();

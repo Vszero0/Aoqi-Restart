@@ -7,6 +7,46 @@ using static Aoqi.Runtime.Collection.CollectionAssetStore;
 
 namespace Aoqi.Runtime.UI
 {
+    // Pointer ownership survives a drag, but a cancelled press cannot be revived by re-entry.
+    internal sealed class BlindBoxHold
+    {
+        readonly Action start, release, cancel;
+        int? pointer;
+
+        public BlindBoxHold(Action start, Action release, Action cancel)
+        {
+            this.start = start;
+            this.release = release;
+            this.cancel = cancel;
+        }
+
+        public bool Begin(int id)
+        {
+            if (pointer.HasValue) return false;
+            pointer = id;
+            start();
+            return true;
+        }
+
+        public void Move(int id, bool inside)
+        {
+            if (pointer == id && !inside) Cancel();
+        }
+
+        public void End(int id, bool inside)
+        {
+            if (pointer != id) return;
+            pointer = null;
+            if (inside) release();
+            else cancel();
+        }
+
+        public void Cancel()
+        {
+            if (pointer.HasValue) End(pointer.Value, false);
+        }
+    }
+
     // All positions use the 1920 x 1120 Flash stage. The lid and base share a 512px registration.
     internal sealed class BlindBoxStage
     {
@@ -17,24 +57,55 @@ namespace Aoqi.Runtime.UI
         static readonly Vector2 Center = new(960, -524);
         static readonly Color Gold = new(1f, .86f, .52f);
 
-        // Both sprites use the same 512px canvas. Only their visible pixels can confirm.
-        sealed class GiftTap : MonoBehaviour, IPointerClickHandler, IBeginDragHandler, IDragHandler
+        readonly GiftPress press;
+
+        // Freeze the visible silhouette at pointer down. The lid rises and the box contracts
+        // during charging, so testing against the animated sprites would cancel a steady hand.
+        sealed class GiftPress : MonoBehaviour, IPointerDownHandler, IPointerUpHandler,
+            IInitializePotentialDragHandler, IDragHandler
         {
-            public Action Confirm;
-            public void OnBeginDrag(PointerEventData data) => data.eligibleForClick = false;
-            public void OnDrag(PointerEventData data) { }
-            public void OnPointerClick(PointerEventData data)
+            public BlindBoxHold Hold;
+            public Image Box, Lid;
+            Matrix4x4 boxSpace, lidSpace;
+
+            public void OnInitializePotentialDrag(PointerEventData data) => data.useDragThreshold = false;
+
+            public void OnPointerDown(PointerEventData data)
             {
-                int slop = EventSystem.current.pixelDragThreshold;
-                if (data.button == PointerEventData.InputButton.Left && !data.dragging
-                    && (data.position - data.pressPosition).sqrMagnitude <= slop * slop)
-                    Confirm();
+                if (data.button != PointerEventData.InputButton.Left || !Hold.Begin(data.pointerId)) return;
+                boxSpace = Box.rectTransform.worldToLocalMatrix;
+                lidSpace = Lid.rectTransform.worldToLocalMatrix;
             }
+
+            static bool Hits(Image image, Matrix4x4 space, Vector3 world)
+            {
+                var uv = Rect.PointToNormalized(image.rectTransform.rect, space.MultiplyPoint3x4(world));
+                return uv.x > 0 && uv.x < 1 && uv.y > 0 && uv.y < 1
+                    && image.sprite.texture.GetPixelBilinear(uv.x, uv.y).a >= image.alphaHitTestMinimumThreshold;
+            }
+
+            bool Inside(PointerEventData data) =>
+                RectTransformUtility.ScreenPointToWorldPointInRectangle((RectTransform)transform,
+                    data.position, data.pressEventCamera, out var world)
+                && (Hits(Box, boxSpace, world) || Hits(Lid, lidSpace, world));
+
+            public void OnDrag(PointerEventData data) => Hold.Move(data.pointerId, Inside(data));
+
+            public void OnPointerUp(PointerEventData data) =>
+                Hold.End(data.pointerId, Application.isFocused && data.pointerCurrentRaycast.isValid && Inside(data));
+
+            void OnDisable() => Hold.Cancel();
+            void OnApplicationFocus(bool focused) { if (!focused) Hold?.Cancel(); }
+            void OnApplicationPause(bool paused) { if (paused) Hold?.Cancel(); }
         }
 
-        public void SetTappable(bool enabled) => box.raycastTarget = lid.raycastTarget = enabled;
+        public void SetTappable(bool enabled)
+        {
+            if (!enabled) press.Hold.Cancel();
+            box.raycastTarget = lid.raycastTarget = enabled;
+        }
 
-        public BlindBoxStage(RectTransform parent, Func<string, Sprite> load, Action confirm)
+        public BlindBoxStage(RectTransform parent, Func<string, Sprite> load, Action startHold, Action release, Action cancel)
         {
             this.load = load;
             dial = Layer(parent, "dial", 900, 900);
@@ -48,7 +119,10 @@ namespace Aoqi.Runtime.UI
             glow = Layer(gift, "glow", 464, 258);
             lid = Layer(gift, "lid", 512, 512);
             box.alphaHitTestMinimumThreshold = lid.alphaHitTestMinimumThreshold = .2f;
-            gift.gameObject.AddComponent<GiftTap>().Confirm = confirm;
+            press = gift.gameObject.AddComponent<GiftPress>();
+            press.Box = box;
+            press.Lid = lid;
+            press.Hold = new BlindBoxHold(startHold, release, cancel);
             seam = Layer(gift, "shine", 820, 151);
             wave = Layer(parent, "orbit", 970, 970);
             star = Layer(parent, "star", 284, 270);
@@ -110,19 +184,21 @@ namespace Aoqi.Runtime.UI
             left.enabled = right.enabled = false;
             gift.gameObject.SetActive(true);
             float bob = Mathf.Sin(time * 3) * 10 * arrive * (1 - charge);
-            float tremble = Mathf.Sin(86 * time) * 6 * pull;
+            float depress = Mathf.SmoothStep(0, 1, pull * 6);
+            float tremble = Mathf.Sin(86 * time) * 6 * Mathf.Clamp01((pull - .16f) * 1.2f);
+            float pulse = Mathf.Sin(8 * time) * pull * pull;
             gift.anchoredPosition = Vector2.Lerp(origin, Center, arrive)
-                + new Vector2(tremble, bob + 126 * Mathf.Sin(fly * Mathf.PI));
-            float scale = .29f + .69f * arrive - .16f * pull + .24f * lift;
+                + new Vector2(tremble, bob - 15 * depress + 126 * Mathf.Sin(fly * Mathf.PI));
+            float scale = .29f + .69f * arrive - .07f * depress - .08f * pull + .012f * pulse + .24f * lift;
             gift.localScale = new Vector3(scale, scale, 1);
             gift.localEulerAngles = Vector3.forward * (Mathf.Sin(fly * Mathf.PI) * -13 + .18f * bob);
             float fade = 1 - Mathf.SmoothStep(0, 1, burst * 1.8f);
             Pose(box, Vector2.down * (360 * burst * burst), 1, 0, fade, Color.white);
-            Pose(lid, new Vector2(182 * lift, 27 * pull + 440 * lift), 1, -38 * lift + 1.8f * pull, fade, Color.white);
+            Pose(lid, new Vector2(182 * lift, (38 + 4 * pulse) * Mathf.SmoothStep(0, 1, (pull - .55f) / .45f) + 440 * lift), 1, -38 * lift + 1.8f * pull, fade, Color.white);
             float emerge = Ease((burst - .23f) * 1.55f);
             Pose(star, Center + Vector2.up * (92 * emerge - 40), .25f + .75f * emerge,
                 144 * (emerge - 1), emerge, Color.white);
-            float light = Mathf.Clamp01(charge * charge * .45f + lift * 1.6f) * (1 - Mathf.SmoothStep(0, 1, burst));
+            float light = Mathf.Clamp01(charge * charge * (.66f + .12f * pulse) + lift * 1.6f) * (1 - Mathf.SmoothStep(0, 1, burst));
             Pose(glow, Vector2.up * 27, .92f + lift, 0, light, Gold);
             Pose(rays, Vector2.up * (266 + lift * 74), .8f + .3f * lift, 0, light, tint);
             Pose(seam, Vector2.up * (16 + 12 * pull), .46f + pull * .7f + lift * 1.82f, 0,

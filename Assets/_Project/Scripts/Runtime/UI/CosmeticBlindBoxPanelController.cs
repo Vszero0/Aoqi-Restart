@@ -30,13 +30,18 @@ namespace Aoqi.Runtime.UI
         readonly Cell[] boxes = new Cell[CosmeticBlindBoxService.PoolCapacity];
         readonly Cell[] prizes = new Cell[CosmeticBlindBoxService.PoolCapacity];
         RectTransform root, coreLayer, confirmation, drawControls, restoreRoot;
-        Image singleDiamond, freeBadge, lockButton;
+        Image freeBadge, lockButton;
+        DiamondUi diamonds;
+        DiamondUi.Wallet wallet;
+        DiamondUi.Price singleCost, allCost, spend, owned, after;
+        RectTransform category, acquired;
+        long quotedBalance;
         Button singleButton;
         Sprite disabledSingle;
         readonly Dictionary<string, Sprite> artwork = new();
-        Sprite sealedBox, chosen, opened, slot, highlight, diamond;
-        TMP_Text balance, countdown, remaining, hint, caption, subtitle, singleCost, allCost;
-        TMP_Text question, funds, emptyText, toast;
+        Sprite sealedBox, chosen, opened, slot, highlight;
+        TMP_Text countdown, remaining, hint, caption, subtitle;
+        TMP_Text question, emptyText, toast;
         BlindBoxPreview preview;
         CosmeticBlindBoxRevealOverlay reveal;
         PetAssetCache cache;
@@ -58,8 +63,10 @@ namespace Aoqi.Runtime.UI
 
         internal void Bind(RectTransform stageRoot, PetAssetCache assets, PaperdollAssetStore paperdollStore,
             WorldPlayerController playerCtrl, TMP_FontAsset font, GameFlowManager gameFlow,
-            Action openDiamondTaskCallback, Action changedCallback)
+            Action openDiamondTaskCallback, Action changedCallback, DiamondUi currencyUi,
+            Action<IReadOnlyList<BlindBoxDrawOutcome>> showReceipt)
         {
+            diamonds = currencyUi;
             cache = assets;
             store = paperdollStore;
             player = playerCtrl;
@@ -67,10 +74,10 @@ namespace Aoqi.Runtime.UI
             flow = gameFlow;
             onOpenDiamondTask = openDiamondTaskCallback;
             onChanged = changedCallback;
-            EnsureBound(stageRoot);
+            EnsureBound(stageRoot, showReceipt);
         }
 
-        void EnsureBound(RectTransform stageRoot)
+        void EnsureBound(RectTransform stageRoot, Action<IReadOnlyList<BlindBoxDrawOutcome>> showReceipt)
         {
             if (root || !stageRoot || cache == null) return;
             root = Node(stageRoot, "CosmeticBlindBoxPanel", 0, 0, 1920, 1120);
@@ -84,29 +91,32 @@ namespace Aoqi.Runtime.UI
             opened = Load("opened");
             slot = Load("slot");
             highlight = Load("highlight");
-            diamond = cache.LoadExternalSprite("ui/diamond_task/diamond_icon.png");
 
             Click(Art(coreLayer, "Close", Load("close"), 1791, 44, 96, 96), Close);
-            Label(coreLayer, "距离刷新", 767, 57, 167, 68, 34, Ink);
-            countdown = Label(coreLayer, "", 944, 57, 202, 68, 42, Ink);
-            Art(coreLayer, "BalanceDiamond", diamond, 1215, 45, 80, 79, true);
-            balance = Label(coreLayer, "", 1291, 57, 195, 68, 40, Ink);
+            var muted = new Color32(105, 83, 138, 255);
+            Label(coreLayer, "距离刷新", 774, 57, 148, 68, 31, muted, bold: false);
+            countdown = Label(coreLayer, "", 924, 57, 239, 68, 43, Ink);
             ActionButton(coreLayer, "tasks", 1495, 41, 274, () => { Close(); onOpenDiamondTask?.Invoke(); });
 
             preview = new BlindBoxPreview(store, coreLayer, new Rect(48, 214, 620, 563));
-            caption = Label(coreLayer, "", 78, 800, 560, 64, 46, Ink);
-            subtitle = Label(coreLayer, "", 96, 865, 528, 43, 28, new Color32(101, 83, 139, 255));
+            caption = Label(coreLayer, "", 65, 794, 586, 69, 50, Ink);
+            category = diamonds.Plate(coreLayer, 0, 867, 184, 46, new Color32(236, 226, 255, 255));
+            subtitle = Label(category, "", 10, 0, 164, 46, 27, muted);
+            acquired = diamonds.Plate(coreLayer, 0, 867, 143, 46, new Color32(207, 249, 245, 255));
+            Label(acquired, "已获得", 6, 0, 131, 46, 26, new Color32(21, 102, 112, 255));
             lockButton = ActionButton(coreLayer, "keep", 69, 930, 284, ToggleLock);
             restoreRoot = ActionButton(coreLayer, "restore", 363, 930, 284, () => ShowPreview(null)).rectTransform;
             BuildAlbum();
             BuildDrawControls();
             BuildConfirmation();
             reveal = gameObject.AddComponent<CosmeticBlindBoxRevealOverlay>();
-            reveal.Bind(root, store, cnFont, Load, HandleEquipFromReveal, () =>
+            reveal.Bind(root, store, cnFont, Load, diamonds, HandleEquipFromReveal, showReceipt, () =>
             {
                 Refresh();
                 onChanged?.Invoke();
             });
+            // Keep the balance visible while the reveal settles the purchase.
+            wallet = diamonds.CreateWallet(root, 1204, 57);
         }
 
         void BuildAlbum()
@@ -145,12 +155,10 @@ namespace Aoqi.Runtime.UI
             ActionButton(drawControls, "all", 1101, 851, width, AskOpenAll);
             freeBadge = Art(drawControls, "FirstFree", cache.LoadExternalSprite(AssetPrefix + "badge_free.png"),
                 1001, 807, 95, 90, true);
-            singleDiamond = Art(drawControls, "Cost", diamond, 880, 962, 48, 48);
-            singleCost = Label(drawControls, "", 793, 962, 282, 49, 31, Ink);
-            Art(drawControls, "Total", diamond, 1196, 962, 48, 48);
-            allCost = Label(drawControls, "", 1244, 962, 76, 49, 31, Ink);
+            singleCost = new DiamondUi.Price(diamonds, drawControls, 934, 961, 217, 52);
+            allCost = new DiamondUi.Price(diamonds, drawControls, 1258, 961, 217, 52);
             emptyText = Label(coreLayer, "", 818, 881, 572, 90, 32, Ink);
-            toast = Label(coreLayer, "", 763, 122, 1000, 48, 27, Ink);
+            toast = Label(coreLayer, "", 763, 133, 1000, 43, 27, Ink);
         }
 
         void BuildConfirmation()
@@ -158,11 +166,16 @@ namespace Aoqi.Runtime.UI
             confirmation = Node(coreLayer, "ConfirmAll", 0, 0, 1920, 1120);
             confirmation.gameObject.AddComponent<Image>().color = new Color32(12, 14, 52, 135);
             Art(confirmation, "Frame", Load("confirm"), 491, 226, 938, 673);
-            Label(confirmation, "全部拆开", 742, 343, 436, 80, 45, new Color32(255, 240, 131, 255), Blue);
-            question = Label(confirmation, "", 629, 473, 662, 75, 34, Color.white, Blue);
-            funds = Label(confirmation, "", 684, 562, 552, 60, 32, Color.white, Blue);
-            ActionButton(confirmation, "ok", 669, 665, 282, ConfirmAll);
-            ActionButton(confirmation, "back", 969, 665, 282, Cancel);
+            Label(confirmation, "全部拆开", 742, 318, 436, 72, 46, new Color32(255, 240, 131, 255), Blue);
+            question = Label(confirmation, "", 648, 388, 624, 55, 32, Color.white, Blue, bold: false);
+            Label(confirmation, "本次消耗", 687, 456, 232, 72, 37, Color.white, Blue);
+            spend = new DiamondUi.Price(diamonds, confirmation, 1079, 456, 296, 72);
+            Label(confirmation, "当前拥有", 687, 545, 232, 55, 30, Color.white, Blue, bold: false);
+            owned = new DiamondUi.Price(diamonds, confirmation, 1079, 545, 296, 55);
+            Label(confirmation, "消耗后剩余", 687, 611, 232, 55, 30, Color.white, Blue, bold: false);
+            after = new DiamondUi.Price(diamonds, confirmation, 1079, 611, 296, 55);
+            ActionButton(confirmation, "ok", 669, 687, 282, ConfirmAll);
+            ActionButton(confirmation, "back", 969, 687, 282, Cancel);
             Cancel();
         }
 
@@ -172,6 +185,7 @@ namespace Aoqi.Runtime.UI
             displayedDate = null;
             root.SetAsLastSibling();
             root.gameObject.SetActive(true);
+            wallet.Set(Save.GetCurrency(CurrencyIds.Diamond), true);
             Refresh();
         }
 
@@ -205,7 +219,7 @@ namespace Aoqi.Runtime.UI
         void UpdateClock()
         {
             var left = CosmeticBlindBoxService.TimeUntilMidnight();
-            countdown.text = $"{left.Hours:D2}:{left.Minutes:D2}:{left.Seconds:D2}";
+            countdown.text = $"<mspace=0.6em>{left.Hours:D2}:{left.Minutes:D2}:{left.Seconds:D2}</mspace>";
         }
 
         // Reject stale input, including a purchase quoted for yesterday's pool.
@@ -240,7 +254,7 @@ namespace Aoqi.Runtime.UI
             }
 
             int left = CosmeticBlindBoxService.RemainingUnopenedCount(data);
-            balance.text = $"{Save.GetCurrency(CurrencyIds.Diamond):N0}";
+            wallet.Set(Save.GetCurrency(CurrencyIds.Diamond));
             remaining.text = $"{left} / {entries.Count}";
             UpdateClock();
             if (!entries.Exists(e => !e.Opened && e.BoxIndex == selected)) selected = -1;
@@ -270,10 +284,8 @@ namespace Aoqi.Runtime.UI
             emptyText.text = entries.Count == 0 ? "本版本外观已全部收集" : "今日盲盒已全部拆开，明天再来吧！";
             RefreshSelection();
             freeBadge.enabled = !data.FreeDrawUsed;
-            singleDiamond.enabled = data.FreeDrawUsed;
-            singleCost.rectTransform.anchoredPosition = new Vector2(data.FreeDrawUsed ? 816 : 793, -962);
-            singleCost.text = data.FreeDrawUsed ? CosmeticBlindBoxService.NextSingleDrawCost(data).ToString() : "今日首次免费";
-            allCost.text = CosmeticBlindBoxService.DrawAllCost(data).ToString();
+            singleCost.Set(CosmeticBlindBoxService.NextSingleDrawCost(data), "今日首次免费");
+            allCost.Set(CosmeticBlindBoxService.DrawAllCost(data), "免费");
         }
 
         void ShowPreview(BlindBoxPoolEntry entry)
@@ -282,7 +294,26 @@ namespace Aoqi.Runtime.UI
             preview.Show(entry, Save);
             bool canKeep = entry != null && !entry.Opened;
             caption.text = entry != null ? BlindBoxPreview.NameOf(Catalog, entry) : Save.PlayerName;
-            subtitle.text = entry == null ? "当前穿搭" : entry.Subtitle + (entry.Opened ? "  已获得" : "");
+            caption.color = entry?.Rarity switch
+            {
+                BlindBoxRarity.Legendary => Color.white,
+                BlindBoxRarity.Epic => new Color32(24, 89, 179, 255),
+                BlindBoxRarity.Rare => new Color32(122, 43, 180, 255),
+                _ => Ink
+            };
+            caption.enableVertexGradient = entry?.Rarity == BlindBoxRarity.Legendary;
+            var gold = new Color32(215, 124, 12, 255);
+            var amber = new Color32(123, 51, 7, 255);
+            caption.colorGradient = new VertexGradient(gold, gold, amber, amber);
+            subtitle.text = entry == null ? "当前穿搭" : entry.Subtitle;
+            bool won = entry?.Opened == true;
+            float width = entry?.Kind == BlindBoxRewardKind.Suit ? 318 : 184;
+            float x = 358 - (width + (won ? 157 : 0)) / 2;
+            category.sizeDelta = new Vector2(width, 46);
+            subtitle.rectTransform.sizeDelta = new Vector2(width - 20, 46);
+            category.anchoredPosition = new Vector2(x, -867);
+            acquired.anchoredPosition = new Vector2(x + width + 14, -867);
+            acquired.gameObject.SetActive(won);
             lockButton.gameObject.SetActive(canKeep);
             lockButton.sprite = Load(canKeep && Save.CosmeticBlindBox.LockedEntryKey == previewEntryKey ? "btn_release" : "btn_keep");
             restoreRoot.gameObject.SetActive(entry != null);
@@ -332,6 +363,7 @@ namespace Aoqi.Runtime.UI
             if (quote == null) { Refresh(); return; }
             if (quote.DiamondCost > Save.GetCurrency(CurrencyIds.Diamond))
             {
+                wallet.Insufficient();
                 Notify($"拆开需要 {quote.DiamondCost} 钻石，点击「钻石任务」可赚取钻石");
                 return;
             }
@@ -345,6 +377,7 @@ namespace Aoqi.Runtime.UI
             if (!CosmeticBlindBoxService.TryOpenBox(Save, Catalog, quote, out var outcome, out string error))
             {
                 reveal.Close();
+                if (Save != null && quote.DiamondCost > Save.GetCurrency(CurrencyIds.Diamond)) wallet.Insufficient();
                 Notify(error);
                 return null;
             }
@@ -360,13 +393,17 @@ namespace Aoqi.Runtime.UI
             quotedCount = CosmeticBlindBoxService.RemainingUnopenedCount(data);
             quotedCost = CosmeticBlindBoxService.DrawAllCost(data);
             if (quotedCount == 0) { Refresh(); return; }
-            if (quotedCost > Save.GetCurrency(CurrencyIds.Diamond))
+            quotedBalance = Save.GetCurrency(CurrencyIds.Diamond);
+            if (quotedCost > quotedBalance)
             {
+                wallet.Insufficient();
                 Notify($"全部拆开需要 {quotedCost} 钻石，点击「钻石任务」可赚取钻石");
                 return;
             }
-            question.text = quotedCost == 0 ? "免费拆开最后一个盲盒？" : $"花费 {quotedCost} 钻石，拆开剩余 {quotedCount} 个盲盒？";
-            funds.text = $"现有钻石  {Save.GetCurrency(CurrencyIds.Diamond):N0}";
+            question.text = $"将拆开剩余 <b><color=#FFF086>{quotedCount}</color></b> 个盲盒";
+            spend.Set(quotedCost, "免费");
+            owned.Set(quotedBalance);
+            after.Set(quotedBalance - quotedCost);
             confirmation.gameObject.SetActive(true);
         }
 
@@ -379,10 +416,10 @@ namespace Aoqi.Runtime.UI
             var now = DateTime.Now;
             var data = CosmeticBlindBoxService.EnsureDailyPool(Save, Catalog, now);
             if (displayedDate != data.PoolDate || quotedCount != CosmeticBlindBoxService.RemainingUnopenedCount(data)
-                || quotedCost != CosmeticBlindBoxService.DrawAllCost(data))
+                || quotedCost != CosmeticBlindBoxService.DrawAllCost(data) || quotedBalance != Save.GetCurrency(CurrencyIds.Diamond))
             {
                 Refresh();
-                Notify("奖池已更新，请重新确认");
+                Notify("奖池或钻石余额已变动，请重新确认");
                 return;
             }
             if (!CosmeticBlindBoxService.TryOpenAllRemaining(Save, Catalog, out var outcomes, out _, out string error, now))
@@ -442,12 +479,12 @@ namespace Aoqi.Runtime.UI
         }
 
         TMP_Text Label(Transform parent, string text, float x, float y, float w, float h,
-            float size, Color color, Color? outline = null)
+            float size, Color color, Color? outline = null, bool bold = true)
         {
             var label = Node(parent, "Text", x, y, w, h).gameObject.AddComponent<TextMeshProUGUI>();
             label.font = cnFont;
-            RuntimeChineseFont.ApplyCrispStyle(label, withOutline: outline.HasValue,
-                outlineColor: outline, withShadow: outline.HasValue);
+            RuntimeChineseFont.ApplyCrispStyle(label, useBoldFace: bold, withOutline: outline.HasValue,
+                outlineColor: outline, outlineWidth: .08f, withShadow: false);
             label.text = text;
             label.color = color;
             label.alignment = TextAlignmentOptions.Center;

@@ -12,7 +12,7 @@ namespace Aoqi.Runtime.UI
     // === SECTION MAP: scene construction / timeline / prize browsing / lighting & particles ===
     public sealed class CosmeticBlindBoxRevealOverlay : MonoBehaviour
     {
-        enum Phase { Hidden, FlyIn, WaitBreak, Breaking, Blooming, Showcase }
+        enum Phase { Hidden, FlyIn, WaitBreak, Charging, Breaking, Blooming, Showcase }
 
         sealed class SparkParticle
         {
@@ -23,11 +23,15 @@ namespace Aoqi.Runtime.UI
             public bool Ambient;
         }
 
+        const float HoldDuration = 1.8f;
         const int AmbientStarCount = 34;
         const int BurstSparkCount = 44;
 
         RectTransform root, shakeRoot, ambientLayer, burstLayer, cardTiltRt, carouselRow;
-        RectTransform avatarStageRt;
+        RectTransform avatarStageRt, prompt;
+        DiamondUi.Price price;
+        TMP_Text cancelHint;
+        float charge;
         Image backdropImg, radiantBurstImg, whiteFlashImg, cardFoilImg;
         BlindBoxPreview cardPreview;
         BlindBoxStage stage;
@@ -45,6 +49,7 @@ namespace Aoqi.Runtime.UI
         Func<BlindBoxDrawOutcome> confirmOpen;
         Func<BlindBoxPoolEntry, bool> onEquipRequested;
         Action onFinished;
+        Action<IReadOnlyList<BlindBoxDrawOutcome>> onAccepted;
 
         Phase phase = Phase.Hidden;
         float phaseTime, totalTime;
@@ -70,15 +75,16 @@ namespace Aoqi.Runtime.UI
         public bool IsActive => phase != Phase.Hidden;
 
         internal void Bind(RectTransform parentStage, PaperdollAssetStore assetStore, TMP_FontAsset font,
-            Func<string, Sprite> loader, Func<BlindBoxPoolEntry, bool> equipHandler,
-            Action finishedCallback)
+            Func<string, Sprite> loader, DiamondUi diamonds, Func<BlindBoxPoolEntry, bool> equipHandler,
+            Action<IReadOnlyList<BlindBoxDrawOutcome>> accepted, Action finishedCallback)
         {
             store = assetStore;
             cnFont = font;
             load = loader;
             onEquipRequested = equipHandler;
             onFinished = finishedCallback;
-            BuildIfNeeded(parentStage);
+            onAccepted = accepted;
+            BuildIfNeeded(parentStage, diamonds);
         }
 
         void OnDestroy()
@@ -87,7 +93,7 @@ namespace Aoqi.Runtime.UI
             if (holoMat != null) Destroy(holoMat);
         }
 
-        void BuildIfNeeded(RectTransform parentStage)
+        void BuildIfNeeded(RectTransform parentStage, DiamondUi diamonds)
         {
             if (root != null || parentStage == null) return;
             softCircleSprite = load("glow");
@@ -116,16 +122,27 @@ namespace Aoqi.Runtime.UI
             radiantBurstImg.raycastTarget = false;
             if (radiantMat != null) radiantBurstImg.material = radiantMat;
 
-            stage = new BlindBoxStage(shakeRoot, load, OnGiftClicked);
+            stage = new BlindBoxStage(shakeRoot, load, StartHold, ReleaseHold, CancelHold);
 
             // Radial burst sparks layer
             burstLayer = Node(shakeRoot, "BurstSparks", 0, 0, 1920, 1120);
             SpawnParticlePool();
 
-            promptText = MakeLabel(shakeRoot, "", 460, 939, 1000, 72, 36,
-                new Color(1f, 0.95f, 0.72f), TextAlignmentOptions.Center, true);
-            promptText.outlineColor = new Color32(18, 28, 56, 255);
-            promptText.outlineWidth = 0.22f;
+            prompt = Node(shakeRoot, "HoldPrompt", 560, 840, 800, 240);
+            diamonds.Plate(prompt, 142, -2, 516, 90);
+            promptText = MakeLabel(prompt, "", 146, 0, 508, 86, 55, Color.white, TextAlignmentOptions.Center, true);
+            promptText.enableVertexGradient = true;
+            var gold = new Color32(255, 211, 104, 255);
+            promptText.colorGradient = new VertexGradient(Color.white, Color.white, gold, gold);
+            foreach (int x in new[] { 116, 608 })
+            {
+                var star = Node(prompt, "Glint", x, 5, 76, 76).gameObject.AddComponent<Image>();
+                star.sprite = diamondStarSprite;
+                star.raycastTarget = false;
+            }
+            price = new DiamondUi.Price(diamonds, prompt, 400, 93, 223, 61);
+            cancelHint = MakeLabel(prompt, "移出盲盒取消", 180, 165, 440, 52, 29,
+                new Color32(220, 237, 255, 255), TextAlignmentOptions.Center, false);
 
             // Act 4: 3D Mouse-Tilting Holographic Foil Showcase Card
             BuildHolographicCard();
@@ -227,7 +244,7 @@ namespace Aoqi.Runtime.UI
             pageCounterText = MakeLabel(shakeRoot, "", 760, 830, 400, 38, 24, new Color(1f, .94f, .65f), TextAlignmentOptions.Center, true);
             carouselRow = Node(shakeRoot, "CarouselRow", 360, 870, 1200, 92);
             equipBtn = ActionButton(shakeRoot, "equip", 634, 974, 314, OnEquipClicked);
-            closeBtn = ActionButton(shakeRoot, "accept", 972, 974, 314, Close);
+            closeBtn = ActionButton(shakeRoot, "accept", 972, 974, 314, Accept);
 
             SetShowcaseControlsActive(false);
         }
@@ -249,7 +266,9 @@ namespace Aoqi.Runtime.UI
             if (IsActive || confirm == null) return;
             confirmOpen = confirm;
             outcomes = new List<BlindBoxDrawOutcome>(1);
-            promptText.text = cost == 0 ? "点击盲盒开启  ·  本次免费" : $"点击盲盒开启  ·  消耗 {cost} 钻石";
+            price.Set(cost, "本次免费");
+            promptText.text = "按住盲盒蓄力";
+            cancelHint.gameObject.SetActive(false);
             BeginFlyIn(origin);
         }
 
@@ -271,10 +290,10 @@ namespace Aoqi.Runtime.UI
             critTriggered = false;
             currentTilt = Vector2.zero;
 
-            root.SetAsLastSibling();
+            charge = 0;
             root.gameObject.SetActive(true);
             SetShowcaseControlsActive(false);
-            promptText.gameObject.SetActive(false);
+            prompt.gameObject.SetActive(false);
             backBtn.gameObject.SetActive(confirmOpen != null);
             skipBtn.gameObject.SetActive(confirmOpen == null);
             stage.SetTappable(false);
@@ -296,10 +315,18 @@ namespace Aoqi.Runtime.UI
             onFinished?.Invoke();
         }
 
+        void Accept()
+        {
+            if (phase != Phase.Showcase) return;
+            Close();
+            onAccepted?.Invoke(outcomes);
+        }
+
         public bool TryHandleEscape()
         {
             if (!IsActive) return false;
-            if (confirmOpen != null || phase == Phase.Showcase) Close();
+            if (phase == Phase.Showcase) Accept();
+            else if (confirmOpen != null) Close();
             else SkipToShowcase();
             return true;
         }
@@ -333,20 +360,29 @@ namespace Aoqi.Runtime.UI
                             phase = Phase.WaitBreak;
                             phaseTime = 0;
                             stage.SetTappable(true);
-                            promptText.gameObject.SetActive(true);
+                            prompt.gameObject.SetActive(true);
                         }
                     }
                     break;
                 }
                 case Phase.WaitBreak:
-                    promptText.alpha = .84f + .16f * Mathf.Sin(totalTime * 4);
-                    stage.Present(totalTime, startStagePos, 1, 0, 0, Color.white);
-                    SetRadiantState(.70f + .1f * Mathf.Sin(totalTime * 3), 0, .88f);
+                case Phase.Charging:
+                {
+                    if (phase == Phase.Charging)
+                    {
+                        charge = Mathf.Clamp01(charge + Time.unscaledDeltaTime / HoldDuration);
+                        if (charge >= 1) promptText.text = "松开开启";
+                    }
+                    else charge = Mathf.MoveTowards(charge, 0, 5 * dt);
+                    stage.Present(totalTime, startStagePos, 1, charge, 0, Color.white);
+                    SetRadiantState(.70f + .9f * charge + .1f * Mathf.Sin(totalTime * 5), 0, .88f - .32f * charge);
                     break;
+                }
                 case Phase.Breaking:
                 {
-                    float duration = rarity == BlindBoxRarity.Legendary ? 1.12f : premium ? .86f : .48f;
-                    float u = Mathf.Clamp01(phaseTime / duration);
+                    // A full hold goes straight to the impact beat. Short taps finish the wind-up.
+                    float duration = (1 - charge) * (rarity == BlindBoxRarity.Legendary ? 1.12f : premium ? .86f : .48f);
+                    float u = duration > 0 ? Mathf.Lerp(charge, 1, phaseTime / duration) : 1;
                     if (!critTriggered && u >= .46f)
                     {
                         critTriggered = true;
@@ -356,7 +392,7 @@ namespace Aoqi.Runtime.UI
                     stage.Present(totalTime, startStagePos, 1, u, 0, critTriggered ? tint : Color.white);
                     // Brief dim before the lid releases.
                     SetRadiantState(.72f + .93f * Mathf.Sin(u * Mathf.PI) - .35f * u, 0, .88f - u * .31f);
-                    if (u >= 1)
+                    if (phaseTime >= duration + .08f)
                     {
                         phase = Phase.Blooming;
                         phaseTime = 0;
@@ -402,9 +438,27 @@ namespace Aoqi.Runtime.UI
             }
         }
 
-        void OnGiftClicked()
+        void StartHold()
         {
             if (phase != Phase.WaitBreak || confirmOpen == null) return;
+            phase = Phase.Charging;
+            phaseTime = charge = 0;
+            promptText.text = "松开揭晓惊喜";
+            cancelHint.gameObject.SetActive(true);
+        }
+
+        void CancelHold()
+        {
+            if (phase != Phase.Charging) return;
+            phase = Phase.WaitBreak;
+            phaseTime = 0;
+            promptText.text = "按住盲盒蓄力";
+            cancelHint.gameObject.SetActive(false);
+        }
+
+        void ReleaseHold()
+        {
+            if (phase != Phase.Charging || confirmOpen == null) return;
             stage.SetTappable(false);
             var confirm = confirmOpen;
             confirmOpen = null;
@@ -420,7 +474,7 @@ namespace Aoqi.Runtime.UI
         {
             phase = Phase.Breaking;
             phaseTime = 0f;
-            promptText.gameObject.SetActive(false);
+            prompt.gameObject.SetActive(false);
         }
 
         void EnterShowcase(bool skip)
@@ -428,7 +482,7 @@ namespace Aoqi.Runtime.UI
             phase = Phase.Showcase;
             phaseTime = skip ? 1 : 0;
             shakeRoot.anchoredPosition = Vector2.zero;
-            promptText.gameObject.SetActive(false);
+            prompt.gameObject.SetActive(false);
             skipBtn.gameObject.SetActive(false);
             backdropImg.color = Color.white;
             whiteFlashImg.color = Color.clear;
@@ -688,11 +742,11 @@ namespace Aoqi.Runtime.UI
             t.enableAutoSizing = true;
             t.fontSizeMin = size * .65f;
             t.fontSizeMax = size;
-            RuntimeChineseFont.ApplyCrispStyle(t, withOutline: true, outlineColor: new Color32(42, 21, 75, 255));
+            RuntimeChineseFont.ApplyCrispStyle(t, useBoldFace: bold, withOutline: true,
+                outlineColor: new Color32(42, 21, 75, 255), outlineWidth: .065f, withShadow: false);
             t.fontSize = size;
             t.color = color;
             t.alignment = align;
-            t.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
             t.raycastTarget = false;
             return t;
         }

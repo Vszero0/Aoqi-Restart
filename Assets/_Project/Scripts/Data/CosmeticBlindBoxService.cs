@@ -591,6 +591,32 @@ namespace Aoqi.Data
             };
         }
 
+        // The draw already granted these items. A suit occupies one reveal card, but its
+        // receipt lists each newly unlocked piece, even if the suit was partially owned.
+        public static List<BlindBoxPoolEntry> BuildReceipt(PaperdollCatalog catalog, IReadOnlyList<BlindBoxDrawOutcome> draws)
+        {
+            var items = new List<BlindBoxPoolEntry>();
+            foreach (var draw in draws)
+            {
+                if (draw.Entry.Kind != BlindBoxRewardKind.Suit)
+                {
+                    items.Add(draw.Entry);
+                    continue;
+                }
+                foreach (int id in draw.NewlyUnlockedClothIds)
+                {
+                    var def = catalog.Items.Find(item => item.Id == id);
+                    var piece = CreateSingleEntry(def ?? new PaperdollItemDef { Id = id });
+                    if (string.IsNullOrWhiteSpace(piece.DisplayName)) piece.DisplayName = $"装扮 {id}";
+                    piece.Rarity = draw.Entry.Rarity;
+                    if (!string.IsNullOrWhiteSpace(draw.Entry.DisplayName))
+                        piece.Subtitle = draw.Entry.DisplayName + " · " + piece.Subtitle;
+                    items.Add(piece);
+                }
+            }
+            return items;
+        }
+
         public static bool TryEquipOutcome(PlayerSaveProfile save, PaperdollCatalog catalog,
             BlindBoxPoolEntry entry, Func<int, PaperdollSkinMeta> skinResolver = null)
         {
