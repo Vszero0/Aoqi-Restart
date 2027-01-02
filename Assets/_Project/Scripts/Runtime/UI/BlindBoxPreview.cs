@@ -8,7 +8,7 @@ using static Aoqi.Runtime.Collection.CollectionAssetStore;
 
 namespace Aoqi.Runtime.UI
 {
-    // All three views use the same fitted pose. Reuse the layers as the player browses.
+    // Reuse the same fitted sprite layers for try-on, catalogue and reward views.
     internal sealed class BlindBoxPreview
     {
         readonly PaperdollAssetStore store;
@@ -49,8 +49,56 @@ namespace Aoqi.Runtime.UI
             else if (entry != null) AddOutfit(new[] { entry.TargetId });
 
             int index = 0;
+            DrawPose(area, ref index);
+            HideUnused(index);
+        }
+
+        public void ShowReward(BlindBoxDrawOutcome outcome)
+        {
+            if (outcome.Entry.Kind != BlindBoxRewardKind.Suit)
+            {
+                Show(outcome.Entry);
+                return;
+            }
+
+            // Keep the suit on one card, without a mannequin or previously owned pieces.
+            var ids = outcome.NewlyUnlockedClothIds;
+            int columns = Mathf.Max(1, Mathf.CeilToInt(Mathf.Sqrt(ids.Count)));
+            int rows = Mathf.CeilToInt((float)ids.Count / columns);
+            float cell = Mathf.Min(area.width / columns, area.height / Mathf.Max(rows, 1));
+            float size = cell * .9f;
+            int index = 0;
+            for (int i = 0; i < ids.Count; i++)
+            {
+                int row = i / columns;
+                int inRow = Mathf.Min(columns, ids.Count - row * columns);
+                float x = area.center.x + (i % columns - (inRow - 1) * .5f) * cell;
+                float y = area.center.y + (row - (rows - 1) * .5f) * cell;
+                pose.Clear();
+                AddOutfit(new[] { ids[i] });
+                DrawPose(new Rect(x - size * .5f, y - size * .5f, size, size), ref index);
+            }
+            HideUnused(index);
+        }
+
+        void HideUnused(int index)
+        {
+            for (; index < layers.Count; index++) layers[index].enabled = false;
+        }
+
+        void DrawPose(Rect bounds, ref int index)
+        {
+            if (pose.Count == 0) return;
             var min = Vector2.positiveInfinity;
             var max = Vector2.negativeInfinity;
+            foreach (var part in pose.Values)
+            {
+                min = Vector2.Min(min, part.position - Vector2.up * part.size.y);
+                max = Vector2.Max(max, part.position + Vector2.right * part.size.x);
+            }
+            var extent = max - min;
+            float scale = Mathf.Min(bounds.width / extent.x, bounds.height / extent.y);
+            var offset = new Vector2(bounds.center.x, -bounds.center.y) - (min + max) * (.5f * scale);
             foreach (var part in pose.Values.Reverse())
             {
                 if (index == layers.Count)
@@ -62,17 +110,9 @@ namespace Aoqi.Runtime.UI
                 var layer = layers[index++];
                 layer.enabled = true;
                 layer.sprite = part.sprite;
-                layer.rectTransform.sizeDelta = part.size;
-                layer.rectTransform.anchoredPosition = part.position;
-                min = Vector2.Min(min, part.position - Vector2.up * part.size.y);
-                max = Vector2.Max(max, part.position + Vector2.right * part.size.x);
+                layer.rectTransform.sizeDelta = part.size * scale;
+                layer.rectTransform.anchoredPosition = offset + part.position * scale;
             }
-            for (; index < layers.Count; index++) layers[index].enabled = false;
-            if (pose.Count == 0) return;
-            var extent = max - min;
-            float scale = Mathf.Min(area.width / extent.x, area.height / extent.y);
-            group.localScale = new Vector3(scale, scale, 1);
-            group.anchoredPosition = new Vector2(area.center.x, -area.center.y) - (min + max) * (.5f * scale);
         }
 
         void AddOutfit(IEnumerable<int> ids)

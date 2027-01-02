@@ -663,6 +663,60 @@ namespace Aoqi.Tests.EditMode
         }
 
         [Test]
+        public void BlindBoxQuoteIsReadOnlyAndBoundToSaveDaySlotAndPrice()
+        {
+            var now = new DateTime(2027, 1, 6, 23, 59, 59);
+            var save = PlayerSaveProfile.CreateNew(1, "选盒");
+            save.AddCurrency(CurrencyIds.Diamond, 80);
+            var data = CosmeticBlindBoxService.EnsureDailyPool(save, catalog, now);
+            var entry = data.PoolEntries.First();
+            Assert.IsTrue(CosmeticBlindBoxService.TryToggleLock(save, catalog, entry.EntryKey, out _, out _, now));
+            var before = save.ToJson();
+            Assert.IsNull(CosmeticBlindBoxService.QuoteBox(save, -1));
+            Assert.IsFalse(CosmeticBlindBoxService.TryOpenBox(save, catalog, null, out _, out _, now));
+            var quote = CosmeticBlindBoxService.QuoteBox(save, entry.BoxIndex);
+            Assert.AreEqual(0, quote.DiamondCost);
+            Assert.AreEqual(before, save.ToJson(), "Leaving without confirmation must not change any save data.");
+
+            var other = PlayerSaveProfile.FromJson(before);
+            Assert.IsFalse(CosmeticBlindBoxService.TryOpenBox(other, catalog, quote, out _, out _, now));
+            Assert.IsFalse(CosmeticBlindBoxService.TryOpenBox(save, catalog, quote, out _, out _, now.AddSeconds(1)));
+            Assert.AreEqual(before, save.ToJson());
+            string key = entry.EntryKey;
+            entry.EntryKey = "replacement";
+            Assert.IsFalse(CosmeticBlindBoxService.TryOpenBox(save, catalog, quote, out _, out _, now));
+            entry.EntryKey = key;
+            data.FreeDrawUsed = true;
+            Assert.IsFalse(CosmeticBlindBoxService.TryOpenBox(save, catalog, quote, out _, out _, now));
+            Assert.AreEqual(80, save.GetCurrency(CurrencyIds.Diamond));
+            Assert.AreEqual(key, data.LockedEntryKey);
+            Assert.IsFalse(entry.Opened);
+
+            var paid = CosmeticBlindBoxService.QuoteBox(save, entry.BoxIndex);
+            Assert.AreEqual(40, paid.DiamondCost);
+            Assert.IsTrue(CosmeticBlindBoxService.TryOpenBox(save, catalog, paid, out var reward, out _, now));
+            Assert.AreSame(entry, reward.Entry);
+            Assert.IsNull(CosmeticBlindBoxService.QuoteBox(save, entry.BoxIndex));
+            Assert.IsFalse(CosmeticBlindBoxService.TryOpenBox(save, catalog, paid, out _, out _, now));
+            Assert.AreEqual(40, save.GetCurrency(CurrencyIds.Diamond));
+        }
+
+        [Test]
+        public void BlindBoxSuitAwardsOnlyMissingPartsWithoutEquipping()
+        {
+            var now = new DateTime(2027, 1, 6);
+            var save = PlayerSaveProfile.CreateNew(1, "套装");
+            save.Paperdoll.UnlockedClothIds.Add(15);
+            var equipped = save.Paperdoll.EquippedClothIds.ToArray();
+            var pool = CosmeticBlindBoxService.EnsureDailyPool(save, catalog, now);
+            var suit = pool.PoolEntries.Single(e => e.Kind == BlindBoxRewardKind.Suit);
+            var quote = CosmeticBlindBoxService.QuoteBox(save, suit.BoxIndex);
+            Assert.IsTrue(CosmeticBlindBoxService.TryOpenBox(save, catalog, quote, out var reward, out _, now));
+            CollectionAssert.AreEqual(new[] { 16 }, reward.NewlyUnlockedClothIds);
+            CollectionAssert.AreEqual(equipped, save.Paperdoll.EquippedClothIds);
+        }
+
+        [Test]
         public void CosmeticBlindBoxGeneratesFiniteNoDuplicatePoolSupportsFreeDrawLockCarryAndDrawAll()
         {
             const string catFile = "ExternalData/packs/base/paperdoll/paperdoll_catalog.json";
@@ -698,14 +752,13 @@ namespace Aoqi.Tests.EditMode
             CollectionAssert.AreEqual(keysA1, keysA2);
             CollectionAssert.AreNotEqual(keysA1, poolB.PoolEntries.Select(e => e.EntryKey).ToList());
 
-            // Put the first physical box last in the gallery to catch rarity-biased default draws.
+            // The selected physical slot is independent of catalogue order.
             for (int i = 0; i < poolB.PoolEntries.Count; i++)
                 poolB.PoolEntries[i].BoxIndex = poolB.PoolEntries.Count - 1 - i;
-            Assert.IsTrue(CosmeticBlindBoxService.TryOpenBox(saveB, realCatalog, -1, out var autoDraw, out _, day1));
-            Assert.AreEqual(0, autoDraw.Entry.BoxIndex);
-            saveB.AddCurrency(CurrencyIds.Diamond, CosmeticBlindBoxService.DrawCostDiamonds);
-            Assert.IsTrue(CosmeticBlindBoxService.TryOpenBox(saveB, realCatalog, -1, out var secondDraw, out _, day1));
-            Assert.AreEqual(1, secondDraw.Entry.BoxIndex);
+            var chosen = CosmeticBlindBoxService.QuoteBox(saveB, 7);
+            Assert.IsTrue(CosmeticBlindBoxService.TryOpenBox(saveB, realCatalog, chosen, out var picked, out _, day1));
+            Assert.AreEqual(7, picked.Entry.BoxIndex);
+            Assert.IsFalse(poolB.PoolEntries.Last().Opened);
 
             // Lock the Legendary Suit to carry over to Day 2
             var suitEntry = poolA.PoolEntries.First(e => e.Kind == BlindBoxRewardKind.Suit);
@@ -714,7 +767,8 @@ namespace Aoqi.Tests.EditMode
 
             // First draw is FREE (0 diamonds), even with 0 diamonds in wallet!
             var nonSuit = poolA.PoolEntries.First(e => e.Kind == BlindBoxRewardKind.SingleItem);
-            Assert.IsTrue(CosmeticBlindBoxService.TryOpenBox(saveA, realCatalog, nonSuit.BoxIndex, out var freeOut, out _, day1));
+            var free = CosmeticBlindBoxService.QuoteBox(saveA, nonSuit.BoxIndex);
+            Assert.IsTrue(CosmeticBlindBoxService.TryOpenBox(saveA, realCatalog, free, out var freeOut, out _, day1));
             Assert.IsTrue(freeOut.WasFree);
             Assert.AreEqual(0, freeOut.DiamondCost);
             Assert.IsTrue(saveA.Paperdoll.UnlockedClothIds.Contains(nonSuit.TargetId));
@@ -722,10 +776,11 @@ namespace Aoqi.Tests.EditMode
 
             // Second draw fails when diamonds < 40, succeeds once funded
             var nextBox = poolA.PoolEntries.First(e => !e.Opened && e.EntryKey != suitEntry.EntryKey);
-            Assert.IsFalse(CosmeticBlindBoxService.TryOpenBox(saveA, realCatalog, nextBox.BoxIndex, out _, out string err, day1));
+            var paid = CosmeticBlindBoxService.QuoteBox(saveA, nextBox.BoxIndex);
+            Assert.IsFalse(CosmeticBlindBoxService.TryOpenBox(saveA, realCatalog, paid, out _, out string err, day1));
             Assert.IsTrue(err.Contains("钻石任务"));
             saveA.AddCurrency(CurrencyIds.Diamond, 40);
-            Assert.IsTrue(CosmeticBlindBoxService.TryOpenBox(saveA, realCatalog, nextBox.BoxIndex, out var paidOut, out _, day1));
+            Assert.IsTrue(CosmeticBlindBoxService.TryOpenBox(saveA, realCatalog, paid, out var paidOut, out _, day1));
             Assert.AreEqual(40, paidOut.DiamondCost);
 
             // Advance to Day 2 (00:02): locked suit MUST carry into Day 2 pool and lock resets!

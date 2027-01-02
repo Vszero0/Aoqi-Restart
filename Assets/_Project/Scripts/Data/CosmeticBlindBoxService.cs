@@ -55,6 +55,25 @@ namespace Aoqi.Data
         }
     }
 
+    // Transient snapshot of the box and price shown before the player confirms.
+    public sealed class BlindBoxDrawQuote
+    {
+        internal PlayerSaveProfile Owner { get; }
+        internal string PoolDate { get; }
+        internal string EntryKey { get; }
+        internal int BoxIndex { get; }
+        public int DiamondCost { get; }
+
+        internal BlindBoxDrawQuote(PlayerSaveProfile save, BlindBoxPoolEntry entry)
+        {
+            Owner = save;
+            PoolDate = save.CosmeticBlindBox.PoolDate;
+            EntryKey = entry.EntryKey;
+            BoxIndex = entry.BoxIndex;
+            DiamondCost = CosmeticBlindBoxService.NextSingleDrawCost(save.CosmeticBlindBox);
+        }
+    }
+
     public sealed class BlindBoxDrawOutcome
     {
         public BlindBoxPoolEntry Entry { get; set; }
@@ -421,37 +440,42 @@ namespace Aoqi.Data
             return true;
         }
 
-        public static bool TryOpenBox(PlayerSaveProfile save, PaperdollCatalog catalog, int boxIndex,
+        public static BlindBoxDrawQuote QuoteBox(PlayerSaveProfile save, int boxIndex)
+        {
+            if (boxIndex < 0) return null;
+            var entry = save?.CosmeticBlindBox?.PoolEntries?.Find(e => e.BoxIndex == boxIndex && !e.Opened);
+            return entry == null ? null : new BlindBoxDrawQuote(save, entry);
+        }
+
+        public static bool TryOpenBox(PlayerSaveProfile save, PaperdollCatalog catalog, BlindBoxDrawQuote quote,
             out BlindBoxDrawOutcome outcome, out string error, DateTime? nowOverride = null)
         {
             outcome = null;
             error = "";
-            var data = EnsureDailyPool(save, catalog, nowOverride);
-            if (data == null)
+            var now = nowOverride ?? DateTime.Now;
+            if (quote == null)
             {
-                error = "潮流盲盒数据未就绪。";
+                error = "请先选择一个盲盒";
+                return false;
+            }
+            if (save != quote.Owner || quote.PoolDate != LocalDateKey(now))
+            {
+                error = "奖池已刷新，请重新选择盲盒";
+                return false;
+            }
+            // Refreshing the pool can clear carry-over locks. Reject stale quotes without mutating it.
+            var data = save.CosmeticBlindBox;
+            var target = data?.PoolEntries?.Find(e => e.BoxIndex == quote.BoxIndex && e.EntryKey == quote.EntryKey);
+            if (target == null || target.Opened || data.PoolDate != quote.PoolDate
+                || NextSingleDrawCost(data) != quote.DiamondCost || catalog == null
+                || IsOwned(save, catalog, target.Kind, target.TargetId))
+            {
+                error = "盲盒或价格已更新，请重新确认";
                 return false;
             }
 
-            var unopened = data.PoolEntries.Where(e => !e.Opened).ToList();
-            if (unopened.Count == 0)
-            {
-                error = "今日奖池已全部抽完，明天 00:00 将刷新全新奖池！";
-                return false;
-            }
-
-            // The catalogue is rarity-sorted. Default draws must follow shuffled physical slots.
-            BlindBoxPoolEntry target = boxIndex >= 0
-                ? unopened.Find(e => e.BoxIndex == boxIndex)
-                : unopened.OrderBy(e => e.BoxIndex).First();
-            if (target == null)
-            {
-                error = "这个盲盒已经被开启过了。";
-                return false;
-            }
-
-            bool isFree = !data.FreeDrawUsed;
-            int cost = isFree ? 0 : DrawCostDiamonds;
+            int cost = quote.DiamondCost;
+            bool isFree = cost == 0;
             if (cost > 0 && save.GetCurrency(CurrencyIds.Diamond) < cost)
             {
                 error = $"钻石不足（需 {cost} 钻石，当前 {save.GetCurrency(CurrencyIds.Diamond)}）。可前往【钻石任务】轻松获取钻石！";
@@ -462,7 +486,7 @@ namespace Aoqi.Data
             if (isFree) data.FreeDrawUsed = true;
 
             outcome = UnlockAndMarkOpened(save, catalog, data, target, cost, isFree);
-            DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.StyleOrBlindBox, 1, nowOverride);
+            DailyDiamondTaskService.RecordEvent(save, DailyTaskKind.StyleOrBlindBox, 1, now);
             return true;
         }
 

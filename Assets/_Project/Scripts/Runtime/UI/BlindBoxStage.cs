@@ -1,6 +1,7 @@
 using System;
 using Aoqi.Data;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using static Aoqi.Runtime.Collection.CollectionAssetStore;
 
@@ -16,7 +17,24 @@ namespace Aoqi.Runtime.UI
         static readonly Vector2 Center = new(960, -524);
         static readonly Color Gold = new(1f, .86f, .52f);
 
-        public BlindBoxStage(RectTransform parent, Func<string, Sprite> load)
+        // Both sprites use the same 512px canvas. Only their visible pixels can confirm.
+        sealed class GiftTap : MonoBehaviour, IPointerClickHandler, IBeginDragHandler, IDragHandler
+        {
+            public Action Confirm;
+            public void OnBeginDrag(PointerEventData data) => data.eligibleForClick = false;
+            public void OnDrag(PointerEventData data) { }
+            public void OnPointerClick(PointerEventData data)
+            {
+                int slop = EventSystem.current.pixelDragThreshold;
+                if (data.button == PointerEventData.InputButton.Left && !data.dragging
+                    && (data.position - data.pressPosition).sqrMagnitude <= slop * slop)
+                    Confirm();
+            }
+        }
+
+        public void SetTappable(bool enabled) => box.raycastTarget = lid.raycastTarget = enabled;
+
+        public BlindBoxStage(RectTransform parent, Func<string, Sprite> load, Action confirm)
         {
             this.load = load;
             dial = Layer(parent, "dial", 900, 900);
@@ -29,6 +47,8 @@ namespace Aoqi.Runtime.UI
             rays = Layer(gift, "rays", 720, 735);
             glow = Layer(gift, "glow", 464, 258);
             lid = Layer(gift, "lid", 512, 512);
+            box.alphaHitTestMinimumThreshold = lid.alphaHitTestMinimumThreshold = .2f;
+            gift.gameObject.AddComponent<GiftTap>().Confirm = confirm;
             seam = Layer(gift, "shine", 820, 151);
             wave = Layer(parent, "orbit", 970, 970);
             star = Layer(parent, "star", 284, 270);

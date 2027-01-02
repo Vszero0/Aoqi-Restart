@@ -1,7 +1,9 @@
 using Aoqi.Data;
+using Aoqi.Runtime.UI;
 using System.Collections;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Aoqi.Runtime.World
 {
@@ -215,30 +217,83 @@ namespace Aoqi.Runtime.World
 
     internal sealed class WorldMagicBubble : MonoBehaviour
     {
+        static Sprite cachedBubbleSprite;
+        static Sprite cachedTailSprite;
+
         Transform follow;
-        Vector3 basePos;
-        TextMeshPro tmp;
+        Vector3 worldPos;
+        RectTransform canvasRect;
+        RectTransform bubbleRt;
+        CanvasGroup group;
         float elapsed;
-        const float Lifetime = 2.4f;
+        const float Lifetime = 2.5f;
 
         internal void Init(Vector2 pos, Transform followTarget, string caption)
         {
             follow = followTarget;
-            basePos = new Vector3(pos.x, pos.y + 1.15f, 0f);
-            transform.position = basePos;
+            worldPos = new Vector3(pos.x, pos.y + 1.18f, 0f);
 
-            tmp = gameObject.AddComponent<TextMeshPro>();
+            var canvas = ResolveMainCanvas();
+            if (canvas == null)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            canvasRect = (RectTransform)canvas.transform;
+            transform.SetParent(canvasRect, false);
+
+            bubbleRt = gameObject.AddComponent<RectTransform>();
+            bubbleRt.anchorMin = bubbleRt.anchorMax = new Vector2(0.5f, 0.5f);
+            bubbleRt.pivot = new Vector2(0.5f, 0f);
+
+            group = gameObject.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            group.interactable = false;
+
+            var bg = gameObject.AddComponent<Image>();
+            bg.sprite = EnsureTalkBubbleSprite();
+            bg.type = Image.Type.Sliced;
+            bg.color = Color.white;
+            bg.raycastTarget = false;
+
+            // Fixed-aspect bottom pointer tail (never stretches horizontally with long text)
+            var tailGo = new GameObject("Tail", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            tailGo.transform.SetParent(bubbleRt, false);
+            var tailRt = (RectTransform)tailGo.transform;
+            tailRt.anchorMin = tailRt.anchorMax = new Vector2(0.5f, 0f);
+            tailRt.pivot = new Vector2(0.5f, 1f);
+            tailRt.anchoredPosition = new Vector2(0f, 4f);
+            tailRt.sizeDelta = new Vector2(22f, 13f);
+            var tailImg = tailGo.GetComponent<Image>();
+            tailImg.sprite = EnsureTailSprite();
+            tailImg.raycastTarget = false;
+
+            var txtGo = new GameObject("Txt", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+            txtGo.transform.SetParent(bubbleRt, false);
+            var txtRt = (RectTransform)txtGo.transform;
+            txtRt.anchorMin = Vector2.zero;
+            txtRt.anchorMax = Vector2.one;
+            txtRt.offsetMin = new Vector2(20f, 10f);
+            txtRt.offsetMax = new Vector2(-20f, -10f);
+
+            var lbl = txtGo.GetComponent<TextMeshProUGUI>();
             var anyTmp = FindObjectOfType<TMP_Text>(true);
-            if (anyTmp != null && anyTmp.font != null) tmp.font = anyTmp.font;
-            tmp.text = caption;
-            tmp.fontSize = 2.6f;
-            tmp.alignment = TextAlignmentOptions.Center;
-            tmp.color = Color.white;
-            tmp.outlineWidth = 0.24f;
-            tmp.outlineColor = new Color32(18, 28, 48, 255);
-            tmp.enableWordWrapping = false;
-            var mr = GetComponent<MeshRenderer>();
-            if (mr != null) mr.sortingOrder = WorldDepthSort.TopMagicFxOrder + 5;
+            if (anyTmp != null && anyTmp.font != null) lbl.font = anyTmp.font;
+            lbl.text = caption;
+            lbl.fontSize = 23f;
+            lbl.color = new Color32(22, 34, 62, 255);
+            lbl.alignment = TextAlignmentOptions.Center;
+            lbl.enableWordWrapping = false;
+            lbl.raycastTarget = false;
+            RuntimeChineseFont.ApplyCrispStyle(lbl, useBoldFace: true, withOutline: false, withShadow: false, sharpness: 0.36f);
+
+            var pref = lbl.GetPreferredValues(caption);
+            float w = Mathf.Clamp(pref.x + 44f, 144f, 380f);
+            float h = Mathf.Clamp(pref.y + 24f, 54f, 82f);
+            bubbleRt.sizeDelta = new Vector2(w, h);
+            bubbleRt.localScale = Vector3.one * 0.85f;
+            UpdatePosition();
         }
 
         void Update()
@@ -249,18 +304,125 @@ namespace Aoqi.Runtime.World
                 Destroy(gameObject);
                 return;
             }
-            float rise = Mathf.Min(0.35f, elapsed * 0.28f);
-            if (follow != null)
-                transform.position = new Vector3(follow.position.x, follow.position.y + 1.15f + rise, 0f);
-            else
-                transform.position = new Vector3(basePos.x, basePos.y + rise, 0f);
-
-            if (elapsed > Lifetime - 0.5f && tmp != null)
+            if (elapsed < 0.14f)
             {
-                var c = tmp.color;
-                c.a = Mathf.Clamp01((Lifetime - elapsed) / 0.5f);
-                tmp.color = c;
+                float t = elapsed / 0.14f;
+                float s = Mathf.Lerp(0.82f, 1.0f, 1f - (1f - t) * (1f - t));
+                bubbleRt.localScale = Vector3.one * s;
             }
+            else
+            {
+                bubbleRt.localScale = Vector3.one;
+            }
+
+            UpdatePosition();
+            if (elapsed > Lifetime - 0.4f && group != null)
+                group.alpha = Mathf.Clamp01((Lifetime - elapsed) / 0.4f);
+        }
+
+        void UpdatePosition()
+        {
+            var cam = Camera.main;
+            if (cam == null || canvasRect == null || bubbleRt == null) return;
+            Vector3 wp = follow != null
+                ? new Vector3(follow.position.x, follow.position.y + 1.18f, 0f)
+                : worldPos;
+            Vector3 screenPos = cam.WorldToScreenPoint(wp);
+            var canvas = canvasRect.GetComponent<Canvas>();
+            var uiCam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screenPos, uiCam, out var lp))
+            {
+                var r = canvasRect.rect;
+                float hw = bubbleRt.sizeDelta.x * 0.5f + 16f;
+                lp.x = Mathf.Clamp(lp.x, r.xMin + hw, r.xMax - hw);
+                lp.y = Mathf.Clamp(lp.y, r.yMin + 24f, r.yMax - bubbleRt.sizeDelta.y - 16f);
+                bubbleRt.anchoredPosition = lp;
+            }
+        }
+
+        static Canvas ResolveMainCanvas()
+        {
+            var canvases = FindObjectsOfType<Canvas>(false);
+            Canvas best = null;
+            for (int i = 0; i < canvases.Length; i++)
+            {
+                var c = canvases[i];
+                if (!c.isRootCanvas) continue;
+                if (best == null || c.sortingOrder < best.sortingOrder) best = c;
+            }
+            return best;
+        }
+
+        static Sprite EnsureTalkBubbleSprite()
+        {
+            if (cachedBubbleSprite != null) return cachedBubbleSprite;
+            // Exact PrologueStarterMeetup comic speech bubble palette:
+            // warm cream fill (252,250,240,248) + deep navy border (52,74,114,245)
+            const int w = 96, h = 64;
+            const float radius = 18f, border = 3f;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var fill = new Color32(252, 250, 240, 248);
+            var stroke = new Color32(52, 74, 114, 245);
+            var clear = new Color32(0, 0, 0, 0);
+            var px = new Color32[w * h];
+            float cx = (w - 1) * 0.5f, cy = (h - 1) * 0.5f;
+            float hw = cx - radius, hh = cy - radius;
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = Mathf.Max(Mathf.Abs(x - cx) - hw, 0f);
+                    float dy = Mathf.Max(Mathf.Abs(y - cy) - hh, 0f);
+                    float sd = Mathf.Sqrt(dx * dx + dy * dy) - radius;
+                    if (sd <= -border) px[y * w + x] = fill;
+                    else if (sd <= 0.6f)
+                    {
+                        var c = stroke;
+                        c.a = (byte)Mathf.RoundToInt(stroke.a * Mathf.Clamp01(0.6f - sd));
+                        px[y * w + x] = c;
+                    }
+                    else px[y * w + x] = clear;
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            cachedBubbleSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0f), 100f, 0,
+                SpriteMeshType.FullRect, new Vector4(24, 24, 24, 24));
+            return cachedBubbleSprite;
+        }
+
+        static Sprite EnsureTailSprite()
+        {
+            if (cachedTailSprite != null) return cachedTailSprite;
+            const int w = 22, h = 13;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var fill = new Color32(252, 250, 240, 248);
+            var stroke = new Color32(52, 74, 114, 245);
+            var clear = new Color32(0, 0, 0, 0);
+            var px = new Color32[w * h];
+            float cx = (w - 1) * 0.5f;
+            for (int y = 0; y < h; y++)
+            {
+                float t = (float)y / (h - 1); // 0=bottom tip, 1=top base attached to bubble
+                float half = t * 9.5f;
+                for (int x = 0; x < w; x++)
+                {
+                    float d = Mathf.Abs(x - cx) - half;
+                    if (d <= -2.2f && y >= 2) px[y * w + x] = fill;
+                    else if (d <= 0.5f && y >= 1)
+                    {
+                        var c = stroke;
+                        c.a = (byte)Mathf.RoundToInt(stroke.a * Mathf.Clamp01(0.5f - d));
+                        px[y * w + x] = c;
+                    }
+                    else px[y * w + x] = clear;
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            cachedTailSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 1f), 100f);
+            return cachedTailSprite;
         }
     }
 }

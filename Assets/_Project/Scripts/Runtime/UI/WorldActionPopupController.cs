@@ -113,9 +113,10 @@ namespace Aoqi.Runtime.UI
         WorldPlayerController player;
         GameFlowManager flow;
         RectTransform stage, dock, shoot, target, hint;
-        Image toast, fly, form1, form2, hoverTipBg;
+        Image toast, fly, form1, form2;
         Button form1Btn, form2Btn;
-        TMP_Text notice, hoverTipText;
+        TMP_Text notice;
+        ItemHoverTooltip hoverTooltip;
         Sprite flyUp, flyLand, form1Up, form1Over, form2Up, form2Over;
         bool form1Enabled, form2Enabled;
         readonly List<(Image hl, Image icon)> slotVisuals = new();
@@ -195,7 +196,12 @@ namespace Aoqi.Runtime.UI
             {
                 if (fly) fly.rectTransform.localScale = Vector3.one * 1.04f;
                 bool flyingNow = flow?.ActiveSave?.Paperdoll?.IsFlying ?? false;
-                ShowSlotTip(flyingNow ? "[1] 点击降落" : "[1] 点击起飞", rFly[0] + rFly[2] * 0.5f, rFly[1] - 32f);
+                ShowUnifiedTip(fly.rectTransform,
+                    flyingNow ? "降落地面" : "起飞飞行",
+                    "快捷键：1",
+                    flyingNow
+                        ? "当前处于飞行状态，点击或按 [1] 立即降落至地面。"
+                        : "穿戴飞行装扮后点击起飞，可无视地形障碍直线飞越。");
             };
             flyHover.Exit = () =>
             {
@@ -203,7 +209,7 @@ namespace Aoqi.Runtime.UI
                 HideSlotTip();
             };
 
-            var rF1 = RectOf("btn_form1", new[] { 216f, 9f, 92f, 38f });
+            var rF1 = RectOf("btn_form1", new[] { 215f, 9f, 92f, 38f });
             form1Up = Act("sp_btn_form1_up") ?? Act("sp_btn_form1");
             form1Over = Act("sp_btn_form1_over") ?? form1Up;
             form1 = Ui.Art(shoot, form1Up, rF1[0], rF1[1], rF1[2], rF1[3], false, "BtnForm1");
@@ -212,7 +218,7 @@ namespace Aoqi.Runtime.UI
             f1Hover.Enter = () =>
             {
                 if (form1 && form1Enabled) form1.sprite = form1Over;
-                ShowSlotTip(BuildFormTip(1), rF1[0] + rF1[2] * 0.5f, rF1[1] - 32f);
+                ShowFormUnifiedTip(form1.rectTransform, 1);
             };
             f1Hover.Exit = () =>
             {
@@ -220,7 +226,7 @@ namespace Aoqi.Runtime.UI
                 HideSlotTip();
             };
 
-            var rF2 = RectOf("btn_form2", new[] { 213f, 48f, 95f, 39f });
+            var rF2 = RectOf("btn_form2", new[] { 215f, 49f, 92f, 38f });
             form2Up = Act("sp_btn_form2_up") ?? Act("sp_btn_form2");
             form2Over = Act("sp_btn_form2_over") ?? form2Up;
             form2 = Ui.Art(shoot, form2Up, rF2[0], rF2[1], rF2[2], rF2[3], false, "BtnForm2");
@@ -229,7 +235,7 @@ namespace Aoqi.Runtime.UI
             f2Hover.Enter = () =>
             {
                 if (form2 && form2Enabled) form2.sprite = form2Over;
-                ShowSlotTip(BuildFormTip(2), rF2[0] + rF2[2] * 0.5f, rF2[1] - 32f);
+                ShowFormUnifiedTip(form2.rectTransform, 2);
             };
             f2Hover.Exit = () =>
             {
@@ -278,13 +284,14 @@ namespace Aoqi.Runtime.UI
                 hl.enabled = false;
                 slotVisuals.Add((hl, icon));
 
-                string tipLabel = $"[{card.Key}] {card.Name}";
+                var capturedCard = card;
                 var hover = slotNode.gameObject.AddComponent<SkillHoverTrigger>();
                 hover.Enter = () =>
                 {
                     if (hl) hl.enabled = true;
                     if (icon) icon.rectTransform.localScale = Vector3.one * 1.05f;
-                    ShowSlotTip(tipLabel, sr[0] + sr[2] * 0.5f, sr[1] - 32f);
+                    ShowUnifiedTip(slotNode, capturedCard.Name, $"快捷键：{capturedCard.Key} · 免费常驻",
+                        DescribeShootCard(capturedCard.EffectKind));
                 };
                 hover.Exit = () =>
                 {
@@ -293,11 +300,6 @@ namespace Aoqi.Runtime.UI
                     HideSlotTip();
                 };
             }
-
-            // Clean official dark translucent hover tooltip pill on top of ShootPanel
-            hoverTipBg = Ui.Plate(shoot, "SlotTip", 0, -34, 150, 28, new Color32(255, 255, 255, 240));
-            hoverTipText = Ui.Text(hoverTipBg.transform, "", 6, 0, 138, 28, 16, Color.white, TextAlignmentOptions.Center, true);
-            hoverTipBg.gameObject.SetActive(false);
 
             // Official aiming cursor (target_icon.png) + sleek dark translucent hint bar
             target = Ui.Art(stage, Act("target_icon"), 0, 0, 82, 79, true, "ShootTarget").rectTransform;
@@ -312,31 +314,50 @@ namespace Aoqi.Runtime.UI
             Close();
         }
 
-        void ShowSlotTip(string text, float centerX, float topY)
+        void ShowUnifiedTip(RectTransform anchor, string title, string sub, string desc, float width = 336f)
         {
-            if (!hoverTipBg || !hoverTipText) return;
-            hoverTipText.text = text;
-            float w = Mathf.Clamp(text.Length * 16f + 28f, 120f, 360f);
-            float x = Mathf.Clamp(centerX - w * 0.5f, 4f, shoot.rect.width - w - 4f);
-            hoverTipBg.rectTransform.anchoredPosition = new Vector2(x, -topY);
-            hoverTipBg.rectTransform.sizeDelta = new Vector2(w, 28f);
-            hoverTipText.rectTransform.sizeDelta = new Vector2(w - 12f, 28f);
-            hoverTipBg.transform.SetAsLastSibling();
-            hoverTipBg.gameObject.SetActive(true);
+            if (stage == null || anchor == null) return;
+            hoverTooltip ??= new ItemHoverTooltip(stage, FindObjectOfType<PetAssetCache>(true));
+            hoverTooltip.Show(anchor, title, sub, desc, width);
         }
 
-        string BuildFormTip(int targetForm)
+        void ShowFormUnifiedTip(RectTransform anchor, int targetForm)
         {
             int cur = PaperdollService.GetWearingDualFlyForm(flow?.ActiveSave, player?.Catalog);
-            if (cur == 0) return "双形态飞行器专用：凌空飞刃6星 / 凌空飞刃翅膀态";
-            if (cur == targetForm) return targetForm == 1 ? "当前形态1：凌空飞刃6星" : "当前形态2：凌空飞刃翅膀态";
-            return targetForm == 1 ? "切换为形态1：凌空飞刃6星" : "切换为形态2：凌空飞刃翅膀态";
+            string title = targetForm == 1 ? "形态1 · 凌空飞刃6星" : "形态2 · 凌空飞刃翅膀态";
+            if (cur == 0)
+            {
+                ShowUnifiedTip(anchor, title, "双形态飞行器专用（当前未穿戴）",
+                    "穿戴「凌空飞刃6星」或「凌空飞刃翅膀态」后即可在此一键切换双形态外观。", 360f);
+            }
+            else if (cur == targetForm)
+            {
+                ShowUnifiedTip(anchor, title, "当前已激活该形态",
+                    "点击另一形态按钮即可即时切换双形态飞行器外观。", 340f);
+            }
+            else
+            {
+                ShowUnifiedTip(anchor, title, "点击立即切换形态",
+                    $"切换为「{(targetForm == 1 ? "凌空飞刃6星" : "凌空飞刃翅膀态")}」并即时刷新大世界外观。", 340f);
+            }
         }
 
-        void HideSlotTip()
+        static string DescribeShootCard(string effectKind) => effectKind switch
         {
-            if (hoverTipBg) hoverTipBg.gameObject.SetActive(false);
-        }
+            "burn" => "发射炽热火球，命中大世界野怪可将其短暂吓退驱散。",
+            "freeze" => "发射寒冰晶石，命中野怪可将其冰封定身 4 秒，方便靠近捕捉。",
+            "water" => "发射碧蓝水弹，命中野怪可使其水泡减速 4 秒。",
+            "arrow" => "发射金羽飞箭，命中野怪或 NPC 触发经典「膝盖中箭」趣味互动。",
+            "slap" => "发射爆笑巴掌，命中野怪或跟随精灵触发 Q 弹压扁晃动。",
+            "shrink" => "发射缩小糖果，命中野怪或跟随精灵可将其缩小卖萌 5 秒。",
+            "cheer" => "发射奥奇戏法，命中目标绽放星光礼花并欢快跳跃。",
+            "mummy" => "发射木乃伊咒，命中野怪使其减速摇晃 4 秒。",
+            "prank" => "发射淘气恶魔，命中野怪使其原地晕头转圈 3 秒。",
+            "pumpkin" => "发射万圣南瓜，命中目标触发万圣惊吓礼花与彩蛋气泡。",
+            _ => "点击大世界任意位置或角色施展趣味魔法动作。"
+        };
+
+        void HideSlotTip() => hoverTooltip?.Hide();
 
         public void ToggleShootPanel()
         {

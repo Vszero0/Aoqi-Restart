@@ -117,7 +117,7 @@ namespace Aoqi.Runtime.UI
             return sp;
         }
 
-        Sprite LoadExternalGrayscaleSprite(string relativePath)
+        internal Sprite LoadExternalGrayscaleSprite(string relativePath)
         {
             string fullPath = Path.Combine(
                 GameFlowManager.ResolveExternalBasePackDir(),
@@ -276,22 +276,24 @@ namespace Aoqi.Runtime.UI
             return starClips[id] = new StarClip(this, folder);
         }
 
-        internal Sprite LoadExternalSprite(string relativePath, Rect? region = null, Vector4 border = default, Color32? maskColor = null)
+        internal Sprite LoadExternalSprite(string relativePath, Rect? region = null, Vector4 border = default,
+            Color32? maskColor = null, bool keepReadable = false)
         {
             string fullPath = Path.Combine(
                 GameFlowManager.ResolveExternalBasePackDir(),
                 relativePath.Replace('/', Path.DirectorySeparatorChar));
-            return LoadSpriteFile(fullPath, region, border, maskColor);
+            return LoadSpriteFile(fullPath, region, border, maskColor, keepReadable);
         }
 
-        Sprite LoadSpriteFile(string fullPath, Rect? region = null, Vector4 border = default, Color32? maskColor = null)
+        Sprite LoadSpriteFile(string fullPath, Rect? region = null, Vector4 border = default,
+            Color32? maskColor = null, bool keepReadable = false)
         {
             if (!File.Exists(fullPath)) return null;
             try
             {
                 byte[] bytes = File.ReadAllBytes(fullPath);
                 var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                if (!tex.LoadImage(bytes, !maskColor.HasValue))
+                if (!tex.LoadImage(bytes, !maskColor.HasValue && !keepReadable))
                 {
                     Destroy(tex);
                     return null;
@@ -305,7 +307,7 @@ namespace Aoqi.Runtime.UI
                     for (int i = 0; i < pixels.Length; i++)
                         pixels[i] = new Color32(tint.r, tint.g, tint.b, pixels[i].a);
                     tex.SetPixels32(pixels);
-                    tex.Apply(false, true);
+                    tex.Apply(false, !keepReadable);
                 }
                 tex.wrapMode = TextureWrapMode.Clamp;
                 tex.filterMode = FilterMode.Bilinear;

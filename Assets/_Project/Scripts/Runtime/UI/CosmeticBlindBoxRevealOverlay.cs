@@ -4,7 +4,6 @@ using Aoqi.Data;
 using Aoqi.Runtime.World;
 using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using static Aoqi.Runtime.Collection.CollectionAssetStore;
 
@@ -37,13 +36,13 @@ namespace Aoqi.Runtime.UI
         readonly List<SparkParticle> sparks = new();
 
         TMP_Text promptText, rarityBadgeText, itemTitleText, itemSubText, pageCounterText;
-        Button skipBtn, equipBtn, closeBtn, prevBtn, nextBtn;
+        Button backBtn, skipBtn, equipBtn, closeBtn, prevBtn, nextBtn;
         Material radiantMat, holoMat;
         Sprite softCircleSprite, diamondStarSprite;
 
         PaperdollAssetStore store;
         TMP_FontAsset cnFont;
-        Func<PlayerSaveProfile> getSave;
+        Func<BlindBoxDrawOutcome> confirmOpen;
         Func<BlindBoxPoolEntry, bool> onEquipRequested;
         Action onFinished;
 
@@ -52,8 +51,7 @@ namespace Aoqi.Runtime.UI
         Vector2 startStagePos;
         List<BlindBoxDrawOutcome> outcomes = new();
         int activeIndex;
-        bool critTriggered, swiping;
-        Vector2 swipeStart;
+        bool critTriggered;
         Vector2 currentTilt;
 
         // Shader property IDs
@@ -72,13 +70,12 @@ namespace Aoqi.Runtime.UI
         public bool IsActive => phase != Phase.Hidden;
 
         internal void Bind(RectTransform parentStage, PaperdollAssetStore assetStore, TMP_FontAsset font,
-            Func<string, Sprite> loader, Func<PlayerSaveProfile> saveGetter, Func<BlindBoxPoolEntry, bool> equipHandler,
+            Func<string, Sprite> loader, Func<BlindBoxPoolEntry, bool> equipHandler,
             Action finishedCallback)
         {
             store = assetStore;
             cnFont = font;
             load = loader;
-            getSave = saveGetter;
             onEquipRequested = equipHandler;
             onFinished = finishedCallback;
             BuildIfNeeded(parentStage);
@@ -104,15 +101,10 @@ namespace Aoqi.Runtime.UI
             root = Node(parentStage, "StarlightBlindBoxReveal", 0, 0, 1920, 1120);
             root.gameObject.SetActive(false);
 
-            // Click/swipe interceptor covers full screen
+            // Block clicks reaching the album. Only the gift itself confirms a draw.
             backdropImg = root.gameObject.AddComponent<Image>();
             backdropImg.sprite = load("sky");
             backdropImg.raycastTarget = true;
-
-            var trig = root.gameObject.AddComponent<EventTrigger>();
-            AddTrigger(trig, EventTriggerType.PointerDown, d => OnStagePointerDown((PointerEventData)d));
-            AddTrigger(trig, EventTriggerType.Drag, d => OnStageDrag((PointerEventData)d));
-            AddTrigger(trig, EventTriggerType.PointerUp, d => OnStagePointerUp((PointerEventData)d));
 
             shakeRoot = Node(root, "ShakeRoot", 0, 0, 1920, 1120);
             ambientLayer = Node(shakeRoot, "AmbientStardust", 0, 0, 1920, 1120);
@@ -124,14 +116,13 @@ namespace Aoqi.Runtime.UI
             radiantBurstImg.raycastTarget = false;
             if (radiantMat != null) radiantBurstImg.material = radiantMat;
 
-            stage = new BlindBoxStage(shakeRoot, load);
+            stage = new BlindBoxStage(shakeRoot, load, OnGiftClicked);
 
             // Radial burst sparks layer
             burstLayer = Node(shakeRoot, "BurstSparks", 0, 0, 1920, 1120);
             SpawnParticlePool();
 
-            // Interactive swipe/click prompt
-            promptText = MakeLabel(shakeRoot, "轻触或横划，开启盲盒", 460, 939, 1000, 72, 36,
+            promptText = MakeLabel(shakeRoot, "", 460, 939, 1000, 72, 36,
                 new Color(1f, 0.95f, 0.72f), TextAlignmentOptions.Center, true);
             promptText.outlineColor = new Color32(18, 28, 56, 255);
             promptText.outlineWidth = 0.22f;
@@ -146,13 +137,19 @@ namespace Aoqi.Runtime.UI
             whiteFlashImg.raycastTarget = false;
 
             skipBtn = ActionButton(root, "skip", 1628, 36, 244, SkipToShowcase);
+            backBtn = MakeButton(Node(root, "Back", 1791, 44, 96, 96), load("close"), Close);
         }
 
         Button ActionButton(Transform parent, string key, float x, float y, float width, Action click)
         {
             var rt = Node(parent, key, x, y, width, width * 116f / 314f);
+            return MakeButton(rt, load("btn_" + key), click);
+        }
+
+        static Button MakeButton(RectTransform rt, Sprite sprite, Action click)
+        {
             var image = rt.gameObject.AddComponent<Image>();
-            image.sprite = load("btn_" + key);
+            image.sprite = sprite;
             var button = rt.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
             button.onClick.AddListener(() => click());
@@ -247,12 +244,27 @@ namespace Aoqi.Runtime.UI
             if (carouselRow != null) carouselRow.gameObject.SetActive(multi);
         }
 
-        public void PlayReveal(List<BlindBoxDrawOutcome> drawOutcomes, Vector2 boxStartStageTopLeft)
+        public void AwaitOpen(Vector2 origin, int cost, Func<BlindBoxDrawOutcome> confirm)
         {
-            if (root == null || drawOutcomes == null || drawOutcomes.Count == 0) return;
+            if (IsActive || confirm == null) return;
+            confirmOpen = confirm;
+            outcomes = new List<BlindBoxDrawOutcome>(1);
+            promptText.text = cost == 0 ? "点击盲盒开启  ·  本次免费" : $"点击盲盒开启  ·  消耗 {cost} 钻石";
+            BeginFlyIn(origin);
+        }
+
+        // The draw-all dialog has already confirmed and settled its price.
+        public void PlayReveal(List<BlindBoxDrawOutcome> drawOutcomes, Vector2 origin)
+        {
+            if (IsActive || drawOutcomes == null || drawOutcomes.Count == 0) return;
             outcomes = drawOutcomes;
+            BeginFlyIn(origin);
+        }
+
+        void BeginFlyIn(Vector2 origin)
+        {
             activeIndex = 0;
-            startStagePos = new Vector2(boxStartStageTopLeft.x, -boxStartStageTopLeft.y);
+            startStagePos = new Vector2(origin.x, -origin.y);
             phase = Phase.FlyIn;
             phaseTime = 0f;
             totalTime = 0f;
@@ -263,8 +275,9 @@ namespace Aoqi.Runtime.UI
             root.gameObject.SetActive(true);
             SetShowcaseControlsActive(false);
             promptText.gameObject.SetActive(false);
-            skipBtn.gameObject.SetActive(true);
-            swiping = false;
+            backBtn.gameObject.SetActive(confirmOpen != null);
+            skipBtn.gameObject.SetActive(confirmOpen == null);
+            stage.SetTappable(false);
             whiteFlashImg.color = Color.clear;
             shakeRoot.anchoredPosition = Vector2.zero;
             backdropImg.color = Color.clear;
@@ -278,6 +291,7 @@ namespace Aoqi.Runtime.UI
         {
             if (phase == Phase.Hidden) return;
             phase = Phase.Hidden;
+            confirmOpen = null;
             root.gameObject.SetActive(false);
             onFinished?.Invoke();
         }
@@ -285,7 +299,7 @@ namespace Aoqi.Runtime.UI
         public bool TryHandleEscape()
         {
             if (!IsActive) return false;
-            if (phase == Phase.Showcase) Close();
+            if (confirmOpen != null || phase == Phase.Showcase) Close();
             else SkipToShowcase();
             return true;
         }
@@ -300,7 +314,7 @@ namespace Aoqi.Runtime.UI
             UpdateParticles(dt);
             if (radiantMat != null) radiantMat.SetFloat(PropTimeSec, totalTime);
 
-            var rarity = outcomes[activeIndex].Entry.Rarity;
+            var rarity = outcomes.Count == 0 ? BlindBoxRarity.Normal : outcomes[activeIndex].Entry.Rarity;
             bool premium = rarity >= BlindBoxRarity.Epic;
             var tint = RarityColors(rarity).b;
             switch (phase)
@@ -313,9 +327,14 @@ namespace Aoqi.Runtime.UI
                     SetRadiantState(.72f * u, 0, .68f + .2f * u);
                     if (u >= 1)
                     {
-                        phase = Phase.WaitBreak;
-                        phaseTime = 0;
-                        promptText.gameObject.SetActive(true);
+                        if (confirmOpen == null) BeginBreak();
+                        else
+                        {
+                            phase = Phase.WaitBreak;
+                            phaseTime = 0;
+                            stage.SetTappable(true);
+                            promptText.gameObject.SetActive(true);
+                        }
                     }
                     break;
                 }
@@ -383,9 +402,22 @@ namespace Aoqi.Runtime.UI
             }
         }
 
-        void TriggerBreak()
+        void OnGiftClicked()
         {
-            if (phase != Phase.WaitBreak) return;
+            if (phase != Phase.WaitBreak || confirmOpen == null) return;
+            stage.SetTappable(false);
+            var confirm = confirmOpen;
+            confirmOpen = null;
+            var outcome = confirm();
+            if (outcome == null) return; // Controller closed the overlay and explained the rejection.
+            outcomes.Add(outcome);
+            backBtn.gameObject.SetActive(false);
+            skipBtn.gameObject.SetActive(true);
+            BeginBreak();
+        }
+
+        void BeginBreak()
+        {
             phase = Phase.Breaking;
             phaseTime = 0f;
             promptText.gameObject.SetActive(false);
@@ -414,7 +446,7 @@ namespace Aoqi.Runtime.UI
 
         void SkipToShowcase()
         {
-            if (phase != Phase.Hidden && phase != Phase.Showcase) EnterShowcase(true);
+            if (outcomes.Count > 0 && phase != Phase.Hidden && phase != Phase.Showcase) EnterShowcase(true);
         }
 
         void ShowCardIndex(int index)
@@ -436,7 +468,9 @@ namespace Aoqi.Runtime.UI
             rarityBadgeText.text = crownLabel;
             rarityBadgeText.color = Color.Lerp(colB, Color.white, .55f);
             itemTitleText.text = BlindBoxPreview.NameOf(store.Catalog, entry);
-            itemSubText.text = $"{entry.Subtitle}  ·  已获得";
+            itemSubText.text = entry.Kind == BlindBoxRewardKind.Suit
+                ? $"套装已集齐  ·  新获得 {outcome.NewlyUnlockedClothIds.Count} 件"
+                : $"{entry.Subtitle}  ·  已获得";
 
             pageCounterText.text = $"已获得   {activeIndex + 1} / {outcomes.Count}";
             for (int i = 0; i < chips.Count; i++)
@@ -452,7 +486,7 @@ namespace Aoqi.Runtime.UI
             });
             equipBtn.interactable = true;
 
-            cardPreview.Show(entry, getSave());
+            cardPreview.ShowReward(outcome);
         }
 
         void RebuildCarouselStrip()
@@ -470,7 +504,7 @@ namespace Aoqi.Runtime.UI
                 var image = rt.gameObject.AddComponent<Image>();
                 image.sprite = load("prize");
                 chips.Add(image);
-                new BlindBoxPreview(store, rt, new Rect(9, 9, 70, 70)).Show(outcomes[i].Entry);
+                new BlindBoxPreview(store, rt, new Rect(9, 9, 70, 70)).ShowReward(outcomes[i]);
                 var button = rt.gameObject.AddComponent<Button>();
                 button.targetGraphic = image;
                 button.onClick.AddListener(() => ShowCardIndex(index));
@@ -485,33 +519,6 @@ namespace Aoqi.Runtime.UI
             {
                 equipBtn.image.sprite = load("btn_used");
                 equipBtn.interactable = false;
-            }
-        }
-
-        void OnStagePointerDown(PointerEventData data)
-        {
-            if (phase == Phase.WaitBreak)
-            {
-                swiping = true;
-                swipeStart = data.position;
-            }
-        }
-
-        void OnStageDrag(PointerEventData data)
-        {
-            if (phase == Phase.WaitBreak && swiping && Vector2.Distance(data.position, swipeStart) > 48f)
-            {
-                swiping = false;
-                TriggerBreak();
-            }
-        }
-
-        void OnStagePointerUp(PointerEventData data)
-        {
-            if (phase == Phase.WaitBreak && swiping)
-            {
-                swiping = false;
-                TriggerBreak();
             }
         }
 
@@ -668,13 +675,6 @@ namespace Aoqi.Runtime.UI
                     s.Img.color = Color.clear;
                 }
             }
-        }
-
-        static void AddTrigger(EventTrigger trig, EventTriggerType type, Action<BaseEventData> cb)
-        {
-            var e = new EventTrigger.Entry { eventID = type };
-            e.callback.AddListener(d => cb(d));
-            trig.triggers.Add(e);
         }
 
         TMP_Text MakeLabel(Transform parent, string text, float x, float y, float w, float h, float size,
