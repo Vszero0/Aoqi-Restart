@@ -36,7 +36,7 @@ namespace Aoqi.Data
             var formations = data.FormationCells.ToDictionary(x => x.Key, x => new Formation(
                 data.FormationBp[x.Key].ToDictionary(k => Enum.Parse<Stat>(k.Key,true), k => k.Value), x.Value));
             var rules = RuleSetFactory.Stamp(new RuleSet("CultivationV1", formations, roles, matrix,
-                blockBP: 0, damageScaleBP: 6000));
+                blockBP: 0, damageScaleBP: 6000, pierceFloorBP: 1000));
             string snapshot = RuleSetFactory.CanonicalV1(new
             {
                 data.DataFingerprint, data.FormationBp, Base = JObject.Parse(rules.Snapshot),

@@ -503,12 +503,25 @@ namespace Aoqi.Tests.EditMode
                 SameReplay(r, Fight());
             }
 
-            // Verify 1014 PowerPill status triggers in round 1
+            // Verify 1014 PowerPill status triggers in round 1 & scales by level; 856 small Arui uses lower Feast scale
             var fistPet = svc.AcquirePet(1014, PetSourceV1.Gift, 100);
             var fistFight = BattleSaveBridge.BuildCampaignV1(save, catalog, rules, levels,
                 "G", "G", new[] { fistPet.InstanceId }, new[] { 1014 }, new[] { 1004 }, new[] { 100 }, 20131014,
                 teamBIsBoss: new[] { true }, teamBBossHpMultiplierBP: new[] { 50000 }).Result;
             Assert.True(fistFight.Events.Any(e => e.Kind == EventV1.Status && e.Status == StatusV1.PowerPill));
+
+            var smallArui = svc.AcquirePet(856, PetSourceV1.Gift, 60);
+            var aruiDuel = BattleSaveBridge.BuildCampaignV1(save, catalog, rules, levels,
+                "G", "G", new[] { smallArui.InstanceId }, new[] { 856 }, new[] { 856 }, new[] { 60 }, 20130856).Result;
+            int[] aruiMDef = aruiDuel.Events.Where(e => e.Kind == EventV1.Status && e.Target == "A/" + smallArui.InstanceId &&
+                    e.Attribute == Stat.MDefFlat && e.Reason == "apply")
+                .Select(e => e.Value).ToArray();
+            CollectionAssert.AreEqual(new[] { 300, 600, 750 }, aruiMDef);
+            // CultivationV1 10% pierce floor prevents tank-vs-tank/high-def hits from collapsing to 1 damage
+            Assert.AreEqual(1000, rules.Rules.PierceFloorBP);
+            Assert.AreEqual(120, DamageCalculator.Calculate(rules.Rules, 2000, 5000, 10000, 10000, false, false));
+            Assert.AreEqual(1, DamageCalculator.Calculate(RuleSetFactory.CreateFiveKingsV1(), 2000, 5000, 10000, 10000, false, false));
+            Assert.AreEqual(1800, DamageCalculator.Calculate(rules.Rules, 5000, 2000, 10000, 10000, false, false));
 
             // Verify BattleOptionsV1: Truth 2 (5-round timeout = Draw, NOT Win) vs Truth 3 (8-round survive = Winner.A)
             var tankPet = svc.AcquirePet(1004, PetSourceV1.Gift, 100);

@@ -89,7 +89,7 @@ namespace Aoqi.Data
                 case 714: return super ? Make("本次攻击超攻增加1000点。",Technique.SuperFocus,1000)
                     : Make("领悟目标的增益效果并加给自己。",Technique.Learn);
                 case 856: return super ? Make("吃货状态下释放叶旋，强化自身防御。", Technique.ConvertGuard)
-                    : Make("高概率进入吃货状态，自身物攻一定量转化为物防和魔防。", Technique.Feast);
+                    : Make("每轮进入吃货状态，按等级小幅提升物防和魔防，最多4层。", Technique.Feast, 500);
                 case 1013: return super ? Make("根据鸡腿数，把部分物攻和超攻转为物防和超防。",Technique.ConvertGuard)
                     : Make("每轮吃一个鸡腿，提高物防和魔防，最多4个。",Technique.Feast);
                 case 1014: return super ? Make("根据大力丸数，把部分物防和超防转为物攻和超攻，并80%几率使对手眩晕。",Technique.ConvertAttack,8000)

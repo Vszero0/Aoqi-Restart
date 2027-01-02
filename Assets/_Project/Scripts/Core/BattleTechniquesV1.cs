@@ -20,21 +20,33 @@ namespace Aoqi.Core
                     Gain(Stat.Hit,1000,3000);
                     break;
                 case Technique.Feast:
+                {
                     int count = Sum(u,StatusV1.Drumstick);
                     if (count == 4) break;
                     Apply(parent,u,u,new BuffV1 { Kind=StatusV1.Drumstick, Family=family,
                         Turns=Persistent, Value=count+1, Dispellable=false });
-                    Gain(Stat.PDefFlat,2000,5000);
-                    Gain(Stat.MDefFlat,2000,5000);
+                    int lv = Math.Clamp(u.Entry.Level, 1, 100);
+                    int baseStep = u.Entry.Normal.Parameter > 0 ? u.Entry.Normal.Parameter : 2000;
+                    int step = Math.Max(1, baseStep * lv / 100);
+                    int cap = Math.Max(step, baseStep * 5 / 2 * lv / 100);
+                    Gain(Stat.PDefFlat,step,cap);
+                    Gain(Stat.MDefFlat,step,cap);
                     break;
+                }
                 case Technique.PowerPill:
+                {
                     int pills = Sum(u,StatusV1.PowerPill);
                     if (pills == 4) break;
                     Apply(parent,u,u,new BuffV1 { Kind=StatusV1.PowerPill, Family=family,
                         Turns=Persistent, Value=pills+1, Dispellable=false });
-                    Gain(Stat.PAtkFlat,2000,5000);
-                    Gain(Stat.SAtkFlat,2000,5000);
+                    int lv = Math.Clamp(u.Entry.Level, 1, 100);
+                    int baseStep = u.Entry.Normal.Parameter > 0 ? u.Entry.Normal.Parameter : 2000;
+                    int step = Math.Max(1, baseStep * lv / 100);
+                    int cap = Math.Max(step, baseStep * 5 / 2 * lv / 100);
+                    Gain(Stat.PAtkFlat,step,cap);
+                    Gain(Stat.SAtkFlat,step,cap);
                     break;
+                }
                 case Technique.Escalate:
                     Gain(Stat.PAtk,1000,3000);
                     Gain(Stat.Crit,1000,3000);

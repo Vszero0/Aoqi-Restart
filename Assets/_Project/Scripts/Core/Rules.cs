@@ -75,6 +75,7 @@ namespace Aoqi.Core
         public int BlockDamageBP { get; }
         public int MinimumDamageBP { get; }
         public int DamageScaleBP { get; }
+        public int PierceFloorBP { get; }
         public IReadOnlyDictionary<string, Formation> Formations { get; }
         public IReadOnlyDictionary<Role, RoleBonus> Roles { get; }
         public IReadOnlyList<IReadOnlyList<int>> ElementMatrix { get; }
@@ -85,7 +86,7 @@ namespace Aoqi.Core
             int trainingLimit = 255, int totalTrainingLimit = 510, int talentLimitBP = 1000,
             int trainingScaleBP = 20000, int hpTrainingScaleBP = 40000, int hitBP = 9500, int critBP = 500,
             int dodgeBP = 0, int blockBP = 500, int criticalDamageBP = 15000, int blockDamageBP = 5000,
-            int minimumDamageBP = 1000, int damageScaleBP = 10000)
+            int minimumDamageBP = 1000, int damageScaleBP = 10000, int pierceFloorBP = 0)
         {
             Version = version;
             Formations = new ReadOnlyDictionary<string, Formation>(new Dictionary<string, Formation>(formations, StringComparer.Ordinal));
@@ -93,7 +94,8 @@ namespace Aoqi.Core
             ElementMatrix = Array.AsReadOnly(elementMatrix.Select(row => (IReadOnlyList<int>)Array.AsReadOnly(row.ToArray())).ToArray());
             int size = Enum.GetValues(typeof(Element)).Length;
             if (ElementMatrix.Count != size || ElementMatrix.Any(row => row.Count != size || row.Any(value => value < 0)) ||
-                roundLimit < 1 || initialQi < 0 || initialQi > maxQi || maxQi <= 0 || string.IsNullOrWhiteSpace(version))
+                roundLimit < 1 || initialQi < 0 || initialQi > maxQi || maxQi <= 0 ||
+                pierceFloorBP < 0 || pierceFloorBP > 10000 || string.IsNullOrWhiteSpace(version))
                 throw new ArgumentException(nameof(RuleSet));
             RoundLimit = roundLimit;
             InitialQi = initialQi;
@@ -115,6 +117,7 @@ namespace Aoqi.Core
             BlockDamageBP = blockDamageBP;
             MinimumDamageBP = minimumDamageBP;
             DamageScaleBP = damageScaleBP;
+            PierceFloorBP = pierceFloorBP;
         }
 
         public RuleSet WithSnapshot(string snapshot, string fingerprint)
@@ -157,7 +160,9 @@ namespace Aoqi.Core
         {
             checked
             {
-                long raw = Math.Max(1, Scale(attack, powerBP) - defense);
+                long scaledAttack = Scale(attack, powerBP);
+                long floorRaw = rules.PierceFloorBP > 0 ? Scale(scaledAttack, rules.PierceFloorBP) : 0;
+                long raw = Math.Max(1, Math.Max(scaledAttack - defense, floorRaw));
                 if (rules.DamageScaleBP != 10000) raw = Scale(raw, rules.DamageScaleBP);
                 raw = Scale(raw, elementBP);
                 if (critical) raw = Scale(raw, rules.CriticalDamageBP);
