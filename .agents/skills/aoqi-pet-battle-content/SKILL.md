@@ -111,7 +111,8 @@ Every formation code (10 classic: `P, M, G, C, E, H, D, S, W, Q`) MUST stay sync
 3. **分清一次出手、攻击判定和视觉分段。** 先对照 `BattleCastPlan` 的目标和 `HitRolled`，再跟踪 `Impact → Pulse → ResolveStrike`。不要把一排目标拆成多次攻击，或把六个视觉命中写成六次实际扣血。复测纯盾、破盾穿透、零段、闪避、免疫、格挡、反击与致死。检查生命和护盾累计值守恒、主伤害提交一次。
 4. **按现象排查。** 判定字查 `BattleAvatar.getAvatarPos`、前后朝向和 `ElementBP`。数字挤压先看同目标旧串是否从当前位置继续上推，不能把短暂交叠直接改成分列。连击第一段可闪，第二个有效段建板，末击单跳。受击沿用 `hurt`，不加额外停顿、染色或横摆。状态演出核实 `hd` 和 `beffect`，不把不死星剩 1 HP 当成被动生效证据。
 5. **分开验证三种时间。** 攻击命令共享暴击红边，连击按受伤目标叠加，红边不套震屏锁。震屏在 40/80/120 ms 偏移、归位、解锁。连击板退场独立计时。全屏播片检查预加载、重播和换队释放，浮字静默不能连带关闭 FightingTop。
-6. **验收。** 取[演出规范第 7 节](../../../docs/battle/visual-spec.md)的对应样例，按 [aoqi-unity-verify](../aoqi-unity-verify/SKILL.md) 做常速、4× 和生命周期对照。明确标记推演、实测和临时压力条件，不把测试改招写回正式表。
+6. **按目标核对状态组。** 对照 `BufferDescConfigXML.beffect`、`bhs` 与 `BattleStatusFeedback`。升降档位选择子片，不按属性变化条数逐条弹字。原服编号缺失时记录推定条件。痛苦等来源随扣血数字出现，未匹配的名称保留在战报。
+7. **验收。** 取[演出规范第 7 节](../../../docs/battle/visual-spec.md)的对应样例，按 [aoqi-unity-verify](../aoqi-unity-verify/SKILL.md) 做常速、4× 和生命周期对照。明确标记推演、实测和临时压力条件，不把测试改招写回正式表。
 
 ---
 

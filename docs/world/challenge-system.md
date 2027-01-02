@@ -133,11 +133,11 @@
 
 ### 2.8 试炼平台、小诺获得与诺亚 125 万血传奇试炼（已实装）
 
-`wuwangsquare ↔ annealplatform`（2012–2013 原版 `scene/annealplatform` 试炼平台，保留场景原生 33 帧诺亚雕像 `mcNuoYaTraining` 动态 FX，不在地图贴战斗待机图）。左下星晶台座热区 `xiaonuo_get` 与高台诺亚雕像热区 `nuoya_training`（`WorldHoverSign`）以及图鉴直达 `OpenBossChallenge("xiaonuoget" / "nuoyatraining")` 分别进入 [XiaoNuoGetPanelController](../../Assets/_Project/Scripts/Runtime/Challenge/XiaoNuoGetPanelController.cs) 与 [NuoyaTrainingPanelController](../../Assets/_Project/Scripts/Runtime/Challenge/NuoyaTrainingPanelController.cs)。本线按原版依赖树补齐 **小诺 `495`** + 四位经典伙伴完整进化线（`976 哆哆咔 → 977 翼咔童`、`365 武艺 → 1013/oid 366 武月天`、`252 小米淇 → 253 米淇 → 254 米淇淋`、`337 泰吉 → 338 泰虎 → 339 泰格`，含 4 只官方 12 帧野外行走精灵并投放至流星草原/圣兽森林/风铃路口，名册 171 / V1 培养表 174）与 **GiantBoss `70496`（`action70496.swf` 2.19MB 独立大 BOSS 表现包 + `effect110496/210496`）**，压制 3 段官方 `.mp4`（`IntroduceMv`、`SuccMv`、`FailMv`）与 4 套官方 Flash 漫画（`Comic0..3_res`）。
+`wuwangsquare ↔ annealplatform`（2012–2013 原版 `scene/annealplatform` 试炼平台，保留场景原生 33 帧诺亚雕像 `mcNuoYaTraining` 动态 FX，不在地图贴战斗待机图）。左下星晶台座热区 `xiaonuo_get` 与高台诺亚雕像热区 `nuoya_training`（`WorldHoverSign`）以及图鉴直达 `OpenBossChallenge("xiaonuoget" / "nuoyatraining")` 分别进入 [XiaoNuoGetPanelController](../../Assets/_Project/Scripts/Runtime/Challenge/XiaoNuoGetPanelController.cs) 与 [NuoyaTrainingPanelController](../../Assets/_Project/Scripts/Runtime/Challenge/NuoyaTrainingPanelController.cs)。本线按原版依赖树录入 **小诺 `495`** + 四位经典伙伴完整进化线（`976 哆哆咔 → 977 翼咔童`、`365 武艺 → 1013/oid 366 武月天`、`252 小米淇 → 253 米淇 → 254 米淇淋`、`337 泰吉 → 338 泰虎 → 339 泰格`，名册 171 / V1 培养表 174；四位伙伴严禁改为野外捕捉，各自保留其官方原版 Flash 活动 `duoduokafight` / `wuyuetian` / `miqilin` / `task148` 逐个复刻）与 **GiantBoss `70496`（`action70496.swf` 2.19MB 独立大 BOSS 表现包 + `effect110496/210496`）**，压制 3 段官方 `.mp4`（`IntroduceMv`、`SuccMv`、`FailMv`）与 4 套官方 Flash 漫画（`Comic0..3_res`）。
 
 1. **小诺获得（2012 原版 `interactext/xiaonuoget`「伙伴！给我力量吧！」）**：
    - 1:1 复刻原版主面板 `MainPanel_res`、4 套官方 `HintPanel0..3_res` 与 4 套官方漫画 `Comic0..3_res`；
-   - 点击 4 位伙伴（勤奋/哆哆咔、正义/武月天、智慧/米淇淋、团结/泰格）：若背包或仓库已拥有该家族任一形态，即展开官方原版漫画（纯黑外框 + 翻页/关闭），读完领悟该伙伴力量（写 `save.ExtData["xiaonuoget_power_mask"]`）；若未拥有则弹出对应官方 `HintPanel`，点「马上去获得」直传该伙伴的野外捕捉地图；
+   - 点击 4 位伙伴（勤奋/哆哆咔、正义/武月天、智慧/米淇淋、团结/泰格）：若背包或仓库已拥有该家族任一形态，即展开官方原版漫画（纯黑外框 + 翻页/关闭），读完领悟该伙伴力量（写 `save.ExtData["xiaonuoget_power_mask"]`）；若未拥有则弹出对应官方 `HintPanel`，待四项原版专属活动逐一复刻后直达对应场景/活动；
    - 集齐全部 4 种伙伴力量后点击「领取小诺」原子发放 **Lv.10 小诺 `495`**（`challenge_claim_xiaonuo_495`）并弹经典 `ShowGetPet` 框。
 2. **诺亚传奇试炼（`interactext/nuoyatraining` — 125 万血跨局累计大 BOSS）**：
    - 主面板 1:1 还原右侧祭坛诺亚立绘与悬停官方 `tips` 技能解析卡，剥离钻石购买与 VIP 栏目；

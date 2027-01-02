@@ -187,7 +187,7 @@ namespace Aoqi.Runtime
             skill = actor.Skill(animationKey);
             if (counter)
             {
-                stage.Word(actor, "counter", "反击", lane: 1);
+                stage.Word(actor, "counter");
                 log($"<color=#5CE1FF>[{actor.Name}]</color> 触发 <color=#FFB84D>【反击】</color>");
             }
             super = castKey == "super";
@@ -449,21 +449,21 @@ namespace Aoqi.Runtime
         void ElementWord(UnitActorView target, string palette)
         {
             if (palette == "yellow") return;
-            if (palette == "gray") stage.Word(target, "weak", "弱效");
-            else stage.Word(target, palette == "red" ? "strong" : "strong_" + palette, "强效");
+            if (palette == "gray") stage.Word(target, "weak");
+            else stage.Word(target, palette == "red" ? "strong" : "strong_" + palette);
         }
 
         void Verdict(UnitActorView target, HitRoll roll)
         {
             if (roll.Immune || !roll.Hit)
             {
-                if (roll.Immune) stage.Word(target, "immune", "免疫");
-                else stage.Word(target, "dodge", "闪避");
+                if (roll.Immune) stage.Word(target, "immune");
+                else stage.Word(target, "dodge");
                 target.SlideBackward();
                 return;
             }
-            if (roll.Blocked) stage.Word(target, "block", "格挡");
-            if (roll.Critical) stage.Word(target, "crit", "暴击");
+            if (roll.Blocked) stage.Word(target, "block");
+            if (roll.Critical) stage.Word(target, "crit");
         }
 
         void Impact()
@@ -616,11 +616,7 @@ namespace Aoqi.Runtime
             var target = stage[entry.TargetId];
             if (Showcase) target.SuppressControlVfx = true;
             target.Apply(entry, deferHurt: shown);
-            void ImpactWord(string kind, string text, int lane = 0)
-            {
-                if (clip == null || impactWords.Add((target, kind)))
-                    stage.Word(target, kind, text, lane);
-            }
+            var status = stage.Feedback.Status;
             switch (entry.Kind)
             {
                 case EventKind.TechniqueTriggered:
@@ -633,27 +629,25 @@ namespace Aoqi.Runtime
                         _ => null
                     };
                     if (name == null) break;
-                    // Guardian Star already shows the skill title and the actual green HP gain.
-                    if (technique != Technique.GuardianStarHeal)
-                        ImpactWord(technique.ToString(), name, lane: 1);
                     log($"<color=#5CE1FF>[{target.Name}]</color> 触发 <color=#FFD459>【{name}】</color>");
                     break;
                 case EventKind.PotentialTriggered:
                     string potential = (string)entry.Payload;
-                    stage.Word(target, null, potential, lane: 1);
+                    status.Potential(target);
                     log($"<color=#5CE1FF>[{target.Name}]</color> 触发潜能 <color=#FFD459>【{potential}】</color>");
                     break;
                 case EventKind.PassiveTriggered:
                     var passive = (PassiveActivation)entry.Payload;
                     log($"<color=#5CE1FF>[{target.Name}]</color> 触发被动 <color=#FFD459>【{passive.Name}】</color>");
-                    if (passive.Hook is PassiveHook.OnKill or PassiveHook.OnDamaged or PassiveHook.OnRoundStart)
-                        ImpactWord("passive", "潜能爆发", lane: 1);
                     break;
                 case EventKind.DotDamageResolved:
                     var dot = (DotDamage)entry.Payload;
                     string dotName = StatName(dot.Kind);
-                    stage.StatusWord(target, dot.Kind);
-                    if (dot.Loss > 0) stage.Number(target, "red", "-" + dot.Loss, new Color(1, .44f, .36f));
+                    int sourceIndex = dot.Kind switch
+                    {
+                        Stat.Burn => 1, Stat.Freeze => 2, Stat.Poison => 4, Stat.Pain => 18, _ => -1
+                    };
+                    if (dot.Loss > 0) stage.Number(target, "yellow", "-" + dot.Loss, Color.yellow, harmSource: sourceIndex);
                     sound("hit");
                     log($"<color=#5CE1FF>[{target.Name}]</color> 受到 <color=#FF8844>{dotName} {Math.Min(0, -dot.Loss)}</color>");
                     break;
@@ -663,19 +657,18 @@ namespace Aoqi.Runtime
                     // In the directed showcase the root is an off-screen sequencing device, not a
                     // gameplay status: never show a stun word over the Shadow Emperor.
                     if (Showcase) break;
-                    stage.StatusWord(target, control);
                     log($"<color=#5CE1FF>[{target.Name}]</color> 陷入 <color=#C59CFF>{StatName(control)}</color>，无法行动");
                     break;
                 case EventKind.StatusBlocked:
                     target.SlideBackward();
-                    stage.StatusWord(target, Stat.Immune);
+                    stage.Word(target, "immune");
                     log($"<color=#5CE1FF>[{target.Name}]</color> <color=#FFE88A>免疫</color> 了负面状态");
                     break;
                 case EventKind.StatusDispelled:
                     var removed = (Status)entry.Payload;
                     if (!StatusMeta.IsNegative(removed.Key, removed.Value))
                     {
-                        ImpactWord("dispel", "清除增益", lane: 1);
+                        if (clip == null || impactWords.Add((target, "dispel"))) status.Special(target, 11);
                         log($"<color=#5CE1FF>[{target.Name}]</color> 增益被 <color=#FFCE66>清除</color>");
                     }
                     else log($"<color=#5CE1FF>[{target.Name}]</color> 负面状态已 <color=#62F28A>净化</color>");
@@ -683,7 +676,7 @@ namespace Aoqi.Runtime
                 case EventKind.LethalPrevented:
                     string guard = target.IsCultivation && target.ActiveStatuses.ContainsKey(Stat.DeathGuard)
                         ? target.SuperSkill.Name : "不灭意志";
-                    stage.Word(target, guard == "不灭意志" ? "undying" : null, guard, lane: 1);
+                    if (guard == "不灭意志") status.Special(target, 1);
                     sound("heal");
                     log($"<color=#5CE1FF>[{target.Name}]</color> 触发 <color=#FF9E3B>【{guard}】</color>，剩余生命 {target.Hp}");
                     break;
@@ -703,7 +696,7 @@ namespace Aoqi.Runtime
                     {
                         var source = stage[entry.SourceId];
                         prefix = entry.SkillKey == "reflect" ? "反弹 " : "反击 ";
-                        if (impactWords.Add((source, entry.SkillKey))) stage.Word(source, entry.SkillKey, prefix.Trim(), lane: 1);
+                        if (impactWords.Add((source, entry.SkillKey))) stage.Word(source, entry.SkillKey);
                     }
                     var palette = Palette(damage.ElementBP, damage.ElementBP >= 12000 && entry.SourceId != null
                         ? stage[entry.SourceId].Template.Element : null);
@@ -725,7 +718,6 @@ namespace Aoqi.Runtime
                 case EventKind.HealResolved:
                     var heal = (Change)entry.Payload;
                     int gained = heal.After - heal.Before;
-                    if (entry.Kind == EventKind.Revived) ImpactWord("revive", "复活", lane: 1);
                     if (gained > 0) stage.Number(target, "green", "+" + gained, Color.green);
                     log($"<color=#5CE1FF>[{target.Name}]</color> <color=#62F28A>{(entry.Kind == EventKind.Revived ? "复活 +" : "恢复生命 +")}{gained}</color>");
                     break;
@@ -749,13 +741,15 @@ namespace Aoqi.Runtime
                             // Showcase root status (boss stun) stays invisible to the audience.
                             if (!Showcase)
                             {
-                                stage.StatusWord(target, st.Key);
+                                if (st.Key == Stat.Sleep) status.Special(target, 8);
+                                if (st.Key == Stat.Stun) status.Special(target, 9);
+                                if (st.Key == Stat.Immune) stage.Word(target, "immune");
                                 log($"<color=#5CE1FF>[{target.Name}]</color> 获得 <color=#FFD459>{StatusText(st, target.IsCultivation)}</color>");
                             }
                             break;
                         }
                         bool up = !StatusMeta.IsNegative(st.Key, st.Value);
-                        stage.Buff(target, st.Key, up);
+                        status.Queue(target, entry.SourceId, st);
                         log($"<color=#5CE1FF>[{target.Name}]</color> <color={(up ? "#FFB84D" : "#6EC6FF")}>{StatusText(st, target.IsCultivation)}</color>");
                     }
                     break;

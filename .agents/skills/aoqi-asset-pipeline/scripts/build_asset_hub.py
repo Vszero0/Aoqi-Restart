@@ -1412,6 +1412,8 @@ def build_feedback_studio(repo: Path, base: Path, hub: Path, pets: List[dict]) -
         return {key: dict(clip, image=image) for key, clip in read(path)["clips"].items()}
 
     data["common"] = clips(base / "vfx/common/common_vfx_atlas.json")
+    data["status"] = {**clips(base / "vfx/common/battle_status_up.json"),
+                      **clips(base / "vfx/common/battle_status_down.json")}
     data["movies"] = {p.stem: clip for p in sorted((base / "vfx/battlemovies").glob("*.json"))
                       if (clip := clips(p).get("play"))}
     result = battle / "settlement_atlas.json"

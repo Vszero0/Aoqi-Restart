@@ -17,7 +17,9 @@ namespace Aoqi.Runtime
         readonly List<Sprite[]> countFrames = new();
         readonly MaterialPropertyBlock properties = new();
         readonly Sprite flame, flare;
-        readonly Vector2 start, destination;
+        readonly Vector2 start;
+        Vector2 destination;
+        float exitX;
         readonly float title, total;
         internal readonly Transform Root;
         int used, countSize, shieldStart, frame = -1;
@@ -25,19 +27,24 @@ namespace Aoqi.Runtime
         bool final, exiting;
 
         internal BattleComboView(BattleStageView stage, ExternalAssetProvider assets, BattleFeedbackLayout layout,
-            Transform root, Vector2 start, Vector2 destination)
+            Transform root, Vector2 start)
         {
             this.stage = stage;
             this.assets = assets;
             this.layout = layout;
             Root = root;
             this.start = start;
-            this.destination = destination;
+            destination = StagePoint(start);
             title = layout.titleScale * .01f;
             total = layout.totalScale * .01f;
             flame = assets.Hud("multihit_word");
             flare = assets.Hud("multihit_flash") ?? flame;
         }
+
+        // Flash clamps the registration point, not the artwork. 100 px per world unit.
+        static Vector2 StagePoint(Vector2 point) => new(
+            Mathf.Clamp(point.x, -4.8f + 2f, 4.8f),
+            Mathf.Clamp(point.y, -2.7f, 2.7f - 1.75f));
 
         SpriteRenderer Part(string name, Sprite sprite, float size, float x, float y)
         {
@@ -57,6 +64,14 @@ namespace Aoqi.Runtime
         {
             used = 0;
             final = last;
+            if (last)
+            {
+                // showExitTween records the current X immediately. For a two-hit combo
+                // this also changes the destination read by the entry tween after frame 1.
+                var exitPoint = StagePoint((Vector2)Root.localPosition + Vector2.left * .20f);
+                exitX = exitPoint.x;
+                if (age * Fps < 1) destination = exitPoint;
+            }
             hitAge = 0;
             frame = -1;
             lastBlur = -1;
@@ -158,8 +173,9 @@ namespace Aoqi.Runtime
             float pulse = f < 1 ? Ease(f) : 1 - settle;
             float slide = Ease(exit / 3);
             Root.localScale = Vector3.one * (scale * (1 + .5f * pulse));
-            Root.localPosition = Vector2.Lerp(start, destination, settle)
-                + Vector2.left * (Mathf.Min(.20f, destination.x + 2.8f) * slide);
+            var point = Vector2.Lerp(start, destination, settle);
+            point.x = Mathf.Lerp(point.x, exitX, slide);
+            Root.localPosition = point;
             float blur = Mathf.Max(pulse, slide) * .30f;
             if (blur == lastBlur) return;
             lastBlur = blur;

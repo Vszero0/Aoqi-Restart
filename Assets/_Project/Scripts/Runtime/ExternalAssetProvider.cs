@@ -435,6 +435,8 @@ namespace Aoqi.Runtime
                 LoadAtlas(shared, "ui/battle/hud_atlas", shared.Effects, compress: false);
                 LoadAtlas(shared, ResultFolder + "panels", shared.Effects, compress: false);
                 LoadAtlas(shared, "vfx/common/common_vfx_atlas", shared.Effects);
+                LoadAtlas(shared, "vfx/common/battle_status_up", shared.Effects);
+                LoadAtlas(shared, "vfx/common/battle_status_down", shared.Effects);
                 foreach (string key in new[] { "confirm", "hit", "hit_physical", "hit_magic", "crit", "block", "super", "heal", "super_heal", "victory", "defeat", "battle" })
                 {
                     using var sound = LoadSound(key);

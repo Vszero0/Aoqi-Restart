@@ -1,4 +1,5 @@
-const stats=[[1,'物攻'],[2,'魔攻'],[3,'物防'],[4,'魔防'],[5,'超攻'],[6,'超防'],[8,'命中'],[9,'闪避'],[10,'暴击'],[11,'格挡'],[12,'减伤'],[13,'嘲讽']];
+// BufferConsts.BUFF_ATTR_CHANGE indices, independent of the Core Stat enum.
+const stats=['物攻','魔攻','超攻','攻','命中','暴击','破击','伤害','物防','魔防','超防','防','闪避','格挡','防暴','减伤','受伤加深','全属性','超物攻','超魔攻','超物防','超魔防'];
 const words={strong_grass:'神强效 · 神草',strong_water:'神强效 · 神水',strong_fire:'神强效 · 神火',strong_dark:'神强效 · 神暗',strong_light:'神强效 · 神光',
  crit:'暴击',block:'格挡',miss:'闪避',counter:'反击',weak:'弱效',strong:'强效',immune:'免疫',freeze:'冰冻',burn:'烧伤',poison:'中毒',stun:'眩晕',sleep:'睡眠',hero:'英雄',passive:'被动',undying:'不死',dispel:'驱散'};
 const common={full_anger:'满气势',full_anger_gold:'满气势 · 金焰',block_shield:'格挡护罩',death_wing:'阵亡光翼',
@@ -28,7 +29,7 @@ function advanceScene(){
 function initLibrary(){
   $('tour').onchange=()=>{tourElapsed=0;tourLast=performance.now();if($('tour').checked)play();else pause();};
   layers.adjust[1]=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v[0]]));
-  stats.forEach(([,label],i)=>$('stat').add(new Option(label,i,false,i===10)));
+  stats.forEach((label,i)=>$('stat').add(new Option(label,i,false,i===8)));
   for(const [k,[title]] of Object.entries(layers))$('layer').add(new Option(title,k));
   $('layer').onchange=()=>{showOptions();choose();};
   $('scene').onchange=choose;
@@ -65,7 +66,7 @@ function showDesign(){
     L1:k==='shake'?'演示非暴击震屏。40 ms 时背景和战场一起下移 15 px，80 ms 归位，120 ms 解锁。预览每 600 ms 重播一次。':'遮罩位于场景和精灵之间。震屏带动战场，回合栏与操作区保持固定。红边覆盖屏幕。',
     L2:'精灵以脚底为基准。控制特效在身体约 80% 高处，持续伤害在 42% 高处。头顶状态条在飘字期间暂时隐藏。',
     L3:'选择命中目标查看特效。实际播放还受攻击方向、技能时间轴和多目标数量影响。',
-    L4:'暴击位于前上角，免疫在身体中心，格挡和闪避在身前，反击和反弹在身后，强弱提示在脚底。其他状态向后上方避让。',
+    L4:'暴击位于前上角，免疫在身体中心，格挡和闪避在身前，反击和反弹在身后，强弱提示在脚底。单跳跟随目标顶边，连击板独立显示。',
     L5:'专属播片在战场上层播放，期间临时隐藏飘字和头顶条。此处单独播放素材，正式战斗按技能时间轴裁切。',
     L6:'出手队列位于正上方，战报在底部中央，控制区在右下角。悬停卡跟随指针避开屏幕边缘。',
     end:'独立页面覆盖战场。试用仅展示统计，提供回放、重试和切换场景，不结算奖励。'
@@ -129,8 +130,8 @@ function drawScene(u,a,f,t){
     region('头顶条 / 技名',clamp(x,100,860),head,180,28);
     region('增减益 / 状态',x,center,124,30);
     region('强效 / 弱效',x,y+14,114,26);
-    region('连击汇总',clamp(a.midX+f*config.comboX+68,200,792),Math.max(175,a.top-config.comboY)-50,280,100);
-    region('伤害 / 治疗',x+f*145,hit+42,118,30);
+    region('连击汇总',clamp(a.midX+f*config.comboX,200,960),clamp(a.top-config.comboY,175,540)-50,280,100);
+    region('伤害 / 治疗',a.midX+f*config.digitX,a.top-config.digitY-15,118,30);
     region('战报',480,492,360,50);
     region('控制区',836,468,210,28);
   }
@@ -162,7 +163,7 @@ function drawScene(u,a,f,t){
   }
   if(k==='title'&&u.title){
     const img=image(u.title);
-    if(img.naturalWidth){const s=Math.min(240/img.width,60/img.height);ctx.drawImage(img,clamp(x,132,828)-img.width*s/2,Math.max(55,head-24)-img.height*s/2,img.width*s,img.height*s);}
+    if(img.naturalWidth){const s=Math.min(240/img.width,60/img.height);ctx.drawImage(img,a.midX-img.width*s/2,a.top-img.height*s/2,img.width*s,img.height*s);}
   }
   if(k.startsWith('callout_')){
     const word=k.slice(8),feet=[x+f*config.elementX,y-config.elementY,config.elementScale/100];
@@ -171,15 +172,14 @@ function drawScene(u,a,f,t){
       immune:[a.midX,a.midY,1],weak:feet,strong:feet})[word]||(word.startsWith('strong_')?feet:null);
     if(anchor)verdict(k,...anchor,t);
     else {
-      const [w,b]=dims(k),r=place(x-114*f,hit-62,w*.55,b*.55);
-      ctx.save();ctx.globalAlpha=clamp((1-t/860)/.28,0,1);sprite(k,r.x,r.y,.5);ctx.restore();
+      ctx.save();ctx.globalAlpha=clamp((1-t/860)/.28,0,1);sprite(k,x-114*f,hit-62,.5);ctx.restore();
     }
   }
   if(k==='reflect'||k==='revive')textAt(k==='reflect'?'反弹':'复活',x-78*f,hit+(k==='reflect'?62:-62),24,'#ffcf62');
   if(k==='heal'||k==='shield'){
     const shield=k==='shield',prefix=shield?'num_shield_':'num_green_';
     const seq=(shield?['head','minus']:['plus']).concat(['1','2','8','0']).map(n=>prefix+n);
-    digits(seq,a.midX,a.top,1,t);
+    digits(seq,a.midX+f*config.digitX,a.top-config.digitY,config.digitScale/100,t);
   }
   if(k==='hero'){sprite('panel_card_bg',480,112,370/256,46/160);sprite('icon_hero',321,112,.6);sprite('callout_hero',364,112,.6);textAt('英雄技名称与效果',524,112);}
   if(k==='queue')region('当前出手',422,67,100,32);

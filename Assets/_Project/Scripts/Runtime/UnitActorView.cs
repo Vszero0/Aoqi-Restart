@@ -97,6 +97,7 @@ namespace Aoqi.Runtime
         internal readonly Vector2 Home;
         internal float Facing => Team == Side.A ? 1 : -1;
         internal readonly Rect FeedbackBounds;
+        internal readonly Transform FeedbackRoot;
         internal bool VisibleForFeedback => Alive && blinkAlpha > 0 && root.gameObject.activeInHierarchy && root.localScale.x > 0;
         internal Vector2 Feet => root.localPosition;
         internal Vector2 Center => Feet + Vector2.up * (bodyHeightUnits * .48f);
@@ -146,6 +147,7 @@ namespace Aoqi.Runtime
             FeedbackBounds = new Rect(-reference.pivot * unitsPerPixel, reference.rect.size * unitsPerPixel);
             sizeRatio = Mathf.Clamp(bodyHeightUnits / 1.55f, .52f, 1.85f);
             root = BattleStageView.Node(board, Name, feet);
+            FeedbackRoot = stage.Feedback.CreateActorLayer(Id, feet);
             var targetRing = assets.Hud("target_ring");
             float ringMult = largeBoss ? sizeRatio : visualScale > 1.1f ? visualScale * 0.72f : 1f;
             var ringBaseScale = (targetRing ? new Vector3(.74f, .64f, 1) : new Vector3(.88f, .68f, 1)) * ringMult;
@@ -306,7 +308,7 @@ namespace Aoqi.Runtime
         {
             Vector3 position = Home + offset;
             if (root.localPosition == position) return;
-            root.localPosition = position;
+            root.localPosition = FeedbackRoot.localPosition = position;
             panel.localPosition = new Vector2(0, barOffsetY);
         }
 

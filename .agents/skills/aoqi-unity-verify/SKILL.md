@@ -43,6 +43,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$(git rev-parse --show-topl
 
 ### 战斗回放验收
 
+- 手动推进多步后立刻用 `Camera.Render()` 抓图时，先调用 `UnityEngine.Rendering.SortingGroup.UpdateAllSortingGroups()`。新建组未刷新会让精灵记录存在、截图却缺字。只加在离线抓图工具中。
+
 - 触及战斗演出时，编译与 EditMode 通过后再用 Unity Play Mode 检查。主项目已锁时，独立使用未锁的隔离项目，检查该项目自身的锁。保持 Scripts、Configs、Resources、Packages、ProjectSettings 和 `docs/design/mvp-roster.json` 同版本，外部包由 `external_root.txt` 指向。检查培养表与 manifest 的字节和换行，遇到指纹不符不要绕过校验。
 - 按[战斗演出规范第 7 节](../../../docs/battle/visual-spec.md)选取相关样本。改前先保存战报与素材快照，改后复用相同阵容、种子和战报。比较事件顺序、目标、血盾变化、胜负与抽取次数。逐帧记录首击相对时间、命中标记、红边重启及层数、背景与战场位移。旧红边未消失不能算新触发。
 - 1× 用小步长定位边界，再以 4× 配合 30/60/120 FPS 的输入步长与不同起播偏移复测。区分命中数、亮起的采样帧、连续红色区间和叠加层数。多目标取同帧有无红边对照，检查中央与按钮区。复测暂停、跳过、结算、清场和换队。步长测试不代表设备帧率或内存实测。

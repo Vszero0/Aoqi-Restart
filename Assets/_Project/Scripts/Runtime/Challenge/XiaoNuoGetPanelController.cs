@@ -140,9 +140,15 @@ namespace Aoqi.Runtime.UI
         void OnClickHintGo(int partnerIndex)
         {
             HideHint();
-            Close();
-            string mapId = XiaoNuoPartnerHabitatMaps[partnerIndex];
-            onNavigateToMap?.Invoke(mapId);
+            string guide = partnerIndex switch
+            {
+                0 => "【哆哆咔】原版专属活动（duoduokafight）待复刻完成后接入！",
+                1 => "【武月天】地下殿原版专属小游戏（wuyuetian）待复刻完成后接入！",
+                2 => "【米淇淋】风铃路口原版专属小游戏「米淇淋的美食考验」（miqilin）待复刻完成后接入！",
+                3 => "【泰格】初级试炼场原版专属任务「初级精灵训练师」（task148）待复刻完成后接入！",
+                _ => "该伙伴原版专属获取活动待复刻完成后接入！"
+            };
+            Message(guide);
         }
 
         void OpenComic(int partnerIndex)

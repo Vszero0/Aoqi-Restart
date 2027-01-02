@@ -64,8 +64,9 @@ All interactive buildings/machines and permanent scene NPCs MUST follow our esta
   - On pointer hover (`IPointerEnterHandler`), it fades back in immediately; on exit it fades out.
   - When quest refreshes rebuild an NPC hitbox while still on the same map, call `ResumeIntro(mapEnteredAt)` so the 3s intro does not replay abruptly.
 - **Precise Non-Overlapping Hitboxes**: For irregular/angled machines or props adjacent to an NPC (e.g., `StarAltarHint`, `TalentHit` next to LeFei), pass an `ICanvasRaycastFilter` predicate so walkways and neighboring NPC hitboxes remain cleanly clickable.
-- **No Duplicate Static Buttons or Feet Nameplates**:
+- **No Duplicate Static Buttons, Feet Nameplates, or Fake Prop Hotspots**:
   - Do NOT keep legacy static `Open*` / `Nameplate` UI buttons visible alongside `WorldHoverSign` (hide/disable legacy nodes).
+  - **NEVER hijack unrelated decorative map elements** (empty pedestals, rocks, pillars, fountains) as challenge/activity entrances. Every challenge/activity map hotspot MUST bind to either (a) a genuine interactive MovieClip built into the official scene SWF (e.g. `mcNuoYaTraining`, `yanspace` `spFirst..spEvolution`), or (b) the activity SWF's own official `SceneObj`/`SceneIcon` mounted at its official coordinates; if the original Flash activity launched from a HUD/guide button rather than a map prop, keep it on its official HUD entry.
   - Permanent animated NPCs (`StartWorldNpcAtlas`) default to `showFeetNameplate = false` because their name + portrait is already presented cleanly by `WorldHoverSign`. (Only temporary static quest-portrait NPCs in `WorldQuestNpcLayer` with `RenderNameplate = true` render the official `ui_npc_name` sliced plate under their feet.)
 
 #### B. Sign Art Baking Spec (`ExternalData/packs/base/maps/signs/`)

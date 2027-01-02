@@ -88,6 +88,7 @@ header{padding-bottom:10px}.rail,.tools,.numbers,.footer{padding:8px 12px}.hint{
     <select id="kind" aria-label="属性效果"><option value="weak">弱效</option><option value="strong">强效</option><option value="normal">普通</option><option value="strong_grass">神草强效</option><option value="strong_water">神水强效</option><option value="strong_fire">神火强效</option><option value="strong_dark">神暗强效</option><option value="strong_light">神光强效</option></select>
     <label id="shieldBox"><input type="checkbox" id="shield">破盾 508</label>
     <select id="stat" aria-label="属性"></select>
+    <select id="tier" aria-label="箭头强度" hidden><option value="1">一档</option><option value="2">二档</option><option value="3">三档</option></select>
     <select id="count" aria-label="图标数量" hidden></select>
     <select id="dir" aria-label="增减益" hidden><option value="up">增益</option><option value="dn">减益</option></select>
   </div>
@@ -122,10 +123,10 @@ const fields = {
     ['titleScale','连击字号 %',30,80],['totalScale','总伤害 %',40,110],['rowGap','行间距',30,100],
     ['comboWidth','最大宽度',140,320],['holdMs','停留 ms',400,3500]],
   digit: ['单段伤害',['digitX','横向位置',-150,150],['digitY','纵向位置',-120,120],['digitScale','字号 %',60,160]],
-  buff: ['增益与减益',['buffX','横向位置',-150,150],['buffY','纵向位置',-120,120],['buffScale','图标大小 %',60,160],['buffGap','图标间距',20,90]],
+  buff: ['增益与减益',['buffX','横向位置',-150,150],['buffY','纵向位置',-120,120],['buffScale','图标大小 %',60,160]],
   element: ['强效与弱效',['elementX','横向位置',-150,150],['elementY','纵向位置',-120,120],['elementScale','字号 %',60,160]]
 };
-const limits=Object.values(fields).flatMap(g=>g.slice(1)), draftKey='aoqi.feedback.v1';
+const limits=[...Object.values(fields).flatMap(g=>g.slice(1)),['buffGap',null,20,90]], draftKey='aoqi.feedback.v1';
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
 const bounded=(id)=>clamp(Math.round(+$(id).value),+$(id).min,+$(id).max);
 const say=(text,error=false)=>{ $('notice').textContent=text; $('notice').classList.toggle('bad',error); };
@@ -173,7 +174,7 @@ function selectMode(next){
   $('kind').hidden=mode==='buff';
   if(mode==='element' && $('kind').value==='normal') $('kind').value='weak';
   $('kind').options[2].disabled=mode==='element';
-  $('count').hidden=$('dir').hidden=mode!=='buff';
+  $('count').hidden=$('tier').hidden=$('dir').hidden=mode!=='buff';
   $('params').replaceChildren();
   if(browse){showDesign();render();return;}
   for(const [k,label,min,max] of fields[mode].slice(1)){
@@ -200,7 +201,7 @@ function selectMode(next){
   $('caption').textContent={
     combo:'预览所选末击。选 2 看入场，选 3 以上看刷新。累计伤害在上方，破盾另起一行。单跳按均分示意，实战按战报拆分。',
     digit:'预览普通攻击或连击中的单段扣血。弱效为灰字，强效为红字，神强效按攻击方属性配色。',
-    buff:'从精灵身体中心播放，3 帧淡入、25 帧上下移动 30 px、10 帧淡出。同帧多属性分列显示。',
+    buff:'从精灵身体中心播放，3 帧淡入、25 帧上下移动 30 px、10 帧淡出。同组从左向右排列，间隔固定 2 px。可切换三档箭头。',
     element:'属性提示从脚底注册点向下排。单独调校此层时隐藏伤害数字。'
   }[mode];
   sync();
@@ -277,26 +278,6 @@ function actor(unit,facing,row,t,other=false){
   const front=x+((facing===1?1:0)-px)*w0*bodyScale, back=x+((facing===1?0:1)-px)*w0*bodyScale;
   return {x,y,h,top,midX,front,back,midY:top+h0*bodyScale/2,center:y-h*.5,head:y-bar,hit:Math.max(y-Math.max(72,bar*.78),118)};
 }
-// Same stage margins and candidate order as BattleFeedbackPresenter.Place.
-let occupied=[];
-function place(x,y,w,h){
-  w+=4; h+=4;
-  let best,least=Infinity;
-  for(const dy of [0,-62,62,-124,124]){
-    const cx=clamp(x,12+w/2,948-w/2);
-    const top=Math.abs(cx-480)<182+w/2?46:15;
-    const r=point(cx,clamp(y+dy,top+h/2,525-h/2),w,h);
-    let area=0;
-    for(const o of occupied){
-      const dx=Math.min(r.x+r.w/2,o.x+o.w/2)-Math.max(r.x-r.w/2,o.x-o.w/2);
-      const dy=Math.min(r.y+r.h/2,o.y+o.h/2)-Math.max(r.y-r.h/2,o.y-o.h/2);
-      area+=Math.max(0,dx)*Math.max(0,dy);
-    }
-    if(area<least){ best=r;least=area; }
-    if(!area) break;
-  }
-  occupied.push(best);return best;
-}
 // Preview the selected final bubble, with the stage tween only for hit 2.
 function combo(c,a,f,t){
   const hits=bounded('hits'),hp=bounded('loss'),shield=$('shield').checked?508:0;
@@ -306,8 +287,9 @@ function combo(c,a,f,t){
   const settle=hits===2?ease((t-40)/120):1;
   const bounce=hits===2 && t<40?ease(t/40):1-settle;
   const x=a.midX+f*c.comboX,y=a.top-c.comboY;
-  const tx=Math.min(792,Math.max(200,x)+68),ty=Math.max(175,y);
-  const cx=x+(tx-x)*settle-Math.min(20,tx-200)*slide,cy=y+(ty-y)*settle;
+  // On a two-hit finish Flash sets the exit anchor before the entry tween settles.
+  const tx=clamp(x-(hits===2?20:0),200,960),ty=clamp(y,175,540);
+  const cx=x+(tx-x)*settle-(hits===2?0:Math.min(20,tx-200))*slide,cy=y+(ty-y)*settle;
   const lit=frame===1||frame===2,parts=[];
   parts.push([lit?'multihit_flash':'multihit_word',38.15+(lit?123.6:124)*title,-62.95+(lit?51.8:52)*title,title*2]);
   const count=Array.from(String(hits),n=>'hit_num_'+n);
@@ -335,12 +317,10 @@ function combo(c,a,f,t){
   const scale=Math.min(1,c.comboWidth/(widest+15+248*title))*(1+.5*bounce);
   const high=10.6+c.rowGap+60*total+(shield?45:0),right=38.15+248*title,left=23.15-widest;
   box=point(cx+(left+right)*scale/2,cy-high*scale/2,(right-left)*scale,high*scale);
-  occupied.push(box);
   // Show an example single jump. The actual per-hit amount comes from the Unity replay.
   const amount=Math.ceil(hp/hits),color=palette($('kind').value);
   const keys=Array.from('-'+amount,n=>'num_'+color+'_'+(n==='-'?'minus':n));
-  const width=stripWidth(keys);
-  digits(keys,tx-122-Math.min(172,width*.5)*c.digitScale/200,a.top-c.digitY,c.digitScale/100,t);
+  digits(keys,a.midX+f*c.digitX,a.top-c.digitY,c.digitScale/100,t);
   // Horizontal motion blur is an approximation here. Unity uses the sprite shader.
   const blur=15*Math.max(bounce,slide),samples=blur>.1?15:1;
   ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);
@@ -364,7 +344,7 @@ function verdict(key,x,y,scale,t){
   const [dx,dy]=({callout_crit:[.45,.5],callout_block:[.45,.5],callout_miss:[0,.6],
     callout_weak:[0,15],callout_strong:[.35,16.35]})[key]||(key.startsWith('callout_strong_')?[4.45,21.5]:[0,0]);
   const [w,h]=dims(key).map(n=>n*scale);
-  const r=point(clamp(x+dx*scale,12+w/2,948-w/2),clamp(y+dy*scale,15+h/2,525-h/2),w,h);
+  const r=point(x+dx*scale,y+dy*scale,w,h);
   ctx.save();ctx.globalAlpha=verdictAlpha(t);
   sprite(key,Math.round(r.x-w/2)+w/2,Math.round(r.y-h/2)+h/2,scale);
   ctx.restore();return r;
@@ -374,10 +354,10 @@ const stripWidth=keys=>keys.reduce((n,k,i)=>n+dims(k)[0]-gap(keys,i),0);
 function digits(keys,x,y,factor,t){
   const width=stripWidth(keys),height=Math.max(...keys.map(k=>dims(k)[1]));
   const scale=Math.min(.5,172/width)*factor;
-  const r=place(x,y-(height*scale+3)/2,width*scale,height*scale+3);
+  const r=point(x,y-(height*scale+3)/2,width*scale,height*scale+3);
   const frame=t/40,zoom=frame<1?.5+.4*easeOut(frame):frame<15?.9+.1*easeOut((frame-1)/14):1-.29*easeOut((frame-15)/15);
   ctx.save();ctx.globalAlpha=1-easeOut((frame-15)/15);
-  ctx.translate(r.x,r.y+(height*scale+3)/2-3*easeOut(frame));ctx.scale(scale*zoom,scale*zoom);
+  ctx.translate(x,y-3*easeOut(frame));ctx.scale(scale*zoom,scale*zoom);
   const color=keys[0].split('_')[1],bg={grass:[56.25,88,20.5],water:[53.8,86.7,12.9],
     fire:[54.2,84,18.25],light:[52.15,80,19.95],dark:[51.1,100.45,14.65]}[color];
   if(bg){
@@ -402,23 +382,29 @@ function pop(c,a,f,t,type){
   if(mode===type)box=r;
 }
 function buffs(c,a,f,t){
-  const n=+$('count').value, up=$('dir').value==='up', rows=Math.ceil(n/3);
-  const factor=c.buffScale/100,gap=Math.max(c.buffGap,44*factor),pitch=70*factor;
-  const frame=24*t/1000, travel=1-(1-clamp((frame-3)/25,0,1))**2;
-  box=point(a.x+f*c.buffX,a.center-c.buffY-(up?30:-30)*travel,
-    (Math.min(n,3)-1)*gap+44*factor,(rows-1)*pitch+66*factor);
-  ctx.save();ctx.globalAlpha=frame<3?.2+.8*frame/3:clamp((38-frame)/10,0,1);
+  const n=+$('count').value, up=$('dir').value==='up', selector=+$('tier').value+(up?0:3);
+  const scale=c.buffScale/200, frame=25*t/1000, ease=p=>1-(1-clamp(p,0,1))**2;
+  const parts=[];
+  let left=0,right=0;
   for(let i=0;i<n;i++){
-    const row=Math.floor(i/3), columns=Math.min(3,n-row*3);
-    const id=stats[(+$('stat').value+i)%stats.length][0];
-    sprite('buff_pop_'+id+'_'+$('dir').value,box.x+f*(i%3-(columns-1)/2)*gap,
-      box.y-(row-(rows-1)/2)*pitch,.5*factor);
+    const attr=(+$('stat').value+i)%stats.length;
+    const clip=BATTLE.status?.['BuffEffec'+attr+'_'+selector];
+    if(!clip){box=null;say('缺少状态图集，请打包 battle_status 并刷新资产总控台。',true);return;}
+    const first=clip.frames[0],w=first.rect[2],x=right+w/2+(i?4:0);
+    if(!i)left=x-w*first.pivot[0];
+    right=x+w*(1-first.pivot[0]);
+    parts.push({clip,x});
   }
+  box=point(a.x+f*c.buffX,a.center-c.buffY-(up?30:-30)*ease((frame-3)/25),
+    (right-left)*scale,132*scale);
+  ctx.save();ctx.globalAlpha=frame<3?.2+.8*ease(frame/3):1-ease((frame-28)/10);
+  for(const {clip,x} of parts)
+    blit(image(clip.image),frameAt(clip,t),box.x+(x-(left+right)/2)*scale,box.y,scale);
   ctx.restore();
 }
 function duration(){
   if(mode==='browse')return sceneDuration();
-  if(mode==='buff')return 38000/24;
+  if(mode==='buff')return 38000/25;
   return mode==='combo'?(comparing?baseline:config).holdMs+120:mode==='digit'?1200:1160;
 }
 function render(){
@@ -443,7 +429,7 @@ function render(){
     }
     ctx.drawImage(bg,x,y,bg.width*s,bg.height*s);
   }
-  occupied=[];box=null;
+  box=null;
   if(scene==='dim'||scene==='unique_charge_black'){ctx.fillStyle='#000c';ctx.fillRect(0,0,960,540);}
   const other=BATTLE.units.find(u=>u.id===(unit.id===1001?1006:1001));
   $('depth').disabled=row===3;
@@ -453,11 +439,9 @@ function render(){
   if(mode==='browse') drawScene(unit,a,f,currentTime);
   else if(mode==='buff') buffs(c,a,f,currentTime);
   else{
-    if(mode==='combo'){
-      combo(c,a,f,currentTime);
-    }
-    if(mode==='digit')pop(c,a,f,currentTime,'digit');
     pop(c,a,f,currentTime,'element');
+    if(mode==='combo')combo(c,a,f,currentTime);
+    if(mode==='digit')pop(c,a,f,currentTime,'digit');
   }
   ctx.setTransform(2,0,0,2,0,0);
   if($('hud').checked && !(mode==='browse' && ['L5','end'].includes($('layer').value))) drawHud(unit,other);
@@ -496,7 +480,7 @@ function play(){
 $('play').onclick=()=>playing?pause():play();
 $('restart').onclick=()=>{currentTime=0;play();};
 $('time').oninput=()=>{pause();currentTime=+$('time').value;render();};
-for(const id of ['unit','row','depth','hud','stat','side','guides','kind','count','dir','hits','loss','shield']){
+for(const id of ['unit','row','depth','hud','stat','side','guides','kind','count','tier','dir','hits','loss','shield']){
   $(id).oninput=()=>{if(mode==='browse' && (id==='unit'||id==='row'))showDesign(); render();};
   if($(id).type==='number')$(id).onchange=()=>{$(id).value=bounded(id);render();};
 }

@@ -89,6 +89,8 @@ ExternalData/packs/base/                  # [Git 忽略] Unity 运行时直接�
 
    基础打包会抽帧。正式交付用第二步恢复 25 fps，再发布已校验的图集和时间轴。只合并像素相同的图块，每一帧仍保留自己的定位与时长。`measure_battle_motion.py` 只用于单独重测动作高度。时间轴脚本不会补齐 `normalShock`、`superShock` 等独立开关，须另查 `SkillConfigXML`。`update_config` 当前只替换以 `unitId` 开头并按原缩进分行的对象。单行条目若需更新时间，先对照既有多行条目，仅整理目标项，保留发布前断言。发布后同步图集、配置并刷新调校页。
 
+   战斗属性与状态用 `python3 .agents/skills/aoqi-asset-pipeline/scripts/pack_battle_status.py` 从本地 `common/buffer_res.swf` 重建。可用 `--java` 指定 JDK 17+，`--dest` 指定暂存目录。同步 `vfx/common/battle_status_{up,down}` 两套 PNG 和 JSON，随后刷新工作台。FFDec 按整段边界导出，裁透明边时按原点修正逐帧 pivot。2× 导出 188 条动画、4627 帧、2558 个独立图块，拆包避免单图超过 4096。旧包只有部分一档静态提示。
+
    战斗反馈 HUD 单独用 `pack_battle_callouts.py --check` 对照 Flash。只有确认需要重打时才去掉 `--check`。打包需成对同步 `hud_atlas.png` 与 `hud_atlas.json`，核对未涉及图块像素和注册点，再运行 `build_asset_hub.py --skip-thumbs`。原始位图、矢量采样与透明留边见[战斗演出规范第 3 节](../battle/visual-spec.md)。
 
    只补背包与仓库待机时，用 `pack_units.py --large-only --ids 598,599` 从本地 `peticon<官方ID>_L` 导出完整 25 fps 时间轴，无需重打战斗动作。用 `audit_local_assets.py` 检查 `Flash LARGE bag idle` 覆盖率。缺少专用图集时，背包可能放大战斗待机帧，导致画面模糊。
