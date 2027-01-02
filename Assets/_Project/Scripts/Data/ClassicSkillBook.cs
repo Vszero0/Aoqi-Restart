@@ -88,6 +88,8 @@ namespace Aoqi.Data
                     : Make("敌阵每有一名利爪，自身物攻提高。",Technique.HuntClaws);
                 case 714: return super ? Make("本次攻击超攻增加1000点。",Technique.SuperFocus,1000)
                     : Make("领悟目标的增益效果并加给自己。",Technique.Learn);
+                case 856: return super ? Make("吃货状态下释放叶旋，强化自身防御。", Technique.ConvertGuard)
+                    : Make("高概率进入吃货状态，自身物攻一定量转化为物防和魔防。", Technique.Feast);
                 case 1013: return super ? Make("根据鸡腿数，把部分物攻和超攻转为物防和超防。",Technique.ConvertGuard)
                     : Make("每轮吃一个鸡腿，提高物防和魔防，最多4个。",Technique.Feast);
                 case 739: return super ? Make("进入战神血脉，减伤50%，损失生命转为物攻。",Technique.Bloodline)

@@ -4731,6 +4731,47 @@
   {
     "attackChannel": "physical",
     "baseStats8": [
+      301,
+      503,
+      0,
+      573,
+      381,
+      582,
+      1055,
+      274
+    ],
+    "basicPower": 5630,
+    "element": "草",
+    "expType": 3,
+    "growthValue": 1,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 500,
+      "break": 0,
+      "crit": 0,
+      "dodge": 0,
+      "hit": 0
+    },
+    "job": 6,
+    "maxLevel": 100,
+    "name": "阿瑞",
+    "officialPetId": 856,
+    "potentialPoolSource": "official_pet",
+    "recPotential": 2,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      2,
+      3
+    ]
+  },
+  {
+    "attackChannel": "physical",
+    "baseStats8": [
       354,
       668,
       0,

@@ -336,12 +336,13 @@
       "bgAsset": "maps/wuwangsquare.png",
       "obsAsset": "maps/wuwangsquare_obs.png",
       "bgmAsset": "audio/bgm/bgm_home.mp3",
-      "description": "汇聚光、火、草、水、暗五大王者印记的悬浮圣殿，通往阿修塔等经典五王试炼之地。",
+      "description": "汇聚光、火、草、水、暗五大王者印记的悬浮圣殿，通往阿修塔与生命之殿等经典五王试炼之地。",
       "spawnX": -3.2,
       "spawnY": -1.8,
       "portals": [
         { "targetMapId": "aoqi_square", "label": "返回奥奇广场", "x": -6.8, "y": -2.6, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": -4.2, "targetSpawnY": -3.0 },
-        { "targetMapId": "axiutower", "label": "阿修塔", "x": 0.0, "y": -1.4, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": -3.4, "targetSpawnY": -2.2 }
+        { "targetMapId": "axiutower", "label": "阿修塔", "x": 0.0, "y": -1.4, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": -3.4, "targetSpawnY": -2.2 },
+        { "targetMapId": "templeoflife", "label": "生命之殿", "x": 3.4, "y": 1.4, "direction": "up", "hasTargetSpawn": true, "targetSpawnX": 4.2, "targetSpawnY": -2.6 }
       ]
     },
     {
@@ -359,6 +360,23 @@
       "spawnY": -2.2,
       "portals": [
         { "targetMapId": "wuwangsquare", "label": "返回五王圣殿", "x": -5.2, "y": -2.2, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": -1.6, "targetSpawnY": -1.6 }
+      ]
+    },
+    {
+      "id": "templeoflife",
+      "name": "生命之殿",
+      "region": "奥奇城",
+      "category": "city_sub",
+      "parentMapId": "aoqi_square",
+      "unlocked": true,
+      "bgAsset": "maps/templeoflife.png",
+      "obsAsset": "maps/templeoflife_obs.png",
+      "bgmAsset": "audio/bgm/bgm_home.mp3",
+      "description": "生命之王阿瑞斯栖息的翠绿圣殿，可在此参与经典「阿瑞获得」爬树吃果小游戏。",
+      "spawnX": 0.0,
+      "spawnY": -1.6,
+      "portals": [
+        { "targetMapId": "wuwangsquare", "label": "返回五王圣殿", "x": 5.8, "y": -3.4, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": 3.4, "targetSpawnY": 0.2 }
       ]
     },
     {

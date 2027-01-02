@@ -196,7 +196,7 @@ namespace Aoqi.Tests.EditMode
                 Assert.AreEqual(1,action.Count(e => e.Kind==EventKind.ActionEnded),note);
                 checkedSkills++;
             }
-            Assert.AreEqual(292,checkedSkills);
+            Assert.AreEqual(294,checkedSkills);
         }
 
         [Test]

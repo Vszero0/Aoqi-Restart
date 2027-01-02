@@ -2580,6 +2580,23 @@
       "visualScale": 2.2,
       "normalTimeline": {"frames": 32, "jump": 0, "effect": 15},
       "superTimeline": {"frames": 32, "jump": 0, "effect": 15}
+    },
+    {
+      "unitId": 856,
+      "officialPetId": 856,
+      "normalPos": 10,
+      "superPos": 10,
+      "normalShock": false,
+      "superShock": true,
+      "superBlackScreen": false,
+      "superHideOther": false,
+      "superMovie": null,
+      "superMovieTiming": null,
+      "normalHits": [0.18181818],
+      "superHits": [0.4],
+      "normalTimeline": {"frames": 45, "jump": 4, "effect": 22},
+      "superTimeline": {"frames": 46, "jump": 0, "effect": 21},
+      "motionHeights": {"hurt": 164.0, "normal": 164.0, "super": 150.805}
     }
   ]
 }

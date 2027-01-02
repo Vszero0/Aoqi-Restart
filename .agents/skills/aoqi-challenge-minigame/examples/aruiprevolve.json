@@ -1,0 +1,25 @@
+{
+  "layouts": {
+    "aruiprevolve": {
+      "fullStage": ["game_bg", "game_hud"],
+      "nodes": [
+        "main_bg", "main_btn_enter", "main_btn_evolve", "main_btn_close",
+        "get_bg", "get_btn_ok", "life_0", "life_1", "life_empty_ref",
+        "game_bg", "game_hud", "game_btn_close", "game_trees",
+        "rule_bg", "rule_btn_ok", "rule_btn_cancel",
+        "tips_exit_bg", "tips_btn_close", "tips_exit_btn_ok", "tips_exit_btn_cancel",
+        "tips_result_bg", "tips_result_btn_ok"
+      ],
+      "counts": {
+        "mainFruitTextRects": 4,
+        "mainFruitHitRects": 4,
+        "tipsResultTextRects": 4,
+        "timeDigits": 10,
+        "timeDigitCenters": 3,
+        "fruitDigits": 10,
+        "fruitDigitSlots": 4,
+        "vineX": 3
+      }
+    }
+  }
+}

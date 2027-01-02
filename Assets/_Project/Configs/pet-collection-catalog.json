@@ -2090,6 +2090,20 @@
       "targetId": "",
       "recommendedPower": 5930,
       "lore": "不死星身上的不死星文感应到了它坚强的战斗意志，解封了体内的星力技能，进化为不死小强的星·不死星，传闻它可以被怪物轮番攻击而不死。"
+    },
+    {
+      "unitId": 856,
+      "officialPetId": 856,
+      "name": "阿瑞",
+      "element": "草",
+      "role": "肉盾",
+      "category": "初代五王",
+      "isBossKiller": false,
+      "acquireMode": "BossChallenge",
+      "acquireLabel": "生命之殿【阿瑞获得】爬树接果子小游戏获得",
+      "targetId": "aruiprevolve",
+      "recommendedPower": 5630,
+      "lore": "不知自己从何处来，只知自己拥有最好的伙伴肉肉（迷踪），饿了时就要大口吃肉，阿瑞就是这样一个活泼直爽的小精灵，传说它是能成为密林之主的少年。"
     }
   ]
 }

@@ -5307,5 +5307,59 @@
       ]
     },
     "passive": []
+  },
+  {
+    "id": 856,
+    "officialPetId": 856,
+    "name": "阿瑞",
+    "era": "初代五王·小形态 (2013)",
+    "element": "草",
+    "role": "肉盾",
+    "isBoss": false,
+    "basicPower": 5630,
+    "loreSummary": "不知自己从何处来，只知自己拥有最好的伙伴肉肉（迷踪），饿了时就要大口吃肉，阿瑞就是这样一个活泼直爽的小精灵，传说它是能成为密林之主的少年。",
+    "baseStats": {
+      "hp": 8330,
+      "pAtk": 3204,
+      "mAtk": 2000,
+      "pDef": 2012,
+      "mDef": 3151,
+      "sAtk": 7572,
+      "sDef": 6984,
+      "speed": 182
+    },
+    "innateRatesBP": {
+      "hit": 0,
+      "dodge": 0,
+      "break": 0,
+      "block": 500,
+      "crit": 0,
+      "antiCrit": 0
+    },
+    "normalSkill": {
+      "name": "绿藤拳",
+      "loreDescription": "高概率进入吃货状态，自身物攻一定量转化成物防和魔防。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "无极叶旋",
+      "loreDescription": "吃货状态下，50%概率变身超能阿瑞，强化自身防御。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "passive": []
   }
 ]

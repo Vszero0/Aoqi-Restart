@@ -355,5 +355,94 @@ namespace Aoqi.Tests.EditMode
             Assert.AreEqual(p.InstanceId, star.EquippedPetInstanceId);
             Assert.True(ChallengeCoreService.HasEvolvedXiuEr(save, cfg));
         }
+
+        [Test]
+        public void TempleOfLife_AndAruiPrevolve_LayoutSkillsAndProgressionFlow()
+        {
+            var maps = JObject.Parse(Config("world-maps"))["maps"].ToDictionary(m => (string)m["id"]);
+            Assert.IsTrue((bool)maps["templeoflife"]["unlocked"]);
+            Assert.IsTrue(maps["wuwangsquare"]["portals"].Any(p => (string)p["targetMapId"] == "templeoflife"));
+            Assert.IsTrue(maps["templeoflife"]["portals"].Any(p => (string)p["targetMapId"] == "wuwangsquare"));
+
+            var layout = JObject.Parse(Config("aruiprevolve-1to1-layout"));
+            Assert.AreEqual((1920, 1120), ((int)layout["stageWidth"], (int)layout["stageHeight"]));
+            foreach (string key in new[]
+            {
+                "main_bg", "main_btn_enter", "main_btn_evolve", "main_btn_close", "get_bg", "get_btn_ok",
+                "game_bg", "game_hud", "game_btn_close", "game_trees", "rule_bg", "rule_btn_ok", "rule_btn_cancel",
+                "tips_exit_bg", "tips_btn_close", "tips_exit_btn_ok", "tips_exit_btn_cancel",
+                "tips_result_bg", "tips_result_btn_ok", "life_0", "life_1", "life_empty_ref"
+            })
+                Assert.IsFalse(string.IsNullOrEmpty((string)layout["nodes"][key]?["png"]), key);
+            Assert.AreEqual(4, layout["mainFruitTextRects"].Count());
+            Assert.AreEqual(4, layout["mainFruitHitRects"].Count());
+            Assert.AreEqual(4, layout["tipsResultTextRects"].Count());
+            Assert.AreEqual(10, layout["timeDigits"].Count());
+            Assert.AreEqual(3, layout["timeDigitCenters"].Count());
+            Assert.AreEqual(10, layout["fruitDigits"].Count());
+            Assert.AreEqual(4, layout["fruitDigitSlots"].Count());
+            Assert.AreEqual(3, layout["vineX"].Count());
+            var expectedActors = new (string key, int frames)[]
+            {
+                ("player_climb", 8), ("player_jump", 6), ("player_hit", 33), ("player_eat", 8),
+                ("item_fruit_0", 1), ("item_fruit_1", 1), ("item_fruit_2", 1), ("item_fruit_3", 1),
+                ("item_snail", 1), ("item_bird", 16)
+            };
+            foreach (var (key, count) in expectedActors)
+                Assert.AreEqual(count, layout["actors"][key]["frames"].Count(), key);
+
+            Assert.AreEqual("阿瑞", catalog[856].Name);
+            Assert.AreEqual(856, data.Pets[856].OfficialPetId);
+            Assert.AreEqual("绿藤拳", ClassicSkillBook.Describe(catalog[856], false).Name);
+            Assert.AreEqual("无极叶旋", ClassicSkillBook.Describe(catalog[856], true).Name);
+
+            var save = new PlayerSaveProfile { Schema = 2 };
+            // Run 1: partial progress, capped per fruit, no pet granted yet.
+            var run1 = ChallengeCoreService.RecordAruiFruitRun(save, new[] { 35, 10, 20, 15 }, data, levels, items);
+            Assert.False(run1.GrantedPet);
+            Assert.False(run1.IsReplayReward);
+            CollectionAssert.AreEqual(new[] { 30, 10, 20, 15 }, run1.TotalFruits);
+            Assert.False(ChallengeCoreService.HasCompletedAruiFruits(save));
+            Assert.False(ChallengeCoreService.HasClaimedArui(save));
+
+            // Save JSON round-trip preserves partial progress cleanly in ExtData.
+            var reloaded = PlayerSaveProfile.FromJson(save.ToJson());
+            long startGold = reloaded.Gold;
+            CollectionAssert.AreEqual(new[] { 30, 10, 20, 15 }, ChallengeCoreService.GetAruiFruitCounts(reloaded));
+
+            // Run 2: completes all 4 fruits -> grants Lv.10 Arui (#856) once.
+            var run2 = ChallengeCoreService.RecordAruiFruitRun(reloaded, new[] { 5, 20, 12, 10 }, data, levels, items);
+            Assert.True(run2.GrantedPet);
+            Assert.NotNull(run2.Pet);
+            Assert.AreEqual((856, 10), (run2.Pet.UnitId, run2.Pet.Level));
+            Assert.True(ChallengeCoreService.HasClaimedArui(reloaded));
+            CollectionAssert.Contains(reloaded.CollectedUnitIds, 856);
+            CollectionAssert.Contains(reloaded.ClearedChallengeIds, ChallengeCoreService.AruiClearedNodeId);
+            CollectionAssert.Contains(reloaded.ClaimedRewardFlags, ChallengeCoreService.AruiClaimPetFlag);
+            Assert.False(ChallengeCoreService.TryClaimAruiPet(reloaded, data, levels, items, out _, out _));
+
+            // Post-claim replay below threshold (<15) -> no reward, no duplicate pet.
+            var replayLow = ChallengeCoreService.RecordAruiFruitRun(reloaded, new[] { 4, 4, 3, 3 }, data, levels, items);
+            Assert.False(replayLow.GrantedPet);
+            Assert.False(replayLow.IsReplayReward);
+            Assert.AreEqual(14, replayLow.RunTotalFruits);
+            Assert.AreEqual(0, reloaded.GetItemCount(ChallengeCoreService.LittleStrongBigExpFruitItemId));
+            Assert.AreEqual(startGold, reloaded.Gold);
+
+            // Post-claim replay at/above threshold (>=15) -> big exp fruit x1 + gold 150, still only 1 Arui.
+            var replayOk = ChallengeCoreService.RecordAruiFruitRun(reloaded, new[] { 4, 4, 4, 3 }, data, levels, items);
+            Assert.False(replayOk.GrantedPet);
+            Assert.True(replayOk.IsReplayReward);
+            Assert.AreEqual((1, 150), (replayOk.ReplayFruitCount, replayOk.ReplayGoldAmount));
+            Assert.AreEqual(1, reloaded.OwnedPets.Count);
+            Assert.AreEqual(1, reloaded.GetItemCount(ChallengeCoreService.LittleStrongBigExpFruitItemId));
+            Assert.AreEqual(startGold + 150, reloaded.Gold);
+
+            // BattleV1 smoke with newly obtained Arui #856.
+            var battle = BattleSaveBridge.BuildCampaignV1(reloaded, catalog, rules, levels,
+                "G", "G", new[] { run2.Pet.InstanceId }, new[] { 856 }, new[] { 600 }, new[] { 10 }, 20130856).Result;
+            Assert.AreEqual(2, battle.Units.Count);
+            Assert.True(battle.Units.Any(u => u.Entry.PetId == 856));
+        }
     }
 }

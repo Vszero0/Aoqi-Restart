@@ -681,6 +681,12 @@
       "toUnitId": 600,
       "requiredLevel": 30,
       "method": "challenge"
+    },
+    {
+      "fromUnitId": 856,
+      "toUnitId": 1004,
+      "requiredLevel": 1,
+      "method": "challenge"
     }
   ],
   "units": {
@@ -1417,6 +1423,11 @@
     },
     "599": {
       "expType": 1,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "856": {
+      "expType": 3,
       "basicExp": 20,
       "referenceLevel": 100
     }

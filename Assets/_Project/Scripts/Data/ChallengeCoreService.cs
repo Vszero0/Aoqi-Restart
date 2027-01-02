@@ -241,5 +241,135 @@ namespace Aoqi.Data
                 ? PetStatCalculatorV1.ApplyFormationLevelPower(power, FormationSaveData.DefaultFormationLevel)
                 : stage.OfficialPower;
         }
+
+        public const int AruiPetUnitId = 856;
+        public const int AruiPetLevel = 10;
+        public const int AruiRunDurationSeconds = 60;
+        public const int AruiReplayMinFruits = 15;
+        public const int AruiReplayFruitCount = 1;
+        public const int AruiReplayGoldAmount = 150;
+        public const string AruiClearedNodeId = "aruiprevolve_cleared";
+        public const string AruiClaimPetFlag = "challenge_claim_arui_856";
+        public const string AruiFruitKeyPrefix = "aruiprevolve_fruit_";
+        public static readonly int[] AruiFruitNeeds = { 30, 25, 30, 25 };
+        public static readonly string[] AruiFruitNames = { "肥肥果", "坚韧之果", "瘦身果", "力量之果" };
+
+        public static int GetAruiFruitCount(PlayerSaveProfile save, int index)
+        {
+            if (save?.ExtData == null || index < 0 || index >= AruiFruitNeeds.Length) return 0;
+            return save.ExtData.TryGetValue($"{AruiFruitKeyPrefix}{index}", out var raw) && int.TryParse(raw, out int value)
+                ? Math.Clamp(value, 0, AruiFruitNeeds[index])
+                : 0;
+        }
+
+        public static int[] GetAruiFruitCounts(PlayerSaveProfile save)
+        {
+            var counts = new int[AruiFruitNeeds.Length];
+            for (int i = 0; i < counts.Length; i++) counts[i] = GetAruiFruitCount(save, i);
+            return counts;
+        }
+
+        public static bool HasCompletedAruiFruits(PlayerSaveProfile save)
+        {
+            for (int i = 0; i < AruiFruitNeeds.Length; i++)
+                if (GetAruiFruitCount(save, i) < AruiFruitNeeds[i]) return false;
+            return true;
+        }
+
+        public static bool HasClaimedArui(PlayerSaveProfile save) =>
+            save != null && save.HasClaimedReward(AruiClaimPetFlag);
+
+        public struct AruiFruitRunResult
+        {
+            public int[] AddedFruits;
+            public int[] TotalFruits;
+            public int RunTotalFruits;
+            public bool GrantedPet;
+            public OwnedPetInstance Pet;
+            public bool IsReplayReward;
+            public int ReplayFruitCount;
+            public int ReplayGoldAmount;
+        }
+
+        public static bool TryClaimAruiPet(PlayerSaveProfile save, CultivationV1Catalog v1Data,
+            PetProgressionConfig progCfg, CultivationConfigs cultCfg, out OwnedPetInstance pet, out string error)
+        {
+            pet = null;
+            if (HasClaimedArui(save))
+            {
+                error = "已经领取过阿瑞了。";
+                return false;
+            }
+            if (!HasCompletedAruiFruits(save))
+            {
+                error = "还需集齐四种果实才能领取阿瑞！";
+                return false;
+            }
+            pet = new PetCultivationServiceV1(save, v1Data, progCfg, cultCfg)
+                .AcquirePet(AruiPetUnitId, PetSourceV1.UniqueFirstClear, AruiPetLevel);
+            if (pet == null)
+            {
+                error = "阿瑞领取失败，请检查精灵配置。";
+                return false;
+            }
+            save.RecordCollectedUnit(AruiPetUnitId);
+            save.MarkChallengeCleared(AruiClearedNodeId);
+            save.ClaimedRewardFlags.Add(AruiClaimPetFlag);
+            error = null;
+            return true;
+        }
+
+        public static AruiFruitRunResult RecordAruiFruitRun(PlayerSaveProfile save, int[] caughtFruits,
+            CultivationV1Catalog v1Data, PetProgressionConfig progCfg, CultivationConfigs cultCfg)
+        {
+            int n = AruiFruitNeeds.Length;
+            var added = new int[n];
+            int runTotal = 0;
+            for (int i = 0; i < n; i++)
+            {
+                int v = caughtFruits != null && i < caughtFruits.Length ? Math.Max(0, caughtFruits[i]) : 0;
+                added[i] = v;
+                runTotal += v;
+            }
+
+            bool alreadyClaimed = HasClaimedArui(save);
+            if (!alreadyClaimed)
+            {
+                save.ExtData ??= new System.Collections.Generic.Dictionary<string, string>();
+                for (int i = 0; i < n; i++)
+                {
+                    int next = Math.Min(AruiFruitNeeds[i], GetAruiFruitCount(save, i) + added[i]);
+                    save.ExtData[$"{AruiFruitKeyPrefix}{i}"] = next.ToString();
+                }
+            }
+
+            var result = new AruiFruitRunResult
+            {
+                AddedFruits = added,
+                TotalFruits = GetAruiFruitCounts(save),
+                RunTotalFruits = runTotal
+            };
+
+            if (alreadyClaimed)
+            {
+                if (runTotal >= AruiReplayMinFruits)
+                {
+                    result.IsReplayReward = true;
+                    result.ReplayFruitCount = AruiReplayFruitCount;
+                    result.ReplayGoldAmount = AruiReplayGoldAmount;
+                    save.AddItem(LittleStrongBigExpFruitItemId, result.ReplayFruitCount);
+                    save.AddCurrency(CurrencyIds.Gold, result.ReplayGoldAmount);
+                }
+                return result;
+            }
+
+            if (HasCompletedAruiFruits(save) &&
+                TryClaimAruiPet(save, v1Data, progCfg, cultCfg, out var pet, out _))
+            {
+                result.GrantedPet = true;
+                result.Pet = pet;
+            }
+            return result;
+        }
     }
 }

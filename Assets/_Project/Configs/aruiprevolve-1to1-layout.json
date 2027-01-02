@@ -1,0 +1,499 @@
+{
+  "stageWidth": 1920,
+  "stageHeight": 1120,
+  "assetPrefix": "ui/minigames/aruiprevolve/",
+  "sceneItemRect": {
+    "x": 360,
+    "y": 289,
+    "w": 150,
+    "h": 220
+  },
+  "nodes": {
+    "main_bg": {
+      "png": "main_bg.png",
+      "x": 0,
+      "y": 82,
+      "w": 1907,
+      "h": 946
+    },
+    "main_btn_enter": {
+      "png": "main_btn_enter.png",
+      "x": 978,
+      "y": 775,
+      "w": 263,
+      "h": 102
+    },
+    "main_btn_evolve": {
+      "png": "main_btn_evolve.png",
+      "x": 172,
+      "y": 870,
+      "w": 255,
+      "h": 89
+    },
+    "main_btn_close": {
+      "png": "main_btn_close.png",
+      "x": 1576,
+      "y": 273,
+      "w": 130,
+      "h": 133
+    },
+    "get_bg": {
+      "png": "get_bg.png",
+      "x": 422,
+      "y": 217,
+      "w": 1076,
+      "h": 683
+    },
+    "get_btn_ok": {
+      "png": "get_btn_ok.png",
+      "x": 861,
+      "y": 664,
+      "w": 224,
+      "h": 113
+    },
+    "life_0": {
+      "png": "life_full.png",
+      "x": 1682,
+      "y": 1011,
+      "w": 120,
+      "h": 106
+    },
+    "life_1": {
+      "png": "life_full.png",
+      "x": 1795,
+      "y": 1011,
+      "w": 120,
+      "h": 106
+    },
+    "life_empty_ref": {
+      "png": "life_empty.png",
+      "x": 1682,
+      "y": 1011,
+      "w": 120,
+      "h": 106
+    },
+    "game_bg": {
+      "png": "game_bg.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1120
+    },
+    "game_hud": {
+      "png": "game_hud.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1120
+    },
+    "game_btn_close": {
+      "png": "game_btn_close.png",
+      "x": 1769,
+      "y": 23,
+      "w": 148,
+      "h": 148
+    },
+    "rule_bg": {
+      "png": "rule_bg.png",
+      "x": 321,
+      "y": 154,
+      "w": 1279,
+      "h": 811
+    },
+    "rule_btn_ok": {
+      "png": "rule_btn_ok.png",
+      "x": 693,
+      "y": 750,
+      "w": 206,
+      "h": 113
+    },
+    "rule_btn_cancel": {
+      "png": "rule_btn_cancel.png",
+      "x": 1006,
+      "y": 751,
+      "w": 206,
+      "h": 113
+    },
+    "tips_exit_bg": {
+      "png": "tips_exit_bg.png",
+      "x": 422,
+      "y": 217,
+      "w": 1076,
+      "h": 683
+    },
+    "tips_btn_close": {
+      "png": "tips_btn_close.png",
+      "x": 1267,
+      "y": 320,
+      "w": 133,
+      "h": 134
+    },
+    "tips_exit_btn_ok": {
+      "png": "tips_exit_btn_ok.png",
+      "x": 694,
+      "y": 659,
+      "w": 206,
+      "h": 113
+    },
+    "tips_exit_btn_cancel": {
+      "png": "tips_exit_btn_cancel.png",
+      "x": 1007,
+      "y": 659,
+      "w": 207,
+      "h": 113
+    },
+    "tips_result_bg": {
+      "png": "tips_result_bg.png",
+      "x": 422,
+      "y": 217,
+      "w": 1076,
+      "h": 683
+    },
+    "tips_result_btn_ok": {
+      "png": "tips_result_btn_ok.png",
+      "x": 851,
+      "y": 698,
+      "w": 224,
+      "h": 113
+    },
+    "game_trees": {
+      "png": "game_trees.png",
+      "x": 238,
+      "y": -1120,
+      "w": 1445,
+      "h": 2239
+    }
+  },
+  "mainFruitTextRects": [
+    {
+      "x": 728,
+      "y": 443,
+      "w": 139,
+      "h": 46
+    },
+    {
+      "x": 728,
+      "y": 638,
+      "w": 139,
+      "h": 46
+    },
+    {
+      "x": 1356,
+      "y": 443,
+      "w": 139,
+      "h": 46
+    },
+    {
+      "x": 1356,
+      "y": 638,
+      "w": 139,
+      "h": 46
+    }
+  ],
+  "mainFruitHitRects": [
+    {
+      "x": 736,
+      "y": 489,
+      "w": 129,
+      "h": 100
+    },
+    {
+      "x": 744,
+      "y": 689,
+      "w": 106,
+      "h": 114
+    },
+    {
+      "x": 1364,
+      "y": 486,
+      "w": 115,
+      "h": 117
+    },
+    {
+      "x": 1357,
+      "y": 687,
+      "w": 132,
+      "h": 111
+    }
+  ],
+  "tipsResultTextRects": [
+    {
+      "x": 879,
+      "y": 590,
+      "w": 56,
+      "h": 46
+    },
+    {
+      "x": 1187,
+      "y": 590,
+      "w": 56,
+      "h": 46
+    },
+    {
+      "x": 879,
+      "y": 641,
+      "w": 56,
+      "h": 46
+    },
+    {
+      "x": 1187,
+      "y": 641,
+      "w": 56,
+      "h": 46
+    }
+  ],
+  "timeDigits": [
+    "time_digit_0.png",
+    "time_digit_1.png",
+    "time_digit_2.png",
+    "time_digit_3.png",
+    "time_digit_4.png",
+    "time_digit_5.png",
+    "time_digit_6.png",
+    "time_digit_7.png",
+    "time_digit_8.png",
+    "time_digit_9.png"
+  ],
+  "timeDigitCenters": [
+    {
+      "x": 1359,
+      "y": 1063
+    },
+    {
+      "x": 1418,
+      "y": 1063
+    },
+    {
+      "x": 1477,
+      "y": 1063
+    }
+  ],
+  "fruitDigits": [
+    "fruit_digit_0.png",
+    "fruit_digit_1.png",
+    "fruit_digit_2.png",
+    "fruit_digit_3.png",
+    "fruit_digit_4.png",
+    "fruit_digit_5.png",
+    "fruit_digit_6.png",
+    "fruit_digit_7.png",
+    "fruit_digit_8.png",
+    "fruit_digit_9.png"
+  ],
+  "fruitDigitSlots": [
+    [
+      {
+        "x": 394,
+        "y": 1053
+      },
+      {
+        "x": 430,
+        "y": 1053
+      }
+    ],
+    [
+      {
+        "x": 591,
+        "y": 1053
+      },
+      {
+        "x": 627,
+        "y": 1053
+      }
+    ],
+    [
+      {
+        "x": 776,
+        "y": 1058
+      },
+      {
+        "x": 811,
+        "y": 1058
+      }
+    ],
+    [
+      {
+        "x": 985,
+        "y": 1060
+      },
+      {
+        "x": 1020,
+        "y": 1060
+      }
+    ]
+  ],
+  "vineX": [
+    360,
+    960,
+    1560
+  ],
+  "playerY": 700,
+  "actors": {
+    "player_climb": {
+      "fps": 25,
+      "w": 177,
+      "h": 227,
+      "pivotX": 96,
+      "pivotY": 6,
+      "frames": [
+        "player_climb_00.png",
+        "player_climb_01.png",
+        "player_climb_02.png",
+        "player_climb_03.png",
+        "player_climb_04.png",
+        "player_climb_05.png",
+        "player_climb_06.png",
+        "player_climb_07.png"
+      ]
+    },
+    "player_jump": {
+      "fps": 25,
+      "w": 552,
+      "h": 358,
+      "pivotX": 96,
+      "pivotY": 143,
+      "frames": [
+        "player_jump_00.png",
+        "player_jump_01.png",
+        "player_jump_02.png",
+        "player_jump_03.png",
+        "player_jump_04.png",
+        "player_jump_05.png"
+      ]
+    },
+    "player_hit": {
+      "fps": 25,
+      "w": 250,
+      "h": 537,
+      "pivotX": 127,
+      "pivotY": -23,
+      "frames": [
+        "player_hit_00.png",
+        "player_hit_01.png",
+        "player_hit_02.png",
+        "player_hit_03.png",
+        "player_hit_04.png",
+        "player_hit_05.png",
+        "player_hit_06.png",
+        "player_hit_07.png",
+        "player_hit_08.png",
+        "player_hit_09.png",
+        "player_hit_10.png",
+        "player_hit_11.png",
+        "player_hit_12.png",
+        "player_hit_13.png",
+        "player_hit_14.png",
+        "player_hit_15.png",
+        "player_hit_16.png",
+        "player_hit_17.png",
+        "player_hit_18.png",
+        "player_hit_19.png",
+        "player_hit_20.png",
+        "player_hit_21.png",
+        "player_hit_22.png",
+        "player_hit_23.png",
+        "player_hit_24.png",
+        "player_hit_25.png",
+        "player_hit_26.png",
+        "player_hit_27.png",
+        "player_hit_28.png",
+        "player_hit_29.png",
+        "player_hit_30.png",
+        "player_hit_31.png",
+        "player_hit_32.png"
+      ]
+    },
+    "player_eat": {
+      "fps": 25,
+      "w": 253,
+      "h": 247,
+      "pivotX": 136,
+      "pivotY": 23,
+      "frames": [
+        "player_eat_00.png",
+        "player_eat_01.png",
+        "player_eat_02.png",
+        "player_eat_03.png",
+        "player_eat_04.png",
+        "player_eat_05.png",
+        "player_eat_06.png",
+        "player_eat_07.png"
+      ]
+    },
+    "item_fruit_0": {
+      "fps": 1,
+      "w": 144,
+      "h": 147,
+      "pivotX": 72,
+      "pivotY": 73,
+      "frames": [
+        "item_fruit_0.png"
+      ]
+    },
+    "item_fruit_1": {
+      "fps": 1,
+      "w": 146,
+      "h": 146,
+      "pivotX": 71,
+      "pivotY": 66,
+      "frames": [
+        "item_fruit_1.png"
+      ]
+    },
+    "item_fruit_2": {
+      "fps": 1,
+      "w": 146,
+      "h": 146,
+      "pivotX": 73,
+      "pivotY": 72,
+      "frames": [
+        "item_fruit_2.png"
+      ]
+    },
+    "item_fruit_3": {
+      "fps": 1,
+      "w": 143,
+      "h": 147,
+      "pivotX": 72,
+      "pivotY": 82,
+      "frames": [
+        "item_fruit_3.png"
+      ]
+    },
+    "item_snail": {
+      "fps": 1,
+      "w": 126,
+      "h": 126,
+      "pivotX": 63,
+      "pivotY": 63,
+      "frames": [
+        "item_snail.png"
+      ]
+    },
+    "item_bird": {
+      "fps": 25,
+      "w": 192,
+      "h": 225,
+      "pivotX": 29,
+      "pivotY": 31,
+      "frames": [
+        "item_bird_00.png",
+        "item_bird_01.png",
+        "item_bird_02.png",
+        "item_bird_03.png",
+        "item_bird_04.png",
+        "item_bird_05.png",
+        "item_bird_06.png",
+        "item_bird_07.png",
+        "item_bird_08.png",
+        "item_bird_09.png",
+        "item_bird_10.png",
+        "item_bird_11.png",
+        "item_bird_12.png",
+        "item_bird_13.png",
+        "item_bird_14.png",
+        "item_bird_15.png"
+      ]
+    }
+  }
+}
