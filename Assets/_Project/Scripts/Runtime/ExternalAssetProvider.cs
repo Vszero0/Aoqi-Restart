@@ -164,6 +164,7 @@ namespace Aoqi.Runtime
             + battleMovies.Values.Sum(bundle => bundle.Bytes);
         internal Material SpriteMaterial { get; }
         internal Material AdditiveMaterial { get; }
+        internal Material ComboBlurMaterial { get; }
         internal Sprite Pixel { get; }
         internal Sprite LeftPixel { get; }
         internal Sprite Ring { get; }
@@ -232,6 +233,12 @@ namespace Aoqi.Runtime
             LoadedPacks = string.Join(" > ", names);
             SpriteMaterial = new Material(Shader.Find("Sprites/Default"));
             shared.Owned.Add(SpriteMaterial);
+            var comboBlur = Resources.Load<Shader>("Shaders/BattleComboBlur");
+            if (comboBlur && comboBlur.isSupported)
+            {
+                ComboBlurMaterial = new Material(comboBlur);
+                shared.Owned.Add(ComboBlurMaterial);
+            }
             var additive = Resources.Load<Shader>("Shaders/SpriteAdditive");
             if (additive && additive.isSupported)
             {

@@ -83,6 +83,7 @@ namespace Aoqi.Runtime.World
             [JsonProperty("offsetX")] public float OffsetX { get; set; }
             [JsonProperty("offsetY")] public float OffsetY { get; set; }
             [JsonProperty("hoverRect")] public float[] HoverRect { get; set; }
+            [JsonProperty("buttonStarts")] public int[] ButtonStarts { get; set; }
             [JsonProperty("frames")] public SceneFxFrameDef[] Frames { get; set; }
         }
 
@@ -123,6 +124,9 @@ namespace Aoqi.Runtime.World
             public bool isHoverDoor;
             public Rect hoverWorldRect;
             public float hoverFrame;
+            public string buttonId;
+            public int[] buttonStarts;
+            public int buttonState;
         }
 
         sealed class StaticOverlapManifest
@@ -144,6 +148,9 @@ namespace Aoqi.Runtime.World
 
         readonly List<UnityEngine.Object> runtimeOwned = new();
         readonly List<SceneFxAnim> sceneFxAnims = new();
+        // The HUD owns these hitboxes across map loads. Reuse its raycasts so panels block hover.
+        readonly Dictionary<string, WorldHoverSignTrigger> sceneButtons = new();
+        internal void BindSceneButton(string id, WorldHoverSignTrigger trigger) => sceneButtons[id] = trigger;
         readonly List<SceneSparkleAnim> sceneSparkleAnims = new();
         Material additiveFxMaterial;
         SpriteRenderer hallStar;
@@ -469,7 +476,8 @@ namespace Aoqi.Runtime.World
 
         static bool HasSceneFx(string mapId) => mapId is "aoqi_square" or "pet_hospital" or "pet_center"
             or "itemshop" or "starlight_avenue" or "commercial_street" or "ares_hall" or "summon_sanctuary" or "center"
-            or "windbellcrossing" or "fallingstargrass" or "shengshouforest" or "dishitianjinhua";
+            or "windbellcrossing" or "fallingstargrass" or "shengshouforest" or "dishitianjinhua"
+            or "xingshenjiejindi" or "axiutower" or "templeoflife";
 
         Task<Dictionary<string, byte[]>> StartDiskPreloadTask(WorldMapDef map, string basePackDir)
         {
@@ -879,7 +887,13 @@ namespace Aoqi.Runtime.World
                 hoverWorldRect = hoverRect,
                 hoverFrame = 0f
             };
-            // Button states default to the up frame until an interaction selects another state.
+            if (def.ButtonStarts is { Length: 3 } starts && starts[0] == 0 && starts[1] > 0
+                && starts[1] < starts[2] && starts[2] < frames.Length && !string.IsNullOrEmpty(def.Id))
+            {
+                anim.buttonId = def.Id;
+                anim.buttonStarts = starts;
+            }
+            // Static button snapshots stay on the up frame.
             if (def.Mode != "states") sceneFxAnims.Add(anim);
             ApplySceneFxFrame(anim, 0);
         }
@@ -1030,8 +1044,22 @@ namespace Aoqi.Runtime.World
                     continue;
                 }
 
+                int first = 0;
+                if (anim.buttonStarts != null)
+                {
+                    int state = sceneButtons.TryGetValue(anim.buttonId, out var button) && button != null
+                        ? button.ButtonState : 0;
+                    if (state != anim.buttonState)
+                    {
+                        anim.buttonState = state;
+                        anim.start = Time.time;
+                    }
+                    first = anim.buttonStarts[state];
+                    count = (state < 2 ? anim.buttonStarts[state + 1] : count) - first;
+                }
                 int idx = Mathf.FloorToInt((Time.time - anim.start) * anim.fps);
                 idx = anim.loop ? ((idx % count) + count) % count : Mathf.Clamp(idx, 0, count - 1);
+                idx += first;
                 if (idx != anim.lastIndex) ApplySceneFxFrame(anim, idx);
             }
             for (int i = 0; i < sceneSparkleAnims.Count; i++)

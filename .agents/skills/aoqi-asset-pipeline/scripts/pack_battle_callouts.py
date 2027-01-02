@@ -1,91 +1,168 @@
-"""Typeset battle labels into their existing battle HUD slots."""
+"""Restore the Flash combat feedback in the base HUD. No fonts or generated artwork."""
+import argparse
 import json
+import os
 from pathlib import Path
+import shutil
+import subprocess
+import tempfile
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[4]
+RAW = ROOT / "LocalAssets/raw/aoqi-flash/common"
+WORK = ROOT / "LocalAssets/work/battle_hud_flash"
 HUD = ROOT / "ExternalData/packs/base/ui/battle/hud_atlas.json"
-FONT = ROOT / "Assets/_Project/ArtUI/Fonts/NotoSansSC-Bold.otf"
-# Top highlight, middle, base, stroke, shadow
-STYLES = {
-    "strong": ("强效", "#fff29c", "#ff922f", "#ff2611", "#87190e", "#410a03"),
-    "weak": ("弱效", "#ffffff", "#e2e3e7", "#9495a2", "#474250", "#231e2a"),
-    "miss": ("闪避", "#baffed", "#24f6b8", "#15bd51", "#006147", "#002f26"),
-    "crit": ("暴击", "#fff9b1", "#ff8b2b", "#ee2720", "#92200e", "#490912"),
-    "block": ("格挡", "#c6ffff", "#43bcff", "#4272ff", "#103f9c", "#101d61"),
-    "counter": ("反击", "#fffdda", "#ffdb37", "#ff8013", "#ad390d", "#661610"),
-    "immune": ("免疫", "#ffffff", "#d6f8fc", "#8dc1d4", "#46647b", "#21394e"),
-    "passive": ("潜能爆发", "#fffde6", "#ffed68", "#ffac27", "#a8390b", "#60130b"),
-    "multihit_word": ("连击!", "#fff58a", "#ff7b22", "#ff2626", "#600d0c", "#280b12"),
+FFDEC = ROOT / "LocalAssets/tools/ffdec/ffdec.jar"
+
+# Native JPEG3 + alpha, identity placements in Effect5..9 and Effect10000..10001.
+WORDS = {"miss": 85, "block": 122, "crit": 132, "counter": 128, "immune": 94,
+         "strong": 91, "weak": 88}
+STATUS = {"hero": 2, "sleep": 10, "dispel": 13, "stun": 15, "undying": 25,
+          "poison": 31, "burn": 66, "freeze": 108, "passive": 115}
+# Child sprites of Number* in common_res. Order is 0..9, plus, minus and optional head.
+NUMBERS = {
+    "red": (430, 400, 406, 409, 412, 415, 418, 421, 424, 427, 433, 403),
+    "green": (191, 171, 175, 177, 179, 181, 183, 185, 187, 189, 173, 193),
+    "yellow": (*range(309, 337, 3), 303, 306),
+    "gray": (*range(271, 299, 3), 265, 268),
+    "shield": (*range(372, 391, 2), 368, 370, 395),
 }
 
-RIMS = {"暴击": "#fffbdc", "格挡": "#e7ffff", "反击": "#fffde0",
-        "免疫": "#efffff", "潜能爆发": "#fff6cd", "连击!": "#fffcf3"}
+
+def extract(java, tmp, package, kind, ids):
+    out = tmp / (package + "_" + kind)
+    cmd = [java, "-Dapple.awt.UIElement=true", "-Xmx1024m", "-jar", str(FFDEC)]
+    if kind == "sprite":
+        cmd += ["-config", "useMsaaForExport=true,msaaGridForExport=4", "-zoom", "2"]
+    cmd += ["-selectid", ",".join(map(str, ids)), "-format", kind + ":png",
+            "-export", kind, str(out), str(RAW / (package + ".swf"))]
+    subprocess.run(cmd, check=True, timeout=180, stdout=subprocess.DEVNULL)
+    return out
 
 
-def combo_banner(title):
-    # The Flash JPEG includes the old lettering. Draw the flame separately at 4x.
-    banner = Image.new("RGBA", (992, 416))
-    pen = ImageDraw.Draw(banner)
-    def flame(color, start, curves):
-        points = [start]
-        for control, end in curves:
-            for i in range(1, 25):
-                t = i / 24
-                points.append(tuple((1-t)**2*a + 2*t*(1-t)*b + t*t*c
-                                    for a, b, c in zip(start, control, end)))
-            start = end
-        pen.polygon(points, fill=color)
+def flash_tiles(java, tmp, pivots):
+    def bitmap(package, mapping):
+        folder = extract(java, tmp, package, "image", mapping.values())
+        for name, cid in mapping.items():
+            im = Image.open(folder / f"{cid}.png").convert("RGBA")
+            yield name, im.crop(im.getbbox())
 
-    flame("#ef310b", (35, 326), [
-        ((-8, 214), (177, 118)), ((478, 48), (730, 99)), ((810, 165), (883, 58)),
-        ((879, 145), (816, 177)), ((942, 161), (986, 56)), ((979, 234), (791, 277)),
-        ((822, 287), (886, 265)), ((805, 353), (568, 388)), ((164, 415), (35, 326))])
-    flame("#ff9e05", (45, 302), [
-        ((280, 93), (702, 178)), ((795, 204), (924, 175)), ((880, 219), (746, 235)),
-        ((772, 253), (814, 244)), ((707, 321), (396, 336)), ((99, 370), (45, 302))])
-    flame("#ffe541", (48, 305), [
-        ((301, 149), (807, 221)), ((669, 230), (614, 283)), ((117, 374), (48, 305))])
-    banner.alpha_composite(title.resize((754, 365), Image.Resampling.LANCZOS), (12, 19))
-    return banner
+    def vectors(package, mapping):
+        folder = extract(java, tmp, package, "sprite", mapping.values())
+        paths = {int(d.name.split("_")[1]): d for d in folder.glob("DefineSprite_*")}
+        for name, cid in mapping.items():
+            # Keep the HitNum registration point across crops. FFDec's common canvas
+            # starts at approximately (-3.35, -5) Flash px for all ten 2x exports.
+            count = name.startswith("hit_num_")
+            for frame in (range(1, 6) if count else [17 if name == "callout_passive" else 1]):
+                im = Image.open(paths[cid] / f"{frame}.png").convert("RGBA")
+                box = im.getbbox()
+                if not box:
+                    raise ValueError(f"Empty {package} #{cid} F{frame}")
+                tile = im.crop(box)
+                key = f"{name}_f{frame}" if count and frame < 5 else name
+                if count:
+                    pivots[key] = [(6.7 - box[0]) / tile.width, (box[3] - 10) / tile.height]
+                    if frame == 5:
+                        for held in (6, 7, 8):
+                            if Image.open(paths[cid] / f"{held}.png").convert("RGBA") != im:
+                                raise ValueError(f"HitNum #{cid} F{held} no longer holds F5")
+                yield key, tile
+
+    yield from bitmap("battle_common_effect", {"callout_" + k: v for k, v in WORDS.items()})
+    yield from bitmap("ui_res", {"multihit_word": 454, "multihit_flash": 456})  # #458 A B B A A A
+    yield from vectors("buffer_res", {"callout_" + k: v for k, v in STATUS.items()})
+    keys = [*'0123456789', 'plus', 'minus', 'head']
+    yield from vectors("common_res", {f"num_{color}_{key}": cid for color, ids in NUMBERS.items()
+                                      for key, cid in zip(keys, ids)})
+    yield from vectors("ui_res", {f"hit_num_{n}": cid for n, cid in enumerate([398, *range(425, 400, -3)])})
+    for package, prefix in [("damage_health", "hp"), ("damage_shield", "sp")]:
+        digits = {f"total_{prefix}_{n}": 3 + 4*n for n in range(10)}
+        digits[f"total_{prefix}_unit"] = 42 if prefix == "hp" else 43
+        yield from vectors(package, digits)
 
 
-def typeset(word, top, middle, bottom, stroke, shadow):
-    font = ImageFont.truetype(str(FONT), 240)
-    mask = Image.new("L", (240 * len(word) + 120, 360))
-    draw = ImageDraw.Draw(mask)
-    draw.text((50, 0), word, font=font, fill=255, stroke_width=0 if word in RIMS else 2, stroke_fill=255)
-    face = Image.new("RGBA", mask.size)
-    _, y0, _, y1 = mask.getbbox()
-    for start, end, a, b in [(y0, (y0+y1)//2, top, middle), ((y0+y1)//2, y1, middle, bottom)]:
-        ramp = Image.new("RGB", (1, 2), a)
-        ramp.paste(b, (0, 1, 1, 2))
-        face.paste(ramp.resize((face.width, end-start), Image.Resampling.BILINEAR), (0, start))
-    tile = Image.new("RGBA", mask.size)
-    pen = ImageDraw.Draw(tile)
-    if word in RIMS:
-        pen.text((50, 5), word, font=font, fill=RIMS[word], stroke_width=29, stroke_fill=RIMS[word])
-    layers = [(10, 16, shadow), (0, 14, stroke)]
-    if word not in RIMS:
-        layers.append((-3, 2, top))
-    for y, width, color in layers:
-        pen.text((50, y), word, font=font, fill=color, stroke_width=width, stroke_fill=color)
-    tile.paste(face, mask=mask)
-    if word == "闪避" or word in RIMS and word != "潜能爆发":
-        slope = .18 if word == "闪避" else .26
-        tile = tile.transform(tile.size, Image.Transform.AFFINE, (1, slope, -round(180*slope), 0, 1, 0), Image.Resampling.BICUBIC)
-    tile = tile.crop(tile.getbbox())
-    return combo_banner(tile) if word == "连击!" else tile
+def unpack(meta, image):
+    for key, sprite in meta["sprites"].items():
+        x, y, w, h = sprite["rect"]
+        top = image.height - y - h
+        yield key, image.crop((x, top, x+w, top+h))
+
+
+def repack(meta, tiles):
+    # Preserve all other HUD sprites, keys, pivots and padding. AtlasReader uses bottom-left Y.
+    width = meta["width"]
+    pad = 4
+    x = y = pad
+    row = 0
+    positions = {}
+    for key in sorted(tiles, key=lambda k: (-tiles[k].height, -tiles[k].width, k)):
+        w, h = tiles[key].size
+        if w + 2*pad > width:
+            raise ValueError(f"HUD slot too wide: {key}")
+        if x + w + pad > width:
+            x, y, row = pad, y + row + pad, 0
+        positions[key] = (x, y)
+        x += w + pad
+        row = max(row, h)
+    height = (y + row + pad + 3) // 4 * 4
+    image = Image.new("RGBA", (width, height))
+    meta["height"] = height
+    for key, (x, y) in positions.items():
+        tile = tiles[key]
+        image.paste(tile, (x, y))
+        meta["sprites"][key]["rect"] = [x, height-y-tile.height, *tile.size]
+    return image
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--java", default="java")
+    parser.add_argument("--check", action="store_true", help="Compare the active atlas against the SWFs")
+    args = parser.parse_args()
+    meta = json.loads(HUD.read_text(encoding="utf-8"))
+    if meta["clips"] or meta["schemaVersion"] != 2:
+        raise ValueError("Expected a static v2 HUD")
+    png = HUD.with_name(meta["image"])
+    tiles = dict(unpack(meta, Image.open(png).convert("RGBA")))
+    WORK.mkdir(parents=True, exist_ok=True)
+    pivots = {}
+    with tempfile.TemporaryDirectory(dir=WORK) as tmp:
+        original = dict(flash_tiles(args.java, Path(tmp), pivots))
+    feedback = {k for k in tiles if k.startswith(("callout_", "num_", "hit_num_", "total_", "multihit_"))}
+    if feedback - original.keys():
+        raise ValueError(f"Unmapped feedback keys: {sorted(feedback - original.keys())}")
+    changed = []
+    for key, im in original.items():
+        pivot = pivots.get(key, [.5, .5])
+        if tiles.get(key) != im or meta["sprites"][key]["pivot"] != pivot:
+            changed.append(key)
+            meta["sprites"][key] = {"pivot": pivot}
+    print(f"Flash sources={len(original)}, different={len(changed)}, other HUD sprites={len(tiles)-len(feedback)}")
+    if args.check:
+        if changed:
+            raise SystemExit("Modified: " + ", ".join(changed))
+        return
+    if not changed:
+        return
+    backup = WORK / "backup"
+    backup.mkdir(exist_ok=True)
+    for src in (HUD, png):
+        if not (backup / src.name).exists():
+            shutil.copy2(src, backup)
+    tiles.update(original)
+    atlas = repack(meta, tiles)
+    with tempfile.TemporaryDirectory(dir=HUD.parent) as tmp:
+        out = Path(tmp)
+        atlas.save(out / png.name)
+        (out / HUD.name).write_text(json.dumps(meta, separators=(",", ":")), encoding="utf-8")
+        if dict(unpack(meta, Image.open(out / png.name))) != tiles:
+            raise ValueError("Packed HUD failed pixel comparison")
+        os.replace(out / png.name, png)
+        os.replace(out / HUD.name, HUD)
+    print(f"Saved {png.name} {atlas.width}x{atlas.height}, previous artwork retained in {backup}")
 
 
 if __name__ == "__main__":
-    data = json.loads(HUD.read_text(encoding="utf8"))
-    path = HUD.with_name(data["image"])
-    atlas = Image.open(path).convert("RGBA")
-    for key, style in STYLES.items():
-        name = key if key == "multihit_word" else "callout_" + key
-        x, y, w, h = data["sprites"][name]["rect"]
-        tile = typeset(*style).resize((w, h), Image.Resampling.LANCZOS)
-        atlas.paste(tile, (x, atlas.height - y - h))
-    atlas.save(path)
+    main()

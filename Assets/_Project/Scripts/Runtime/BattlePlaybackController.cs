@@ -54,7 +54,8 @@ namespace Aoqi.Runtime
         sealed class HitTotal
         {
             internal int Hp, Shield, ElementBP = 10000;
-            internal bool ElementShown;
+            internal int Hits, LastHit;
+            internal BattleComboView Combo;
             internal int[] HpParts, ShieldParts;
         }
         readonly List<UnitActorView> targets = new List<UnitActorView>();
@@ -505,6 +506,9 @@ namespace Aoqi.Runtime
                         total.Shield -= absorbed;
                     }
                     total.Hp = total.Shield = 0;
+                    total.LastHit = hitPulses.Length - 1;
+                    while (total.LastHit > 0 && total.HpParts[total.LastHit] == 0 && total.ShieldParts[total.LastHit] == 0)
+                        total.LastHit--;
                 }
             Pulse();
         }
@@ -530,18 +534,18 @@ namespace Aoqi.Runtime
                     total.Hp += hp;
                     total.Shield += shield;
                     target.PreviewHit(last ? 0 : total.Hp, last ? 0 : total.Shield);
-                    if (pulseIndex > 0) stage.ShowMultiHit(target, pulseIndex + 1, total.Hp, total.Shield, last);
                 }
-                if (!total.ElementShown && (hp > 0 || shield > 0))
-                {
+                if (hp <= 0 && shield <= 0) continue;
+                if (++total.Hits == 1)
                     ElementWord(target, total.ElementBP, RemainingHitSpan);
-                    total.ElementShown = true;
-                }
                 if (target.Alive) target.Play("hurt");
-                // The last pulse is represented by the cumulative readout alone.
-                if (multi && last) continue;
-                if (hp > 0) ShowDamage(target, hp, total.ElementBP);
-                if (shield > 0) stage.Number(target, "shield", "-" + shield, Color.cyan, .56f, -1, true);
+
+                if (total.Hits == 2) total.Combo = stage.Feedback.BeginCombo(target);
+                // A bubble displays shield first, including a split that also breaks through to HP.
+                // Both losses still reach the running totals and the recorded event is committed once.
+                if (shield > 0) stage.Number(target, "shield", "-" + shield, Color.cyan, shieldHead: true);
+                else ShowDamage(target, hp, total.ElementBP);
+                total.Combo?.Refresh(total.Hits, total.Hp, total.Shield, pulseIndex == total.LastHit);
             }
             if (last) ResolveStrike();
             else pulseIndex++;
@@ -571,8 +575,7 @@ namespace Aoqi.Runtime
                 > 10000 => ("red", new Color(1f, .36f, .28f)),
                 _ => ("yellow", SandboxWidgets.Gold)
             };
-            bool critical = rolls.TryGetValue(target.Id, out string prefix) && prefix.Contains("暴击");
-            stage.Number(target, palette, "-" + loss, tint, critical ? .78f : .62f);
+            stage.Number(target, palette, "-" + loss, tint);
         }
 
         void Apply(BattleEvent entry, bool shown = false, float sustain = 0)
@@ -702,13 +705,13 @@ namespace Aoqi.Runtime
                     var heal = (Change)entry.Payload;
                     int gained = heal.After - heal.Before;
                     if (entry.Kind == EventKind.Revived) ImpactWord("revive", "复活", lane: 1);
-                    if (gained > 0) stage.Number(target, "green", "+" + gained, Color.green, .64f, 0);
+                    if (gained > 0) stage.Number(target, "green", "+" + gained, Color.green);
                     log($"<color=#5CE1FF>[{target.Name}]</color> <color=#62F28A>{(entry.Kind == EventKind.Revived ? "复活 +" : "恢复生命 +")}{gained}</color>");
                     break;
                 case EventKind.ShieldChanged:
                     var shield = (Change)entry.Payload;
                     int diff = shield.After - shield.Before;
-                    if (diff > 0 || (!shown && diff < 0)) stage.Number(target, "shield", $"{diff:+0;-0;0}", Color.cyan, .56f, -1, true);
+                    if (diff > 0 || (!shown && diff < 0)) stage.Number(target, "shield", $"{diff:+0;-0;0}", Color.cyan, shieldHead: true);
                     log($"<color=#5CE1FF>[{target.Name}]</color> <color=#5EE6FF>护盾 {diff:+0;-0;0}</color>");
                     break;
                 case EventKind.QiChanged:

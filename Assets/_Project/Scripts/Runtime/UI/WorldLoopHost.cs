@@ -570,8 +570,13 @@ namespace Aoqi.Runtime.UI
             axiuTowerLayer = CollectionAssetStore.Node(stage, "AxiuTowerHotspots", 0, 0, 1920, 1120);
             axiuTowerLayer.SetAsFirstSibling();
             axiuTowerLayer.gameObject.SetActive(CurrentMapId == "axiutower");
-            Hotspot(axiuTowerLayer, "xiuer_test", 760, 180, 1160, 560, 1180, 230, () => OpenBossChallenge("xiuertest"));
-            Hotspot(axiuTowerLayer, "axiu_get", 1320, 620, 1540, 820, 1290, 470, () => OpenBossChallenge("axiuget"));
+            // Share one sign between the slanted mcChaXiuer arrow and the door below it.
+            Hotspot(axiuTowerLayer, "xiuer_test", 478, 167, 1160, 577, 1180, 230,
+                () => OpenBossChallenge("xiuertest"),
+                p => p.x >= 282 || Mathf.Abs(p.y - 52 - p.x * .268f) <= 66);
+            var gift = Hotspot(axiuTowerLayer, "axiu_get", 1332, 620, 1550, 813, 1290, 470,
+                () => OpenBossChallenge("axiuget"));
+            maps?.BindSceneButton("axiu_get", gift);
 
             templeOfLifeLayer = CollectionAssetStore.Node(stage, "TempleOfLifeHotspots", 0, 0, 1920, 1120);
             templeOfLifeLayer.SetAsFirstSibling();
@@ -589,7 +594,8 @@ namespace Aoqi.Runtime.UI
             xingTreeLayer = CollectionAssetStore.Node(stage, "XingShenJieJinDiHotspots", 0, 0, 1920, 1120);
             xingTreeLayer.SetAsFirstSibling();
             xingTreeLayer.gameObject.SetActive(CurrentMapId == "xingshenjiejindi");
-            Hotspot(xingTreeLayer, "littlestrong", 380, 110, 680, 410, 380, 408, littleStrongPanel.Open);
+            // SceneItem already carries the full 不死星获得 title throughout its loop.
+            questPanel.Store.PlaceHitbox(xingTreeLayer, "littlestrong", 410, 114, 250, 273, littleStrongPanel.Open);
 
             hospital = CollectionAssetStore.Node(stage, "HospitalHotspots", 0, 0, 1920, 1120);
             hospital.SetAsFirstSibling();
@@ -641,11 +647,11 @@ namespace Aoqi.Runtime.UI
             return x*x + y*y <= 1 || (p.y <= 332 && Mathf.Abs(p.x - 277) <= (p.y < 142 ? 138 : 226));
         }
 
-        void Hotspot(Transform parent, string key, int left, int top, int right, int bottom,
-            int signX, int signY, Action click)
+        WorldHoverSignTrigger Hotspot(Transform parent, string key, int left, int top, int right, int bottom,
+            int signX, int signY, Action click, Func<Vector2, bool> filter = null)
         {
             var button = questPanel.Store.PlaceHitbox(parent, key, left, top, right-left, bottom-top, click);
-            MountSign((RectTransform)button.transform, key, signX, signY);
+            return MountSign((RectTransform)button.transform, key, signX, signY, filter);
         }
 
         void BindNpcSign(int id, RectTransform button)

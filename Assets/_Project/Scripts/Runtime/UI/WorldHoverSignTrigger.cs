@@ -7,12 +7,15 @@ namespace Aoqi.Runtime.UI
 {
     // The Button owns input. Its floating child never participates in raycasts.
     public sealed class WorldHoverSignTrigger : MonoBehaviour, IPointerEnterHandler,
-        IPointerExitHandler, ICanvasRaycastFilter
+        IPointerExitHandler, IPointerDownHandler, IPointerUpHandler, ICanvasRaycastFilter
     {
         RectTransform hint;
         CanvasGroup group;
         Vector2 rest;
         bool hovered;
+        bool pressed;
+        // Flash SimpleButton states in atlas order (up, over, down).
+        internal int ButtonState => !isActiveAndEnabled || !hovered ? 0 : pressed ? 2 : 1;
         float enterTime;
         Func<Vector2, bool> hitTest;
 
@@ -52,7 +55,7 @@ namespace Aoqi.Runtime.UI
         // Quest refreshes recreate the hitbox, even when the player never left the map.
         internal void ResumeIntro(float startedAt)
         {
-            hovered = false;
+            hovered = pressed = false;
             enterTime = startedAt;
             if (group == null) return;
             group.alpha = Mathf.Clamp01(1 - 6 * (Time.unscaledTime - startedAt - 3));
@@ -79,5 +82,7 @@ namespace Aoqi.Runtime.UI
 
         public void OnPointerEnter(PointerEventData e) => hovered = true;
         public void OnPointerExit(PointerEventData e) => hovered = false;
+        public void OnPointerDown(PointerEventData e) => pressed = e.button == PointerEventData.InputButton.Left;
+        public void OnPointerUp(PointerEventData e) => pressed = false;
     }
 }

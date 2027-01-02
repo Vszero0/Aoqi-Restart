@@ -265,7 +265,7 @@ function actor(unit,facing,row,t,other=false){
 
   blit(image(motion.image),frame,x,y,facing*scale,scale);
   ctx.restore();
-  if(other || (mode==='browse' && !['L4','L5'].includes($('layer').value) && selected!=='death_wing') || (mode==='combo' && (t>=860 || ($('kind').value==='normal' && !$('shield').checked)))){
+  if(other || (mode==='browse' && !['L4','L5'].includes($('layer').value) && selected!=='death_wing') || (mode==='combo' && (t>=($('shield').checked?1200:1160) || ($('kind').value==='normal' && !$('shield').checked)))){
     const mult=boss?1.4:1;
     for(const [k,dy] of [['hp',-6.2],['qi',5]]){
       sprite('flash_'+k+'_bg',x,y-bar+dy*mult,.64*mult);
@@ -273,7 +273,10 @@ function actor(unit,facing,row,t,other=false){
     }
   }
   ctx.restore();
-  return {x,y,h,center:y-h*.5,head:y-bar,hit:Math.max(y-Math.max(72,bar*.78),118)};
+  const {rect:[,,w0,h0],pivot:[px,py]}=clip.frames[0], bodyScale=h/clip.height;
+  const top=y-(1-py)*h0*bodyScale, midX=x+facing*(.5-px)*w0*bodyScale;
+  const front=x+facing*(1-px)*w0*bodyScale, back=x-facing*px*w0*bodyScale;
+  return {x,y,h,top,midX,front,back,midY:top+h0*bodyScale/2,center:y-h*.5,head:y-bar,hit:Math.max(y-Math.max(72,bar*.78),118)};
 }
 // Same stage margins and candidate order as BattleFeedbackPresenter.Place.
 let occupied=[];
@@ -299,8 +302,9 @@ function combo(c,a,f,t){
   const title=c.titleScale/100,total=c.totalScale/100;
   const rows=[[...String(bounded('hits'))].map(n=>'hit_num_'+n).concat('multihit_word'),
               [...String(bounded('loss'))].map(n=>'total_hp_'+n)];
-  const widths=rows.map((r,i)=>r.reduce((sum,k)=>sum+dims(k)[0],0)*(i?total:title));
-  const tallest=Math.max(...rows.flatMap((r,i)=>r.map(k=>dims(k)[1]*(i?total:title))));
+  const factor=(key,i)=>i?total:key==='multihit_word'?title*248/dims(key)[0]:title;
+  const widths=rows.map((r,i)=>r.reduce((sum,k)=>sum+dims(k)[0]*factor(k,i),0));
+  const tallest=Math.max(...rows.flatMap((r,i)=>r.map(k=>dims(k)[1]*factor(k,i))));
   const width=Math.max(...widths), scale=Math.min(1,c.comboWidth/width);
   box=place(a.x+f*c.comboX,a.hit-c.comboY,width*1.12*scale,(tallest+c.rowGap)*scale);
   const alpha=fade(t,c.holdMs);
@@ -309,38 +313,43 @@ function combo(c,a,f,t){
   rows.forEach((row,i)=>{
     let x=-widths[i]/2;
     for(const key of row){
-      const size=i?total:title,w=dims(key)[0]*size;
+      const size=factor(key,i),w=dims(key)[0]*size;
       sprite(key,x+w/2,(i?1:-1)*c.rowGap/2,size);x+=w;
     }
   });
   ctx.restore();
 }
-function pop(c,a,f,t,type){
-  const p=clamp(t/860,0,1),kind=$('kind').value, word=type==='element',shield=type==='shield';
-  let keys,scale,x,y;
-  const peak=word?1.1:1.16;
-  if(word){
-    if(kind==='normal')return;
-    keys=['callout_'+kind]; const [w,h]=dims(keys[0]);
-    scale=Math.min(1,120/w,46/h)/peak*c.elementScale/100;
-    x=a.x+f*c.elementX; y=a.y-c.elementY;
-  }else{
-    const prefix='num_'+(shield?'shield':{weak:'gray',normal:'yellow',strong:'red'}[kind])+'_';
-    keys=[prefix+'minus',...String(shield?508:bounded('loss')).split('').map(n=>prefix+n)];
-    if(shield) keys.unshift(prefix+'head');
-    x=a.x+(shield?0:f*c.digitX); y=a.hit-(shield?62:c.digitY);
-  }
-  const width=keys.reduce((n,k)=>n+dims(k)[0]-6,6), height=Math.max(...keys.map(k=>dims(k)[1]));
-  if(!word) scale=Math.min(shield?.56:.62,Math.min(172/width,46/height)/peak)*(shield?1:c.digitScale/100);
-  if(shield && box){ x=box.x; y=box.y+box.h/2+(height*scale*peak+14)/2+4; }
-  const r=place(x,y,width*scale*peak,height*scale*peak+10);
-  if(mode===type) box=r;
-  const zoom=p<.11?.48+(peak-.48)*p/.11:p<.20?peak+(1-peak)*(p-.11)/.09:1;
-  ctx.save();ctx.globalAlpha=clamp((1-p)/.28,0,1);
-  ctx.translate(r.x,r.y+5-10*smooth(p));ctx.scale(scale*zoom,scale*zoom);
+function verdict(key,x,y,scale,t){
+  const [w,h]=dims(key).map(n=>n*scale),r=place(x,y,w,h);
+  ctx.save();ctx.globalAlpha=t<120?.1+.9*t/120:clamp((1160-t)/400,0,1);
+  sprite(key,Math.round(r.x-w/2)+w/2,Math.round(r.y-h/2)+h/2,scale);
+  ctx.restore();return r;
+}
+function digits(keys,x,y,factor,t,summary){
+  const width=keys.reduce((n,k)=>n+dims(k)[0]-4,4),height=Math.max(...keys.map(k=>dims(k)[1]));
+  const scale=Math.min(.5,172/width)*factor;
+  if(summary){ x=summary.x;y=summary.y+summary.h/2+(height*scale+7)/2+4; }
+  const r=place(x,y,width*scale,height*scale+3);
+  const frame=t/40,zoom=frame<1?.5+.4*frame:frame<15?.9+.1*(frame-1)/14:1-.29*clamp((frame-15)/15,0,1);
+  ctx.save();ctx.globalAlpha=clamp((30-frame)/15,0,1);
+  ctx.translate(r.x,r.y-1.5+3*clamp(1-frame,0,1));ctx.scale(scale*zoom,scale*zoom);
   let cur=-width/2;
-  for(const key of keys){const w=dims(key)[0];sprite(key,cur+w/2,0,1);cur+=w-6;}
-  ctx.restore();
+  for(const key of keys){const w=dims(key)[0];sprite(key,cur+w/2,0,1);cur+=w-4;}
+  ctx.restore();return r;
+}
+function pop(c,a,f,t,type){
+  const kind=$('kind').value,shield=type==='shield';
+  if(type==='element'){
+    if(kind==='normal')return;
+    const r=verdict('callout_'+kind,a.x+f*c.elementX,a.y-c.elementY,c.elementScale/100,t);
+    if(mode===type)box=r;
+    return;
+  }
+  const prefix='num_'+(shield?'shield':{weak:'gray',normal:'yellow',strong:'red'}[kind])+'_';
+  const keys=[prefix+'minus',...String(shield?508:bounded('loss')).split('').map(n=>prefix+n)];
+  if(shield)keys.unshift(prefix+'head');
+  const r=digits(keys,a.midX+f*c.digitX,a.top-c.digitY,shield?1:c.digitScale/100,t,shield?box:null);
+  if(mode===type)box=r;
 }
 function buffs(c,a,f,t){
   const n=+$('count').value, up=$('dir').value==='up', rows=Math.ceil(n/3);
@@ -360,7 +369,7 @@ function buffs(c,a,f,t){
 function duration(){
   if(mode==='browse')return sceneDuration();
   if(mode==='buff')return 38000/24;
-  return mode==='combo'?(comparing?baseline:config).holdMs+250:860;
+  return mode==='combo'?(comparing?baseline:config).holdMs+250:mode==='digit'?1200:1160;
 }
 function render(){
   const c=comparing?baseline:config, f=+$('side').value, row=+$('row').value;
@@ -397,7 +406,7 @@ function render(){
   ctx.setTransform(2,0,0,2,0,0);
   if($('hud').checked && !(mode==='browse' && ['L5','end'].includes($('layer').value))) drawHud(unit,other);
   if($('guides').checked && box && !playing && !comparing){
-    const base=mode==='buff'?a.center:mode==='element'?a.y:a.hit;
+    const base=mode==='buff'?a.center:mode==='element'?a.y:mode==='digit'?a.top:a.hit;
     ctx.save();ctx.strokeStyle='white';ctx.shadowColor='#000';ctx.shadowBlur=4;ctx.lineWidth=1.3;
     ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(a.x,Math.min(base,box.y)-25);ctx.stroke();
     ctx.strokeRect(box.x-box.w/2,box.y-box.h/2,box.w,box.h);

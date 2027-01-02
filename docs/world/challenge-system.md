@@ -49,6 +49,14 @@
 | 规则与存档 | [模型](../../Assets/_Project/Scripts/Data/ChallengeCoreModels.cs)、[ChallengeCoreService](../../Assets/_Project/Scripts/Data/ChallengeCoreService.cs) 和 [xiuer-chain.json](../../Assets/_Project/Configs/challenges/xiuer-chain.json) 管理资格、发奖和挑战进化。小游戏里程碑在服务中定义。节点写 `ClearedChallengeIds`，一次性领取与进化写 `ClaimedRewardFlags`，参见[存档契约](../progression/save-and-progression.md) |
 | 战斗 | 修尔经 `GameFlowManager.CreateBattleRequestFromSave` 进入现役桥接与 `BattleEngineV1`。Runtime 显示结果，战斗数值由引擎结算。通用 [PreBattlePrepModal](../../Assets/_Project/Scripts/Runtime/UI/PreBattlePrepModal.cs) 与 `PreBattleLoadoutService` 提供海报、场地等战前装扮设置。修尔使用自己的布阵页 |
 
+三张地图以 `maps/fx/<地图 ID>/plate.png` 为底图，`WorldMapController` 按 `manifest.json` 在 25 fps 宿主时间轴播放。旧版 `maps/<地图 ID>.png` 已含入口首帧，不能叠放。用 `audit_world_scenes.py` 核对入口帧数和宝箱状态边界。
+
+| 地图 | 动画与交互 |
+|---|---|
+| 星树禁地 | `littlestrong.SceneItem` 共 32 帧，原片自带「不死星获得」标题，保留单层文字和透明热区。本地缺独立空底图，旧入口下方用同场景小游戏背景和邻近星空补底。 |
+| 阿修塔 | `mcChaXiuer` 的 11 帧位移和 15 帧闪光合为 165 帧循环，`mcDoor` 独立循环 14 帧，箭头和门共用一个挑战热区。右侧 `mcGift` 沿用项目的阿修领取绑定，按 `buttonStarts=[0,28,82]` 切换待机、悬停、按下三段。现有 `AxiuGet.SceneIcon` 实际为宠物园图案。 |
+| 生命之殿 | `arui_get` 用 `aruiprevolvescene_res` 的 24 帧，`arui_evolve` 用 `lifeking.SceneObj` 的 25 帧。场景 `et1` 仅为出口热区。 |
+
 ### 2.1 星树禁地与解封
 
 `mijing ↔ xingshenjiejindi`，地图热区 `littlestrong`。阿修提示另有直达入口。局内按画圈手势与必杀操作，倒计时归零时存活获胜。胜利结果的关闭和确认都走 `Claim`，由 `RecordLittleStrongWin` 结算，保存后显示到账反馈。失败回主面板。

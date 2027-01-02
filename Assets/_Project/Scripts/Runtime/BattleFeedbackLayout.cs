@@ -8,7 +8,7 @@ namespace Aoqi.Runtime
     internal sealed class BattleFeedbackLayout
     {
         public int version = 0;
-        public int comboX = 96, comboY = 70, titleScale = 54, totalScale = 76, rowGap = 55, comboWidth = 224, holdMs = 1700;
+        public int comboX = 0, comboY = 0, titleScale = 50, totalScale = 50, rowGap = 58, comboWidth = 320, holdMs = 2000;
         public int buffX, buffY = 0, buffScale = 100, buffGap = 50;
         public int digitX, digitY, digitScale = 100;
         public int elementX, elementY = 8, elementScale = 100;

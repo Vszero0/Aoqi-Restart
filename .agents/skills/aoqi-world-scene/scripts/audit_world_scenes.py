@@ -25,6 +25,12 @@ STAGE_W = 1920.0
 STAGE_H = 1120.0
 HALF_W = 9.6
 HALF_H = 5.6
+# These plates contain no static entrance. A missing timeline leaves an invisible button.
+CHALLENGE_LOOPS = {
+    "xingshenjiejindi": {"littlestrong": 32},
+    "axiutower": {"xiuer_test": 165, "xiuer_gate": 14, "axiu_get": 136},
+    "templeoflife": {"arui_get": 24, "arui_evolve": 25},
+}
 REQUIRED_UNIT_FILES = (
     "actions_atlas.json",
     "actions_atlas.png",
@@ -152,6 +158,10 @@ def main():
         # FX manifest check
         fx_man = base / "maps" / "fx" / mid / "manifest.json"
         fx_cnt = 0
+        required = CHALLENGE_LOOPS.get(mid, {})
+        if required and bg != f"maps/fx/{mid}/plate.png":
+            errors.append(f"[{mid}] Expected a clean challenge plate, got {bg}")
+        missing = set(required)
         if fx_man.is_file():
             fxd = json.loads(fx_man.read_text(encoding="utf-8-sig"))
             for eff in fxd.get("effects", []):
@@ -159,6 +169,16 @@ def main():
                 atl = eff.get("atlas")
                 if atl and not (fx_man.parent / atl).is_file():
                     errors.append(f"[{mid}] Missing FX atlas: maps/fx/{mid}/{atl}")
+                key = eff.get("id")
+                if key in required:
+                    missing.discard(key)
+                    frames = eff.get("frames", [])
+                    if not atl or not eff.get("loop") or len(frames) != required[key]:
+                        errors.append(f"[{mid}] Expected {key} to loop {required[key]} frames with an atlas")
+                    if key == "axiu_get" and eff.get("buttonStarts") != [0, 28, 82]:
+                        errors.append(f"[{mid}] Missing or misaligned mcGift up/over/down timelines")
+        for key in sorted(missing):
+            errors.append(f"[{mid}] Missing challenge FX: {key}")
 
         snm_ok = (base / "ui" / "scene_name_movies" / f"{mid}.json").is_file()
         in_mini = mid in minimap_ids or m.get("parentMapId") in minimap_ids

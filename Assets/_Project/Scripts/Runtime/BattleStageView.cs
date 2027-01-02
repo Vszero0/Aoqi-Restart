@@ -399,14 +399,11 @@ namespace Aoqi.Runtime
         // Feedback channel delegates
         internal void ShowSkillName(UnitActorView caster, string fallbackText) => Feedback.ShowSkillName(caster, fallbackText);
         internal void Word(UnitActorView target, string kind, string fallback, int lane = 0) => Feedback.Word(target, kind, fallback, lane);
-        internal void Number(UnitActorView target, string palette, string text, Color fallbackColor,
-            float scale = .62f, int lane = 0, bool shieldHead = false) =>
-            Feedback.Number(target, palette, text, fallbackColor, scale, lane, shieldHead);
+        internal void Number(UnitActorView target, string palette, string text, Color fallbackColor, bool shieldHead = false) =>
+            Feedback.Number(target, palette, text, fallbackColor, shieldHead);
         internal void StatusWord(UnitActorView target, Stat stat) => Feedback.StatusWord(target, stat);
         internal void Buff(UnitActorView target, Stat stat, bool up) => Feedback.Buff(target, stat, up);
         internal void Float(UnitActorView target, string value, Color color, int lane = 0) => Feedback.Float(target, value, color, lane);
-        internal void ShowMultiHit(UnitActorView target, int hitCount, int totalHp, int totalShield, bool last) =>
-            Feedback.ShowMultiHit(target, hitCount, totalHp, totalShield, last);
         internal void FlashRedScreen() => Feedback.FlashRedScreen();
     }
 }

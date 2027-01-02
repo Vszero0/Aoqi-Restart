@@ -63,12 +63,12 @@ function showDesign(){
     L1:'遮罩位于场景和精灵之间。震屏带动战场，回合栏与操作区保持固定。红边覆盖屏幕。',
     L2:'精灵以脚底为基准。控制特效在身体约 80% 高处，持续伤害在 42% 高处。头顶状态条在飘字期间暂时隐藏。',
     L3:'选择命中目标查看特效。实际播放还受攻击方向、技能时间轴和多目标数量影响。',
-    L4:'暴击位于受击点前方，格挡和闪避在身前，反击和反弹在身后，强弱提示在脚底。其他状态向后上方避让。',
+    L4:'暴击位于前上角，免疫在身体中心，格挡和闪避在身前，反击和反弹在身后，强弱提示在脚底。其他状态向后上方避让。',
     L5:'专属播片在战场上层播放，期间临时隐藏飘字和头顶条。此处单独播放素材，正式战斗按技能时间轴裁切。',
     L6:'出手队列位于正上方，战报在底部中央，控制区在右下角。悬停卡跟随指针避开屏幕边缘。',
     end:'独立页面覆盖战场。试用仅展示统计，提供回放、重试和切换场景，不结算奖励。'
   };
-  const note={move:'接近目标后回到原落脚点。实际距离取决于双方体型。',blink:'未命中时向后滑动并回位。',death_wing:'阵亡时精灵淡出，光翼在头顶条位置播放。',title:'超杀技名在头顶显示，最长约 1.16 秒。',heal:'治疗数字在受击点下方。',shield:'灵盾数字在受击点上方。破盾累计在连击板下方。',debug:'开发入口受场景和运行模式控制，具体面板跟随 Unity 调试界面。'};
+  const note={move:'接近目标后回到原落脚点。实际距离取决于双方体型。',blink:'未命中时向后滑动并回位。',death_wing:'阵亡时精灵淡出，光翼在头顶条位置播放。',title:'超杀技名在头顶显示，最长约 1.16 秒。',heal:'治疗数字位于头顶。',shield:'灵盾数字位于头顶。破盾累计在连击板下方。',debug:'开发入口受场景和运行模式控制，具体面板跟随 Unity 调试界面。'};
   const missing=!clip&&(group==='L5'||k.startsWith('fx:')) || k==='title'&&!u.title;
   const diagram=['map','move','blink','bolt','shake','dim','reflect','revive'].includes(k)||['L6','end'].includes(group);
   const status=missing?'当前精灵没有对应素材':diagram?'区域示意 · 只读':clip?clip.frames.length+' 帧 · '+clip.fps+' fps · 只读':'图层预览 · 只读';
@@ -147,7 +147,7 @@ function drawScene(u,a,f,t){
   if(clip && k.startsWith('full_'))effect(x,y-70*ratio,180*ratio);
   if(clip && k==='death_wing')effect(x,head,115);
   if(clip && k.startsWith('unique_'))effect(x,center,k.endsWith('black')?280:230);
-  if(clip && k==='block_shield')effect(x+78*f,hit+62,170,f);
+  if(clip && k==='block_shield')effect(a.midX,a.midY,170,f);
   if(clip && k.startsWith('fx:')){
     const key=k.slice(3),line=v[key+'Timeline']||{},size=(line.effectSize??(key==='super'?2.72:1.64))*100;
     const ground=y-(line.groundLift??.4)*size*clip.sourceSize[1]/Math.max(...clip.sourceSize);
@@ -163,18 +163,21 @@ function drawScene(u,a,f,t){
     if(img.naturalWidth){const s=Math.min(240/img.width,60/img.height);ctx.drawImage(img,clamp(x,132,828)-img.width*s/2,Math.max(55,head-24)-img.height*s/2,img.width*s,img.height*s);}
   }
   if(k.startsWith('callout_')){
-    const word=k.slice(8),[w,b]=dims(k),s=Math.min(1,120/w,46/b)/1.1;
-    const [dx,dy]=({crit:[152,0],miss:[78,62],block:[78,62],counter:[-78,62],weak:[0,y-hit-config.elementY],strong:[0,y-hit-config.elementY]})[word]||[-114,-62];
-    const r=place(x+f*dx,hit+dy,w*s,b*s);
-    ctx.save();ctx.globalAlpha=clamp((1-p)/.28,0,1);sprite(k,r.x,r.y+5-10*smooth(p),s);ctx.restore();
+    const word=k.slice(8),feet=[x+f*config.elementX,y-config.elementY,config.elementScale/100];
+    const front=[a.front,a.midY,1];
+    const anchor=({crit:[a.front,a.top,1],miss:front,block:front,counter:[a.back,a.midY,1],
+      immune:[a.midX,a.midY,1],weak:feet,strong:feet})[word];
+    if(anchor)verdict(k,...anchor,t);
+    else {
+      const [w,b]=dims(k),r=place(x-114*f,hit-62,w*.55,b*.55);
+      ctx.save();ctx.globalAlpha=clamp((1-t/860)/.28,0,1);sprite(k,r.x,r.y,.5);ctx.restore();
+    }
   }
   if(k==='reflect'||k==='revive')textAt(k==='reflect'?'反弹':'复活',x-78*f,hit+(k==='reflect'?62:-62),24,'#ffcf62');
   if(k==='heal'||k==='shield'){
     const shield=k==='shield',prefix=shield?'num_shield_':'num_green_';
     const seq=(shield?['head','minus']:['plus']).concat(['1','2','8','0']).map(n=>prefix+n);
-    const s=shield?.56:.64;
-    let cur=x-seq.reduce((w,n)=>w+dims(n)[0]-6,6)*s/2;
-    for(const n of seq){const w=dims(n)[0];sprite(n,cur+w*s/2,hit+(shield?-62:62)+5-10*smooth(p),s);cur+=(w-6)*s;}
+    digits(seq,a.midX,a.top,1,t,null);
   }
   if(k==='hero'){sprite('panel_card_bg',480,112,370/256,46/160);sprite('icon_hero',321,112,.6);sprite('callout_hero',364,112,.6);textAt('英雄技名称与效果',524,112);}
   if(k==='queue')region('当前出手',422,67,100,32);

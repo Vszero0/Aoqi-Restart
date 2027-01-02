@@ -23,7 +23,7 @@ namespace Aoqi.Runtime
         readonly BattleStageView stage;
         readonly ExternalAssetProvider assets;
         readonly Image redScreen;
-        readonly Dictionary<string, Combo> combos = new();
+        int comboIndex;
         readonly Dictionary<(UnitActorView target, Stat stat, bool up), double> statusPopEnds = new();
         readonly Dictionary<(UnitActorView, FeedbackSlot, int), (Transform node, Rect bounds)> active = new();
         readonly Dictionary<UnitActorView, List<(Sprite sprite, bool up)>> pendingBuffs = new();
@@ -34,14 +34,6 @@ namespace Aoqi.Runtime
         double clock;
         float redTime;
         double lastRedFlash = -10;
-
-        sealed class Combo
-        {
-            internal Transform Root;
-            internal readonly List<SpriteRenderer> Parts = new();
-            internal Vector2 Origin;
-            internal float Age, Scale;
-        }
 
         internal BattleFeedbackPresenter(BattleStageView stage, Transform hudRoot, SandboxWidgets ui, ExternalAssetProvider assets)
         {
@@ -73,7 +65,7 @@ namespace Aoqi.Runtime
         internal void Reset()
         {
             SetCutinMuted(false);
-            combos.Clear();
+            comboIndex = 0;
             latestBuff.Clear();
             outgoingBuff.Clear();
             pendingBuffs.Clear();
@@ -124,16 +116,17 @@ namespace Aoqi.Runtime
                 Float(target, fallback, SandboxWidgets.Gold, 1 + lane, slot, index, sustain);
                 return;
             }
-            float scale = Mathf.Min(1f, Mathf.Min(1.20f / sprite.bounds.size.x, .46f / sprite.bounds.size.y));
-            if (slot == FeedbackSlot.Status) scale /= 1.1f;
+            // Native JPEG3 callouts are 1x. Flash vector status art is rasterized at 2x.
+            float scale = slot == FeedbackSlot.Status ? .5f : 1f;
+            // An older external pack can still have the 4x lettering. Keep it within the HUD.
+            scale = Mathf.Min(scale, Mathf.Min(1.20f / sprite.bounds.size.x, .47f / sprite.bounds.size.y));
             if (slot == FeedbackSlot.Feet) scale *= layout.elementScale * .01f;
             var word = stage.Draw(layer, kind, sprite, BattleStageLayers.FeedbackWord, Vector2.zero, Vector2.one, Color.white);
             Pop(word.transform, target, slot, index, (Vector2)sprite.bounds.size * scale, scale,
                 alpha => word.color = new Color(1, 1, 1, alpha), sustain);
         }
 
-        internal void Number(UnitActorView target, string palette, string text, Color fallbackColor,
-            float scale = .62f, int lane = 0, bool shieldHead = false)
+        internal void Number(UnitActorView target, string palette, string text, Color fallbackColor, bool shieldHead = false)
         {
             if (!layer) return;
             var channel = shieldHead ? FeedbackSlot.ShieldDigit : palette == "green" ? FeedbackSlot.HealDigit : FeedbackSlot.DamageDigit;
@@ -147,13 +140,13 @@ namespace Aoqi.Runtime
             {
                 string key = ch == '-' ? "minus" : ch == '+' ? "plus" : ch >= '0' && ch <= '9' ? ch.ToString() : null;
                 var spr = key != null ? assets.Hud($"num_{palette}_{key}") : null;
-                if (!spr) { Float(target, (shieldHead ? "护盾 " : "") + text, fallbackColor, lane, channel); return; }
+                if (!spr) { Float(target, (shieldHead ? "护盾 " : "") + text, fallbackColor, shieldHead ? -1 : 0, channel); return; }
                 glyphs.Add(spr);
             }
             var node = BattleStageView.Node(layer, "Digits", Vector2.zero);
             var renderers = new List<SpriteRenderer>(glyphs.Count);
             float totalWidth = 0, height = 0;
-            const float overlap = .06f;
+            const float overlap = .04f; // Flash spacing -2 px at 2x density.
             for (int i = 0; i < glyphs.Count; i++)
             {
                 totalWidth += glyphs[i].bounds.size.x - (i > 0 ? overlap : 0);
@@ -168,7 +161,7 @@ namespace Aoqi.Runtime
                 renderers.Add(sr);
                 cursorX += w - overlap;
             }
-            scale = Mathf.Min(scale, Mathf.Min(1.72f / totalWidth, .46f / height));
+            float scale = Mathf.Min(.5f, 1.72f / totalWidth);
             if (channel == FeedbackSlot.DamageDigit) scale *= layout.digitScale * .01f;
             Pop(node, target, channel, 0, new Vector2(totalWidth, height) * scale, scale, alpha =>
             {
@@ -188,21 +181,26 @@ namespace Aoqi.Runtime
             }
             Vector2 anchor = BattleFeedbackRig.Anchor(target, slot, layout);
             size += new Vector2(.04f, .04f);
-            if (slot == FeedbackSlot.ShieldDigit && active.TryGetValue((target, FeedbackSlot.Combo, 0), out var summary))
-                anchor = new Vector2(summary.bounds.center.x, summary.bounds.yMin - size.y / 2 - .04f);
+            // Leave room for the count on the baseline without sending the last hit into the body.
+            bool singleHit = slot is FeedbackSlot.DamageDigit or FeedbackSlot.ShieldDigit;
+            if (singleHit)
+                foreach (var item in active)
+                {
+                    if (item.Key.Item1 != target || item.Key.Item2 != FeedbackSlot.Combo) continue;
+                    var board = item.Value.bounds;
+                    if (anchor.y < board.yMin - size.y / 2 || anchor.y > board.yMax) continue;
+                    float left = board.xMin - size.x / 2;
+                    float right = board.xMax + size.x / 2;
+                    anchor.x = left >= -4.68f + size.x / 2 ? left : right;
+                    break;
+                }
             Rect best = default;
             float least = float.MaxValue;
-            // Let a combo sit beside the full digit exit path before trying another row.
-            float sideX = anchor.x;
-            if (slot == FeedbackSlot.Combo && (active.TryGetValue((target, FeedbackSlot.DamageDigit, 0), out var digits)
-                || active.TryGetValue((target, FeedbackSlot.ShieldDigit, 0), out digits)))
-                sideX = digits.bounds.center.x + target.Facing * ((digits.bounds.width + size.x) * .5f + .04f);
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < 5; i++)
             {
-                if (i == 1 && sideX == anchor.x) continue;
-                float dy = (i / 2) * (i % 2 == 0 ? .62f : -.62f);
+                float dy = ((i + 1) / 2) * (i % 2 == 0 ? -.62f : .62f);
                 var rect = new Rect(0, 0, size.x, size.y);
-                float x = Mathf.Clamp(i == 1 ? sideX : anchor.x, -4.68f + size.x / 2, 4.68f - size.x / 2);
+                float x = Mathf.Clamp(anchor.x, -4.68f + size.x / 2, 4.68f - size.x / 2);
                 // Leave room for the centered round / team strip.
                 float ceiling = Mathf.Abs(x) < 1.82f + size.x / 2 ? 2.24f : 2.55f;
                 rect.center = new Vector2(x, Mathf.Clamp(anchor.y + dy, -2.55f + size.y / 2, ceiling - size.y / 2));
@@ -345,7 +343,10 @@ namespace Aoqi.Runtime
             }
             if (slot != FeedbackSlot.Status)
             {
-                node.localPosition = Place(node, target, slot, index, bounds);
+                Vector2 center = Place(node, target, slot, index, bounds);
+                // Align native bitmap edges, including odd-size glyphs, to the 960x540 pixel grid.
+                Vector2 edge = center - bounds * .5f;
+                node.localPosition = (Vector2)Vector2Int.RoundToInt(edge * 100f) * .01f + bounds * .5f;
                 node.localScale = Vector3.one * size;
                 bool visible = target.VisibleForFeedback;
                 float frames = visible ? 29 + sustain * FlashFps : 24;
@@ -378,6 +379,7 @@ namespace Aoqi.Runtime
             Action<float> fade)
         {
             RetirePulse(target, slot);
+            if (slot == FeedbackSlot.DamageDigit) RetirePulse(target, FeedbackSlot.ShieldDigit);
             var origin = Place(node, target, slot, 0, bounds + Vector2.up * .03f) - Vector2.up * .015f;
             node.localPosition = origin;
             node.localScale = Vector3.one * (.5f * size);
@@ -424,88 +426,39 @@ namespace Aoqi.Runtime
             });
         }
 
-        internal void ShowMultiHit(UnitActorView target, int hitCount, int totalHp, int totalShield, bool last)
+        internal BattleComboView BeginCombo(UnitActorView target)
         {
-            if (!layer) return;
-            const float peak = 1.12f;
-            float hold = layout.holdMs * .001f;
-            if (!combos.TryGetValue(target.Id, out var combo))
-            {
-                combo = new Combo { Root = BattleStageView.Node(layer, "Combo", Vector2.zero) };
-                combos.Add(target.Id, combo);
-                stage.AddAnimation(delta =>
+            if (!layer) return null;
+            var start = BattleFeedbackRig.Anchor(target, FeedbackSlot.Combo, layout);
+            // Flash moves a second board on the same baseline down 30 px.
+            foreach (var item in active)
+                if (item.Key.Item2 == FeedbackSlot.Combo && Mathf.Abs(item.Value.bounds.yMin - start.y) < .001f)
                 {
-                    combo.Age += delta;
-                    if (combo.Age >= hold + .25f)
-                    {
-                        Release(combo.Root, target, FeedbackSlot.Combo, 0);
-                        if (combos.TryGetValue(target.Id, out var current) && current == combo) combos.Remove(target.Id);
-                        combo.Root.gameObject.SetActive(false);
-                        UnityEngine.Object.Destroy(combo.Root.gameObject);
-                        return false;
-                    }
-                    float fade = Mathf.Clamp01((combo.Age - hold) / .25f);
-                    combo.Root.localPosition = combo.Origin + Vector2.left * (.20f * fade);
-                    combo.Root.localScale = new Vector3(Mathf.Lerp(peak, 1f, combo.Age / .12f), 1f, 1f) * combo.Scale;
-                    foreach (var part in combo.Parts) part.color = new Color(1, 1, 1, 1 - fade);
-                    return true;
-                });
-            }
-
-            combo.Age = 0;
-            int used = 0, start = 0;
-            float x = 0, widest = 0, tallest = 0;
-            void Add(Sprite sprite, float scale)
+                    start.y -= .30f;
+                    break;
+                }
+            // Flash clamps the target point 200 px from the left and 175 px from the top.
+            // Also keep the right edge of the unmirrored title inside the 16:9 stage.
+            var destination = new Vector2(Mathf.Clamp(start.x, -2.8f, 3.12f), Mathf.Min(start.y, .95f));
+            // Keep single jumps to the left of the label. The first bubble is already on screen.
+            if (active.ContainsKey((target, FeedbackSlot.DamageDigit, 0)) ||
+                active.ContainsKey((target, FeedbackSlot.ShieldDigit, 0)))
+                destination.x = Mathf.Min(3.12f, destination.x + .68f);
+            int index = ++comboIndex;
+            var root = BattleStageView.Node(layer, "Combo", start);
+            var combo = new BattleComboView(stage, assets, layout, root, start, destination);
+            active.Add((target, FeedbackSlot.Combo, index), (root, new Rect(destination.x - 1.18f, destination.y, 2.84f, 1.00f)));
+            target.PushOverlayHide();
+            stage.AddAnimation(delta =>
             {
-                if (!sprite) return;
-                if (used == combo.Parts.Count)
-                    combo.Parts.Add(stage.Draw(combo.Root, "Glyph", sprite, BattleStageLayers.MultiHitCombo, Vector2.zero, Vector2.one, Color.white));
-                var part = combo.Parts[used++];
-                part.sprite = sprite;
-                part.color = Color.white;
-                part.transform.localScale = Vector3.one * scale;
-                float width = sprite.bounds.size.x * scale;
-                tallest = Mathf.Max(tallest, sprite.bounds.size.y * scale);
-                part.transform.localPosition = Vector2.right * (x + width / 2);
-                x += width;
-            }
-            void Digits(string prefix, int value, float scale)
-            {
-                foreach (char digit in value.ToString()) Add(assets.Hud(prefix + digit), scale);
-            }
-            void CenterRow(float y)
-            {
-                widest = Mathf.Max(widest, x);
-                for (; start < used; start++)
-                    combo.Parts[start].transform.localPosition += new Vector3(-x / 2, y);
-                x = 0;
-            }
-
-            float title = layout.titleScale * .01f, total = layout.totalScale * .01f;
-            float halfGap = layout.rowGap * .005f;
-            Digits("hit_num_", hitCount, title);
-            Add(assets.Hud("multihit_word"), title);
-            CenterRow(halfGap);
-            if (totalHp > 0) Digits("total_hp_", totalHp, total);
-            else if (totalShield > 0)
-            {
-                Add(assets.Hud("num_shield_head"), total);
-                Digits("total_sp_", totalShield, total);
-            }
-            CenterRow(-halfGap);
-            combo.Scale = Mathf.Min(1f, layout.comboWidth * .01f / Mathf.Max(widest, .01f));
-            combo.Root.localScale = new Vector3(peak, 1f, 1f) * combo.Scale;
-            combo.Origin = Place(combo.Root, target, FeedbackSlot.Combo, 0,
-                new Vector2(widest * peak, tallest + 2 * halfGap) * combo.Scale);
-            combo.Root.localPosition = combo.Origin;
-            for (; used < combo.Parts.Count; used++) combo.Parts[used].sprite = null;
-            if (last)
-            {
-                if (totalHp > 0) RetirePulse(target, FeedbackSlot.DamageDigit);
-                if (totalShield > 0) RetirePulse(target, FeedbackSlot.ShieldDigit);
-            }
-            if (last && totalHp > 0 && totalShield > 0)
-                Number(target, "shield", "-" + totalShield, Color.cyan, .56f, -1, true);
+                if (combo.Tick(delta)) return true;
+                target.PopOverlayHide();
+                Release(root, target, FeedbackSlot.Combo, index);
+                root.gameObject.SetActive(false);
+                UnityEngine.Object.Destroy(root.gameObject);
+                return false;
+            });
+            return combo;
         }
 
         internal void FlashRedScreen()
@@ -576,7 +529,7 @@ namespace Aoqi.Runtime
                 FeedbackSlot.SideFront => new Vector2(front, center.y),
                 FeedbackSlot.SideBack => new Vector2(feet.x + facing * body.xMin, center.y),
                 FeedbackSlot.Status => new Vector2(feet.x - facing * 1.14f, hitY + .62f),
-                FeedbackSlot.Combo => new Vector2(feet.x + facing * layout.comboX * .01f, hitY + layout.comboY * .01f),
+                FeedbackSlot.Combo => top + new Vector2(facing * layout.comboX, layout.comboY) * .01f,
                 FeedbackSlot.SkillTitle => new Vector2(Mathf.Clamp(feet.x, -3.48f, 3.48f), Mathf.Min(headY + .24f, 2.15f)),
                 _ => actor.Center
             };
