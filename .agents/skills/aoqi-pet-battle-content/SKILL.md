@@ -69,18 +69,20 @@ Always verify from `LocalAssets/raw/aoqi-h5/petdictionarydata.json` (`row[8]` = 
 1. **Roster Overlay JSON**: Add base form to `world-roster-overlay.json` and evolutions/challenge units to `evolution-roster-overlay.json` (unique `id`, exact `officialPetId`, exact 25-element & 8-role strings).
 2. **CultivationV1 Source & Fingerprint (`Assets/_Project/Configs/cultivation-v1/`)**:
    - Update `pets-v1.json` with exact official Flash/H5 `baseStats8`, `basicPower`, `innateHiddenBp`, `attackChannel`, `element`, `job`, `suitPotentials`, `recPotential`, `starGodSlotLevels`, `heroSkillId`.
-   - **MUST recompute `manifest-v1.json`** (`sha256` per file + `dataFingerprint`), or `CultivationV1Catalog.Load()` integrity checks will fail!
+   - **MUST recompute `manifest-v1.json`** (each file entry is `{"count": N, "sha256": "..."}`, never a flat string; `dataFingerprint = SHA256(UTF8(ruleVersion + "\n" + sorted(filename + " " + sha256 + "\n")))`) AND update `CultivationV1Catalog.cs` (`Fingerprint`, `ManifestHash`, plus explicit `UnitId` collision remaps like `1003 => 2003, 1012 => 2012`), or integrity checks will fail.
 3. **V1 Skill Registration (`Assets/_Project/Scripts/Data/ClassicSkillBook.cs`)**:
    - Ensure the new `officialPetId`'s normal & super skills are registered in `ClassicSkillBook` (and `BattleTechniquesV1.cs` if introducing a new special mechanic), with accurate descriptions matching `skill_desc_config.json`.
+   - **Level-Scaled Flat Buffs & Small-Form Pitfall**: Any flat stat buff (`*Flat` such as `Feast` / `PowerPill`) MUST scale by `Math.Clamp(u.Entry.Level, 1, 100) / 100`, and small pre-evolutions MUST NOT reuse Lv.100 evolved flat values (`+2000/+5000`), otherwise Lv.50–60 enemies become harder than Lv.100 tanks.
 4. **Progression Config (`Assets/_Project/Configs/pet-progression.json`)**:
-   - Add entry under `"units"` and any level/challenge evolution edges under `"evolutions"`.
+   - Add entry under `"units"` using exact official `{"expType", "basicExp", "referenceLevel": 100}` (never legacy flat fields, or L1 stat scaling breaks) and any level/challenge evolution edges under `"evolutions"`.
+   - In `evolution-roster-overlay.json`, strict `CatalogReader` requires `"passive": []`, `"value"` (not `amountBP`) for `inflictStatus`, and valid `Stat` keys (`pAtk`/`pDef`/`mDef`, never `damageUp`/`allStats`).
 5. **Dictionary Bio (`Assets/_Project/Configs/pet-dictionary-bio.json`)**:
    - Add exact official `height`, `weight`, `favour`, `birthPlace`, `desc` from `petdictionarydata.json` (every roster unit MUST have a bio entry!).
 6. **Collection Catalog (`Assets/_Project/Configs/pet-collection-catalog.json`)** & **Wild Habitat (`wild-encounters.json`, if wild)**:
    - Register collectable entry (`acquireMode`, `targetId`); if catchable in wild, also export 12-frame walking sheet via `aoqi-world-scene/scripts/export_scenepets_official.py`.
 7. **Runtime 7-File Visual Pack, ID Map & Motion Height**:
    - Run `python .agents/skills/aoqi-asset-pipeline/scripts/pack_units.py --ids <list>` (packs `ExternalData/packs/base/units/{unitId}/` and updates `LocalAssets/id-map.json`).
-   - After adding the roster and visual entries, run `python .agents/skills/aoqi-asset-pipeline/scripts/pack_battle_timeline.py --ids <project IDs> --publish` to finalize 25 fps battle atlases, timing and motion heights. The base packer alone subsamples battle clips.
+   - After adding the roster and visual entries, run `python .agents/skills/aoqi-asset-pipeline/scripts/pack_battle_timeline.py --ids <project IDs> --publish` to finalize 25 fps battle atlases, timing and motion heights. Keep `battle-visual-config.json` compact single-line-per-unit formatting (avoid reformatting the whole file). The base packer alone subsamples battle clips.
    - Verify `MISSING visuals: 0` via `audit_local_assets.py`.
 8. **EditMode Regression Assertions**:
    - Update exact count & identity tests in `PrologueInfrastructureTests.cs`, `SaveProfileTests.cs`, `CollectionSystemTests.cs`, `BattleIdentityTests.cs`, `ClassicBattleTests.cs`, and `ChallengeAndGodElementTests.cs` (if tied to a challenge/God element).
@@ -97,7 +99,7 @@ Every formation code (10 classic: `P, M, G, C, E, H, D, S, W, Q`) MUST stay sync
 1. **Determinism Iron Rules**:
    - Zero `UnityEngine`, `System.Random`, wall-clock time, or static mutable state in `Aoqi.Core`.
    - Never iterate a `Dictionary` to decide execution order; use fixed slot order or sorted keys.
-   - Keep prologue scripted battles on legacy `BattleEngine` untouched; new gameplay mechanics belong in `BattleEngineV1` / `BattleTechniquesV1` / `SkillEffectsV1`.
+   - Keep prologue scripted battles on legacy `BattleEngine` (`PierceFloorBP = 0`) untouched; new gameplay mechanics belong in `BattleEngineV1` (`PierceFloorBP = 1000` 10% attack pierce floor to avoid tank/cross-level `1`-damage clamping) / `BattleTechniquesV1` / `SkillEffectsV1`.
 2. **Event & HP Bridge Contract**:
    - Any new `EventKind` or HP-changing effect must be reflected in `BattleV1Compat`, `BattleCastPlan`/`BattlePlaybackController`, and post-battle HP extraction (`BattleSaveBridge` / `BattleV1Bridge`).
 

@@ -86,6 +86,8 @@ namespace Aoqi.Data
                     : Make("每轮魔攻和命中各提高10%，最多叠加3次。",Technique.Insight);
                 case 512: return super ? Make("70%几率增伤35%，否则使对手陷入痛苦。",Technique.Despair)
                     : Make("敌阵每有一名利爪，自身物攻提高。",Technique.HuntClaws);
+                case 713: return super ? Strike()
+                    : Make("领悟目标的增益效果并加给自己。",Technique.Learn);
                 case 714: return super ? Make("本次攻击超攻增加1000点。",Technique.SuperFocus,1000)
                     : Make("领悟目标的增益效果并加给自己。",Technique.Learn);
                 case 856: return super ? Make("吃货状态下释放叶旋，强化自身防御。", Technique.ConvertGuard)

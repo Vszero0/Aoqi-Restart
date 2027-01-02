@@ -54,6 +54,7 @@ namespace Aoqi.Runtime
         sealed class HitTotal
         {
             internal int Hp, Shield, ElementBP = 10000;
+            internal bool ElementShown;
             internal int[] HpParts, ShieldParts;
         }
         readonly List<UnitActorView> targets = new List<UnitActorView>();
@@ -435,6 +436,18 @@ namespace Aoqi.Runtime
             }
         }
 
+        // The visual verdict spans the hit markers. Recorded events still commit only at the last one.
+        float RemainingHitSpan => hitPulses.Length > 1
+            ? effectDuration * (hitPulses[^1] - hitPulses[pulseIndex]) : 0f;
+
+        void ElementWord(UnitActorView target, int bp, float sustain)
+        {
+            if (bp == 10000) return;
+            string kind = bp > 10000 ? "strong" : "weak";
+            if (clip == null || impactWords.Add((target, kind)))
+                stage.Feedback.Word(target, kind, bp > 10000 ? "强效" : "弱效", lane: 2, sustain: sustain);
+        }
+
         void Impact()
         {
             var vc = actor.VisualConfig;
@@ -452,16 +465,16 @@ namespace Aoqi.Runtime
                     connected |= roll.Hit;
                     critical |= roll.Critical;
                     blocked |= roll.Blocked;
-                    Apply(entry);
+                    Apply(entry, sustain: roll.Hit ? RemainingHitSpan : 0);
                     continue;
                 }
                 if (entry.Kind == EventKind.DamageResolved)
                 {
                     var damage = (Damage)entry.Payload;
-                    if (damage.Loss <= 0) continue;
+                    if (damage.Loss <= 0 && damage.Absorbed <= 0) continue;
                     var total = Total(stage[entry.TargetId]);
                     total.Hp += damage.Loss;
-                    total.ElementBP = damage.ElementBP;
+                    if (damage.ElementBP != 10000) total.ElementBP = damage.ElementBP;
                 }
                 else if (entry.Kind == EventKind.ShieldChanged)
                 {
@@ -519,6 +532,11 @@ namespace Aoqi.Runtime
                     target.PreviewHit(last ? 0 : total.Hp, last ? 0 : total.Shield);
                     if (pulseIndex > 0) stage.ShowMultiHit(target, pulseIndex + 1, total.Hp, total.Shield, last);
                 }
+                if (!total.ElementShown && (hp > 0 || shield > 0))
+                {
+                    ElementWord(target, total.ElementBP, RemainingHitSpan);
+                    total.ElementShown = true;
+                }
                 if (target.Alive) target.Play("hurt");
                 // The last pulse is represented by the cumulative readout alone.
                 if (multi && last) continue;
@@ -557,7 +575,7 @@ namespace Aoqi.Runtime
             stage.Number(target, palette, "-" + loss, tint, critical ? .78f : .62f);
         }
 
-        void Apply(BattleEvent entry, bool shown = false)
+        void Apply(BattleEvent entry, bool shown = false, float sustain = 0)
         {
             if (entry.Kind == EventKind.HeroSkillActivated)
             {
@@ -572,7 +590,8 @@ namespace Aoqi.Runtime
             target.Apply(entry, deferHurt: shown);
             void ImpactWord(string kind, string text, int lane = 0)
             {
-                if (clip == null || impactWords.Add((target, kind))) stage.Word(target, kind, text, lane);
+                if (clip == null || impactWords.Add((target, kind)))
+                    stage.Feedback.Word(target, kind, text, lane, sustain);
             }
             switch (entry.Kind)
             {
@@ -645,6 +664,7 @@ namespace Aoqi.Runtime
                     rolls[entry.TargetId] = (roll.Critical ? "暴击 " : "") + (roll.Blocked ? "格挡 " : "");
                     if (roll.Immune)
                     {
+                        target.SlideBackward();
                         stage.StatusWord(target, Stat.Immune);
                         log($"<color=#5CE1FF>[{target.Name}]</color> <color=#FFE88A>免疫</color> 了本次攻击");
                         break;
@@ -668,17 +688,13 @@ namespace Aoqi.Runtime
                         if (impactWords.Add((source, entry.SkillKey))) stage.Word(source, entry.SkillKey, prefix.Trim(), lane: 1);
                     }
                     if (!shown && damage.Loss > 0) ShowDamage(target, damage.Loss, damage.ElementBP);
-                    string element = "";
-                    if (damage.ElementBP > 10000)
+                    if (!shown && (damage.Loss > 0 || damage.Absorbed > 0)) ElementWord(target, damage.ElementBP, 0);
+                    string element = damage.ElementBP switch
                     {
-                        ImpactWord("strong", "强效", lane: 2);
-                        element = "<color=#FFAE42>[强效]</color>";
-                    }
-                    else if (damage.ElementBP < 10000)
-                    {
-                        ImpactWord("weak", "弱效", lane: 2);
-                        element = "<color=#9EB2C7>[弱效]</color>";
-                    }
+                        > 10000 => "<color=#FFAE42>[强效]</color>",
+                        < 10000 => "<color=#9EB2C7>[弱效]</color>",
+                        _ => ""
+                    };
                     log($"<color=#5CE1FF>[{target.Name}]</color> 受到 {element}<color=#FF7A52>{prefix}{Math.Min(0, -damage.Loss)}</color>");
                     break;
                 case EventKind.Revived:

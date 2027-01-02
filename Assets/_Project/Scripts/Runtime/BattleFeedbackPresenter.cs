@@ -6,6 +6,8 @@ using UnityEngine.UI;
 
 namespace Aoqi.Runtime
 {
+    // === SECTION MAP ===
+    // Lifecycle / Words & digits / Placement / Buffs / Motion / Combo / Feedback anchors
     /// <summary>
     /// Dedicated floating combat feedback channel (L4): strict anchor zones, deduplicated status/buff popups,
     /// damage digits, multi-hit combo counter, super skill name banner, and critical red-screen flash.
@@ -13,6 +15,8 @@ namespace Aoqi.Runtime
     /// </summary>
     internal sealed class BattleFeedbackPresenter
     {
+        const float FlashFps = 25f;
+        const float DigitExitLift = .70f;
         const float PopDuration = .86f;
         const float PopLift = .10f;
 
@@ -99,13 +103,14 @@ namespace Aoqi.Runtime
             }, caster, () => Release(node, caster, FeedbackSlot.SkillTitle, 0));
         }
 
-        internal void Word(UnitActorView target, string kind, string fallback, int lane = 0)
+        internal void Word(UnitActorView target, string kind, string fallback, int lane = 0, float sustain = 0)
         {
             if (!layer) return;
             var slot = kind switch
             {
                 "strong" or "weak" => FeedbackSlot.Feet,
                 "crit" => FeedbackSlot.Crit,
+                "immune" => FeedbackSlot.Center,
                 "dodge" or "block" => FeedbackSlot.SideFront,
                 "counter" or "reflect" => FeedbackSlot.SideBack,
                 _ => FeedbackSlot.Status
@@ -113,18 +118,18 @@ namespace Aoqi.Runtime
             int index = slot == FeedbackSlot.Status && kind != null ? StringComparer.Ordinal.GetHashCode(kind) : 0;
             var sprite = kind == null ? null : assets.Word(kind);
             if (kind == "block")
-                stage.Effect(assets.Effect("block_shield"), BattleFeedbackRig.Anchor(target, FeedbackSlot.SideFront, layout), 1.7f, target.Facing);
+                stage.Effect(assets.Effect("block_shield"), BattleFeedbackRig.Anchor(target, FeedbackSlot.Center, layout), 1.7f, target.Facing);
             if (!sprite)
             {
-                Float(target, fallback, SandboxWidgets.Gold, 1 + lane, slot, index);
+                Float(target, fallback, SandboxWidgets.Gold, 1 + lane, slot, index, sustain);
                 return;
             }
-            const float peak = 1.1f;
-            float scale = Mathf.Min(1f, Mathf.Min(1.20f / sprite.bounds.size.x, .46f / sprite.bounds.size.y)) / peak;
+            float scale = Mathf.Min(1f, Mathf.Min(1.20f / sprite.bounds.size.x, .46f / sprite.bounds.size.y));
+            if (slot == FeedbackSlot.Status) scale /= 1.1f;
             if (slot == FeedbackSlot.Feet) scale *= layout.elementScale * .01f;
             var word = stage.Draw(layer, kind, sprite, BattleStageLayers.FeedbackWord, Vector2.zero, Vector2.one, Color.white);
             Pop(word.transform, target, slot, index, (Vector2)sprite.bounds.size * scale, scale,
-                alpha => word.color = new Color(1, 1, 1, alpha), peak);
+                alpha => word.color = new Color(1, 1, 1, alpha), sustain);
         }
 
         internal void Number(UnitActorView target, string palette, string text, Color fallbackColor,
@@ -163,18 +168,16 @@ namespace Aoqi.Runtime
                 renderers.Add(sr);
                 cursorX += w - overlap;
             }
-            const float peak = 1.16f;
-            scale = Mathf.Min(scale, Mathf.Min(1.72f / totalWidth, .46f / height) / peak);
+            scale = Mathf.Min(scale, Mathf.Min(1.72f / totalWidth, .46f / height));
             if (channel == FeedbackSlot.DamageDigit) scale *= layout.digitScale * .01f;
             Pop(node, target, channel, 0, new Vector2(totalWidth, height) * scale, scale, alpha =>
             {
                 var c = new Color(1, 1, 1, alpha);
                 foreach (var sr in renderers) sr.color = c;
-            }, peak);
+            });
         }
 
-        // Reserve the whole animation envelope. Repeated hits replace their prior pulse immediately,
-        // but let Animate finish its own overlay accounting and destruction.
+        // Reserve the animation envelope. A retiring number releases its slot before the next placement.
         Vector2 Place(Transform node, UnitActorView target, FeedbackSlot slot, int index, Vector2 size)
         {
             var key = (target, slot, index);
@@ -189,12 +192,17 @@ namespace Aoqi.Runtime
                 anchor = new Vector2(summary.bounds.center.x, summary.bounds.yMin - size.y / 2 - .04f);
             Rect best = default;
             float least = float.MaxValue;
-            // Keep the preferred slot unless a nearby popup is already using it.
-            for (int i = 0; i < 5; i++)
+            // Let a combo sit beside the full digit exit path before trying another row.
+            float sideX = anchor.x;
+            if (slot == FeedbackSlot.Combo && (active.TryGetValue((target, FeedbackSlot.DamageDigit, 0), out var digits)
+                || active.TryGetValue((target, FeedbackSlot.ShieldDigit, 0), out digits)))
+                sideX = digits.bounds.center.x + target.Facing * ((digits.bounds.width + size.x) * .5f + .04f);
+            for (int i = 0; i < 6; i++)
             {
-                float dy = ((i + 1) / 2) * (i % 2 == 0 ? -.62f : .62f);
+                if (i == 1 && sideX == anchor.x) continue;
+                float dy = (i / 2) * (i % 2 == 0 ? .62f : -.62f);
                 var rect = new Rect(0, 0, size.x, size.y);
-                float x = Mathf.Clamp(anchor.x, -4.68f + size.x / 2, 4.68f - size.x / 2);
+                float x = Mathf.Clamp(i == 1 ? sideX : anchor.x, -4.68f + size.x / 2, 4.68f - size.x / 2);
                 // Leave room for the centered round / team strip.
                 float ceiling = Mathf.Abs(x) < 1.82f + size.x / 2 ? 2.24f : 2.55f;
                 rect.center = new Vector2(x, Mathf.Clamp(anchor.y + dy, -2.55f + size.y / 2, ceiling - size.y / 2));
@@ -210,8 +218,11 @@ namespace Aoqi.Runtime
                 least = overlap;
                 if (least == 0) break;
             }
+            var position = best.center;
+            if (slot is FeedbackSlot.DamageDigit or FeedbackSlot.HealDigit or FeedbackSlot.ShieldDigit)
+                best.yMax += DigitExitLift;
             active[key] = (node, best);
-            return best.center;
+            return position;
         }
 
         void Release(Transform node, UnitActorView target, FeedbackSlot slot, int index)
@@ -308,7 +319,7 @@ namespace Aoqi.Runtime
         internal void Float(UnitActorView target, string value, Color color, int lane = 0) =>
             Float(target, value, color, lane, FeedbackSlot.Status, lane);
 
-        void Float(UnitActorView target, string value, Color color, int lane, FeedbackSlot slot, int index = 0)
+        void Float(UnitActorView target, string value, Color color, int lane, FeedbackSlot slot, int index = 0, float sustain = 0)
         {
             if (!layer) return;
             var node = BattleStageView.Node(layer, "Feedback", Vector2.zero);
@@ -321,12 +332,32 @@ namespace Aoqi.Runtime
                 color.a = alpha;
                 label.color = color;
                 shadow.color = new Color(.08f, .025f, .05f, .95f * alpha);
-            });
+            }, sustain: sustain);
         }
 
         void Pop(Transform node, UnitActorView target, FeedbackSlot slot, int index, Vector2 bounds,
-            float size, Action<float> fade, float peak = 1.1f)
+            float size, Action<float> fade, float sustain = 0)
         {
+            if (slot is FeedbackSlot.DamageDigit or FeedbackSlot.ShieldDigit or FeedbackSlot.HealDigit)
+            {
+                AnimateDigits(node, target, slot, bounds, size, fade);
+                return;
+            }
+            if (slot != FeedbackSlot.Status)
+            {
+                node.localPosition = Place(node, target, slot, index, bounds);
+                node.localScale = Vector3.one * size;
+                bool visible = target.VisibleForFeedback;
+                float frames = visible ? 29 + sustain * FlashFps : 24;
+                stage.Animate(node, frames / FlashFps, progress =>
+                {
+                    float frame = frames * progress;
+                    fade(!visible ? 1 - progress : frame < 3 ? Mathf.Lerp(.1f, 1, frame / 3)
+                        : Mathf.Clamp01((frames - frame) / 10));
+                }, visible ? target : null, () => Release(node, target, slot, index));
+                return;
+            }
+            const float peak = 1.1f;
             Vector2 origin = Place(node, target, slot, index, bounds * peak + Vector2.up * PopLift)
                 - Vector2.up * (PopLift / 2);
             stage.Animate(node, PopDuration, progress =>
@@ -341,20 +372,61 @@ namespace Aoqi.Runtime
             }, target, () => Release(node, target, slot, index));
         }
 
-        void RetirePulse(UnitActorView target, FeedbackSlot channel)
+        void RetirePulse(UnitActorView target, FeedbackSlot channel) => active.Remove((target, channel, 0));
+
+        void AnimateDigits(Transform node, UnitActorView target, FeedbackSlot slot, Vector2 bounds, float size,
+            Action<float> fade)
         {
-            if (active.Remove((target, channel, 0), out var pulse) && pulse.node)
-                pulse.node.gameObject.SetActive(false);
+            RetirePulse(target, slot);
+            var origin = Place(node, target, slot, 0, bounds + Vector2.up * .03f) - Vector2.up * .015f;
+            node.localPosition = origin;
+            node.localScale = Vector3.one * (.5f * size);
+            target.PushOverlayHide();
+            float frame = 0, alpha = 1, exitAlpha = 1;
+            Transform latest = node;
+            stage.AddAnimation(delta =>
+            {
+                // Flash retargets every older bubble from its current height and opacity on each hit.
+                active.TryGetValue((target, slot, 0), out var current);
+                if (latest != current.node)
+                {
+                    latest = current.node;
+                    frame = 0;
+                    origin = node.localPosition;
+                    exitAlpha = alpha;
+                }
+                bool retiring = latest != node;
+                frame += delta * FlashFps;
+                if (frame >= (retiring ? 14 : 30))
+                {
+                    Release(node, target, slot, 0);
+                    target.PopOverlayHide();
+                    node.gameObject.SetActive(false);
+                    UnityEngine.Object.Destroy(node.gameObject);
+                    return false;
+                }
+                if (retiring)
+                {
+                    float remaining = 1 - frame / 14;
+                    alpha = exitAlpha * remaining * remaining;
+                    node.localPosition = origin + Vector2.up * (DigitExitLift * (1 - remaining * remaining));
+                }
+                else
+                {
+                    float scale = frame < 1 ? Mathf.Lerp(.5f, .9f, frame)
+                        : frame < 15 ? Mathf.Lerp(.9f, 1, (frame - 1) / 14) : Mathf.Lerp(1, .71f, (frame - 15) / 15);
+                    node.localScale = Vector3.one * (size * scale);
+                    node.localPosition = origin + Vector2.up * (.03f * Mathf.Min(1, frame));
+                    alpha = Mathf.Clamp01((30 - frame) / 15);
+                }
+                fade(alpha);
+                return true;
+            });
         }
 
         internal void ShowMultiHit(UnitActorView target, int hitCount, int totalHp, int totalShield, bool last)
         {
             if (!layer) return;
-            if (last)
-            {
-                if (totalHp > 0) RetirePulse(target, FeedbackSlot.DamageDigit);
-                if (totalShield > 0) RetirePulse(target, FeedbackSlot.ShieldDigit);
-            }
             const float peak = 1.12f;
             float hold = layout.holdMs * .001f;
             if (!combos.TryGetValue(target.Id, out var combo))
@@ -427,6 +499,11 @@ namespace Aoqi.Runtime
                 new Vector2(widest * peak, tallest + 2 * halfGap) * combo.Scale);
             combo.Root.localPosition = combo.Origin;
             for (; used < combo.Parts.Count; used++) combo.Parts[used].sprite = null;
+            if (last)
+            {
+                if (totalHp > 0) RetirePulse(target, FeedbackSlot.DamageDigit);
+                if (totalShield > 0) RetirePulse(target, FeedbackSlot.ShieldDigit);
+            }
             if (last && totalHp > 0 && totalShield > 0)
                 Number(target, "shield", "-" + totalShield, Color.cyan, .56f, -1, true);
         }
@@ -465,6 +542,7 @@ namespace Aoqi.Runtime
     internal enum FeedbackSlot
     {
         Feet,
+        Center,
         DamageDigit,
         ShieldDigit,
         HealDigit,
@@ -482,17 +560,21 @@ namespace Aoqi.Runtime
         {
             float facing = actor.Facing;
             Vector2 feet = actor.Feet;
+            Rect body = actor.FeedbackBounds;
+            var center = feet + new Vector2(facing * body.center.x, body.center.y);
+            var top = new Vector2(center.x, feet.y + body.yMax);
+            float front = feet.x + facing * body.xMax;
             float headY = feet.y + actor.BarOffsetY;
             float hitY = Mathf.Min(feet.y + Mathf.Max(.72f, actor.BarOffsetY * .78f), 1.52f);
             return slot switch
             {
                 FeedbackSlot.Feet => feet + new Vector2(facing * layout.elementX, layout.elementY) * .01f,
-                FeedbackSlot.DamageDigit => new Vector2(feet.x + facing * layout.digitX * .01f, hitY + layout.digitY * .01f),
-                FeedbackSlot.ShieldDigit => new Vector2(feet.x, hitY + .62f),
-                FeedbackSlot.HealDigit => new Vector2(feet.x, hitY - .62f),
-                FeedbackSlot.Crit => new Vector2(feet.x + facing * 1.52f, hitY),
-                FeedbackSlot.SideFront => new Vector2(feet.x + facing * .78f, hitY - .62f),
-                FeedbackSlot.SideBack => new Vector2(feet.x - facing * .78f, hitY - .62f),
+                FeedbackSlot.Center => center,
+                FeedbackSlot.DamageDigit => top + new Vector2(facing * layout.digitX, layout.digitY) * .01f,
+                FeedbackSlot.ShieldDigit or FeedbackSlot.HealDigit => top,
+                FeedbackSlot.Crit => new Vector2(front, top.y),
+                FeedbackSlot.SideFront => new Vector2(front, center.y),
+                FeedbackSlot.SideBack => new Vector2(feet.x + facing * body.xMin, center.y),
                 FeedbackSlot.Status => new Vector2(feet.x - facing * 1.14f, hitY + .62f),
                 FeedbackSlot.Combo => new Vector2(feet.x + facing * layout.comboX * .01f, hitY + layout.comboY * .01f),
                 FeedbackSlot.SkillTitle => new Vector2(Mathf.Clamp(feet.x, -3.48f, 3.48f), Mathf.Min(headY + .24f, 2.15f)),

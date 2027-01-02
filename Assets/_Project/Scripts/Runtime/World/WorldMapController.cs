@@ -377,7 +377,7 @@ namespace Aoqi.Runtime.World
                     StartSceneEffects(map.Id);
                     StartWorldNpcAtlas("npcLinLinQi", "maps/itemshop_linlinqi", 10);
                 }
-                else if (map.Id is "starlight_avenue" or "commercial_street" or "ares_hall" or "summon_sanctuary" or "center" or "windbellcrossing" or "fallingstargrass" or "shengshouforest")
+                else if (HasSceneFx(map.Id))
                 {
                     StartSceneEffects(map.Id);
                 }
@@ -456,7 +456,7 @@ namespace Aoqi.Runtime.World
                     yield return StartCoroutine(StartSceneEffectsSliced(map.Id));
                     StartWorldNpcAtlas("npcLinLinQi", "maps/itemshop_linlinqi", 10);
                 }
-                else if (map.Id is "starlight_avenue" or "commercial_street" or "ares_hall" or "summon_sanctuary" or "center" or "windbellcrossing" or "fallingstargrass" or "shengshouforest")
+                else if (HasSceneFx(map.Id))
                 {
                     yield return StartCoroutine(StartSceneEffectsSliced(map.Id));
                 }
@@ -469,7 +469,7 @@ namespace Aoqi.Runtime.World
 
         static bool HasSceneFx(string mapId) => mapId is "aoqi_square" or "pet_hospital" or "pet_center"
             or "itemshop" or "starlight_avenue" or "commercial_street" or "ares_hall" or "summon_sanctuary" or "center"
-            or "windbellcrossing" or "fallingstargrass" or "shengshouforest";
+            or "windbellcrossing" or "fallingstargrass" or "shengshouforest" or "dishitianjinhua";
 
         Task<Dictionary<string, byte[]>> StartDiskPreloadTask(WorldMapDef map, string basePackDir)
         {

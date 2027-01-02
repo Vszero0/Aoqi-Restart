@@ -1,0 +1,19 @@
+{
+  "layouts": {
+    "getfivekings": {
+      "nodes": [
+        "start_bg", "start_btn_play", "start_btn_claim", "start_btn_movie", "start_btn_close",
+        "submit_bg", "submit_btn_submit", "submit_btn_close",
+        "game_bg", "game_btn_close", "game_time_bar", "game_select",
+        "guide_bg", "guide_btn_start",
+        "exit_bg", "exit_btn_confirm", "exit_btn_close",
+        "end_bg", "end_btn_close"
+      ],
+      "counts": {
+        "tiles": 5,
+        "startItemTexts": 5,
+        "gameItemTexts": 5
+      }
+    }
+  }
+}

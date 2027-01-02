@@ -21,7 +21,7 @@ namespace Aoqi.Tests.EditMode
         [Test]
         public void FrozenPackage()
         {
-            Assert.AreEqual(162, data.Pets.Count);
+            Assert.AreEqual(163, data.Pets.Count);
             Assert.AreEqual(46, data.Stars.Count);
             Assert.AreEqual(36, data.Potentials["items"].Count());
             Assert.AreEqual(53, data.Heroes.Count);

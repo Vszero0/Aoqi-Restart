@@ -28,7 +28,7 @@ namespace Aoqi.Tests.EditMode
         [Test]
         public void RosterProgressionAndBiosCoverSameUnits()
         {
-            Assert.AreEqual(159, catalog.Count);
+            Assert.AreEqual(160, catalog.Count);
             CollectionAssert.AreEquivalent(catalog.Keys, progression.Units.Keys);
             var bios = JObject.Parse(Config("pet-dictionary-bio"))["entries"];
             CollectionAssert.AreEquivalent(catalog.Keys, bios.Select(b => (int)b["unitId"]));

@@ -113,6 +113,7 @@ namespace Aoqi.Data
         public int HpScaleBp = 10000;
         public int AttackScaleBp = 10000;
         public int Shield;
+        public int ExtraCritBp, ExtraDodgeBp, ExtraDamageBp;
     }
 
     public sealed class HeroRequirementV1
@@ -190,8 +191,9 @@ namespace Aoqi.Data
                     Panel = panel, Hp = Alive(row) ? Math.Max(1,hp) : 0, Qi = row.OverrideQi ?? pet.InitialVigour,
                     Shield = row.Shield, Normal = row.Normal.Copy(), Super = row.Super.Copy(),
                     Initial = row.Initial.Select(b => b.Copy()).ToArray(),
-                    Rates = new RateBonuses(Rate("hit"), Rate("dodge"), Rate("crit"), Rate("antiCrit"), Rate("block"), Rate("break")),
-                    DamageBp = Bonus("damage"), ReductionBp = Bonus("reduce"), BossDamageBp = Bonus("boss")
+                    Rates = new RateBonuses(Rate("hit"), Rate("dodge") + row.ExtraDodgeBp, Rate("crit") + row.ExtraCritBp,
+                        Rate("antiCrit"), Rate("block"), Rate("break")),
+                    DamageBp = Bonus("damage") + row.ExtraDamageBp, ReductionBp = Bonus("reduce"), BossDamageBp = Bonus("boss")
                 };
             }
             return new TeamV1 { Formation = formation, Leader = captain?.Pet.InstanceId, HeroId = hero?.Id ?? 0,

@@ -2801,6 +2801,7 @@
       "superHits": [0.2],
       "normalTimeline": {"frames": 32, "jump": 17, "effect": 21},
       "superTimeline": {"frames": 37, "jump": 0, "effect": 12}
-    }
+    },
+    {"unitId": 713, "motionHeights": {"hurt": 162.0, "normal": 162.0, "super": 162.0}, "officialPetId": 713, "normalPos": 5, "superPos": 10, "normalShock": false, "superShock": true, "superBlackScreen": false, "superHideOther": false, "superMovie": "battlemovie200714", "superMovieTiming": "ssnc", "normalHits": [0.1], "superHits": [0.68421053], "normalTimeline": {"frames": 36, "jump": 0, "effect": 24}, "superTimeline": {"frames": 36, "jump": 0, "effect": 24}}
   ]
 }

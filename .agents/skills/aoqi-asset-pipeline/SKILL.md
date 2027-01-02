@@ -73,7 +73,7 @@ python "$(git rev-parse --show-toplevel)/.agents/skills/aoqi-asset-pipeline/scri
 
 ## 4. Step 3 — Official CDN Fetch Recipes (Windows-Safe)
 
-Always disable Windows system proxy in Python (`session.trust_env = False; session.proxies = {}`) and pass the matching `Referer` header.
+Always disable Windows system proxy in Python (`session.trust_env = False; session.proxies = {}`) and pass the matching `Referer` header. On macOS, if Python `urllib.request` hits SSL EOF against `aoqi.100bt.com`, use `curl --noproxy '*' -fsSL --retry 3 -H "Referer: https://aoqi.100bt.com/play/play.html"`.
 
 ### A. Flash SWF Download (`https://aoqi.100bt.com/play/`)
 - **Manifest-versioned resource** (`<f n="<name>" v="<ver>"/>` in `flash_version_manifest.xml`):
@@ -118,7 +118,7 @@ Always disable Windows system proxy in Python (`session.trust_env = False; sessi
 - **Audio (`audio/{bgm,sfx}/`)**: MP3/WAV referenced by `world-maps.json` / `BattleAudio`.
 - **Cutscene Movies (`quest/movies/*.mp4`) — Anti-Jitter & Anti-Stutter Iron Rules**:
   - **NEVER** rely on `alpha=1/255` 2-frame calibration dots for large-canvas SWF movies or posters: FFDec quantization can drop `alpha=1` pixels (`cbb=None`), falling back to `(0, 0)` and causing severe frame jitter. Use FFDec `-export frame` locked directly to the `960×560` stage at 2× (`1920×1120`) for 0.00px stability.
-  - **NEVER** play long cutscenes by synchronously loading huge sparse PNGs on the main thread (`File.ReadAllBytes` + `Texture2D.LoadImage`). Encode full-frame sequences to **H.264 `.mp4`** and play via Unity native hardware-decoded `VideoPlayer` (clear to black between clips to prevent ghost frames, release `RenderTexture` in `OnDestroy`, keep PNG fallback if `.mp4` is absent).
+  - **NEVER** play long cutscenes by synchronously loading huge sparse PNGs on the main thread (`File.ReadAllBytes` + `Texture2D.LoadImage`). Encode full-frame sequences to **H.264 `.mp4`** and play via Unity native hardware-decoded `VideoPlayer` (clear to black between clips to prevent ghost frames, release `RenderTexture` in `OnDestroy`, keep PNG fallback if `.mp4` is absent). On macOS, FFDec 4×4 software MSAA on 1,500+ movie frames takes ~45 min; use `-config useMsaaForExport=false -zoom 1.5 -export frame` in a 4-worker pool + native Swift `AVAssetWriter` (`LocalAssets/work/encode_mp4`) to export crisp `1920×1120` 25fps H.264 `.mp4` in ~2 min.
 - **UI Panels**: For 1:1 Flash UI panels living in `Assets/_Project/ArtUI/Panels/`, switch to the `aoqi-flash-ui-panel` skill (which already enforces FFDec MSAA `useMsaaForExport=true,msaaGridForExport=4` and `DefineScalingGridTag` baking/stripping to eliminate vertical/grid seams).
 
 ---

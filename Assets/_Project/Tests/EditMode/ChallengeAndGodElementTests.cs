@@ -601,5 +601,109 @@ namespace Aoqi.Tests.EditMode
             Assert.True(ChallengeCoreService.TryEvolveAruiToLifeKing(shieldSave, lk, 2, data, levels, items, out var shieldPet, out var sErr), sErr);
             Assert.AreEqual((1004, 2), (shieldPet.UnitId, ChallengeCoreService.GetLifeKingEvolveType(shieldSave)));
         }
+
+        [Test]
+        public void DiShiTian_XiaoTianMatch3EvolutionAndStrengthenSkillBonus()
+        {
+            // 1. Verify bidirectional wuwangsquare <-> dishitianjinhua portals & both 1:1 layout configs
+            var maps = JObject.Parse(Config("world-maps"))["maps"].ToDictionary(m => (string)m["id"]);
+            Assert.IsTrue((bool)maps["dishitianjinhua"]["unlocked"]);
+            Assert.IsTrue(maps["wuwangsquare"]["portals"].Any(p => (string)p["targetMapId"] == "dishitianjinhua"));
+            Assert.IsTrue(maps["dishitianjinhua"]["portals"].Any(p => (string)p["targetMapId"] == "wuwangsquare"));
+
+            var gfkLayout = JObject.Parse(Config("getfivekings-1to1-layout"));
+            Assert.AreEqual("ui/challenges/getfivekings/", (string)gfkLayout["assetPrefix"]);
+            Assert.AreEqual(5, gfkLayout["tiles"].Count());
+            foreach (var key in new[] { "start_bg", "start_btn_play", "start_btn_claim", "submit_bg", "game_bg", "game_select" })
+                Assert.IsFalse(string.IsNullOrEmpty((string)gfkLayout["nodes"][key]?["png"]), key);
+
+            var dstLayout = JObject.Parse(Config("getdishitian-1to1-layout"));
+            Assert.AreEqual("ui/challenges/getdishitian/", (string)dstLayout["assetPrefix"]);
+            Assert.AreEqual(12, dstLayout["choosePetBalls"].Count());
+            foreach (var key in new[] { "evostart_bg", "evo_bg", "evo_bar_strength", "evo_bar_wisdom", "strstart_bg", "str_bg", "game_bg" })
+                Assert.IsFalse(string.IsNullOrEmpty((string)dstLayout["nodes"][key]?["png"]), key);
+
+            // 2. Pet 713 (小天) skill book & GetFiveKings Match-3 claim + replay reward
+            Assert.AreEqual("小天", catalog[713].Name);
+            Assert.AreEqual(713, data.Pets[713].OfficialPetId);
+            Assert.AreEqual("潜能爆发", ClassicSkillBook.Describe(catalog[713], false).Name);
+
+            var save = new PlayerSaveProfile { Schema = 2, SharedExpPool = 1000000000 };
+            var run1 = ChallengeCoreService.RecordXiaoTianMatch3Run(save, new[] { 60, 60, 60, 60, 15 });
+            Assert.False(run1.ReadyToClaim);
+            Assert.False(ChallengeCoreService.TryClaimXiaoTian(save, data, levels, items, out _, out _));
+
+            var run2 = ChallengeCoreService.RecordXiaoTianMatch3Run(save, new[] { 50, 50, 50, 50, 20 });
+            Assert.True(run2.ReadyToClaim);
+            Assert.True(ChallengeCoreService.TryClaimXiaoTian(save, data, levels, items, out var xt, out var xtErr), xtErr);
+            Assert.AreEqual((713, 10), (xt.UnitId, xt.Level));
+            Assert.True(ChallengeCoreService.HasClaimedXiaoTian(save));
+            Assert.False(ChallengeCoreService.TryClaimXiaoTian(save, data, levels, items, out _, out _));
+
+            // Replay after claiming awards A-class reward when >= 30 cleared
+            long goldBefore = save.Gold;
+            int fruitBefore = save.GetItemCount(ChallengeCoreService.LittleStrongBigExpFruitItemId);
+            var replay = ChallengeCoreService.RecordXiaoTianMatch3Run(save, new[] { 10, 10, 10, 5, 2 });
+            Assert.True(replay.IsReplayReward);
+            Assert.AreEqual(goldBefore + 150, save.Gold);
+            Assert.AreEqual(fruitBefore + 1, save.GetItemCount(ChallengeCoreService.LittleStrongBigExpFruitItemId));
+
+            // 3. Single-player free Strength/Wisdom injection (no level/talent sacrifice, one injection per pet per sphere)
+            var svc = new PetCultivationServiceV1(save, data, levels, items);
+            var helper1 = svc.AcquirePet(1001, PetSourceV1.Gift, 100);
+            var helper2 = svc.AcquirePet(1002, PetSourceV1.Gift, 100);
+            helper1.TalentValues = new[] { 31, 31, 31, 31, 31, 31, 31, 31 };
+            helper2.TalentValues = new[] { 31, 31, 31, 31, 31, 31, 31, 31 };
+            var h1TalentsBefore = helper1.TalentValues.ToArray();
+
+            // Self-injection by XiaoTian blocked
+            Assert.False(ChallengeCoreService.TryInjectDiShiTianPower(save, xt.InstanceId, true, out _, out _, out _));
+            // Free Strength injection preserves helper1 level
+            Assert.True(ChallengeCoreService.TryInjectDiShiTianPower(save, helper1.InstanceId, true, out int g1, out int tot1, out _));
+            Assert.AreEqual(100, helper1.Level);
+            Assert.AreEqual((300, 300), (g1, tot1));
+            // Duplicate Strength injection by same pet blocked
+            Assert.False(ChallengeCoreService.TryInjectDiShiTianPower(save, helper1.InstanceId, true, out _, out _, out _));
+            Assert.True(ChallengeCoreService.TryInjectDiShiTianPower(save, helper2.InstanceId, true, out _, out int tot2, out _));
+            Assert.AreEqual(500, tot2);
+
+            // Free Wisdom injection preserves helper1 talents
+            Assert.True(ChallengeCoreService.TryInjectDiShiTianPower(save, helper1.InstanceId, false, out int wg1, out int wtot1, out _));
+            CollectionAssert.AreEqual(h1TalentsBefore, helper1.TalentValues);
+            Assert.AreEqual((350, 350), (wg1, wtot1));
+            Assert.True(ChallengeCoreService.TryInjectDiShiTianPower(save, helper2.InstanceId, false, out _, out int wtot2, out _));
+            Assert.AreEqual(500, wtot2);
+
+            // 4. Evolution requires Lv.70+ XiaoTian, then transforms 713 -> 1003 preserving cultivation
+            Assert.False(ChallengeCoreService.TryEvolveXiaoTianToDiShiTian(save, data, levels, items, out _, out var lvErr));
+            StringAssert.Contains("70", lvErr);
+            xt.Level = 70;
+            Assert.True(ChallengeCoreService.TryEvolveXiaoTianToDiShiTian(save, data, levels, items, out var dst, out var dstErr), dstErr);
+            Assert.AreEqual((1003, 70), (dst.UnitId, dst.Level));
+            Assert.True(ChallengeCoreService.HasEvolvedDiShiTian(save));
+
+            // 5. Strengthen flight game, chip injection to Mid(600)/High(1000), and real BattleV1 crit/dodge/damage bonus
+            ChallengeCoreService.SelectDiShiTianSkill(save, 1); // 天神幻灭冲 (crit)
+            Assert.AreEqual((1500, 0, 0), ChallengeCoreService.GetDiShiTianBattleSkillBonus(save));
+            ChallengeCoreService.RecordDiShiTianFlightRun(save, 50, 25, 40); // 100 + 100 + 800 = 1000 insp available
+            Assert.True(ChallengeCoreService.TryInjectDiShiTianChips(save, 2, 30, out _, out int insp1, out int oldT1, out int newT1, out _));
+            Assert.AreEqual((600, 1, 2), (insp1, oldT1, newT1));
+            Assert.AreEqual((3500, 0, 0), ChallengeCoreService.GetDiShiTianBattleSkillBonus(save));
+            Assert.True(ChallengeCoreService.TryInjectDiShiTianChips(save, 2, 10, out _, out _, out _, out _, out _));
+            Assert.True(ChallengeCoreService.TryInjectDiShiTianChips(save, 1, 25, out _, out _, out _, out _, out _));
+            Assert.True(ChallengeCoreService.TryInjectDiShiTianChips(save, 0, 50, out _, out int insp2, out int oldT2, out int newT2, out _));
+            Assert.AreEqual((1000, 2, 3), (insp2, oldT2, newT2));
+            Assert.AreEqual((6000, 0, 0), ChallengeCoreService.GetDiShiTianBattleSkillBonus(save));
+
+            // Verify real BattleV1 deployment applies DiShiTian's +6000 critBP!
+            var prep = BattleSaveBridge.BuildCampaignV1(save, catalog, rules, levels,
+                "G", "G", new[] { dst.InstanceId }, new[] { 1003 }, new[] { 856 }, new[] { 60 }, 20130714);
+            Assert.AreEqual(data.Pets[1003].InnateHiddenBp["crit"] + 6000, prep.TeamA.Members[0].Rates.CritBP);
+
+            // Round-trip save check
+            var rt = PlayerSaveProfile.FromJson(save.ToJson());
+            Assert.AreEqual(1000, ChallengeCoreService.GetDiShiTianSkillInspiration(rt, 1));
+            Assert.AreEqual((6000, 0, 0), ChallengeCoreService.GetDiShiTianBattleSkillBonus(rt));
+        }
     }
 }

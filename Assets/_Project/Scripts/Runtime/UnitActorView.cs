@@ -96,6 +96,8 @@ namespace Aoqi.Runtime
         internal readonly bool IsMagicNormal;
         internal readonly Vector2 Home;
         internal float Facing => Team == Side.A ? 1 : -1;
+        internal readonly Rect FeedbackBounds;
+        internal bool VisibleForFeedback => Alive && blinkAlpha > 0 && root.gameObject.activeInHierarchy && root.localScale.x > 0;
         internal Vector2 Feet => root.localPosition;
         internal Vector2 Center => Feet + Vector2.up * (bodyHeightUnits * .48f);
         internal Sprite Portrait => assets.Portrait(template, Team);
@@ -138,6 +140,10 @@ namespace Aoqi.Runtime
                 float widthRatio = idle.Frames.Max(f => f.rect.width) / Mathf.Max(1, idle.RefHeight);
                 bodyHeightUnits = Mathf.Min(3.05f, 3.65f / widthRatio);
             }
+            // Stable, local facing-right bounds. Attack and hurt frames can extend far beyond the body.
+            var reference = idle.Frames[0];
+            float unitsPerPixel = bodyHeightUnits / Mathf.Max(1, idle.RefHeight);
+            FeedbackBounds = new Rect(-reference.pivot * unitsPerPixel, reference.rect.size * unitsPerPixel);
             sizeRatio = Mathf.Clamp(bodyHeightUnits / 1.55f, .52f, 1.85f);
             root = BattleStageView.Node(board, Name, feet);
             var targetRing = assets.Hud("target_ring");

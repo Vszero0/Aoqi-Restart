@@ -1,0 +1,27 @@
+{
+  "layouts": {
+    "getdishitian": {
+      "nodes": [
+        "evostart_bg", "evostart_btn_close", "evostart_btn_get", "evostart_btn_evolve",
+        "evo_bg", "evo_btn_close", "evo_btn_explain", "evo_btn_evolve",
+        "evo_bar_strength", "evo_bar_wisdom", "evo_ball_strength", "evo_ball_wisdom",
+        "evo_btn_str_select", "evo_btn_str_inject", "evo_btn_wis_select", "evo_btn_wis_inject",
+        "choosepet_bg", "choosepet_btn_close", "choosepet_btn_confirm", "choosepet_tip_str", "choosepet_tip_wis",
+        "explain_bg", "explain_btn_close",
+        "strstart_bg", "strstart_btn_close", "strstart_btn_skill1", "strstart_btn_skill2", "strstart_btn_skill3",
+        "str_bg", "str_btn_close", "str_bar_insp", "str_btn_play",
+        "str_btn_inject1", "str_btn_inject2", "str_btn_inject3",
+        "chooseskill_bg", "chooseskill_btn_confirm",
+        "game_bg", "game_btn_close", "game_bar_blood", "game_bar_power",
+        "gameguide_bg", "gameguide_btn_start",
+        "endgame_bg", "endgame_btn_close",
+        "exitgame_bg", "exitgame_btn_confirm", "exitgame_btn_close",
+        "notmeet_bg", "nofollow_bg", "promote_bg"
+      ],
+      "fullStage": ["evo_bg", "strstart_bg", "game_bg"],
+      "counts": {
+        "choosePetBalls": 12
+      }
+    }
+  }
+}

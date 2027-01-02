@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json;
 
@@ -531,6 +532,368 @@ namespace Aoqi.Data
                 return true;
             }
             return false;
+        }
+
+        // === GetFiveKings (免费得小五王消消乐 -> 小天 713) ===
+        public const int XiaoTianUnitId = 713;
+        public const int XiaoTianGrantLevel = 10;
+        public const string XiaoTianClaimFlag = "challenge_claim_xiaotian_713";
+        public const string XiaoTianClearedNodeId = "getfivekings_xiaotian";
+        public const string XiaoTianMatKeyPrefix = "getfivekings_xt_mat_";
+        public const int XiaoTianReplayMinCleared = 30;
+        public const int XiaoTianReplayFruitCount = 1;
+        public const int XiaoTianReplayGoldAmount = 150;
+        public static readonly int[] XiaoTianMatNeeds = { 100, 100, 100, 100, 30 };
+        public static readonly string[] XiaoTianMatNames = { "炽魂石", "黄琥珀", "黄金", "灵火", "小天之印" };
+
+        public static int GetXiaoTianMaterialCount(PlayerSaveProfile save, int index)
+        {
+            if (save?.ExtData == null || index < 0 || index >= XiaoTianMatNeeds.Length) return 0;
+            return save.ExtData.TryGetValue($"{XiaoTianMatKeyPrefix}{index}", out var raw) &&
+                   int.TryParse(raw, out int v) ? Math.Max(0, v) : 0;
+        }
+
+        public static int[] GetXiaoTianMaterialCounts(PlayerSaveProfile save)
+        {
+            var arr = new int[XiaoTianMatNeeds.Length];
+            for (int i = 0; i < arr.Length; i++) arr[i] = GetXiaoTianMaterialCount(save, i);
+            return arr;
+        }
+
+        public static bool HasCompletedXiaoTianMaterials(PlayerSaveProfile save)
+        {
+            for (int i = 0; i < XiaoTianMatNeeds.Length; i++)
+                if (GetXiaoTianMaterialCount(save, i) < XiaoTianMatNeeds[i]) return false;
+            return true;
+        }
+
+        public static bool HasClaimedXiaoTian(PlayerSaveProfile save) =>
+            save != null && save.HasClaimedReward(XiaoTianClaimFlag);
+
+        public struct XiaoTianMatch3RunResult
+        {
+            public int[] Added;
+            public int[] Totals;
+            public int RunTotal;
+            public bool ReadyToClaim;
+            public bool IsReplayReward;
+            public int ReplayFruitCount;
+            public int ReplayGoldAmount;
+        }
+
+        public static XiaoTianMatch3RunResult RecordXiaoTianMatch3Run(PlayerSaveProfile save, int[] cleared)
+        {
+            int n = XiaoTianMatNeeds.Length;
+            var added = new int[n];
+            int runTotal = 0;
+            for (int i = 0; i < n; i++)
+            {
+                int v = cleared != null && i < cleared.Length ? Math.Max(0, cleared[i]) : 0;
+                added[i] = v;
+                runTotal += v;
+            }
+            bool claimed = HasClaimedXiaoTian(save);
+            if (!claimed)
+            {
+                save.ExtData ??= new System.Collections.Generic.Dictionary<string, string>();
+                for (int i = 0; i < n; i++)
+                {
+                    int next = Math.Min(XiaoTianMatNeeds[i], GetXiaoTianMaterialCount(save, i) + added[i]);
+                    save.ExtData[$"{XiaoTianMatKeyPrefix}{i}"] = next.ToString();
+                }
+            }
+            var res = new XiaoTianMatch3RunResult
+            {
+                Added = added,
+                Totals = GetXiaoTianMaterialCounts(save),
+                RunTotal = runTotal,
+                ReadyToClaim = !claimed && HasCompletedXiaoTianMaterials(save)
+            };
+            if (claimed && runTotal >= XiaoTianReplayMinCleared)
+            {
+                res.IsReplayReward = true;
+                res.ReplayFruitCount = XiaoTianReplayFruitCount;
+                res.ReplayGoldAmount = XiaoTianReplayGoldAmount;
+                save.AddItem(LittleStrongBigExpFruitItemId, res.ReplayFruitCount);
+                save.AddCurrency(CurrencyIds.Gold, res.ReplayGoldAmount);
+            }
+            return res;
+        }
+
+        public static bool TryClaimXiaoTian(PlayerSaveProfile save, CultivationV1Catalog v1Data,
+            PetProgressionConfig progCfg, CultivationConfigs cultCfg, out OwnedPetInstance pet, out string error)
+        {
+            pet = null;
+            if (HasClaimedXiaoTian(save)) { error = "已经领取过小天了。"; return false; }
+            if (!HasCompletedXiaoTianMaterials(save)) { error = "还需集齐全部印章材料才能领取小天！"; return false; }
+            pet = new PetCultivationServiceV1(save, v1Data, progCfg, cultCfg)
+                .AcquirePet(XiaoTianUnitId, PetSourceV1.UniqueFirstClear, XiaoTianGrantLevel);
+            if (pet == null) { error = "小天领取失败，请检查精灵配置。"; return false; }
+            save.RecordCollectedUnit(XiaoTianUnitId);
+            save.MarkChallengeCleared(XiaoTianClearedNodeId);
+            save.ClaimedRewardFlags.Add(XiaoTianClaimFlag);
+            error = null;
+            return true;
+        }
+
+        // === GetDiShiTian (小天 713 -> 帝释天 1003 进化 + 星神界飞行小游戏 + 三选一神技强化) ===
+        public const int DiShiTianUnitId = 1003;
+        public const int DiShiTianEvolveMinLevel = 70;
+        public const int DiShiTianMaxStrength = 500;
+        public const int DiShiTianMaxWisdom = 500;
+        public const int DiShiTianMidInspiration = 600;
+        public const int DiShiTianHighInspiration = 1000;
+        public const string DiShiTianEvolveFlag = "challenge_evolve_dishitian_1003";
+        public const string DiShiTianEvolvedNodeId = "getdishitian_evolved";
+        public const string DiShiTianSeenIntroFlag = "getdishitian_seen_oneoff";
+        public const string DiShiTianSeenEvoMovFlag = "getdishitian_seen_evo_mov";
+        public const string DiShiTianStrengthKey = "dishitian_strength";
+        public const string DiShiTianWisdomKey = "dishitian_wisdom";
+        public const string DiShiTianStrUsedKey = "dishitian_str_used_ids";
+        public const string DiShiTianWisUsedKey = "dishitian_wis_used_ids";
+        public const string DiShiTianChipKeyPrefix = "dishitian_chip_";
+        public const string DiShiTianActiveSkillKey = "dishitian_skill_id";
+        public const string DiShiTianSkillInspPrefix = "dishitian_skill_insp_";
+        public const string DiShiTianSkillLearnedPrefix = "dishitian_skill_learned_";
+        public static readonly int[] DiShiTianChipInspValues = { 2, 4, 20 };
+        public static readonly string[] DiShiTianSkillNames = { "", "天神幻灭冲", "天翼翔空破", "天锁封杀阵" };
+        public static readonly string[][] DiShiTianSkillDescs =
+        {
+            Array.Empty<string>(),
+            new[] { "暴击率增加15%", "暴击率增加35%", "暴击率增加60%" },
+            new[] { "闪避率增加15%", "闪避率增加35%", "闪避率增加60%" },
+            new[] { "伤害增加10%", "伤害增加20%", "伤害增加35%" }
+        };
+
+        static int ReadExtInt(PlayerSaveProfile save, string key, int max = int.MaxValue)
+        {
+            if (save?.ExtData == null || !save.ExtData.TryGetValue(key, out var raw) || !int.TryParse(raw, out int v))
+                return 0;
+            return Math.Clamp(v, 0, max);
+        }
+
+        static HashSet<string> ReadExtIdSet(PlayerSaveProfile save, string key)
+        {
+            var set = new HashSet<string>(StringComparer.Ordinal);
+            if (save?.ExtData != null && save.ExtData.TryGetValue(key, out var raw) && !string.IsNullOrEmpty(raw))
+                foreach (var s in raw.Split(','))
+                    if (!string.IsNullOrEmpty(s)) set.Add(s);
+            return set;
+        }
+
+        static void WriteExtIdSet(PlayerSaveProfile save, string key, HashSet<string> set)
+        {
+            save.ExtData ??= new System.Collections.Generic.Dictionary<string, string>();
+            save.ExtData[key] = string.Join(",", set.OrderBy(x => x, StringComparer.Ordinal));
+        }
+
+        public static int GetDiShiTianStrength(PlayerSaveProfile save) => ReadExtInt(save, DiShiTianStrengthKey, DiShiTianMaxStrength);
+        public static int GetDiShiTianWisdom(PlayerSaveProfile save) => ReadExtInt(save, DiShiTianWisdomKey, DiShiTianMaxWisdom);
+        public static bool HasEvolvedDiShiTian(PlayerSaveProfile save) => save != null && save.HasClaimedReward(DiShiTianEvolveFlag);
+        public static bool HasAnyDiShiTian(PlayerSaveProfile save) =>
+            save?.OwnedPets != null && save.OwnedPets.Any(p => p.StorageZone != PetStorageZone.Released && p.UnitId == DiShiTianUnitId);
+
+        public static int ComputeDiShiTianStrengthGain(OwnedPetInstance pet) =>
+            pet == null ? 0 : Math.Clamp(pet.Level * 3, 45, 300);
+
+        public static int ComputeDiShiTianWisdomGain(OwnedPetInstance pet) =>
+            pet == null ? 0 : Math.Clamp(40 + (pet.TalentValues?.Sum() ?? 0) * 2, 50, 350);
+
+        public static bool HasUsedPetForDiShiTianPower(PlayerSaveProfile save, string instanceId, bool isStrength) =>
+            !string.IsNullOrEmpty(instanceId) &&
+            ReadExtIdSet(save, isStrength ? DiShiTianStrUsedKey : DiShiTianWisUsedKey).Contains(instanceId);
+
+        public static bool CanInjectDiShiTianPower(PlayerSaveProfile save, OwnedPetInstance pet, bool isStrength, out string reason)
+        {
+            if (pet == null || pet.StorageZone == PetStorageZone.Released) { reason = "未选择有效精灵。"; return false; }
+            if (pet.UnitId == XiaoTianUnitId) { reason = "小天不能向自身传递力量或智慧。"; return false; }
+            if (isStrength)
+            {
+                if (GetDiShiTianStrength(save) >= DiShiTianMaxStrength) { reason = "力量值已经蓄满！"; return false; }
+                if (pet.Level < 15) { reason = "需要 15 级及以上的精灵才能传递力量！"; return false; }
+                if (HasUsedPetForDiShiTianPower(save, pet.InstanceId, true)) { reason = "该精灵已经传递过力量了，请换一只精灵。"; return false; }
+            }
+            else
+            {
+                if (GetDiShiTianWisdom(save) >= DiShiTianMaxWisdom) { reason = "智慧值已经蓄满！"; return false; }
+                if ((pet.TalentValues?.Sum() ?? 0) < 1) { reason = "需要拥有天赋（非一无是处）的精灵才能传递智慧！"; return false; }
+                if (HasUsedPetForDiShiTianPower(save, pet.InstanceId, false)) { reason = "该精灵已经传递过智慧了，请换一只精灵。"; return false; }
+            }
+            reason = null;
+            return true;
+        }
+
+        // Single-player relief: each qualifying pet injects once for free without resetting level or talents.
+        public static bool TryInjectDiShiTianPower(PlayerSaveProfile save, string instanceId, bool isStrength,
+            out int gained, out int newTotal, out string error)
+        {
+            gained = 0;
+            newTotal = isStrength ? GetDiShiTianStrength(save) : GetDiShiTianWisdom(save);
+            var pet = save?.FindPet(instanceId);
+            if (!CanInjectDiShiTianPower(save, pet, isStrength, out error)) return false;
+
+            int cap = isStrength ? DiShiTianMaxStrength : DiShiTianMaxWisdom;
+            int delta = isStrength ? ComputeDiShiTianStrengthGain(pet) : ComputeDiShiTianWisdomGain(pet);
+            int before = newTotal;
+            newTotal = Math.Min(cap, before + delta);
+            gained = newTotal - before;
+
+            save.ExtData ??= new System.Collections.Generic.Dictionary<string, string>();
+            save.ExtData[isStrength ? DiShiTianStrengthKey : DiShiTianWisdomKey] = newTotal.ToString();
+            string usedKey = isStrength ? DiShiTianStrUsedKey : DiShiTianWisUsedKey;
+            var used = ReadExtIdSet(save, usedKey);
+            used.Add(pet.InstanceId);
+            WriteExtIdSet(save, usedKey, used);
+            error = null;
+            return true;
+        }
+
+        public static OwnedPetInstance FindEvolvableXiaoTian(PlayerSaveProfile save) =>
+            save?.OwnedPets?
+                .Where(p => p.StorageZone != PetStorageZone.Released && p.UnitId == XiaoTianUnitId)
+                .OrderByDescending(p => PlayerSaveProfile.IsActiveBagZone(p.StorageZone))
+                .ThenByDescending(p => p.Level)
+                .FirstOrDefault();
+
+        public static bool TryEvolveXiaoTianToDiShiTian(PlayerSaveProfile save, CultivationV1Catalog v1Data,
+            PetProgressionConfig progCfg, CultivationConfigs cultCfg, out OwnedPetInstance evolved, out string error)
+        {
+            evolved = null;
+            if (HasEvolvedDiShiTian(save)) { error = "小天已经完成过帝释天进化了。"; return false; }
+            if (GetDiShiTianStrength(save) < DiShiTianMaxStrength || GetDiShiTianWisdom(save) < DiShiTianMaxWisdom)
+            {
+                error = $"需要蓄满 {DiShiTianMaxStrength} 力量与 {DiShiTianMaxWisdom} 智慧才能进化！";
+                return false;
+            }
+            var pet = FindEvolvableXiaoTian(save);
+            if (pet == null) { error = "背包或仓库中没有【小天】，请先通过小天获得玩法领取！"; return false; }
+            if (pet.Level < DiShiTianEvolveMinLevel)
+            {
+                error = $"小天需要达到 {DiShiTianEvolveMinLevel} 级才能进化为帝释天（当前 Lv.{pet.Level}）！";
+                return false;
+            }
+            if (!new PetCultivationServiceV1(save, v1Data, progCfg, cultCfg).EvolveByChallenge(pet, DiShiTianUnitId))
+            {
+                error = "小天当前无法进化，请检查进化配置。";
+                return false;
+            }
+            evolved = pet;
+            save.RecordCollectedUnit(DiShiTianUnitId);
+            save.MarkChallengeCleared(DiShiTianEvolvedNodeId);
+            save.ClaimedRewardFlags.Add(DiShiTianEvolveFlag);
+            error = null;
+            return true;
+        }
+
+        public static int[] GetDiShiTianChipCounts(PlayerSaveProfile save) =>
+            new[]
+            {
+                ReadExtInt(save, $"{DiShiTianChipKeyPrefix}0"),
+                ReadExtInt(save, $"{DiShiTianChipKeyPrefix}1"),
+                ReadExtInt(save, $"{DiShiTianChipKeyPrefix}2")
+            };
+
+        public struct DiShiTianFlightRunResult
+        {
+            public int Small, Mid, Large;
+            public bool IsReplayReward;
+            public int ReplayFruitCount;
+            public int ReplayGoldAmount;
+        }
+
+        public static DiShiTianFlightRunResult RecordDiShiTianFlightRun(PlayerSaveProfile save, int small, int mid, int large)
+        {
+            small = Math.Max(0, small);
+            mid = Math.Max(0, mid);
+            large = Math.Max(0, large);
+            save.ExtData ??= new System.Collections.Generic.Dictionary<string, string>();
+            int[] cur = GetDiShiTianChipCounts(save);
+            save.ExtData[$"{DiShiTianChipKeyPrefix}0"] = (cur[0] + small).ToString();
+            save.ExtData[$"{DiShiTianChipKeyPrefix}1"] = (cur[1] + mid).ToString();
+            save.ExtData[$"{DiShiTianChipKeyPrefix}2"] = (cur[2] + large).ToString();
+
+            var res = new DiShiTianFlightRunResult { Small = small, Mid = mid, Large = large };
+            bool anyHigh = GetDiShiTianSkillTier(save, 1) >= 3 || GetDiShiTianSkillTier(save, 2) >= 3 || GetDiShiTianSkillTier(save, 3) >= 3;
+            if (anyHigh && (small + mid + large) >= 10)
+            {
+                res.IsReplayReward = true;
+                res.ReplayFruitCount = XiaoTianReplayFruitCount;
+                res.ReplayGoldAmount = XiaoTianReplayGoldAmount;
+                save.AddItem(LittleStrongBigExpFruitItemId, res.ReplayFruitCount);
+                save.AddCurrency(CurrencyIds.Gold, res.ReplayGoldAmount);
+            }
+            return res;
+        }
+
+        public static int GetDiShiTianActiveSkill(PlayerSaveProfile save) => ReadExtInt(save, DiShiTianActiveSkillKey, 3);
+
+        public static int GetDiShiTianSkillInspiration(PlayerSaveProfile save, int skillId) =>
+            skillId is < 1 or > 3 ? 0 : ReadExtInt(save, $"{DiShiTianSkillInspPrefix}{skillId}", DiShiTianHighInspiration);
+
+        public static bool IsDiShiTianSkillLearned(PlayerSaveProfile save, int skillId)
+        {
+            if (skillId is < 1 or > 3 || save?.ExtData == null) return false;
+            return save.ExtData.TryGetValue($"{DiShiTianSkillLearnedPrefix}{skillId}", out var v) && v == "1"
+                || GetDiShiTianActiveSkill(save) == skillId;
+        }
+
+        public static int GetDiShiTianSkillTier(PlayerSaveProfile save, int skillId)
+        {
+            if (!IsDiShiTianSkillLearned(save, skillId)) return 0;
+            int insp = GetDiShiTianSkillInspiration(save, skillId);
+            if (insp >= DiShiTianHighInspiration) return 3;
+            if (insp >= DiShiTianMidInspiration) return 2;
+            return 1;
+        }
+
+        public static bool SelectDiShiTianSkill(PlayerSaveProfile save, int skillId)
+        {
+            if (save == null || skillId is < 1 or > 3) return false;
+            save.ExtData ??= new System.Collections.Generic.Dictionary<string, string>();
+            save.ExtData[DiShiTianActiveSkillKey] = skillId.ToString();
+            save.ExtData[$"{DiShiTianSkillLearnedPrefix}{skillId}"] = "1";
+            return true;
+        }
+
+        public static bool TryInjectDiShiTianChips(PlayerSaveProfile save, int chipType, int count,
+            out int inspGained, out int newInsp, out int oldTier, out int newTier, out string error)
+        {
+            inspGained = 0; newInsp = 0; oldTier = 0; newTier = 0;
+            int skillId = GetDiShiTianActiveSkill(save);
+            if (skillId is < 1 or > 3) { error = "请先选择要强化的专属技能！"; return false; }
+            if (chipType is < 0 or > 2) { error = "无效的星神界碎片类型。"; return false; }
+            int have = ReadExtInt(save, $"{DiShiTianChipKeyPrefix}{chipType}");
+            if (count <= 0 || have < count) { error = "星神界碎片不足，快去收集小游戏获取吧！"; return false; }
+            int curInsp = GetDiShiTianSkillInspiration(save, skillId);
+            oldTier = GetDiShiTianSkillTier(save, skillId);
+            if (curInsp >= DiShiTianHighInspiration) { error = "该技能已强化至最高级（高级）！"; return false; }
+
+            int per = DiShiTianChipInspValues[chipType];
+            int needed = DiShiTianHighInspiration - curInsp;
+            int used = Math.Min(count, (needed + per - 1) / per);
+            newInsp = Math.Min(DiShiTianHighInspiration, curInsp + used * per);
+            inspGained = newInsp - curInsp;
+
+            save.ExtData ??= new System.Collections.Generic.Dictionary<string, string>();
+            save.ExtData[$"{DiShiTianChipKeyPrefix}{chipType}"] = (have - used).ToString();
+            save.ExtData[$"{DiShiTianSkillInspPrefix}{skillId}"] = newInsp.ToString();
+            newTier = GetDiShiTianSkillTier(save, skillId);
+            error = null;
+            return true;
+        }
+
+        public static (int critBp, int dodgeBp, int damageBp) GetDiShiTianBattleSkillBonus(PlayerSaveProfile save)
+        {
+            int skillId = GetDiShiTianActiveSkill(save);
+            int tier = GetDiShiTianSkillTier(save, skillId);
+            if (tier <= 0) return (0, 0, 0);
+            return skillId switch
+            {
+                1 => (tier == 3 ? 6000 : tier == 2 ? 3500 : 1500, 0, 0),
+                2 => (0, tier == 3 ? 6000 : tier == 2 ? 3500 : 1500, 0),
+                3 => (0, 0, tier == 3 ? 3500 : tier == 2 ? 2000 : 1000),
+                _ => (0, 0, 0)
+            };
         }
     }
 }

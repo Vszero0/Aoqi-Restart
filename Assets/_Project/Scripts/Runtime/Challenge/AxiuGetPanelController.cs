@@ -66,18 +66,28 @@ namespace Aoqi.Runtime.UI
         {
             if (root != null || cache == null) return;
             layout = JObject.Parse(ReadConfig(PanelId + "-1to1-layout.json", AssetFolder));
-            root = Full(transform, PanelId);
-            root.gameObject.SetActive(false);
-            var frame = Full(root, "01_Frame_Static");
-            core = Full(root, "02_Core_Classic");
-            optional = Full(root, "03_Modern_Optional");
-            frame.gameObject.AddComponent<Image>().color = Color.black;
-            BuildFrame(frame);
-            Build(optional);
-            var notice = CollectionAssetStore.Node(core, "Notice", 350, 104, 1220, 72);
-            notice.gameObject.AddComponent<Image>().color = new Color(.05f, .09f, .18f, .94f);
-            toast = Label(notice, "", 31);
-            HideToast();
+            var panel = Full(transform, PanelId);
+            panel.gameObject.SetActive(false);
+            try
+            {
+                var frame = Full(panel, "01_Frame_Static");
+                core = Full(panel, "02_Core_Classic");
+                optional = Full(panel, "03_Modern_Optional");
+                frame.gameObject.AddComponent<Image>().color = Color.black;
+                BuildFrame(frame);
+                Build(optional);
+                var notice = CollectionAssetStore.Node(core, "Notice", 350, 104, 1220, 72);
+                notice.gameObject.AddComponent<Image>().color = new Color(.05f, .09f, .18f, .94f);
+                toast = Label(notice, "", 31);
+                HideToast();
+                root = panel;
+            }
+            catch
+            {
+                // A failed first open must not leave a half-built panel for the next click.
+                Destroy(panel.gameObject);
+                throw;
+            }
         }
 
         protected virtual void BuildFrame(RectTransform frame)
@@ -129,8 +139,16 @@ namespace Aoqi.Runtime.UI
         protected Sprite SpriteFor(string png)
         {
             if (!sprites.TryGetValue(png, out var sprite))
-                sprites[png] = sprite = cache.LoadExternalSprite((string)layout["assetPrefix"] + png);
+                sprites[png] = sprite = cache.LoadExternalSprite(Path.Combine((string)layout["assetPrefix"], png));
             return sprite;
+        }
+
+        // Full-screen overlays must catch clicks even when they have no click handler.
+        protected RectTransform Overlay(string name, Color tint)
+        {
+            var layer = Full(core, name);
+            layer.gameObject.AddComponent<Image>().color = tint;
+            return layer;
         }
 
         protected static Image Picture(RectTransform rect, Sprite sprite, Action click = null)
@@ -197,8 +215,7 @@ namespace Aoqi.Runtime.UI
         {
             Dismiss();
             if (optional != null) optional.gameObject.SetActive(false);
-            popup = Full(core, background ?? "Message");
-            popup.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, black ? 1 : .65f);
+            popup = Overlay(background ?? "Message", new Color(0, 0, 0, black ? 1 : .65f));
             if (background != null) Art(popup, background);
             return popup;
         }

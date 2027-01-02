@@ -1428,8 +1428,8 @@
       "category": "初代五王",
       "isBossKiller": false,
       "acquireMode": "BossChallenge",
-      "acquireLabel": "获取途径待开放（初代五王）",
-      "targetId": "",
+      "acquireLabel": "帝释天圣殿【帝释天进化】力量500+智慧500（小天≥70级）进化",
+      "targetId": "getdishitian",
       "recommendedPower": 6430,
       "lore": "初代五王之一（由小天进化），光系高暴击高命中射击手。普攻天神之翼附带暴击强化，超杀惊天疾风袭高超攻爆发。"
     },
@@ -2272,6 +2272,20 @@
       "targetId": "",
       "recommendedPower": 6630,
       "lore": "面对强大的敌人，从不畏惧，而是变得更加火爆，强势出击，用一往无前的勇气，粉碎所有挡在前面敌人，这就是红莲爆焰龙的信仰！"
+    },
+    {
+      "unitId": 713,
+      "officialPetId": 713,
+      "name": "小天",
+      "element": "光",
+      "role": "射击",
+      "category": "初代五王",
+      "isBossKiller": false,
+      "acquireMode": "BossChallenge",
+      "acquireLabel": "帝释天圣殿【免费得小五王】消消乐集齐封印获得",
+      "targetId": "getfivekings",
+      "recommendedPower": 5630,
+      "lore": "星神界未来之王，因星神界崩塌而落入万里龙城，失去记忆的它受龙城尽头神秘力量的感应，立志登上龙城尽头，找回自己的过去。"
     }
   ]
 }

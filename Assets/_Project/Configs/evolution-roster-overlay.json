@@ -6216,5 +6216,59 @@
       ]
     },
     "passive": []
+  },
+  {
+    "id": 713,
+    "officialPetId": 713,
+    "name": "小天",
+    "era": "经典基础时代",
+    "element": "光",
+    "role": "射击",
+    "isBoss": false,
+    "basicPower": 5630,
+    "loreSummary": "星神界未来之王，因星神界崩塌而落入万里龙城，立志找回自己的过去。",
+    "baseStats": {
+      "hp": 4712,
+      "pAtk": 5096,
+      "pDef": 1076,
+      "mAtk": 2000,
+      "mDef": 1133,
+      "sAtk": 13236,
+      "sDef": 3624,
+      "speed": 210
+    },
+    "innateRatesBP": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 800,
+      "dodge": 0,
+      "hit": 0
+    },
+    "normalSkill": {
+      "name": "潜能爆发",
+      "loreDescription": "领悟对手的所有增益效果，并加给自身。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "physical",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "superSkill": {
+      "name": "冲天疾风破",
+      "loreDescription": "疾风冲击而出，破击对手，气势冲天。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "channel": "super",
+          "powerBP": 10000
+        }
+      ]
+    },
+    "passive": []
   }
 ]

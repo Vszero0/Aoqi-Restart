@@ -1,0 +1,226 @@
+{
+  "schema": 1,
+  "assetPrefix": "ui/challenges/getfivekings/",
+  "stageWidth": 1920,
+  "stageHeight": 1120,
+  "board": {
+    "x": 568,
+    "y": 118,
+    "cols": 8,
+    "rows": 6,
+    "cellSize": 146
+  },
+  "tiles": [
+    "tile_1.png",
+    "tile_2.png",
+    "tile_3.png",
+    "tile_4.png",
+    "tile_5.png"
+  ],
+  "boomPng": "boom.png",
+  "startChanceText": {
+    "x": 1146,
+    "y": 966,
+    "w": 92,
+    "h": 52
+  },
+  "startItemTexts": [
+    {
+      "x": 1269,
+      "y": 530,
+      "w": 152,
+      "h": 48
+    },
+    {
+      "x": 1173,
+      "y": 824,
+      "w": 152,
+      "h": 48
+    },
+    {
+      "x": 765,
+      "y": 530,
+      "w": 152,
+      "h": 48
+    },
+    {
+      "x": 865,
+      "y": 826,
+      "w": 152,
+      "h": 48
+    },
+    {
+      "x": 1017,
+      "y": 350,
+      "w": 152,
+      "h": 48
+    }
+  ],
+  "gameItemTexts": [
+    {
+      "x": 290,
+      "y": 327,
+      "w": 200,
+      "h": 52
+    },
+    {
+      "x": 290,
+      "y": 619,
+      "w": 200,
+      "h": 52
+    },
+    {
+      "x": 290,
+      "y": 765,
+      "w": 200,
+      "h": 52
+    },
+    {
+      "x": 290,
+      "y": 473,
+      "w": 200,
+      "h": 52
+    },
+    {
+      "x": 290,
+      "y": 911,
+      "w": 200,
+      "h": 52
+    }
+  ],
+  "nodes": {
+    "start_bg": {
+      "png": "start_bg.png",
+      "x": 219,
+      "y": 35,
+      "w": 1424,
+      "h": 1049
+    },
+    "start_btn_play": {
+      "png": "start_btn_play.png",
+      "x": 892,
+      "y": 628,
+      "w": 364,
+      "h": 92
+    },
+    "start_btn_claim": {
+      "png": "start_btn_claim.png",
+      "x": 892,
+      "y": 628,
+      "w": 364,
+      "h": 92
+    },
+    "start_btn_movie": {
+      "png": "start_btn_movie.png",
+      "x": 252,
+      "y": 247,
+      "w": 287,
+      "h": 101
+    },
+    "start_btn_close": {
+      "png": "start_btn_close.png",
+      "x": 1382,
+      "y": 267,
+      "w": 61,
+      "h": 61
+    },
+    "submit_bg": {
+      "png": "submit_bg.png",
+      "x": 369,
+      "y": 202,
+      "w": 1176,
+      "h": 709
+    },
+    "submit_btn_submit": {
+      "png": "submit_btn_submit.png",
+      "x": 922,
+      "y": 694,
+      "w": 364,
+      "h": 91
+    },
+    "submit_btn_close": {
+      "png": "submit_btn_close.png",
+      "x": 1455,
+      "y": 264,
+      "w": 61,
+      "h": 61
+    },
+    "game_bg": {
+      "png": "game_bg.png",
+      "x": 59,
+      "y": 22,
+      "w": 1797,
+      "h": 1071
+    },
+    "game_btn_close": {
+      "png": "game_btn_close.png",
+      "x": 1772,
+      "y": 40,
+      "w": 61,
+      "h": 62
+    },
+    "game_time_bar": {
+      "png": "game_time_bar.png",
+      "x": 309,
+      "y": 153,
+      "w": 159,
+      "h": 51
+    },
+    "game_select": {
+      "png": "game_select.png",
+      "x": 575,
+      "y": 125,
+      "w": 137,
+      "h": 137
+    },
+    "guide_bg": {
+      "png": "guide_bg.png",
+      "x": 582,
+      "y": 218,
+      "w": 752,
+      "h": 502
+    },
+    "guide_btn_start": {
+      "png": "guide_btn_start.png",
+      "x": 788,
+      "y": 763,
+      "w": 344,
+      "h": 130
+    },
+    "exit_bg": {
+      "png": "exit_bg.png",
+      "x": 588,
+      "y": 316,
+      "w": 736,
+      "h": 484
+    },
+    "exit_btn_confirm": {
+      "png": "exit_btn_confirm.png",
+      "x": 731,
+      "y": 615,
+      "w": 196,
+      "h": 101
+    },
+    "exit_btn_close": {
+      "png": "exit_btn_close.png",
+      "x": 995,
+      "y": 615,
+      "w": 196,
+      "h": 101
+    },
+    "end_bg": {
+      "png": "end_bg.png",
+      "x": 588,
+      "y": 316,
+      "w": 736,
+      "h": 484
+    },
+    "end_btn_close": {
+      "png": "end_btn_close.png",
+      "x": 859,
+      "y": 615,
+      "w": 195,
+      "h": 101
+    }
+  }
+}

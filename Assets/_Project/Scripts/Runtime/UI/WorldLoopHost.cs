@@ -35,7 +35,7 @@ namespace Aoqi.Runtime.UI
         PetAssetCache signCache;
         RectTransform hospital;
         RectTransform itemshop;
-        RectTransform wuwangLayer, axiuTowerLayer, xingTreeLayer, templeOfLifeLayer;
+        RectTransform wuwangLayer, axiuTowerLayer, xingTreeLayer, templeOfLifeLayer, diShiTianLayer;
         OfficialClassicPopupController classicPopup;
         float mapEnteredAt;
         bool questWasOpen;
@@ -48,6 +48,8 @@ namespace Aoqi.Runtime.UI
         LittleStrongMinigameController littleStrongPanel;
         AruiPrevolveMinigameController aruiPrevolvePanel;
         LifeKingPanelController lifeKingPanel;
+        GetFiveKingsMinigameController getFiveKingsPanel;
+        GetDiShiTianPanelController diShiTianPanel;
         XiuErTestPanelController xiuErTestPanel;
         FiveKingChainConfig chain;
         LifeKingChainConfig lifeKingChain;
@@ -66,6 +68,8 @@ namespace Aoqi.Runtime.UI
             || (littleStrongPanel != null && littleStrongPanel.IsOpen)
             || (aruiPrevolvePanel != null && aruiPrevolvePanel.IsOpen)
             || (lifeKingPanel != null && lifeKingPanel.IsOpen)
+            || (getFiveKingsPanel != null && getFiveKingsPanel.IsOpen)
+            || (diShiTianPanel != null && diShiTianPanel.IsOpen)
             || (xiuErTestPanel != null && xiuErTestPanel.IsOpen)
             || (prologueDirector != null && prologueDirector.HasBlockingOverlay);
         public bool SuppressSceneNameBroadcast => DictionaryOpen ||
@@ -159,14 +163,20 @@ namespace Aoqi.Runtime.UI
             littleStrongPanel = stageRoot.gameObject.AddComponent<LittleStrongMinigameController>();
             aruiPrevolvePanel = stageRoot.gameObject.AddComponent<AruiPrevolveMinigameController>();
             lifeKingPanel = stageRoot.gameObject.AddComponent<LifeKingPanelController>();
+            getFiveKingsPanel = stageRoot.gameObject.AddComponent<GetFiveKingsMinigameController>();
+            diShiTianPanel = stageRoot.gameObject.AddComponent<GetDiShiTianPanelController>();
             axiuGetPanel.Bind(cache, cnFont, hud, flow, chain, classicPopup);
             xiuErTestPanel.Bind(cache, cnFont, hud, flow, chain, classicPopup);
             littleStrongPanel.Bind(cache, cnFont, hud, flow, classicPopup);
             aruiPrevolvePanel.Bind(cache, cnFont, hud, flow, classicPopup);
             lifeKingPanel.Bind(cache, cnFont, hud, flow, lifeKingChain, classicPopup);
+            getFiveKingsPanel.Bind(cache, cnFont, hud, flow, classicPopup);
+            diShiTianPanel.Bind(cache, cnFont, hud, flow, classicPopup);
             littleStrongPanel.OnClosed += hud.RefreshMovementLock;
             aruiPrevolvePanel.OnClosed += hud.RefreshMovementLock;
             lifeKingPanel.OnClosed += hud.RefreshMovementLock;
+            getFiveKingsPanel.OnClosed += hud.RefreshMovementLock;
+            diShiTianPanel.OnClosed += hud.RefreshMovementLock;
             axiuGetPanel.OnClosed += hud.RefreshMovementLock;
             xiuErTestPanel.OnClosed += hud.RefreshMovementLock;
             axiuGetPanel.OnSwitchToXiuErTest += () => OpenBossChallenge("xiuertest");
@@ -174,6 +184,7 @@ namespace Aoqi.Runtime.UI
             xiuErTestPanel.OnSwitchToAxiuGet += () => OpenBossChallenge("axiuget");
             aruiPrevolvePanel.OnOpenLifeKing += () => OpenBossChallenge("lifeking");
             lifeKingPanel.OnGoToAruiGet += () => OpenBossChallenge("aruiprevolve");
+            diShiTianPanel.OnGoToXiaoTianGet += () => OpenBossChallenge("getfivekings");
             flow.OnSaveUpdated += HandleExternalSaveUpdated;
             BuildHud(stageRoot, cache);
             var dock = stageRoot.Find("OfficialControlBar/CB_btn_usercard") as RectTransform;
@@ -240,6 +251,7 @@ namespace Aoqi.Runtime.UI
             axiuTowerLayer.gameObject.SetActive(map.Id == "axiutower");
             xingTreeLayer.gameObject.SetActive(map.Id == "xingshenjiejindi");
             templeOfLifeLayer.gameObject.SetActive(map.Id == "templeoflife");
+            diShiTianLayer.gameObject.SetActive(map.Id == "dishitianjinhua");
             hospital.gameObject.SetActive(map.Id == "pet_hospital");
             if (itemshop != null) itemshop.gameObject.SetActive(map.Id == "itemshop");
             OnMapEntered?.Invoke(map.Id);
@@ -301,6 +313,8 @@ namespace Aoqi.Runtime.UI
             littleStrongPanel?.RefreshIfOpen();
             aruiPrevolvePanel?.RefreshIfOpen();
             lifeKingPanel?.RefreshIfOpen();
+            getFiveKingsPanel?.RefreshIfOpen();
+            diShiTianPanel?.RefreshIfOpen();
             xiuErTestPanel?.RefreshIfOpen();
             shopPanel?.Refresh();
             hud.RefreshMovementLock();
@@ -330,6 +344,8 @@ namespace Aoqi.Runtime.UI
             if (littleStrongPanel?.TryHandleEscape() == true) return true;
             if (aruiPrevolvePanel?.TryHandleEscape() == true) return true;
             if (lifeKingPanel?.TryHandleEscape() == true) return true;
+            if (getFiveKingsPanel?.TryHandleEscape() == true) return true;
+            if (diShiTianPanel?.TryHandleEscape() == true) return true;
             if (axiuGetPanel?.TryHandleEscape() == true || xiuErTestPanel?.TryHandleEscape() == true) return true;
             if (kingRoadPanel != null && kingRoadPanel.TryHandleEscape()) return true;
             if (questPanel != null && questPanel.HandleEscape()) return true;
@@ -349,6 +365,8 @@ namespace Aoqi.Runtime.UI
             littleStrongPanel?.Close();
             aruiPrevolvePanel?.Close();
             lifeKingPanel?.Close();
+            getFiveKingsPanel?.Close();
+            diShiTianPanel?.Close();
             xiuErTestPanel?.Close();
             if (kingRoadPanel != null && kingRoadPanel.IsOpen) kingRoadPanel.Close();
             if (QuestOpen) questPanel.CloseAll();
@@ -406,6 +424,18 @@ namespace Aoqi.Runtime.UI
             {
                 aruiPrevolvePanel?.Close();
                 lifeKingPanel.Open();
+                return;
+            }
+            if (topicId == "getfivekings" || topicId == "xiaotian_get")
+            {
+                diShiTianPanel?.Close();
+                getFiveKingsPanel.Open();
+                return;
+            }
+            if (topicId == "getdishitian" || topicId == "dishitian_evolve")
+            {
+                getFiveKingsPanel?.Close();
+                diShiTianPanel.Open();
                 return;
             }
             var save = flow.ActiveSave;
@@ -534,8 +564,8 @@ namespace Aoqi.Runtime.UI
             wuwangLayer.SetAsFirstSibling();
             wuwangLayer.gameObject.SetActive(CurrentMapId == "wuwangsquare");
             Hotspot(wuwangLayer, "wuwang_hub", 790, 310, 1130, 560, 821, 210, () =>
-                classicPopup.ShowConfirm("五王圣殿已开放暗影之王【阿修塔】与生命之王【生命之殿】！\n（直接走左下传送门前往阿修塔，右侧传送门前往生命之殿）\n是否立刻前往【阿修塔】？",
-                    () => TryNavigateToMap("axiutower")));
+                classicPopup.ShowConfirm("五王圣殿已开放【阿修塔】、【生命之殿】与【帝释天进化圣殿】！\n（走下方传送门进阿修塔、右上进生命之殿、最右侧进帝释天进化圣殿）\n是否立刻前往【帝释天进化圣殿】？",
+                    () => TryNavigateToMap("dishitianjinhua")));
 
             axiuTowerLayer = CollectionAssetStore.Node(stage, "AxiuTowerHotspots", 0, 0, 1920, 1120);
             axiuTowerLayer.SetAsFirstSibling();
@@ -548,6 +578,13 @@ namespace Aoqi.Runtime.UI
             templeOfLifeLayer.gameObject.SetActive(CurrentMapId == "templeoflife");
             Hotspot(templeOfLifeLayer, "arui_get", 340, 270, 530, 520, 300, 175, aruiPrevolvePanel.Open);
             Hotspot(templeOfLifeLayer, "arui_evolve", 620, 60, 1190, 445, 1195, 145, lifeKingPanel.Open);
+
+            diShiTianLayer = CollectionAssetStore.Node(stage, "DiShiTianHotspots", 0, 0, 1920, 1120);
+            diShiTianLayer.SetAsFirstSibling();
+            diShiTianLayer.gameObject.SetActive(CurrentMapId == "dishitianjinhua");
+            // Match the Flash SceneIcon bounds, excluding the animated glow and shadow.
+            Hotspot(diShiTianLayer, "xiaotian_get", 432, 451, 828, 669, 490, 342, getFiveKingsPanel.Open);
+            Hotspot(diShiTianLayer, "dishitian_evolve", 935, 39, 1515, 639, 1420, 170, diShiTianPanel.Open);
 
             xingTreeLayer = CollectionAssetStore.Node(stage, "XingShenJieJinDiHotspots", 0, 0, 1920, 1120);
             xingTreeLayer.SetAsFirstSibling();

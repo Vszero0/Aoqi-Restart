@@ -15,10 +15,46 @@
       "spawnX": 0.0,
       "spawnY": -1.8,
       "portals": [
-        { "targetMapId": "center", "label": "中心大道", "x": 0.0, "y": 1.3, "direction": "up", "hasTargetSpawn": true, "targetSpawnX": -2.4, "targetSpawnY": -2.6 },
-        { "targetMapId": "commercial_street", "label": "商业街", "x": -7.6, "y": -1.6, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 6.4, "targetSpawnY": -2.4 },
-        { "targetMapId": "academy", "label": "奥奇学院", "x": 7.6, "y": -1.0, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": -5.6, "targetSpawnY": -3.0 },
-        { "targetMapId": "wuwangsquare", "label": "五王圣殿", "x": -5.2, "y": -3.4, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": -5.4, "targetSpawnY": -2.2 }
+        {
+          "targetMapId": "center",
+          "label": "中心大道",
+          "x": 0.0,
+          "y": 1.3,
+          "direction": "up",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -2.4,
+          "targetSpawnY": -2.6
+        },
+        {
+          "targetMapId": "commercial_street",
+          "label": "商业街",
+          "x": -7.6,
+          "y": -1.6,
+          "direction": "left",
+          "hasTargetSpawn": true,
+          "targetSpawnX": 6.4,
+          "targetSpawnY": -2.4
+        },
+        {
+          "targetMapId": "academy",
+          "label": "奥奇学院",
+          "x": 7.6,
+          "y": -1.0,
+          "direction": "right",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -5.6,
+          "targetSpawnY": -3.0
+        },
+        {
+          "targetMapId": "wuwangsquare",
+          "label": "五王圣殿",
+          "x": -5.2,
+          "y": -3.4,
+          "direction": "down",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -5.4,
+          "targetSpawnY": -2.2
+        }
       ]
     },
     {
@@ -34,10 +70,46 @@
       "spawnX": 0.0,
       "spawnY": -2.2,
       "portals": [
-        { "targetMapId": "itemshop", "label": "道具店", "x": -2.8, "y": 0.6, "direction": "up", "hasTargetSpawn": true, "targetSpawnX": -5.2, "targetSpawnY": -2.4 },
-        { "targetMapId": "clothesshop", "label": "服装店", "x": 6.2, "y": 1.8, "direction": "up", "hasTargetSpawn": true, "targetSpawnX": -2.8, "targetSpawnY": -2.8 },
-        { "targetMapId": "bazaar", "label": "妙妙集市", "x": -7.8, "y": -1.8, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 6.2, "targetSpawnY": -2.0 },
-        { "targetMapId": "aoqi_square", "label": "奥奇广场", "x": 7.4, "y": -2.8, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": -6.2, "targetSpawnY": -1.6 }
+        {
+          "targetMapId": "itemshop",
+          "label": "道具店",
+          "x": -2.8,
+          "y": 0.6,
+          "direction": "up",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -5.2,
+          "targetSpawnY": -2.4
+        },
+        {
+          "targetMapId": "clothesshop",
+          "label": "服装店",
+          "x": 6.2,
+          "y": 1.8,
+          "direction": "up",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -2.8,
+          "targetSpawnY": -2.8
+        },
+        {
+          "targetMapId": "bazaar",
+          "label": "妙妙集市",
+          "x": -7.8,
+          "y": -1.8,
+          "direction": "left",
+          "hasTargetSpawn": true,
+          "targetSpawnX": 6.2,
+          "targetSpawnY": -2.0
+        },
+        {
+          "targetMapId": "aoqi_square",
+          "label": "奥奇广场",
+          "x": 7.4,
+          "y": -2.8,
+          "direction": "right",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -6.2,
+          "targetSpawnY": -1.6
+        }
       ]
     },
     {
@@ -53,7 +125,16 @@
       "spawnX": 0.0,
       "spawnY": -2.0,
       "portals": [
-        { "targetMapId": "mijing", "label": "星神秘境", "x": 7.0, "y": 1.0, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": -5.8, "targetSpawnY": -2.8 }
+        {
+          "targetMapId": "mijing",
+          "label": "星神秘境",
+          "x": 7.0,
+          "y": 1.0,
+          "direction": "right",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -5.8,
+          "targetSpawnY": -2.8
+        }
       ]
     },
     {
@@ -69,8 +150,26 @@
       "spawnX": 0.0,
       "spawnY": -2.2,
       "portals": [
-        { "targetMapId": "center", "label": "中心大道", "x": -7.4, "y": -1.6, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 3.8, "targetSpawnY": 0.4 },
-        { "targetMapId": "pet_center", "label": "精灵中心", "x": 7.2, "y": 0.6, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": 3.8, "targetSpawnY": 0.6 }
+        {
+          "targetMapId": "center",
+          "label": "中心大道",
+          "x": -7.4,
+          "y": -1.6,
+          "direction": "left",
+          "hasTargetSpawn": true,
+          "targetSpawnX": 3.8,
+          "targetSpawnY": 0.4
+        },
+        {
+          "targetMapId": "pet_center",
+          "label": "精灵中心",
+          "x": 7.2,
+          "y": 0.6,
+          "direction": "right",
+          "hasTargetSpawn": true,
+          "targetSpawnX": 3.8,
+          "targetSpawnY": 0.6
+        }
       ]
     },
     {
@@ -87,8 +186,26 @@
       "spawnX": -0.8,
       "spawnY": -1.8,
       "portals": [
-        { "targetMapId": "pet_hospital", "label": "精灵医院", "x": -7.6, "y": 2.5, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 5.6, "targetSpawnY": 0.2 },
-        { "targetMapId": "academy", "label": "奥奇学院", "x": 0.1, "y": -3.9, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": 1.2, "targetSpawnY": -1.8 }
+        {
+          "targetMapId": "pet_hospital",
+          "label": "精灵医院",
+          "x": -7.6,
+          "y": 2.5,
+          "direction": "left",
+          "hasTargetSpawn": true,
+          "targetSpawnX": 5.6,
+          "targetSpawnY": 0.2
+        },
+        {
+          "targetMapId": "academy",
+          "label": "奥奇学院",
+          "x": 0.1,
+          "y": -3.9,
+          "direction": "down",
+          "hasTargetSpawn": true,
+          "targetSpawnX": 1.2,
+          "targetSpawnY": -1.8
+        }
       ]
     },
     {
@@ -144,10 +261,46 @@
       "spawnX": -1.2,
       "spawnY": -1.8,
       "portals": [
-        { "targetMapId": "bank", "label": "奥奇银行", "x": -4.8, "y": 1.8, "direction": "up", "hasTargetSpawn": true, "targetSpawnX": 4.2, "targetSpawnY": -2.8 },
-        { "targetMapId": "pet_hospital", "label": "精灵医院", "x": 3.8, "y": -0.3, "direction": "up", "hasTargetSpawn": true, "targetSpawnX": -5.8, "targetSpawnY": -1.8 },
-        { "targetMapId": "aoqi_square", "label": "奥奇广场", "x": -1.4, "y": 1.4, "direction": "up", "hasTargetSpawn": true, "targetSpawnX": 0.0, "targetSpawnY": 0.2 },
-        { "targetMapId": "bazaar", "label": "妙妙集市", "x": 7.6, "y": -3.8, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": -5.4, "targetSpawnY": -2.8 }
+        {
+          "targetMapId": "bank",
+          "label": "奥奇银行",
+          "x": -4.8,
+          "y": 1.8,
+          "direction": "up",
+          "hasTargetSpawn": true,
+          "targetSpawnX": 4.2,
+          "targetSpawnY": -2.8
+        },
+        {
+          "targetMapId": "pet_hospital",
+          "label": "精灵医院",
+          "x": 3.8,
+          "y": -0.3,
+          "direction": "up",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -5.8,
+          "targetSpawnY": -1.8
+        },
+        {
+          "targetMapId": "aoqi_square",
+          "label": "奥奇广场",
+          "x": -1.4,
+          "y": 1.4,
+          "direction": "up",
+          "hasTargetSpawn": true,
+          "targetSpawnX": 0.0,
+          "targetSpawnY": 0.2
+        },
+        {
+          "targetMapId": "bazaar",
+          "label": "妙妙集市",
+          "x": 7.6,
+          "y": -3.8,
+          "direction": "right",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -5.4,
+          "targetSpawnY": -2.8
+        }
       ]
     },
     {
@@ -164,7 +317,16 @@
       "spawnX": -2.0,
       "spawnY": -1.8,
       "portals": [
-        { "targetMapId": "commercial_street", "label": "返回商业街", "x": -6.8, "y": -3.2, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": -2.6, "targetSpawnY": -0.6 }
+        {
+          "targetMapId": "commercial_street",
+          "label": "返回商业街",
+          "x": -6.8,
+          "y": -3.2,
+          "direction": "down",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -2.6,
+          "targetSpawnY": -0.6
+        }
       ]
     },
     {
@@ -181,7 +343,16 @@
       "spawnX": -1.6,
       "spawnY": -2.0,
       "portals": [
-        { "targetMapId": "commercial_street", "label": "返回商业街", "x": -3.6, "y": -3.5, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": 5.4, "targetSpawnY": 0.2 }
+        {
+          "targetMapId": "commercial_street",
+          "label": "返回商业街",
+          "x": -3.6,
+          "y": -3.5,
+          "direction": "down",
+          "hasTargetSpawn": true,
+          "targetSpawnX": 5.4,
+          "targetSpawnY": 0.2
+        }
       ]
     },
     {
@@ -198,7 +369,16 @@
       "spawnX": 1.0,
       "spawnY": -1.6,
       "portals": [
-        { "targetMapId": "center", "label": "返回中心大道", "x": 5.6, "y": -3.4, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": -4.2, "targetSpawnY": 0.4 }
+        {
+          "targetMapId": "center",
+          "label": "返回中心大道",
+          "x": 5.6,
+          "y": -3.4,
+          "direction": "down",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -4.2,
+          "targetSpawnY": 0.4
+        }
       ]
     },
     {
@@ -215,10 +395,46 @@
       "spawnX": -1.2,
       "spawnY": -2.4,
       "portals": [
-        { "targetMapId": "formationcenter", "label": "战术教室", "x": -5.2, "y": -0.4, "direction": "up", "hasTargetSpawn": true, "targetSpawnX": 5.4, "targetSpawnY": -2.6 },
-        { "targetMapId": "pet_center", "label": "精灵中心", "x": 1.4, "y": -0.4, "direction": "up", "hasTargetSpawn": true, "targetSpawnX": -5.4, "targetSpawnY": -2.4 },
-        { "targetMapId": "library", "label": "图书馆", "x": 6.4, "y": -0.8, "direction": "up", "hasTargetSpawn": true, "targetSpawnX": -5.4, "targetSpawnY": -2.6 },
-        { "targetMapId": "aoqi_square", "label": "返回奥奇广场", "x": -7.2, "y": -3.5, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": 6.2, "targetSpawnY": -1.2 }
+        {
+          "targetMapId": "formationcenter",
+          "label": "战术教室",
+          "x": -5.2,
+          "y": -0.4,
+          "direction": "up",
+          "hasTargetSpawn": true,
+          "targetSpawnX": 5.4,
+          "targetSpawnY": -2.6
+        },
+        {
+          "targetMapId": "pet_center",
+          "label": "精灵中心",
+          "x": 1.4,
+          "y": -0.4,
+          "direction": "up",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -5.4,
+          "targetSpawnY": -2.4
+        },
+        {
+          "targetMapId": "library",
+          "label": "图书馆",
+          "x": 6.4,
+          "y": -0.8,
+          "direction": "up",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -5.4,
+          "targetSpawnY": -2.6
+        },
+        {
+          "targetMapId": "aoqi_square",
+          "label": "返回奥奇广场",
+          "x": -7.2,
+          "y": -3.5,
+          "direction": "down",
+          "hasTargetSpawn": true,
+          "targetSpawnX": 6.2,
+          "targetSpawnY": -1.2
+        }
       ]
     },
     {
@@ -235,7 +451,16 @@
       "spawnX": 0.0,
       "spawnY": -1.8,
       "portals": [
-        { "targetMapId": "academy", "label": "返回奥奇学院", "x": 6.8, "y": -3.4, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": -4.6, "targetSpawnY": -1.8 }
+        {
+          "targetMapId": "academy",
+          "label": "返回奥奇学院",
+          "x": 6.8,
+          "y": -3.4,
+          "direction": "down",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -4.6,
+          "targetSpawnY": -1.8
+        }
       ]
     },
     {
@@ -252,7 +477,16 @@
       "spawnX": -1.6,
       "spawnY": -2.2,
       "portals": [
-        { "targetMapId": "academy", "label": "返回奥奇学院", "x": -6.8, "y": -3.4, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": 5.6, "targetSpawnY": -2.0 }
+        {
+          "targetMapId": "academy",
+          "label": "返回奥奇学院",
+          "x": -6.8,
+          "y": -3.4,
+          "direction": "down",
+          "hasTargetSpawn": true,
+          "targetSpawnX": 5.6,
+          "targetSpawnY": -2.0
+        }
       ]
     },
     {
@@ -269,9 +503,36 @@
       "spawnX": 0.0,
       "spawnY": -2.0,
       "portals": [
-        { "targetMapId": "materialhouse", "label": "炼金工坊", "x": -0.4, "y": 1.2, "direction": "up", "hasTargetSpawn": true, "targetSpawnX": -5.2, "targetSpawnY": -2.6 },
-        { "targetMapId": "center", "label": "中心大道", "x": -6.6, "y": -3.5, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": 2.8, "targetSpawnY": -2.6 },
-        { "targetMapId": "commercial_street", "label": "商业街", "x": 7.6, "y": -2.0, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": -6.4, "targetSpawnY": -1.8 }
+        {
+          "targetMapId": "materialhouse",
+          "label": "炼金工坊",
+          "x": -0.4,
+          "y": 1.2,
+          "direction": "up",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -5.2,
+          "targetSpawnY": -2.6
+        },
+        {
+          "targetMapId": "center",
+          "label": "中心大道",
+          "x": -6.6,
+          "y": -3.5,
+          "direction": "down",
+          "hasTargetSpawn": true,
+          "targetSpawnX": 2.8,
+          "targetSpawnY": -2.6
+        },
+        {
+          "targetMapId": "commercial_street",
+          "label": "商业街",
+          "x": 7.6,
+          "y": -2.0,
+          "direction": "right",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -6.4,
+          "targetSpawnY": -1.8
+        }
       ]
     },
     {
@@ -288,7 +549,16 @@
       "spawnX": -0.6,
       "spawnY": -1.8,
       "portals": [
-        { "targetMapId": "bazaar", "label": "返回妙妙集市", "x": -6.6, "y": -3.4, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": -0.4, "targetSpawnY": -0.2 }
+        {
+          "targetMapId": "bazaar",
+          "label": "返回妙妙集市",
+          "x": -6.6,
+          "y": -3.4,
+          "direction": "down",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -0.4,
+          "targetSpawnY": -0.2
+        }
       ]
     },
     {
@@ -305,8 +575,26 @@
       "spawnX": -1.6,
       "spawnY": -2.4,
       "portals": [
-        { "targetMapId": "stargod_hall", "label": "返回星神馆", "x": -7.0, "y": -3.2, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 5.6, "targetSpawnY": 0.4 },
-        { "targetMapId": "xingshenjiejindi", "label": "星树禁地", "x": 6.0, "y": -1.2, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": -4.4, "targetSpawnY": -2.4 }
+        {
+          "targetMapId": "stargod_hall",
+          "label": "返回星神馆",
+          "x": -7.0,
+          "y": -3.2,
+          "direction": "left",
+          "hasTargetSpawn": true,
+          "targetSpawnX": 5.6,
+          "targetSpawnY": 0.4
+        },
+        {
+          "targetMapId": "xingshenjiejindi",
+          "label": "星树禁地",
+          "x": 6.0,
+          "y": -1.2,
+          "direction": "right",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -4.4,
+          "targetSpawnY": -2.4
+        }
       ]
     },
     {
@@ -323,7 +611,16 @@
       "spawnX": 0.0,
       "spawnY": -2.2,
       "portals": [
-        { "targetMapId": "mijing", "label": "返回星神秘境", "x": -6.4, "y": -2.4, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 4.6, "targetSpawnY": -1.6 }
+        {
+          "targetMapId": "mijing",
+          "label": "返回星神秘境",
+          "x": -6.4,
+          "y": -2.4,
+          "direction": "left",
+          "hasTargetSpawn": true,
+          "targetSpawnX": 4.6,
+          "targetSpawnY": -1.6
+        }
       ]
     },
     {
@@ -336,13 +633,50 @@
       "bgAsset": "maps/wuwangsquare.png",
       "obsAsset": "maps/wuwangsquare_obs.png",
       "bgmAsset": "audio/bgm/bgm_home.mp3",
-      "description": "汇聚光、火、草、水、暗五大王者印记的悬浮圣殿，通往阿修塔与生命之殿等经典五王试炼之地。",
+      "description": "汇聚光、火、草、水、暗五大王者印记的悬浮圣殿，通往阿修塔、生命之殿与帝释天进化圣殿。",
       "spawnX": -3.2,
       "spawnY": -1.8,
       "portals": [
-        { "targetMapId": "aoqi_square", "label": "返回奥奇广场", "x": -6.8, "y": -2.6, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": -4.2, "targetSpawnY": -3.0 },
-        { "targetMapId": "axiutower", "label": "阿修塔", "x": 0.0, "y": -1.4, "direction": "down", "hasTargetSpawn": true, "targetSpawnX": -3.4, "targetSpawnY": -2.2 },
-        { "targetMapId": "templeoflife", "label": "生命之殿", "x": 3.4, "y": 1.4, "direction": "up", "hasTargetSpawn": true, "targetSpawnX": 4.2, "targetSpawnY": -2.6 }
+        {
+          "targetMapId": "aoqi_square",
+          "label": "返回奥奇广场",
+          "x": -6.8,
+          "y": -2.6,
+          "direction": "left",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -4.2,
+          "targetSpawnY": -3.0
+        },
+        {
+          "targetMapId": "axiutower",
+          "label": "阿修塔",
+          "x": 0.0,
+          "y": -1.4,
+          "direction": "down",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -3.4,
+          "targetSpawnY": -2.2
+        },
+        {
+          "targetMapId": "templeoflife",
+          "label": "生命之殿",
+          "x": 3.4,
+          "y": 1.4,
+          "direction": "up",
+          "hasTargetSpawn": true,
+          "targetSpawnX": 4.2,
+          "targetSpawnY": -2.6
+        },
+        {
+          "targetMapId": "dishitianjinhua",
+          "label": "帝释天进化圣殿",
+          "x": 6.0,
+          "y": -1.0,
+          "direction": "right",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -2.4,
+          "targetSpawnY": -2.6
+        }
       ]
     },
     {
@@ -359,7 +693,16 @@
       "spawnX": 0.0,
       "spawnY": -2.2,
       "portals": [
-        { "targetMapId": "wuwangsquare", "label": "返回五王圣殿", "x": -5.2, "y": -2.2, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": -1.6, "targetSpawnY": -1.6 }
+        {
+          "targetMapId": "wuwangsquare",
+          "label": "返回五王圣殿",
+          "x": -5.2,
+          "y": -2.2,
+          "direction": "left",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -1.6,
+          "targetSpawnY": -1.6
+        }
       ]
     },
     {
@@ -376,7 +719,16 @@
       "spawnX": 0.0,
       "spawnY": -1.6,
       "portals": [
-        { "targetMapId": "wuwangsquare", "label": "返回五王圣殿", "x": 5.8, "y": -3.4, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": 3.4, "targetSpawnY": 0.2 }
+        {
+          "targetMapId": "wuwangsquare",
+          "label": "返回五王圣殿",
+          "x": 5.8,
+          "y": -3.4,
+          "direction": "right",
+          "hasTargetSpawn": true,
+          "targetSpawnX": 3.4,
+          "targetSpawnY": 0.2
+        }
       ]
     },
     {
@@ -393,8 +745,26 @@
       "spawnX": 0.0,
       "spawnY": -2.4,
       "portals": [
-        { "targetMapId": "fallingstargrass", "label": "流星草原", "x": -7.6, "y": -2.2, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 3.8, "targetSpawnY": -1.2 },
-        { "targetMapId": "shengshouforest", "label": "圣兽森林", "x": 6.2, "y": -0.6, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": -5.6, "targetSpawnY": -1.8 }
+        {
+          "targetMapId": "fallingstargrass",
+          "label": "流星草原",
+          "x": -7.6,
+          "y": -2.2,
+          "direction": "left",
+          "hasTargetSpawn": true,
+          "targetSpawnX": 3.8,
+          "targetSpawnY": -1.2
+        },
+        {
+          "targetMapId": "shengshouforest",
+          "label": "圣兽森林",
+          "x": 6.2,
+          "y": -0.6,
+          "direction": "right",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -5.6,
+          "targetSpawnY": -1.8
+        }
       ]
     },
     {
@@ -411,8 +781,26 @@
       "spawnX": -0.2,
       "spawnY": -3.6,
       "portals": [
-        { "targetMapId": "windbellcrossing", "label": "风铃路口", "x": -6.8, "y": -1.6, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 4.8, "targetSpawnY": -1.2 },
-        { "targetMapId": "fallingstargrass", "label": "流星草原", "x": 5.8, "y": -2.4, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": -4.6, "targetSpawnY": -2.0 }
+        {
+          "targetMapId": "windbellcrossing",
+          "label": "风铃路口",
+          "x": -6.8,
+          "y": -1.6,
+          "direction": "left",
+          "hasTargetSpawn": true,
+          "targetSpawnX": 4.8,
+          "targetSpawnY": -1.2
+        },
+        {
+          "targetMapId": "fallingstargrass",
+          "label": "流星草原",
+          "x": 5.8,
+          "y": -2.4,
+          "direction": "right",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -4.6,
+          "targetSpawnY": -2.0
+        }
       ]
     },
     {
@@ -429,31 +817,229 @@
       "spawnX": -1.6,
       "spawnY": -3.4,
       "portals": [
-        { "targetMapId": "shengshouforest", "label": "圣兽森林", "x": -6.0, "y": -1.4, "direction": "left", "hasTargetSpawn": true, "targetSpawnX": 4.4, "targetSpawnY": -2.8 },
-        { "targetMapId": "windbellcrossing", "label": "风铃路口", "x": 4.8, "y": -0.4, "direction": "right", "hasTargetSpawn": true, "targetSpawnX": -6.0, "targetSpawnY": -2.2 }
+        {
+          "targetMapId": "shengshouforest",
+          "label": "圣兽森林",
+          "x": -6.0,
+          "y": -1.4,
+          "direction": "left",
+          "hasTargetSpawn": true,
+          "targetSpawnX": 4.4,
+          "targetSpawnY": -2.8
+        },
+        {
+          "targetMapId": "windbellcrossing",
+          "label": "风铃路口",
+          "x": 4.8,
+          "y": -0.4,
+          "direction": "right",
+          "hasTargetSpawn": true,
+          "targetSpawnX": -6.0,
+          "targetSpawnY": -2.2
+        }
       ]
     },
-    { "id": "area_destinystreet", "name": "命运长街", "region": "命运长街", "category": "island", "unlocked": false, "description": "命运长街片区（已拉取官方区域地图资源，子场景即将接入）。" },
-    { "id": "area_galaxy", "name": "星神系", "region": "星神系", "category": "island", "unlocked": false, "description": "星神系片区（已拉取官方区域子图，子场景即将接入）。" },
-    { "id": "area_icefirecity", "name": "冰火迷城", "region": "冰火迷城", "category": "island", "unlocked": false, "description": "冰火迷城片区（龙炎试炼区，已拉取官方区域子图）。" },
-    { "id": "area_cliff", "name": "雷霆大陆", "region": "雷霆大陆", "category": "island", "unlocked": false, "description": "雷霆大陆片区（星格与雷霆塔所在区域，已拉取官方区域子图）。" },
-    { "id": "area_dragoncity", "name": "万里龙城", "region": "万里龙城", "category": "island", "unlocked": false, "description": "万里龙城片区（黄金圣龙与帝释天传说之地，已拉取官方区域子图）。" },
-    { "id": "area_sacredheaven", "name": "奇迹之地", "region": "奇迹之地", "category": "island", "unlocked": false, "description": "奇迹之地片区（已拉取官方区域子图）。" },
-    { "id": "area_callmaster", "name": "召唤师大陆", "region": "召唤师大陆", "category": "island", "unlocked": false, "description": "召唤师大陆片区（已拉取官方区域子图）。" },
-    { "id": "area_arena", "name": "竞技空间", "region": "竞技空间", "category": "island", "unlocked": false, "description": "竞技空间片区（已拉取官方区域子图，战斗接入后开放）。" },
-    { "id": "area_forest", "name": "清涧森林", "region": "清涧森林", "category": "island", "unlocked": true, "description": "清涧森林片区（风铃路口、圣兽森林、流星草原已全部开放）。" },
-    { "id": "area_park", "name": "精灵乐园", "region": "精灵乐园", "category": "island", "unlocked": false, "description": "精灵乐园片区（梦之队与经典乐园，已拉取官方区域子图）。" },
-    { "id": "area_holyarea", "name": "灵界圣域", "region": "灵界圣域", "category": "island", "unlocked": false, "description": "灵界圣域片区（已拉取官方区域子图）。" },
-    { "id": "area_spiritsworld", "name": "万灵世界", "region": "万灵世界", "category": "island", "unlocked": false, "description": "万灵世界片区（已拉取官方区域子图）。" },
-    { "id": "area_yixingzhijie", "name": "异形之界", "region": "异形之界", "category": "island", "unlocked": false, "description": "异形之界片区，后续开放。" },
-    { "id": "area_skyend", "name": "天际尽头", "region": "天际尽头", "category": "island", "unlocked": false, "description": "天际尽头片区（已拉取官方区域子图）。" },
-    { "id": "area_islands", "name": "宝石群岛", "region": "宝石群岛", "category": "island", "unlocked": false, "description": "宝石群岛片区（宝石山所在区域，已拉取官方区域子图）。" },
-    { "id": "area_valley", "name": "百慕大峡谷", "region": "百慕大峡谷", "category": "island", "unlocked": false, "description": "百慕大峡谷片区（已拉取官方区域子图）。" },
-    { "id": "area_wonderfield", "name": "奇迹领域", "region": "奇迹领域", "category": "island", "unlocked": false, "description": "奇迹领域片区（已拉取官方区域子图）。" },
-    { "id": "area_atlantis", "name": "亚特兰蒂斯", "region": "亚特兰蒂斯", "category": "island", "unlocked": false, "description": "亚特兰蒂斯片区（已拉取官方区域子图）。" },
-    { "id": "area_xugoushenguo", "name": "虚构神国", "region": "虚构神国", "category": "island", "unlocked": false, "description": "虚构神国片区，后续开放。" },
-    { "id": "area_huanzhishiyuan", "name": "寰之始源", "region": "寰之始源", "category": "island", "unlocked": false, "description": "寰之始源片区（已拉取官方区域子图）。" },
-    { "id": "area_oraclemountain", "name": "天启山麓", "region": "天启山麓", "category": "island", "unlocked": false, "description": "天启山麓片区（已拉取官方区域子图）。" },
-    { "id": "area_bianjiezhidao", "name": "边界之岛", "region": "边界之岛", "category": "island", "unlocked": false, "description": "边界之岛片区（已拉取官方区域子图）。" }
+    {
+      "id": "area_destinystreet",
+      "name": "命运长街",
+      "region": "命运长街",
+      "category": "island",
+      "unlocked": false,
+      "description": "命运长街片区（已拉取官方区域地图资源，子场景即将接入）。"
+    },
+    {
+      "id": "area_galaxy",
+      "name": "星神系",
+      "region": "星神系",
+      "category": "island",
+      "unlocked": false,
+      "description": "星神系片区（已拉取官方区域子图，子场景即将接入）。"
+    },
+    {
+      "id": "area_icefirecity",
+      "name": "冰火迷城",
+      "region": "冰火迷城",
+      "category": "island",
+      "unlocked": false,
+      "description": "冰火迷城片区（龙炎试炼区，已拉取官方区域子图）。"
+    },
+    {
+      "id": "area_cliff",
+      "name": "雷霆大陆",
+      "region": "雷霆大陆",
+      "category": "island",
+      "unlocked": false,
+      "description": "雷霆大陆片区（星格与雷霆塔所在区域，已拉取官方区域子图）。"
+    },
+    {
+      "id": "area_dragoncity",
+      "name": "万里龙城",
+      "region": "万里龙城",
+      "category": "island",
+      "unlocked": false,
+      "description": "万里龙城片区（黄金圣龙与帝释天传说之地，已拉取官方区域子图）。"
+    },
+    {
+      "id": "area_sacredheaven",
+      "name": "奇迹之地",
+      "region": "奇迹之地",
+      "category": "island",
+      "unlocked": false,
+      "description": "奇迹之地片区（已拉取官方区域子图）。"
+    },
+    {
+      "id": "area_callmaster",
+      "name": "召唤师大陆",
+      "region": "召唤师大陆",
+      "category": "island",
+      "unlocked": false,
+      "description": "召唤师大陆片区（已拉取官方区域子图）。"
+    },
+    {
+      "id": "area_arena",
+      "name": "竞技空间",
+      "region": "竞技空间",
+      "category": "island",
+      "unlocked": false,
+      "description": "竞技空间片区（已拉取官方区域子图，战斗接入后开放）。"
+    },
+    {
+      "id": "area_forest",
+      "name": "清涧森林",
+      "region": "清涧森林",
+      "category": "island",
+      "unlocked": true,
+      "description": "清涧森林片区（风铃路口、圣兽森林、流星草原已全部开放）。"
+    },
+    {
+      "id": "area_park",
+      "name": "精灵乐园",
+      "region": "精灵乐园",
+      "category": "island",
+      "unlocked": false,
+      "description": "精灵乐园片区（梦之队与经典乐园，已拉取官方区域子图）。"
+    },
+    {
+      "id": "area_holyarea",
+      "name": "灵界圣域",
+      "region": "灵界圣域",
+      "category": "island",
+      "unlocked": false,
+      "description": "灵界圣域片区（已拉取官方区域子图）。"
+    },
+    {
+      "id": "area_spiritsworld",
+      "name": "万灵世界",
+      "region": "万灵世界",
+      "category": "island",
+      "unlocked": false,
+      "description": "万灵世界片区（已拉取官方区域子图）。"
+    },
+    {
+      "id": "area_yixingzhijie",
+      "name": "异形之界",
+      "region": "异形之界",
+      "category": "island",
+      "unlocked": false,
+      "description": "异形之界片区，后续开放。"
+    },
+    {
+      "id": "area_skyend",
+      "name": "天际尽头",
+      "region": "天际尽头",
+      "category": "island",
+      "unlocked": false,
+      "description": "天际尽头片区（已拉取官方区域子图）。"
+    },
+    {
+      "id": "area_islands",
+      "name": "宝石群岛",
+      "region": "宝石群岛",
+      "category": "island",
+      "unlocked": false,
+      "description": "宝石群岛片区（宝石山所在区域，已拉取官方区域子图）。"
+    },
+    {
+      "id": "area_valley",
+      "name": "百慕大峡谷",
+      "region": "百慕大峡谷",
+      "category": "island",
+      "unlocked": false,
+      "description": "百慕大峡谷片区（已拉取官方区域子图）。"
+    },
+    {
+      "id": "area_wonderfield",
+      "name": "奇迹领域",
+      "region": "奇迹领域",
+      "category": "island",
+      "unlocked": false,
+      "description": "奇迹领域片区（已拉取官方区域子图）。"
+    },
+    {
+      "id": "area_atlantis",
+      "name": "亚特兰蒂斯",
+      "region": "亚特兰蒂斯",
+      "category": "island",
+      "unlocked": false,
+      "description": "亚特兰蒂斯片区（已拉取官方区域子图）。"
+    },
+    {
+      "id": "area_xugoushenguo",
+      "name": "虚构神国",
+      "region": "虚构神国",
+      "category": "island",
+      "unlocked": false,
+      "description": "虚构神国片区，后续开放。"
+    },
+    {
+      "id": "area_huanzhishiyuan",
+      "name": "寰之始源",
+      "region": "寰之始源",
+      "category": "island",
+      "unlocked": false,
+      "description": "寰之始源片区（已拉取官方区域子图）。"
+    },
+    {
+      "id": "area_oraclemountain",
+      "name": "天启山麓",
+      "region": "天启山麓",
+      "category": "island",
+      "unlocked": false,
+      "description": "天启山麓片区（已拉取官方区域子图）。"
+    },
+    {
+      "id": "area_bianjiezhidao",
+      "name": "边界之岛",
+      "region": "边界之岛",
+      "category": "island",
+      "unlocked": false,
+      "description": "边界之岛片区（已拉取官方区域子图）。"
+    },
+    {
+      "id": "dishitianjinhua",
+      "name": "帝释天进化圣殿",
+      "region": "奥奇城",
+      "category": "city_sub",
+      "parentMapId": "aoqi_square",
+      "unlocked": true,
+      "bgAsset": "maps/dishitianjinhua.png",
+      "obsAsset": "maps/dishitianjinhua_obs.png",
+      "bgmAsset": "audio/bgm/bgm_home.mp3",
+      "description": "星神界未来之王帝释天所在的悬浮圣殿，可在此参与「小天获得」与「帝释天进化及神技强化」。",
+      "spawnX": -2.4,
+      "spawnY": -2.6,
+      "portals": [
+        {
+          "targetMapId": "wuwangsquare",
+          "label": "返回五王圣殿",
+          "x": -7.2,
+          "y": -3.4,
+          "direction": "left",
+          "hasTargetSpawn": true,
+          "targetSpawnX": 5.2,
+          "targetSpawnY": -1.4
+        }
+      ]
+    }
   ]
 }

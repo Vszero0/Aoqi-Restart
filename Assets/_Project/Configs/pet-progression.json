@@ -694,6 +694,13 @@
       "requiredLevel": 1,
       "method": "challenge",
       "requirementLabel": "生命之殿【阿瑞进化】蓄满1500领悟之力"
+    },
+    {
+      "fromUnitId": 713,
+      "toUnitId": 1003,
+      "requiredLevel": 70,
+      "method": "challenge",
+      "requirementLabel": "帝释天进化圣殿注入力量500与智慧500（小天≥70级）进化"
     }
   ],
   "units": {
@@ -1494,6 +1501,11 @@
       "referenceLevel": 100
     },
     "941": {
+      "expType": 3,
+      "basicExp": 20,
+      "referenceLevel": 100
+    },
+    "713": {
       "expType": 3,
       "basicExp": 20,
       "referenceLevel": 100

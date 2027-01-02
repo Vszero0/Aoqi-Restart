@@ -9,7 +9,9 @@ from _common import read, run
 def images(value):
     if isinstance(value, dict):
         for k, v in value.items():
-            if k in ("png", "atlas", "onPng", "offPng"):
+            if k == "tiles" and isinstance(v, list) and all(isinstance(tile, str) for tile in v):
+                yield from v
+            elif k in ("png", "atlas", "onPng", "offPng", "boomPng"):
                 if not v:
                     raise ValueError(f"空图片字段 {k}")
                 yield v

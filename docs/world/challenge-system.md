@@ -1,6 +1,6 @@
 # 挑战系统与小游戏实装契约
 
-> 本文记录小不 → 不死星 → 星·不死星 → 阿修 → 修尔，以及生命之殿 → 阿瑞 → 神盾/神拳阿瑞斯（阶段一、二）的现役行为。下方资源调研与后续规划单独标注。
+> 本文记录小不 → 不死星 → 星·不死星 → 阿修 → 修尔、生命之殿 → 阿瑞 → 神盾/神拳阿瑞斯（阶段一、二），以及帝释天进化圣殿 → 小天 → 帝释天（含神技强化）的现役行为。下方资源调研与后续规划单独标注。
 >
 > 制作或验收时，Codex 与 Antigravity 共用 [aoqi-challenge-minigame](../../.agents/skills/aoqi-challenge-minigame/SKILL.md)。本页维护当前规则，Skill 维护取证、开发和验收流程。
 >
@@ -45,7 +45,7 @@
 | 层次 | 代码与职责 |
 |---|---|
 | 活动入口 | [WorldLoopHost](../../Assets/_Project/Scripts/Runtime/UI/WorldLoopHost.cs) 绑定地图热区、阿修与修尔互跳、不死星引导和战后路由。地图连通见 [world-maps.json](../../Assets/_Project/Configs/world-maps.json) |
-| 面板 | [FiveKingPanel 与阿修](../../Assets/_Project/Scripts/Runtime/Challenge/AxiuGetPanelController.cs)、[小不](../../Assets/_Project/Scripts/Runtime/Challenge/LittleStrongMinigameController.cs)、[阿瑞获得](../../Assets/_Project/Scripts/Runtime/Challenge/AruiPrevolveMinigameController.cs)、[阿瑞进化](../../Assets/_Project/Scripts/Runtime/Challenge/LifeKingPanelController.cs)、[修尔](../../Assets/_Project/Scripts/Runtime/Challenge/XiuErTestPanelController.cs) 处理交互与显示。五份 `*-1to1-layout.json` 位于 `Assets/_Project/Configs/`，从外部包 `ui/minigames/`、`ui/challenges/` 读图 |
+| 面板 | [FiveKingPanel 与阿修](../../Assets/_Project/Scripts/Runtime/Challenge/AxiuGetPanelController.cs)、[小不](../../Assets/_Project/Scripts/Runtime/Challenge/LittleStrongMinigameController.cs)、[阿瑞获得](../../Assets/_Project/Scripts/Runtime/Challenge/AruiPrevolveMinigameController.cs)、[阿瑞进化](../../Assets/_Project/Scripts/Runtime/Challenge/LifeKingPanelController.cs)、[小天获得](../../Assets/_Project/Scripts/Runtime/Challenge/GetFiveKingsMinigameController.cs)、[帝释天进化与强化](../../Assets/_Project/Scripts/Runtime/Challenge/GetDiShiTianPanelController.cs)、[修尔](../../Assets/_Project/Scripts/Runtime/Challenge/XiuErTestPanelController.cs) 处理交互与显示。七份 `*-1to1-layout.json` 位于 `Assets/_Project/Configs/`，从外部包 `ui/minigames/`、`ui/challenges/` 读图 |
 | 规则与存档 | [模型](../../Assets/_Project/Scripts/Data/ChallengeCoreModels.cs)、[ChallengeCoreService](../../Assets/_Project/Scripts/Data/ChallengeCoreService.cs) 和 [xiuer-chain.json](../../Assets/_Project/Configs/challenges/xiuer-chain.json) 管理资格、发奖和挑战进化。小游戏里程碑在服务中定义。节点写 `ClearedChallengeIds`，一次性领取与进化写 `ClaimedRewardFlags`，参见[存档契约](../progression/save-and-progression.md) |
 | 战斗 | 修尔经 `GameFlowManager.CreateBattleRequestFromSave` 进入现役桥接与 `BattleEngineV1`。Runtime 显示结果，战斗数值由引擎结算。通用 [PreBattlePrepModal](../../Assets/_Project/Scripts/Runtime/UI/PreBattlePrepModal.cs) 与 `PreBattleLoadoutService` 提供海报、场地等战前装扮设置。修尔使用自己的布阵页 |
 
@@ -101,8 +101,18 @@
    - **日常切磋阿瑞（`+5`/胜）**：去每日 10 次锁，无限次保底补分；领悟之力存 `save.ExtData["lifeking_comprehend_power"]`，已领悟真谛可在主面板点 `回看` 重温过场播片。
 2. **二选一进化与神拳机制**：蓄满 1500 后打开官方 `ChoosePanel` 与 1:1 `PetInfo0/1`（含 25fps `pet_large` 动态立绘与技能悬停卡），校验未放生的阿瑞 `856`（缺宠弹出 `nopet` 直达仓库或 `aruiprevolve`），确认后经 `TryEvolveAruiToLifeKing` 进化为 **神拳阿瑞斯 `1014`**（`PowerPill` 大力丸叠物攻超攻 + `ConvertAttack` 防转攻与 80% 击晕）或 **神盾阿瑞斯 `1004/oid 1013`**，保留全部培养，播 `Evolution1/2.mp4` 后接经典 `ShowPetEvolution` 弹窗并写 `challenge_evolve_lifeking_arui`。
 
+### 2.6 帝释天进化圣殿、小天获得与帝释天进化强化（已实装）
+
+`wuwangsquare ↔ dishitianjinhua`，地图左侧的「五王伙伴」徽章 `xiaotian_get` 与中央圣坛的「变强吧！帝释天！」`dishitian_evolve`（`WorldHoverSign` 入场显示 3 秒、悬停复现）以及图鉴直达 `OpenBossChallenge("getfivekings" / "getdishitian")` 分别进入 [GetFiveKingsMinigameController](../../Assets/_Project/Scripts/Runtime/Challenge/GetFiveKingsMinigameController.cs) 与 [GetDiShiTianPanelController](../../Assets/_Project/Scripts/Runtime/Challenge/GetDiShiTianPanelController.cs)。本线引入官方光系射击宠 **小天 `713`**（名册 160 / V1 培养表 163，普攻 `潜能爆发`、超杀 `冲天疾风破`），并压制 4 段官方 Flash 1920×1120 25fps H.264 过场 `.mp4`（`GetPetMovie4`、`OneOffMovie`、`EvolutionMovie`、`StrengthenMovie`）。
+
+地图入口由 `maps/fx/dishitianjinhua/manifest.json` 按 25 fps 播放。小天沿用 `GetFiveKings.onSceneInited` 原点 (315, 320) 和 `SceneIcon#11` 的 25/49 帧子片段。帝释天采用 `SceneIcon#14` 的 50/20 帧子片段，未找到独立活动配置坐标，按现有圣坛对齐到 (600, 318)。坐标均为 Flash 960×560。四段过场已包含黄色「跳过」，Unity 仅挂透明热区，保留 ESC。
+
+1. **小天获得（`interactext/getfivekings` 8×6 消消乐）**：单局 60 秒无限次游玩，消除 5 种印章材料（炽魂石/黄琥珀/黄金/灵火 各 100 + 小天之印 30），进度存 `save.ExtData["getfivekings_xt_mat_0..4"]`。集齐后打开 `SubmitSealPanel` 播 `GetPetMovie4.mp4` 并原子发放 **Lv.10 小天 `713`**（写 `challenge_claim_xiaotian_713` + `getfivekings_xiaotian`）；毕业后单局消除 ≥30 颗触发 A 类重温奖（`大经验果 ×1` + `金币 ×150`）。
+2. **帝释天进化（`interactext/getdishitian` `EvolutionPanel` — 单机减负免费传递）**：往左侧力量球选择任意 Lv.15+ 非小天精灵免费传递力量（满 500）、往右侧智慧球选择任意有天赋的非小天精灵免费传递智慧（满 500），**每只精灵各槽限免费传递一次，不降级也不清天赋**。蓄满 500/500 且拥有 **Lv.70+ 小天 `713`** 后播 `EvolutionMovie.mp4`，经 `TryEvolveXiaoTianToDiShiTian` 将 `713 → 1003`（官方 ID `714` 帝释天）保留全部培养，接 `ShowPetEvolution` 并解锁强化面板。
+3. **帝释天强化与星神界飞行小游戏（`StrengthenPanel` + `GameMainPanel`）**：方向键/WASD 操控飞行收集星神界小/中/大碎片与蓝色保护罩（4s 无敌），躲避落石/灯泡鸟与暂停卡（2s 定身），空格释放闪电光波清障；碎片注入灵感（`+2 / +4 / +20`）达 600（中级）/ 1000（高级）时播 `StrengthenMovie.mp4` 并升级所选专属神技（`天神幻灭冲` 暴击 +15/35/60%、`天翼翔空破` 闪避 +15/35/60%、`天锁封杀阵` 伤害 +10/20/35%），**经 `BattleV1Bridge` 真实生效于我方帝释天实战出战快照**！
+
 ## 3. 验收范围与后续工作
 
-- 在仓库根运行 `python3 .agents/skills/aoqi-challenge-minigame/scripts/audit_challenge_dependencies.py --require-assets` 检查[修尔线样例](../../.agents/skills/aoqi-challenge-minigame/examples/xiuer.json)，运行 `audit_challenge_assets.py --require-assets` 分别检查 [aruiprevolve.json](../../.agents/skills/aoqi-challenge-minigame/examples/aruiprevolve.json) 与 [lifeking.json](../../.agents/skills/aoqi-challenge-minigame/examples/lifeking.json)。换活动时先读[巡检范围](../../.agents/skills/aoqi-challenge-minigame/references/integration-checklist.md)。
-- [ChallengeAndGodElementTests](../../Assets/_Project/Tests/EditMode/ChallengeAndGodElementTests.cs) 覆盖地图、布局、小不与阿瑞里程碑/复玩、阿瑞进化四真谛/8回合规则/神拳技能/二选一进化、漫画资格、战斗与进化。画圈与跳藤手感、过场视频播放、弹窗顺序、布阵操作与回流需按[实机清单](../../.agents/skills/aoqi-challenge-minigame/references/acceptance-checklist.md)另验。
+- 在仓库根运行 `python3 .agents/skills/aoqi-challenge-minigame/scripts/audit_challenge_dependencies.py --require-assets` 检查[修尔线样例](../../.agents/skills/aoqi-challenge-minigame/examples/xiuer.json)，运行 `audit_challenge_assets.py --require-assets` 分别检查 [aruiprevolve.json](../../.agents/skills/aoqi-challenge-minigame/examples/aruiprevolve.json)、[lifeking.json](../../.agents/skills/aoqi-challenge-minigame/examples/lifeking.json)、[getfivekings.json](../../.agents/skills/aoqi-challenge-minigame/examples/getfivekings.json) 与 [getdishitian.json](../../.agents/skills/aoqi-challenge-minigame/examples/getdishitian.json)。换活动时先读[巡检范围](../../.agents/skills/aoqi-challenge-minigame/references/integration-checklist.md)。
+- [ChallengeAndGodElementTests](../../Assets/_Project/Tests/EditMode/ChallengeAndGodElementTests.cs) 覆盖地图、布局、小不/阿瑞/小天里程碑与复玩、阿瑞进化、帝释天免费注力进化与三选一神技实战加成、漫画资格与修尔破阵。画圈/跳藤/消消乐/飞行手感、过场视频播放、弹窗顺序与布阵回流需按[实机清单](../../.agents/skills/aoqi-challenge-minigame/references/acceptance-checklist.md)另验。
 - [王者之路第一页](kingroad-page1.md) 已接预览与调阵跳转，普通七关开战、五只守关宠打包和精魄换蛋待接。其余四王按各自入口取证。多轮累计 Boss、通用 `IMinigameRunner` 暂列储备。

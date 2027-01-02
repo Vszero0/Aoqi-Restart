@@ -75,7 +75,7 @@
 - `docs/battle/rules.md` — 经典基础 + 初代神属性时代战斗规则 v2（25×25 克制表、官方 `petdata` 面板公式、Boss 覆写剥离与无学习力口径）
 - `docs/battle/classic-skills-v1.md` & `docs/battle/pet-trial.md` — `CultivationV1` 经典精灵普攻/超杀结算校准与图鉴精灵试用/战报规范
 - `docs/battle/visual-spec.md` — 官方 Flash 战斗演出规范（T1–T5 大招、连击、反馈布局调校工作台与表现层 5 模块解耦）
-- `docs/progression/roster-roadmap.md` & `roster-contract.md` — 时代精灵蓝图、120 宠基线与挑战驱动增量（当前 159 宠 / 162 条 V1 表）、25 属性 `CatalogReader` 校验契约
+- `docs/progression/roster-roadmap.md` & `roster-contract.md` — 时代精灵蓝图、120 宠基线与挑战驱动增量（当前 160 宠 / 163 条 V1 表）、25 属性 `CatalogReader` 校验契约
 - `docs/progression/save-and-progression.md` — 存档 Schema v2（`PlayerSaveProfile` 含培养 V1 / 纸片人 / 序章 / 挑战进度）、不变量、原子发奖与 `BattleV1Bridge` 往返契约
 - `docs/world/prologue-onboarding.md` — 5–10 分钟序章新手引导（9 拍状态机、三线教学战与 Beat 4 实景奇奇联动，已实装）
 - `docs/world/paperdoll-system.md` — 人物纸片人系统定稿（一代经典魔模、飞行/V1 坐骑/施法/表情、奇奇+跟随宠、人物卡 5 页签、平滑寻路与四层 Y-Sort，Phase 1 已实装）

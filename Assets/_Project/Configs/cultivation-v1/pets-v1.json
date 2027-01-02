@@ -4441,6 +4441,47 @@
   {
     "attackChannel": "physical",
     "baseStats8": [
+      774,
+      269,
+      0,
+      206,
+      853,
+      302,
+      452,
+      368
+    ],
+    "basicPower": 5630,
+    "element": "光",
+    "expType": 3,
+    "growthValue": 1,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 800,
+      "dodge": 0,
+      "hit": 0
+    },
+    "job": 3,
+    "maxLevel": 100,
+    "name": "小天",
+    "officialPetId": 713,
+    "potentialPoolSource": "official_pet",
+    "recPotential": 11,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      9,
+      11
+    ]
+  },
+  {
+    "attackChannel": "physical",
+    "baseStats8": [
       810,
       275,
       0,
@@ -5104,6 +5145,171 @@
   {
     "attackChannel": "physical",
     "baseStats8": [
+      685,
+      449,
+      0,
+      377,
+      680,
+      468,
+      863,
+      368
+    ],
+    "basicPower": 6630,
+    "element": "草",
+    "expType": 1,
+    "growthValue": 1,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 400,
+      "break": 0,
+      "crit": 0,
+      "dodge": 200,
+      "hit": 200
+    },
+    "job": 5,
+    "maxLevel": 100,
+    "name": "战武酷拉兽",
+    "officialPetId": 934,
+    "potentialPoolSource": "element_fallback",
+    "recPotential": 3,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      1,
+      2,
+      3
+    ]
+  },
+  {
+    "attackChannel": "magic",
+    "baseStats8": [
+      0,
+      173,
+      910,
+      434,
+      823,
+      0,
+      429,
+      282
+    ],
+    "basicPower": 6030,
+    "element": "火",
+    "expType": 1,
+    "growthValue": 1,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 600,
+      "crit": 200,
+      "dodge": 0,
+      "hit": 0
+    },
+    "job": 2,
+    "maxLevel": 100,
+    "name": "流焰霍尔",
+    "officialPetId": 940,
+    "potentialPoolSource": "element_fallback",
+    "recPotential": 15,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      9,
+      15
+    ]
+  },
+  {
+    "attackChannel": "physical",
+    "baseStats8": [
+      1092,
+      125,
+      0,
+      114,
+      891,
+      0,
+      651,
+      450
+    ],
+    "basicPower": 6630,
+    "element": "火",
+    "expType": 3,
+    "growthValue": 1,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 500,
+      "dodge": 500,
+      "hit": 0
+    },
+    "job": 1,
+    "maxLevel": 100,
+    "name": "红莲爆焰龙",
+    "officialPetId": 941,
+    "potentialPoolSource": "element_fallback",
+    "recPotential": 15,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      9,
+      15
+    ]
+  },
+  {
+    "attackChannel": "physical",
+    "baseStats8": [
+      909,
+      155,
+      0,
+      155,
+      964,
+      435,
+      484,
+      418
+    ],
+    "basicPower": 6630,
+    "element": "水",
+    "expType": 3,
+    "growthValue": 1,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 800,
+      "dodge": 0,
+      "hit": 0
+    },
+    "job": 3,
+    "maxLevel": 100,
+    "name": "碧海蓝蓝露",
+    "officialPetId": 953,
+    "potentialPoolSource": "element_fallback",
+    "recPotential": 17,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      17,
+      18
+    ]
+  },
+  {
+    "attackChannel": "physical",
+    "baseStats8": [
       351,
       262,
       0,
@@ -5263,6 +5469,48 @@
     ],
     "suitPotentials": [
       15
+    ]
+  },
+  {
+    "attackChannel": "physical",
+    "baseStats8": [
+      484,
+      438,
+      0,
+      305,
+      599,
+      449,
+      778,
+      360
+    ],
+    "basicPower": 6230,
+    "element": "武",
+    "expType": 2,
+    "growthValue": 1,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 400,
+      "break": 0,
+      "crit": 0,
+      "dodge": 200,
+      "hit": 200
+    },
+    "job": 5,
+    "maxLevel": 100,
+    "name": "巨力战熊",
+    "officialPetId": 959,
+    "potentialPoolSource": "element_fallback",
+    "recPotential": 27,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      24,
+      26,
+      27
     ]
   },
   {
@@ -5472,6 +5720,170 @@
   {
     "attackChannel": "physical",
     "baseStats8": [
+      799,
+      129,
+      0,
+      129,
+      877,
+      129,
+      387,
+      396
+    ],
+    "basicPower": 5630,
+    "element": "机械",
+    "expType": 1,
+    "growthValue": 1,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 800,
+      "dodge": 0,
+      "hit": 0
+    },
+    "job": 3,
+    "maxLevel": 100,
+    "name": "机甲小诺α",
+    "officialPetId": 984,
+    "potentialPoolSource": "element_fallback",
+    "recPotential": 22,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      22,
+      24
+    ]
+  },
+  {
+    "attackChannel": "physical",
+    "baseStats8": [
+      799,
+      129,
+      0,
+      129,
+      877,
+      129,
+      387,
+      396
+    ],
+    "basicPower": 5630,
+    "element": "机械",
+    "expType": 1,
+    "growthValue": 1,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 800,
+      "dodge": 0,
+      "hit": 0
+    },
+    "job": 3,
+    "maxLevel": 100,
+    "name": "机甲小诺β",
+    "officialPetId": 985,
+    "potentialPoolSource": "element_fallback",
+    "recPotential": 22,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      22,
+      24
+    ]
+  },
+  {
+    "attackChannel": "physical",
+    "baseStats8": [
+      851,
+      129,
+      0,
+      129,
+      774,
+      0,
+      516,
+      440
+    ],
+    "basicPower": 5630,
+    "element": "机械",
+    "expType": 1,
+    "growthValue": 1,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 400,
+      "dodge": 400,
+      "hit": 0
+    },
+    "job": 1,
+    "maxLevel": 100,
+    "name": "机甲小诺π",
+    "officialPetId": 986,
+    "potentialPoolSource": "element_fallback",
+    "recPotential": 22,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      22,
+      24
+    ]
+  },
+  {
+    "attackChannel": "physical",
+    "baseStats8": [
+      851,
+      129,
+      0,
+      129,
+      774,
+      0,
+      516,
+      440
+    ],
+    "basicPower": 5630,
+    "element": "机械",
+    "expType": 1,
+    "growthValue": 1,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 400,
+      "dodge": 400,
+      "hit": 0
+    },
+    "job": 1,
+    "maxLevel": 100,
+    "name": "机甲小诺γ",
+    "officialPetId": 987,
+    "potentialPoolSource": "element_fallback",
+    "recPotential": 22,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      22,
+      24
+    ]
+  },
+  {
+    "attackChannel": "physical",
+    "baseStats8": [
       834,
       139,
       0,
@@ -5509,6 +5921,48 @@
       4,
       5,
       6
+    ]
+  },
+  {
+    "attackChannel": "physical",
+    "baseStats8": [
+      663,
+      457,
+      0,
+      304,
+      704,
+      418,
+      897,
+      366
+    ],
+    "basicPower": 6630,
+    "element": "风",
+    "expType": 2,
+    "growthValue": 1,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 400,
+      "break": 0,
+      "crit": 0,
+      "dodge": 200,
+      "hit": 200
+    },
+    "job": 5,
+    "maxLevel": 100,
+    "name": "风斩天翼猫",
+    "officialPetId": 1003,
+    "potentialPoolSource": "element_fallback",
+    "recPotential": 29,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      28,
+      29,
+      30
     ]
   },
   {
@@ -5594,6 +6048,48 @@
   {
     "attackChannel": "physical",
     "baseStats8": [
+      890,
+      149,
+      0,
+      0,
+      813,
+      0,
+      576,
+      472
+    ],
+    "basicPower": 6230,
+    "element": "风",
+    "expType": 2,
+    "growthValue": 1,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 400,
+      "dodge": 400,
+      "hit": 0
+    },
+    "job": 1,
+    "maxLevel": 100,
+    "name": "风镰之王",
+    "officialPetId": 1012,
+    "potentialPoolSource": "element_fallback",
+    "recPotential": 29,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      28,
+      29,
+      30
+    ]
+  },
+  {
+    "attackChannel": "physical",
+    "baseStats8": [
       342,
       571,
       0,
@@ -5629,6 +6125,47 @@
     ],
     "suitPotentials": [
       2,
+      3
+    ]
+  },
+  {
+    "attackChannel": "physical",
+    "baseStats8": [
+      1104,
+      217,
+      0,
+      217,
+      903,
+      114,
+      628,
+      472
+    ],
+    "basicPower": 6630,
+    "element": "草",
+    "expType": 3,
+    "growthValue": 1,
+    "heroSkillId": null,
+    "innateHiddenBp": {
+      "antiCrit": 0,
+      "block": 0,
+      "break": 0,
+      "crit": 500,
+      "dodge": 500,
+      "hit": 0
+    },
+    "job": 1,
+    "maxLevel": 100,
+    "name": "神拳阿瑞斯",
+    "officialPetId": 1014,
+    "potentialPoolSource": "official_pet",
+    "recPotential": 1,
+    "starGodSlotLevels": [
+      1,
+      20,
+      50
+    ],
+    "suitPotentials": [
+      1,
       3
     ]
   },
@@ -6208,502 +6745,6 @@
       7,
       8,
       25
-    ]
-  },
-  {
-    "attackChannel": "physical",
-    "baseStats8": [
-      1104,
-      217,
-      0,
-      217,
-      903,
-      114,
-      628,
-      472
-    ],
-    "basicPower": 6630,
-    "element": "草",
-    "expType": 3,
-    "growthValue": 1,
-    "heroSkillId": null,
-    "innateHiddenBp": {
-      "antiCrit": 0,
-      "block": 0,
-      "break": 0,
-      "crit": 500,
-      "dodge": 500,
-      "hit": 0
-    },
-    "job": 1,
-    "maxLevel": 100,
-    "name": "神拳阿瑞斯",
-    "officialPetId": 1014,
-    "potentialPoolSource": "official_pet",
-    "recPotential": 1,
-    "starGodSlotLevels": [
-      1,
-      20,
-      50
-    ],
-    "suitPotentials": [
-      1,
-      3
-    ]
-  },
-  {
-    "attackChannel": "physical",
-    "baseStats8": [
-      663,
-      457,
-      0,
-      304,
-      704,
-      418,
-      897,
-      366
-    ],
-    "basicPower": 6630,
-    "element": "风",
-    "expType": 2,
-    "growthValue": 1,
-    "heroSkillId": null,
-    "innateHiddenBp": {
-      "antiCrit": 0,
-      "block": 400,
-      "break": 0,
-      "crit": 0,
-      "dodge": 200,
-      "hit": 200
-    },
-    "job": 5,
-    "maxLevel": 100,
-    "name": "风斩天翼猫",
-    "officialPetId": 1003,
-    "potentialPoolSource": "element_fallback",
-    "recPotential": 29,
-    "starGodSlotLevels": [
-      1,
-      20,
-      50
-    ],
-    "suitPotentials": [
-      28,
-      29,
-      30
-    ]
-  },
-  {
-    "attackChannel": "physical",
-    "baseStats8": [
-      890,
-      149,
-      0,
-      0,
-      813,
-      0,
-      576,
-      472
-    ],
-    "basicPower": 6230,
-    "element": "风",
-    "expType": 2,
-    "growthValue": 1,
-    "heroSkillId": null,
-    "innateHiddenBp": {
-      "antiCrit": 0,
-      "block": 0,
-      "break": 0,
-      "crit": 400,
-      "dodge": 400,
-      "hit": 0
-    },
-    "job": 1,
-    "maxLevel": 100,
-    "name": "风镰之王",
-    "officialPetId": 1012,
-    "potentialPoolSource": "element_fallback",
-    "recPotential": 29,
-    "starGodSlotLevels": [
-      1,
-      20,
-      50
-    ],
-    "suitPotentials": [
-      28,
-      29,
-      30
-    ]
-  },
-  {
-    "attackChannel": "physical",
-    "baseStats8": [
-      484,
-      438,
-      0,
-      305,
-      599,
-      449,
-      778,
-      360
-    ],
-    "basicPower": 6230,
-    "element": "武",
-    "expType": 2,
-    "growthValue": 1,
-    "heroSkillId": null,
-    "innateHiddenBp": {
-      "antiCrit": 0,
-      "block": 400,
-      "break": 0,
-      "crit": 0,
-      "dodge": 200,
-      "hit": 200
-    },
-    "job": 5,
-    "maxLevel": 100,
-    "name": "巨力战熊",
-    "officialPetId": 959,
-    "potentialPoolSource": "element_fallback",
-    "recPotential": 27,
-    "starGodSlotLevels": [
-      1,
-      20,
-      50
-    ],
-    "suitPotentials": [
-      24,
-      26,
-      27
-    ]
-  },
-  {
-    "attackChannel": "magic",
-    "baseStats8": [
-      0,
-      173,
-      910,
-      434,
-      823,
-      0,
-      429,
-      282
-    ],
-    "basicPower": 6030,
-    "element": "火",
-    "expType": 1,
-    "growthValue": 1,
-    "heroSkillId": null,
-    "innateHiddenBp": {
-      "antiCrit": 0,
-      "block": 0,
-      "break": 600,
-      "crit": 200,
-      "dodge": 0,
-      "hit": 0
-    },
-    "job": 2,
-    "maxLevel": 100,
-    "name": "流焰霍尔",
-    "officialPetId": 940,
-    "potentialPoolSource": "element_fallback",
-    "recPotential": 15,
-    "starGodSlotLevels": [
-      1,
-      20,
-      50
-    ],
-    "suitPotentials": [
-      9,
-      15
-    ]
-  },
-  {
-    "attackChannel": "physical",
-    "baseStats8": [
-      799,
-      129,
-      0,
-      129,
-      877,
-      129,
-      387,
-      396
-    ],
-    "basicPower": 5630,
-    "element": "机械",
-    "expType": 1,
-    "growthValue": 1,
-    "heroSkillId": null,
-    "innateHiddenBp": {
-      "antiCrit": 0,
-      "block": 0,
-      "break": 0,
-      "crit": 800,
-      "dodge": 0,
-      "hit": 0
-    },
-    "job": 3,
-    "maxLevel": 100,
-    "name": "机甲小诺α",
-    "officialPetId": 984,
-    "potentialPoolSource": "element_fallback",
-    "recPotential": 22,
-    "starGodSlotLevels": [
-      1,
-      20,
-      50
-    ],
-    "suitPotentials": [
-      22,
-      24
-    ]
-  },
-  {
-    "attackChannel": "physical",
-    "baseStats8": [
-      799,
-      129,
-      0,
-      129,
-      877,
-      129,
-      387,
-      396
-    ],
-    "basicPower": 5630,
-    "element": "机械",
-    "expType": 1,
-    "growthValue": 1,
-    "heroSkillId": null,
-    "innateHiddenBp": {
-      "antiCrit": 0,
-      "block": 0,
-      "break": 0,
-      "crit": 800,
-      "dodge": 0,
-      "hit": 0
-    },
-    "job": 3,
-    "maxLevel": 100,
-    "name": "机甲小诺β",
-    "officialPetId": 985,
-    "potentialPoolSource": "element_fallback",
-    "recPotential": 22,
-    "starGodSlotLevels": [
-      1,
-      20,
-      50
-    ],
-    "suitPotentials": [
-      22,
-      24
-    ]
-  },
-  {
-    "attackChannel": "physical",
-    "baseStats8": [
-      851,
-      129,
-      0,
-      129,
-      774,
-      0,
-      516,
-      440
-    ],
-    "basicPower": 5630,
-    "element": "机械",
-    "expType": 1,
-    "growthValue": 1,
-    "heroSkillId": null,
-    "innateHiddenBp": {
-      "antiCrit": 0,
-      "block": 0,
-      "break": 0,
-      "crit": 400,
-      "dodge": 400,
-      "hit": 0
-    },
-    "job": 1,
-    "maxLevel": 100,
-    "name": "机甲小诺π",
-    "officialPetId": 986,
-    "potentialPoolSource": "element_fallback",
-    "recPotential": 22,
-    "starGodSlotLevels": [
-      1,
-      20,
-      50
-    ],
-    "suitPotentials": [
-      22,
-      24
-    ]
-  },
-  {
-    "attackChannel": "physical",
-    "baseStats8": [
-      851,
-      129,
-      0,
-      129,
-      774,
-      0,
-      516,
-      440
-    ],
-    "basicPower": 5630,
-    "element": "机械",
-    "expType": 1,
-    "growthValue": 1,
-    "heroSkillId": null,
-    "innateHiddenBp": {
-      "antiCrit": 0,
-      "block": 0,
-      "break": 0,
-      "crit": 400,
-      "dodge": 400,
-      "hit": 0
-    },
-    "job": 1,
-    "maxLevel": 100,
-    "name": "机甲小诺γ",
-    "officialPetId": 987,
-    "potentialPoolSource": "element_fallback",
-    "recPotential": 22,
-    "starGodSlotLevels": [
-      1,
-      20,
-      50
-    ],
-    "suitPotentials": [
-      22,
-      24
-    ]
-  },
-  {
-    "attackChannel": "physical",
-    "baseStats8": [
-      909,
-      155,
-      0,
-      155,
-      964,
-      435,
-      484,
-      418
-    ],
-    "basicPower": 6630,
-    "element": "水",
-    "expType": 3,
-    "growthValue": 1,
-    "heroSkillId": null,
-    "innateHiddenBp": {
-      "antiCrit": 0,
-      "block": 0,
-      "break": 0,
-      "crit": 800,
-      "dodge": 0,
-      "hit": 0
-    },
-    "job": 3,
-    "maxLevel": 100,
-    "name": "碧海蓝蓝露",
-    "officialPetId": 953,
-    "potentialPoolSource": "element_fallback",
-    "recPotential": 17,
-    "starGodSlotLevels": [
-      1,
-      20,
-      50
-    ],
-    "suitPotentials": [
-      17,
-      18
-    ]
-  },
-  {
-    "attackChannel": "physical",
-    "baseStats8": [
-      685,
-      449,
-      0,
-      377,
-      680,
-      468,
-      863,
-      368
-    ],
-    "basicPower": 6630,
-    "element": "草",
-    "expType": 1,
-    "growthValue": 1,
-    "heroSkillId": null,
-    "innateHiddenBp": {
-      "antiCrit": 0,
-      "block": 400,
-      "break": 0,
-      "crit": 0,
-      "dodge": 200,
-      "hit": 200
-    },
-    "job": 5,
-    "maxLevel": 100,
-    "name": "战武酷拉兽",
-    "officialPetId": 934,
-    "potentialPoolSource": "element_fallback",
-    "recPotential": 3,
-    "starGodSlotLevels": [
-      1,
-      20,
-      50
-    ],
-    "suitPotentials": [
-      1,
-      2,
-      3
-    ]
-  },
-  {
-    "attackChannel": "physical",
-    "baseStats8": [
-      1092,
-      125,
-      0,
-      114,
-      891,
-      0,
-      651,
-      450
-    ],
-    "basicPower": 6630,
-    "element": "火",
-    "expType": 3,
-    "growthValue": 1,
-    "heroSkillId": null,
-    "innateHiddenBp": {
-      "antiCrit": 0,
-      "block": 0,
-      "break": 0,
-      "crit": 500,
-      "dodge": 500,
-      "hit": 0
-    },
-    "job": 1,
-    "maxLevel": 100,
-    "name": "红莲爆焰龙",
-    "officialPetId": 941,
-    "potentialPoolSource": "element_fallback",
-    "recPotential": 15,
-    "starGodSlotLevels": [
-      1,
-      20,
-      50
-    ],
-    "suitPotentials": [
-      9,
-      15
     ]
   }
 ]

@@ -55,10 +55,13 @@ namespace Aoqi.Data
                 int id = pet?.UnitId ?? teamAUnitIds[i];
                 if (id == 0 || pet == null || pet.CurrentHp == 0) continue;
                 var snapshot = PetStatCalculatorV1.ComputeFromSave(data, save, pet.InstanceId);
+                var (extraCrit, extraDodge, extraDamage) = id == ChallengeCoreService.DiShiTianUnitId
+                    ? ChallengeCoreService.GetDiShiTianBattleSkillBonus(save) : (0, 0, 0);
                 deployA.Add(new DeploymentV1
                 {
                     Cell = cellsA[i], Pet = snapshot, Hp = Math.Min(pet.CurrentHp, snapshot.Final[6]),
-                    Normal = MapSkill(catalog[id], false), Super = MapSkill(catalog[id], true)
+                    Normal = MapSkill(catalog[id], false), Super = MapSkill(catalog[id], true),
+                    ExtraCritBp = extraCrit, ExtraDodgeBp = extraDodge, ExtraDamageBp = extraDamage
                 });
                 carrierA.Add(new UnitSpec(i + 1, id));
             }
@@ -151,10 +154,13 @@ namespace Aoqi.Data
                 if (pet == null || !PlayerSaveProfile.IsActiveBagZone(pet.StorageZone)
                     || !HasTemplate(data, catalog, pet.UnitId)) continue;
                 var snapshot = PetStatCalculatorV1.ComputeFromSave(data, save, pet.InstanceId);
+                var (extraCrit, extraDodge, extraDamage) = pet.UnitId == ChallengeCoreService.DiShiTianUnitId
+                    ? ChallengeCoreService.GetDiShiTianBattleSkillBonus(save) : (0, 0, 0);
                 deploy.Add(new DeploymentV1
                 {
                     Cell = cells[i], Pet = snapshot, Hp = snapshot.Final[6],
-                    Normal = MapSkill(catalog[pet.UnitId], false), Super = MapSkill(catalog[pet.UnitId], true)
+                    Normal = MapSkill(catalog[pet.UnitId], false), Super = MapSkill(catalog[pet.UnitId], true),
+                    ExtraCritBp = extraCrit, ExtraDodgeBp = extraDodge, ExtraDamageBp = extraDamage
                 });
             }
             return deploy.Count == 0 ? null : BuildTeamV1(v1, formation, deploy, save.GetFormationLevel(formation));
